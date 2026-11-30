@@ -1,0 +1,100 @@
+---
+name: refresh-tiers
+description: Re-read the WoW Forever PvE tier lists (Wowhead, Icy Veins, Mobalytics) live in Claude in Chrome and merge the letters into data/specs.json plan-first. Use when Riley says "refresh tiers", "update the Forever lists", "re-read the tier lists", or the page's read dates look old.
+---
+
+# Refresh the Forever tier lists
+
+Nine pages: three outlets times DPS, Tank and Healer. URLs are in `data/sources.json`. Read
+all nine in one pass so the snapshot dates agree.
+
+## Rules
+
+- Read live, every page, every time. Never fill a letter from memory or from the last read.
+- A page that will not load, or whose list cannot be found, is left out of the reads file
+  entirely. Its letters and snapshot stay as they were, and the report says which page and
+  why.
+- Plan first: dry run, show Riley the diff, apply only after Riley says yes.
+- Use Claude in Chrome (the user's Chrome). Icy Veins answers automated fetch with 403;
+  Mobalytics renders client-side. Open a new tab for the pass and close it at the end.
+
+## Steps
+
+1. Load the Chrome tools in one ToolSearch call
+   (`tabs_context_mcp, tabs_create_mcp, navigate, javascript_tool, get_page_text, tabs_close_mcp`),
+   create one tab, and navigate it to each page in turn.
+2. Run the outlet's script below on each page. Check the result against the page before
+   trusting it: the roster for that role must be complete, and nothing outside the list may
+   leak in.
+3. Write `data/reads/<YYYY-MM-DD>.json` (shape in CLAUDE.md): one `pages` entry per page read
+   with `pageDate`, `listChanged` and a short `note` (changelog line, anything odd), and one
+   `ratings` row per roster spec of that role, `tier: null` for a spec the list leaves off.
+   Use the outlet's spelling for spec names; aliases resolve them.
+4. `npm run apply -- data/reads/<date>.json --dry-run`. It refuses the whole file on an
+   unmatched, duplicate or off-scale row, a missing spec, or a page with no rows. Fix the
+   reads file, never the check.
+5. Show Riley the printed diff (letter changes, page dates) and ask before applying.
+6. `npm run apply -- data/reads/<date>.json`, then `npm test && npm run build`.
+7. Commit `data/` and this skill's `log.md` (local repo, no remote). Append a dated line to
+   `log.md`: pages read, letter changes, anything new about the pages.
+
+## Per-outlet scripts and traps
+
+### Wowhead (`www.wowhead.com/forever/guide/classes/tier-lists/<role>-pve-rankings`)
+
+```js
+const t=document.body.innerText; const i=t.search(/TIER LIST FOR WOW/i); const j=t.search(/How We Ranked/i);
+const u=(t.match(/Updated:?\s*[\d\/]+/)||[''])[0]; const p=(t.match(/Patch [\d.]+/)||[''])[0];
+const cl=t.indexOf('Changelog\nDate');
+({u,p,list:t.slice(i,j>i?j:i+1500),changelog:cl>0?t.slice(cl,cl+500):null})
+```
+
+- `list` reads as letter lines followed by spec / class pairs:
+  `S\nFeral Combat\nDruid\nA\nProtection\nWarrior\n...`. Empty letters appear as bare lines.
+- `pageDate` is the newest changelog row. `listChanged` is the newest row that moved letters:
+  on 2026-11-30 the newest row, 2026-11-21 "Navigation Updates", did not, so it was
+  2026-11-13 "Post Launch Review".
+- `p` gives the Forever patch label for `sources.json` `patch` (1.60.1 on 2026-11-30).
+- The prose under a letter can disagree with the list (on 2026-11-30 the C-tier text called
+  Elemental "D-tier" while the list placed it in C). The list wins; note it.
+
+### Icy Veins (`www.icy-veins.com/wow-forever/pve-tier-list-<role>-specs`)
+
+```js
+await new Promise(r=>setTimeout(r,2500));
+const t=(document.querySelector('main')||document.body).innerText;
+const k='Tier List for World of Warcraft Forever\n'; const i=t.lastIndexOf(k); const j=t.indexOf('S-Tier', i);
+const a=t.search(/Last Updated/); const cl=t.indexOf('Changelog');
+JSON.stringify({updated:t.slice(a,a+60), list:t.slice(i+k.length,j), changelog:cl>0?t.slice(cl,cl+200):null})
+```
+
+- The heading appears more than once (intro and list); `lastIndexOf` finds the list. It reads
+  `S\t\nHoly Priest\nRestoration Shaman\n\nA\t\n...` and stops before the per-tier
+  "S-Tier" write-ups.
+- Dates come from the changelog (`15 Nov. 2026: Tier List Pre-Raid Update.`). Both
+  `pageDate` and `listChanged` were 2026-11-15 on 2026-11-30.
+- These are raid lists, marked NOT FINAL by the page.
+
+### Mobalytics (`mobalytics.gg/wow-forever/tier-lists/{dps,tanking,healing}`)
+
+```js
+await new Promise(r=>setTimeout(r,3000));
+const t=(document.querySelector('main')||document.body).innerText;
+const u=(t.match(/Updated on\n[^\n]+/)||[''])[0]; const i=t.search(/\nS\n/);
+const ends=['More Tier Lists','Class Leveling'].map(s=>t.indexOf(s,i)).filter(x=>x>i);
+const blk=t.slice(i, ends.length?Math.min(...ends):i+3000);
+JSON.stringify({title:document.title,u,blk:blk.replace(/ - Talents, Rotations(, Races)? & More/g,'')})
+```
+
+- The list reads `S\nHoly Priest Guide\nPriest\nA\n...`: each entry is the guide link text.
+- **The C row collects stray links.** After the list come leveling-guide links ("Feral Druid",
+  "Fire Mage", "Hunter Leveling", "Shaman Leveling"), which a naive parser files under the
+  last letter. On 2026-11-30 the real C rows on all three pages were empty. Cut the block at
+  "More Tier Lists" / "Class Leveling" and check every C entry against the page.
+- On the DPS page the list sits after a "Please do not feel obliged ..." paragraph; the
+  `\nS\n` search finds the list itself. This script was checked against the live DPS page
+  on 2026-11-30 and returned the full list with an empty C row.
+- Link names vary: "Elemental Shaman Level 60", "Feral Druid Guide (Cat DPS)", a Bear Tank
+  guide for Feral on the tank page. Strip to class + spec.
+- `pageDate` is the "Updated on" date. There is no changelog, so `listChanged` is `null`.
+- Skip `dps-tier-list-progress` and the other "by Progress" lists: one vote per outlet.

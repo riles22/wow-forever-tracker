@@ -1,0 +1,34 @@
+{
+  "_comment": "Tier scales and the consensus bands. Every outlet's letter is placed on one 0-100 axis and the consensus is the plain mean of the outlets that rated the spec. The same letter gets the same value at every outlet (S 100, A 75, B 50, C 25, D 0): a four-letter list's C is read as C, never stretched down to D. The bands round the mean to the nearest HALF letter (owner decision 2026-11-30): a result halfway between two letters reads as the lower letter with a plus, so an S/A split reads A+ and a B/C split reads C+. A plus is therefore a consensus artifact, never a letter any outlet published. spreadThreshold flags a spec whose outlets sit two or more letters apart (for example A on one list and C on another).",
+  "scales": {
+    "wowhead": {
+      "label": "Wowhead",
+      "tiers": ["S", "A", "B", "C", "D"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25, "D": 0 }
+    },
+    "icyveins": {
+      "label": "Icy Veins",
+      "tiers": ["S", "A", "B", "C"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25 }
+    },
+    "mobalytics": {
+      "label": "Mobalytics",
+      "tiers": ["S", "A", "B", "C"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25 }
+    }
+  },
+  "consensus": {
+    "bands": [
+      { "tier": "S", "min": 93.75 },
+      { "tier": "A+", "min": 81.25 },
+      { "tier": "A", "min": 68.75 },
+      { "tier": "B+", "min": 56.25 },
+      { "tier": "B", "min": 43.75 },
+      { "tier": "C+", "min": 31.25 },
+      { "tier": "C", "min": 18.75 },
+      { "tier": "D+", "min": 6.25 },
+      { "tier": "D", "min": 0 }
+    ],
+    "spreadThreshold": 50
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "_comment": "Source registry. Only kind 'tier-list' exists in v1; every entry is one outlet and gets one vote in the consensus. Per page: snapshot = the date we read the page; pageDate = the date the page states about itself; listChanged = the newest changelog entry that changed the letters, when the page has a changelog (null when it does not say). Dates are written by src/apply-ratings.mjs from a refresh, never by hand. host pins every page URL to its outlet.",
+  "patch": {
+    "label": "1.60.1",
+    "readFrom": "wowhead",
+    "asOf": "2026-11-30"
+  },
+  "sources": [
+    {
+      "id": "wowhead",
+      "name": "Wowhead",
+      "kind": "tier-list",
+      "scale": "wowhead",
+      "host": "www.wowhead.com",
+      "notes": "Calls itself a very early prediction based on theorycraft and simulation; its rogue sections say tuning could not be verified after recent changes. One PvE list per role, no raid/dungeon split.",
+      "pages": [
+        {
+          "role": "DPS",
+          "label": "DPS PvE rankings",
+          "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/dps-pve-rankings",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-21",
+          "listChanged": "2026-11-13"
+        },
+        {
+          "role": "Tank",
+          "label": "Tank PvE rankings",
+          "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-21",
+          "listChanged": "2026-11-13"
+        },
+        {
+          "role": "Healer",
+          "label": "Healer PvE rankings",
+          "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-21",
+          "listChanged": "2026-11-13"
+        }
+      ]
+    },
+    {
+      "id": "icyveins",
+      "name": "Icy Veins",
+      "kind": "tier-list",
+      "scale": "icyveins",
+      "host": "www.icy-veins.com",
+      "notes": "Raid tier lists, marked NOT FINAL by the page. Automated fetches get HTTP 403; the pages read normally in Chrome.",
+      "pages": [
+        {
+          "role": "DPS",
+          "label": "PvE DPS tier list",
+          "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-dps-specs",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-15",
+          "listChanged": "2026-11-15"
+        },
+        {
+          "role": "Tank",
+          "label": "PvE tank tier list",
+          "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-tank-specs",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-15",
+          "listChanged": "2026-11-15"
+        },
+        {
+          "role": "Healer",
+          "label": "PvE healer tier list",
+          "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-healer-specs",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-15",
+          "listChanged": "2026-11-15"
+        }
+      ]
+    },
+    {
+      "id": "mobalytics",
+      "name": "Mobalytics",
+      "kind": "tier-list",
+      "scale": "mobalytics",
+      "host": "mobalytics.gg",
+      "notes": "Mobalytics' own lists. The page shows an 'Updated on' date but no changelog, so when the letters last changed is not known. Its separate 'by Progress' guild lists are left out so Mobalytics gets one vote (owner decision 2026-11-30).",
+      "pages": [
+        {
+          "role": "DPS",
+          "label": "DPS tier list",
+          "url": "https://mobalytics.gg/wow-forever/tier-lists/dps",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-30",
+          "listChanged": null
+        },
+        {
+          "role": "Tank",
+          "label": "Tanking tier list",
+          "url": "https://mobalytics.gg/wow-forever/tier-lists/tanking",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-30",
+          "listChanged": null
+        },
+        {
+          "role": "Healer",
+          "label": "Healing tier list",
+          "url": "https://mobalytics.gg/wow-forever/tier-lists/healing",
+          "snapshot": "2026-11-30",
+          "pageDate": "2026-11-30",
+          "listChanged": null
+        }
+      ]
+    }
+  ],
+  "notListed": [
+    {
+      "name": "Mobalytics 'by Progress' lists",
+      "reason": "Guild-authored DPS and healing lists on the same site; left out so Mobalytics gets one vote (owner decision).",
+      "asOf": "2026-11-30"
+    },
+    {
+      "name": "wow.gg",
+      "reason": "A PvE list is cited by a third-party comparison, but the page itself could not be found.",
+      "asOf": "2026-11-30"
+    },
+    {
+      "name": "Warcraft Logs numbers",
+      "reason": "The WCL API listed no Forever expansion or zone on any of its sites (read-only probe).",
+      "asOf": "2026-11-30"
+    },
+    {
+      "name": "PvP lists",
+      "reason": "Out of scope for v1 (owner decision); v1 covers PvE DPS, tank and healer lists.",
+      "asOf": "2026-11-30"
+    },
+    {
+      "name": "Boosting and gold-selling sites",
+      "reason": "Their 'tier lists' are marketing pages, not sources.",
+      "asOf": "2026-11-30"
+    }
+  ]
+}

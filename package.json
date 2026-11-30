@@ -1,0 +1,17 @@
+{
+  "name": "wow-forever-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PvE tier-list consensus for WoW: Forever, built into one self-contained page.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "validate": "node src/validate.mjs",
+    "build": "node src/build.mjs",
+    "apply": "node src/apply-ratings.mjs",
+    "serve": "node src/serve.mjs"
+  }
+}

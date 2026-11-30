@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "forever-tracker",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["src/serve.mjs"],
+      "port": 8318
+    }
+  ]
+}

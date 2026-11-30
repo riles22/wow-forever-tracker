@@ -1,0 +1,134 @@
+# Forever Spec Tracker (WoW: Forever, PvE)
+
+A small, local-only tracker for World of Warcraft: Forever. It shows each PvE spec's letter
+from every outlet that publishes a Forever tier list, plus a consensus letter. `data/*.json`
+and `src/template.html` build into one self-contained page, `dist/index.html`, which opens
+directly in a browser. Started 2026-11-30 from the retail tracker (`Documents\Projects\WoW
+Class Tracker`), which served as a reference only. Nothing here is shared with that repo,
+and nothing here may be written into it.
+
+## Commands
+
+- `npm test`: validation, engine, apply and build tests (`node --test`, no dependencies).
+- `npm run build`: data and template are built into `dist/index.html`; the build refuses to
+  run on any validation error.
+- `npm run validate`: data checks only.
+- `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
+- `npm run serve`: preview at http://localhost:8318.
+
+Run `npm test && npm run build` after any data edit. Never edit `dist/index.html` by hand;
+`dist/` is gitignored and rebuilt.
+
+## Hard rules
+
+1. **Every letter and date comes from a live read of the outlet's page, never from model
+   memory.** WoW: Forever postdates every model's training. Unreadable means the letter stays
+   as it was and the page's snapshot does not move; it never means a guessed letter.
+2. **One outlet, one vote.** An outlet that publishes several lists for a role (Mobalytics'
+   "by Progress" guild lists) contributes only its main list. Adding a second list from the
+   same outlet would double its weight; that is an owner decision, not a refresh step.
+3. **Only real tier-list outlets.** Most other "WoW Forever tier list" search hits are
+   boosting or gold-selling sites; they are never sources. A new outlet is a reviewed edit to
+   `data/sources.json` and `data/scales.json`, with its host pinned, and is recorded under
+   `notListed` when rejected.
+4. **The template is presentation only.** `src/template.html` holds no Forever data; a test
+   checks it for spec names, the patch label and dates.
+5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
+   applies only after that. The apply step refuses the whole file on any problem.
+6. **Warcraft Logs**: read-only and supported API only. Never try to get past a human-
+   verification page, and never print or copy the WCL client credentials (they live in the
+   retail project's local config; refer to them by location only).
+7. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
+   or restore them.
+
+## Data model
+
+### `data/specs.json`: the roster, one spec per line
+`{ "id", "class", "spec", "role", "aliases"?, "ratings": { "<sourceId>": "<letter>" | null } }`
+
+- 28 role-specs as read from the three outlets' lists on 2026-11-30: 20 DPS, 3 Tank,
+  5 Healer. Feral Druid appears twice, once as DPS and once as Tank; each is its own row.
+- `id` is `class-spec-role` slugged (`hunter-beast-mastery-dps`); validation enforces it.
+- `aliases` are the other names outlets print (`Feral Combat`, `BM`, `Prot`, `Resto`,
+  `Disc`). Matching is class + role + spec name or alias, case-insensitive; an alias that
+  matches two specs fails validation.
+- `ratings` carries one key per outlet that has a page for that role. `null` means the
+  outlet's list leaves the spec off. Once a role page has been read, every spec of that role
+  must carry an explicit key; a missing key fails validation.
+- The roster is what the lists show, not a game-data dump. If an outlet lists a spec that is
+  not here, the apply step refuses and the spec is added as a reviewed edit.
+
+### `data/sources.json`: the outlets
+`{ patch: { label, readFrom, asOf }, sources: [...], notListed: [...] }`
+
+- Each source: `id`, `name`, `kind: "tier-list"` (the only kind in v1), `scale`, `host`,
+  `notes`, and `pages[]` with `role`, `label`, `url`, `snapshot`, `pageDate`, `listChanged`.
+- Dates per page, all written by `apply-ratings.mjs`, never by hand:
+  - `snapshot`: the day we read the page;
+  - `pageDate`: the date the page gives itself ("Updated on", the newest changelog row);
+  - `listChanged`: the newest changelog entry that moved letters. A changelog row that only
+    tidied navigation or headings does not count. `null` when the page has no changelog
+    (Mobalytics), which the page shows as "not stated".
+  - Order is enforced: `listChanged <= pageDate <= snapshot`, and no snapshot in the future.
+- `url` must be https on the outlet's `host`.
+- `notListed[]`: `{ name, reason, asOf }` for every outlet or data source looked at and left
+  out, so the next session does not re-investigate it. Shown in the page footer.
+- `patch.label` is the live Forever patch as the named outlet prints it (1.60.1 on
+  2026-11-30, from Wowhead).
+
+### `data/scales.json`: letters to numbers
+- Every outlet letter sits on one 0-100 axis: S 100, A 75, B 50, C 25, D 0. **The same
+  letter has the same value at every outlet**; a test pins that. Wowhead has a D row, Icy
+  Veins and Mobalytics stop at C.
+- Consensus is the unweighted mean of the outlets that rate the spec, mapped through
+  `consensus.bands` to a half-step letter: S, A+, A, B+, B, C+, C, D+, D (owner decision
+  2026-11-30). A plus means the outlets split between that letter and the one above, for
+  example S/S/A or S/A. It is a consensus artifact; no outlet prints a plus.
+- `spreadThreshold` 50: a spec whose outlets are two or more letters apart is flagged as
+  split (⚑ on the page).
+- Ranks are competition ranks within each role on the consensus mean (equal means share a
+  rank: 1, 1, 3).
+
+### `data/reads/<date>.json`: one refresh's input, kept as the record
+`{ readOn, readBy, pages: [{ source, role, pageDate, listChanged, note }], ratings:
+[{ source, role, class, spec, tier }] }`. Every (source, role) in `pages` needs its full
+block of ratings, with `tier: null` for a spec the list leaves off. Committed, so a letter
+can always be traced to the read it came from.
+
+## Sources (as of 2026-11-30)
+
+| Outlet | Pages | Scale | Dates | Access |
+|---|---|---|---|---|
+| Wowhead | DPS, Tank, Healer PvE rankings | S-D | "Updated" line + changelog table | plain fetch and Chrome both work |
+| Icy Veins | PvE (raid) DPS, Tank, Healer | S-C | changelog ("15 Nov. 2026: ...") | HTTP 403 to automated fetch; read in Chrome |
+| Mobalytics | DPS, Tanking, Healing | S-C | "Updated on" only, no changelog | client-rendered; read in Chrome |
+
+Left out (recorded in `notListed`): Mobalytics "by Progress" lists (one vote per outlet),
+wow.gg (no Forever list found), Warcraft Logs numbers (see below), PvP lists (out of v1
+scope, owner decision), and boosting or gold-selling sites.
+
+**Warcraft Logs probe, 2026-11-30**: the token request worked; the www, classic, fresh, sod
+and vanilla API hosts list no Forever expansion or zone. forever.warcraftlogs.com resolves
+but its `/api/v2/client` returns a 404 HTML page; anniversary.warcraftlogs.com has no DNS
+record. So there is no supported WCL data for Forever yet. Re-probe only on Riley's request.
+
+## Refresh
+
+Manual, in Claude in Chrome, when Riley asks: `.claude/skills/refresh-tiers/SKILL.md` is the
+procedure, with the per-outlet extraction scripts and their traps.
+
+## Left out of v1 on purpose
+
+PTR tracking, forecasts, creator takes, WCL metrics, a nightly job, gates, a GitHub remote
+and hosting. Add any of them only when Riley asks.
+
+## Layout
+
+```
+data/     specs.json · sources.json · scales.json · reads/<date>.json
+src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
+          load.mjs · build.mjs · template.html · serve.mjs
+test/     normalize · validate · apply-ratings · build
+.claude/  skills/refresh-tiers/ (SKILL.md + log.md) · launch.json (serve on 8318)
+dist/     index.html (generated, gitignored)
+```
