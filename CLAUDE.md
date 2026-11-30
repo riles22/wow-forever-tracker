@@ -128,8 +128,10 @@ scope, owner decision), and boosting or gold-selling sites.
   `forever.warcraftlogs.com/api/v2/client` returned a 404 HTML page. So the website has Forever
   zones that the API hosts tried do not list. Whether the API serves zones 3000-3003 at all is
   not known; ask Riley before probing again.
-- v1 ships with the letters only (owner decision); WCL numbers, if Riley wants them, come after
-  the raids unlock, under hard rule 7.
+- **Owner decision 2026-11-30: add WCL numbers after the 12-09 unlock.** v1 ships with the
+  letters only. Once the raids are open (and only when Riley asks), a session reads WCL's
+  Forever pages in Brave and proposes which numbers to show, plan-first, under hard rule 7.
+  The local API client is used only if Riley OKs it at that point.
 
 ## Refresh
 
