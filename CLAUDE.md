@@ -35,10 +35,14 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
    checks it for spec names, the patch label and dates.
 5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
    applies only after that. The apply step refuses the whole file on any problem.
-6. **Warcraft Logs**: read-only and supported API only. Never try to get past a human-
-   verification page, and never print or copy the WCL client credentials (they live in the
+6. **Warcraft Logs**: read-only. Pages are read in Riley's Brave through Claude in Chrome
+   (ordinary page loads; stop at any challenge, never try to get past one). Ask Riley before
+   using the local WCL API client, and never print or copy its credentials (they live in the
    retail project's local config; refer to them by location only).
-7. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
+7. **Numbers are never letters.** If WCL numbers are added, they show as numbers with their
+   own label, sample and date, and never feed the consensus or get turned into a tier letter
+   (the retail tracker's honest-source-typing rule).
+8. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
    or restore them.
 
 ## Data model
@@ -104,13 +108,28 @@ can always be traced to the read it came from.
 | Mobalytics | DPS, Tanking, Healing | S-C | "Updated on" only, no changelog | client-rendered; read in Chrome |
 
 Left out (recorded in `notListed`): Mobalytics "by Progress" lists (one vote per outlet),
-wow.gg (no Forever list found), Warcraft Logs numbers (see below), PvP lists (out of v1
+wow.gg (no Forever list found), Warcraft Logs numbers (none until the raids unlock; see below), PvP lists (out of v1
 scope, owner decision), and boosting or gold-selling sites.
 
-**Warcraft Logs probe, 2026-11-30**: the token request worked; the www, classic, fresh, sod
-and vanilla API hosts list no Forever expansion or zone. forever.warcraftlogs.com resolves
-but its `/api/v2/client` returns a 404 HTML page; anniversary.warcraftlogs.com has no DNS
-record. So there is no supported WCL data for Forever yet. Re-probe only on Riley's request.
+**Warcraft Logs, as read 2026-11-30.**
+- *Website (read in Brave, no challenge).* WCL runs a Forever site at
+  `https://forever.warcraftlogs.com/` (linked from the www front page). Its zones: 3000
+  Dungeons, 3001 Onyxia, 3002 Hyjal Summit, 3003 Barrow Deeps. URL shapes:
+  `/zone/rankings/<zone>` (damage by default; `?metric=hps` healers, `?class=Tanks`, `?boss=`,
+  `?region=`), `/zone/statistics/<zone>` (class balance), `/zone/reports?zone=<zone>`. On
+  2026-11-30 the Hyjal Summit rankings and the raid zones' report lists read "No data available
+  in table". Its spec menu names the bear spec **Guardian**, which maps to this tracker's
+  Feral Druid tank row.
+- *Raids unlock 2026-12-09.* Blizzard's raid overview (news.blizzard.com article 24303009,
+  read 2026-11-30): "Barrow Deeps, Hyjal Summit, and Onyxia's Lair unlock on December 9"
+  (10, 20 and 40 players; weekly resets planned). Rankings cannot exist before then.
+- *API (earlier the same day).* A read-only probe with the local-tools client got a token, but
+  the www, classic, fresh, sod and vanilla API hosts listed no Forever expansion or zone, and
+  `forever.warcraftlogs.com/api/v2/client` returned a 404 HTML page. So the website has Forever
+  zones that the API hosts tried do not list. Whether the API serves zones 3000-3003 at all is
+  not known; ask Riley before probing again.
+- v1 ships with the letters only (owner decision); WCL numbers, if Riley wants them, come after
+  the raids unlock, under hard rule 7.
 
 ## Refresh
 
