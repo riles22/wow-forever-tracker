@@ -1,11 +1,24 @@
 # Forever Spec Tracker (WoW: Forever, PvE)
 
-A small, local-only tracker for World of Warcraft: Forever. It shows each PvE spec's letter
-from every outlet that publishes a Forever tier list, plus a consensus letter. `data/*.json`
-and `src/template.html` build into one self-contained page, `dist/index.html`, which opens
+A small tracker for World of Warcraft: Forever. It shows each PvE spec's letter from every
+outlet that publishes a Forever tier list, plus a consensus letter. `data/*.json` and
+`src/template.html` build into one self-contained page, `dist/index.html`, which opens
 directly in a browser. Started 2026-11-30 from the retail tracker (`Documents\Projects\WoW
 Class Tracker`), which served as a reference only. Nothing here is shared with that repo,
 and nothing here may be written into it.
+
+**Public since 2026-12-07** (owner decision that day; it was local only until then): the
+repo is `riles22/wow-forever-tracker` and every push to `main` publishes the page at
+https://riles22.github.io/wow-forever-tracker/ (`.github/workflows/deploy.yml`: test, build,
+deploy; no outlet is read there). The one tie to the retail tracker is a "Retail / Forever"
+switch in both mastheads: this page links https://riles22.github.io/wow-class-tracker/ and
+that page links this one. A build test pins the link.
+
+Because the repo is public: commits use the GitHub noreply address (set in this repo's
+local git config; the global one is a personal address, and the first three commits were
+rewritten for it before the first push), and nothing private goes in a commit: no
+credentials, no raw Discord text, no names of people an outlet or server does not itself
+put forward.
 
 ## Commands
 
@@ -141,8 +154,9 @@ procedure, with the per-outlet extraction scripts and their traps.
 
 ## Left out of v1 on purpose
 
-PTR tracking, forecasts, creator takes, WCL metrics, a nightly job, gates, a GitHub remote
-and hosting. Add any of them only when Riley asks.
+PTR tracking, forecasts, creator takes, WCL metrics, a nightly job and gates. Add any of
+them only when Riley asks. (A GitHub remote and hosting were on this list until Riley asked
+for them on 2026-12-07.)
 
 ## Layout
 
@@ -152,5 +166,6 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           load.mjs · build.mjs · template.html · serve.mjs
 test/     normalize · validate · apply-ratings · build
 .claude/  skills/refresh-tiers/ (SKILL.md + log.md) · launch.json (serve on 8318)
+.github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages)
 dist/     index.html (generated, gitignored)
 ```

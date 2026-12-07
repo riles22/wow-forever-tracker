@@ -35,8 +35,10 @@ all nine in one pass so the snapshot dates agree.
    reads file, never the check.
 5. Show Riley the printed diff (letter changes, page dates) and ask before applying.
 6. `npm run apply -- data/reads/<date>.json`, then `npm test && npm run build`.
-7. Commit `data/` and this skill's `log.md` (local repo, no remote). Append a dated line to
-   `log.md`: pages read, letter changes, anything new about the pages.
+7. Append a dated line to `log.md` (pages read, letter changes, anything new about the
+   pages), then commit `data/` and `log.md`. Pushing `main` publishes the page (public since
+   2026-12-07), so push only what Riley approved in step 5, then check the deploy run and
+   the live page's "lists last read" date.
 
 ## Per-outlet scripts and traps
 

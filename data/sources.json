@@ -12,7 +12,7 @@
       "kind": "tier-list",
       "scale": "wowhead",
       "host": "www.wowhead.com",
-      "notes": "Calls itself a very early prediction based on theorycraft and simulation; its rogue sections say tuning could not be verified after recent changes. One PvE list per role, no raid/dungeon split.",
+      "notes": "Calls itself a very early prediction, built on theorycraft and simulation with limited information on gear and some spell coefficients. One PvE list per role, no raid/dungeon split.",
       "pages": [
         {
           "role": "DPS",
@@ -46,7 +46,7 @@
       "kind": "tier-list",
       "scale": "icyveins",
       "host": "www.icy-veins.com",
-      "notes": "Raid tier lists, marked NOT FINAL by the page. Automated fetches get HTTP 403; the pages read normally in Chrome.",
+      "notes": "Raid tier lists, marked NOT FINAL by the page.",
       "pages": [
         {
           "role": "DPS",

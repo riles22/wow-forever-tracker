@@ -48,6 +48,13 @@ test("no data value can close the payload script element", () => {
   assert.ok(!embedJson("<").includes("<"));
 });
 
+test("the masthead links the retail tracker once, and shows this page as plain text", () => {
+  const nav = template.match(/<nav class="games"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const hrefs = [...nav.matchAll(/href="([^"]*)"/g)].map(m => m[1]);
+  assert.deepEqual(hrefs, ["https://riles22.github.io/wow-class-tracker/"]);
+  assert.match(nav, /<span aria-current="page"[^>]*>Forever<\/span>/);
+});
+
 test("the template holds no Forever data of its own", () => {
   for (const word of ["Survival", "Retribution", "1.60.1", "2026-11"]) {
     assert.ok(!template.includes(word), `template.html mentions "${word}"; data belongs in data/`);
