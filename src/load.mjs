@@ -11,7 +11,8 @@ export function loadData(dir = DATA) {
   return {
     specs: readJson(join(dir, "specs.json")),
     sources: readJson(join(dir, "sources.json")),
-    scales: readJson(join(dir, "scales.json"))
+    scales: readJson(join(dir, "scales.json")),
+    discord: readJson(join(dir, "discord.json"))
   };
 }
 

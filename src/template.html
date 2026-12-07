@@ -92,6 +92,25 @@ td.spec { width: 100%; }
 .split-note { color: var(--split); font-weight: 600; }
 .short { display: none; }
 
+/* The class-Discord lane: a row with notes or bugs opens to show them. */
+.rowtoggle { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; }
+.chev { flex: none; width: 12px; color: var(--muted); font-size: 14px; line-height: 1; }
+.rowtoggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.snline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.marks { display: inline-flex; align-items: center; gap: 6px; }
+.bugmark { display: inline-block; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: .4px; color: var(--split); border: 1px solid color-mix(in srgb, var(--split) 55%, transparent); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.notemark { font-size: 11px; color: var(--muted); white-space: nowrap; }
+tr.detail td { background: var(--panel-2); padding: 12px 14px 4px; }
+.detail h3 { font-size: 13px; margin: 0 0 6px; color: var(--text); }
+.detail ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.detail li { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 14px; }
+.detail li.bug { border-left-color: var(--split); }
+.detail li.bug.fixed { border-left-color: var(--line); color: var(--muted); }
+.detail li p { margin: 0; }
+.detail .by { display: block; margin-top: 2px; font-size: 12px; color: var(--faint); }
+.detail .aside { font-size: 12px; color: var(--faint); }
+@media (pointer: coarse) { .rowtoggle { min-height: 44px; } }
+
 footer { margin-top: 36px; font-size: 14px; color: var(--muted); }
 footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
 .outlet { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 10px; }
@@ -181,7 +200,11 @@ footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
     (plusExample ? `A plus means the outlets split between two letters: S on one list and A on another reads <b>A+</b>. No outlet publishes plus letters for Forever. ` : "") +
     `</p><p><span class="split-note">⚑ split</span> marks a spec whose outlets are ${Number.isInteger(splitLetters) ? splitLetters : ""} or more letters apart. ` +
-    `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>`;
+    `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
+    (P.specs.some(s => s.notes.length || s.bugs.length)
+      ? `<p>A row with a ▸ opens to show what its class Discord says: known bugs, and short notes from people that Discord itself marks as experts. ` +
+        `<span class="bugmark">BUG</span> marks a spec with an open bug. None of it changes a letter.</p>`
+      : "");
 
   /* Role filter */
   const rolesEl = document.getElementById("roles");
@@ -189,7 +212,7 @@ footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
   rolesEl.innerHTML = roleKeys.map(r => `<button type="button" data-role="${esc(r)}">${esc(r === "All" ? "All roles" : r)}</button>`).join("");
 
   /* Tables */
-  const state = { role: "All", sort: { key: "consensus", dir: "desc" } };
+  const state = { role: "All", sort: { key: "consensus", dir: "desc" }, open: new Set() };
   const sortVal = (row, key) => {
     if (key === "consensus") return row.consensus ? row.consensus.mean : -1;
     if (key === "spec") return `${row.spec} ${row.class}`;
@@ -220,12 +243,31 @@ footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
       ? `<span class="cons">${tierBadge(c.tier)}<span class="score">${c.score}</span>${c.split ? `<span class="split" title="Outlets are far apart">⚑<span class="full"> split</span></span>` : ""}</span>`
       : tierBadge(null);
     const srcCells = P.sources.map(s => `<td class="num">${tierBadge(r.ratings[s.id], "src")}</td>`).join("");
+    const openBugs = r.bugs.filter(b => b.status === "open").length;
+    const marks = (openBugs ? `<span class="bugmark" title="${openBugs} open bug${openBugs === 1 ? "" : "s"} reported in the class Discord">BUG${openBugs > 1 ? "·" + openBugs : ""}</span>` : "") +
+      (r.notes.length ? `<span class="notemark">${r.notes.length} note${r.notes.length === 1 ? "" : "s"}</span>` : "");
+    const name = `<span><span class="snline"><span class="sn">${esc(r.spec)}</span>${marks ? `<span class="marks">${marks}</span>` : ""}</span><span class="cl">${esc(r.class)}</span></span>`;
+    const hasDetail = r.notes.length || r.bugs.length;
+    const isOpen = hasDetail && state.open.has(r.id);
+    const cbar = `<span class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></span>`;
     return `<tr>
       <td class="rank">${r.rank ?? ""}</td>
-      <td class="spec"><div class="specname"><span class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></span>
-        <span><span class="sn">${esc(r.spec)}</span><span class="cl">${esc(r.class)}</span></span></div></td>
+      <td class="spec"><div class="specname">${cbar}${hasDetail
+        ? `<button type="button" class="rowtoggle" data-open="${esc(r.id)}" aria-expanded="${isOpen}">${name}<span class="chev" aria-hidden="true">▸</span></button>`
+        : name}</div></td>
       <td class="num" title="${esc(title)}">${cons}</td>${srcCells}
-    </tr>`;
+    </tr>${isOpen ? `<tr class="detail"><td colspan="${3 + P.sources.length}">${detailHtml(r)}</td></tr>` : ""}`;
+  };
+  /* What the class Discord says about one spec. Bugs first (open, then fixed), then notes. */
+  const detailHtml = r => {
+    const bug = b => `<li class="bug ${b.status === "fixed" ? "fixed" : "open"}"><p><b>${esc(b.title)}</b>${b.classWide ? ` <span class="aside">(every ${esc(r.class)} spec)</span>` : ""}</p>` +
+      (b.detail ? `<p>${esc(b.detail)}</p>` : "") +
+      `<span class="by">${b.status === "fixed" ? `Fixed ${esc(fmtDate(b.fixed))}: ${esc(b.fixedNote)} · reported` : "Open · reported"} ${esc(fmtDate(b.reported))} · ${esc(b.where)}</span></li>`;
+    const note = n => `<li><p>${esc(n.text)}</p><span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
+    return `<div class="detail">` +
+      (r.bugs.length ? `<h3>Known bugs</h3><ul>${r.bugs.map(bug).join("")}</ul>` : "") +
+      (r.notes.length ? `<h3>Expert notes</h3><ul>${r.notes.map(note).join("")}</ul>` : "") +
+      `</div>`;
   };
   const main = document.getElementById("main");
   function render() {
@@ -250,6 +292,14 @@ footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
     render();
   });
   main.addEventListener("click", e => {
+    const t = e.target.closest("button[data-open]");
+    if (t) {
+      const id = t.dataset.open;
+      if (!state.open.delete(id)) state.open.add(id);
+      render();
+      main.querySelector(`button[data-open="${CSS.escape(id)}"]`)?.focus();
+      return;
+    }
     const b = e.target.closest("button[data-sort]");
     if (!b) return;
     const key = b.dataset.sort;
@@ -283,10 +333,13 @@ footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
   const notListed = P.notListed.length
     ? `<h2 style="margin-top:18px">Not on this page</h2><ul class="notlisted">${P.notListed.map(n => `<li><b>${esc(n.name)}</b>: ${esc(n.reason)} <span class="fine">(${esc(fmtDate(n.asOf))})</span></li>`).join("")}</ul>`
     : "";
+  const discordNote = P.discord.servers.length && P.discord.through
+    ? `<h2 style="margin-top:18px">Class Discords</h2><p>Known bugs and expert notes are distilled from ${P.discord.servers.length} class Discord${P.discord.servers.length === 1 ? "" : "s"} (${esc(listOf(P.discord.servers))}), read through ${esc(fmtDate(P.discord.through))}. Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
+    : "";
   document.getElementById("sources").innerHTML =
     `<h2>Sources and dates</h2>
      <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it.</p>
-     ${outlets}${notListed}
+     ${outlets}${notListed}${discordNote}
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning.</p>`;
 })();
 </script>

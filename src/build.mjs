@@ -18,14 +18,40 @@ function rankWithin(rows) {
   for (const r of rows) if (!r.consensus) r.rank = null;
 }
 
-export function buildPayload({ specs, sources, scales }) {
+/* The Discord lane, per spec: an author's newest note per spec (a superseded one is kept in
+   the data and left off the page), and the bugs filed on the spec or on its whole class,
+   open ones first. Display only: nothing here is read by consensusFor or the ranking. */
+function discordFor(discord) {
+  const d = discord ?? {};
+  const experts = new Map((d.experts ?? []).map(e => [e.id, e]));
+  const live = (d.notes ?? []).filter(n => !n.supersededBy);
+  const newestFirst = (a, b) => b.localeCompare(a);
+  return {
+    notes: s => live.filter(n => (n.spec !== undefined ? n.spec === s.id : n.class === s.class)).sort((a, b) => newestFirst(a.date, b.date)).map(n => {
+      const e = experts.get(n.expert);
+      return { date: n.date, text: n.text, who: e.name, role: e.mark.role, server: e.mark.server, channel: n.channel, classWide: n.spec === undefined };
+    }),
+    bugs: s => (d.bugs ?? []).filter(b => (b.spec !== undefined ? b.spec === s.id : b.class === s.class))
+      .sort((a, b) => (a.status === b.status ? newestFirst(a.reported, b.reported) : a.status === "open" ? -1 : 1))
+      .map(b => ({
+        title: b.title, detail: b.detail ?? null, reported: b.reported,
+        where: `${b.expert ? experts.get(b.expert).name + ", " : ""}${b.server} ${b.channel}`,
+        status: b.status, fixed: b.fixed ?? null, fixedNote: b.fixedNote ?? null, classWide: b.spec === undefined
+      })),
+    summary: { servers: (d.servers ?? []).map(s => s.name), through: d.scan?.through ?? null }
+  };
+}
+
+export function buildPayload({ specs, sources, scales, discord }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
+  const lane = discordFor(discord);
   const rows = specs.map(s => {
     const c = consensusFor(s.ratings, tierSources, scales);
     return {
       id: s.id, class: s.class, spec: s.spec, role: s.role,
       ratings: Object.fromEntries(tierSources.map(src => [src.id, s.ratings?.[src.id] ?? null])),
-      consensus: c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count }
+      consensus: c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count },
+      notes: lane.notes(s), bugs: lane.bugs(s)
     };
   });
   for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));
@@ -43,6 +69,7 @@ export function buildPayload({ specs, sources, scales }) {
     bands: scales.consensus.bands,
     spreadThreshold: scales.consensus.spreadThreshold,
     notListed: sources.notListed ?? [],
+    discord: lane.summary,
     specs: rows
   };
 }

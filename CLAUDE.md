@@ -44,8 +44,8 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
    boosting or gold-selling sites; they are never sources. A new outlet is a reviewed edit to
    `data/sources.json` and `data/scales.json`, with its host pinned, and is recorded under
    `notListed` when rejected.
-4. **The template is presentation only.** `src/template.html` holds no Forever data; a test
-   checks it for spec names, the patch label and dates.
+4. **The template is presentation only.** `src/template.html` holds no Forever data; tests
+   check it for spec names, the patch label, dates, and any Discord server or expert name.
 5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
    applies only after that. The apply step refuses the whole file on any problem.
 6. **Warcraft Logs**: read-only. Pages are read in Riley's Brave through Claude in Chrome
@@ -57,6 +57,14 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
    (the retail tracker's honest-source-typing rule).
 8. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
    or restore them.
+9. **Discord is read only through the `discord-scan` skill** (owner decision 2026-12-07,
+   "Expert notes + known bugs"): a local, signed-in, read-only pass over the classic class
+   servers in Riley's own Brave, never an API, a bot or a token. What it reads lands in
+   `data/discord.json` as short distilled notes and bugs, and **never moves a letter, the
+   consensus or a rank**. Only a person their server marks as an expert is named; anyone
+   else's bug report is cited by server and channel. Admin and Moderator are not expert
+   marks (owner decision 2026-12-07, the retail tracker's rule). Raw post text stays in the
+   session scratchpad.
 
 ## Data model
 
@@ -113,6 +121,31 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 block of ratings, with `tier: null` for a spec the list leaves off. Committed, so a letter
 can always be traced to the read it came from.
 
+### `data/discord.json`: expert notes and known bugs (display only)
+`{ scan: { through }, servers: [...], experts: [...], notes: [...], bugs: [...] }`
+
+- `servers[]`: `{ name, classes[], counts[] }`. `counts` is the list of roles that mark an
+  expert on that server, as the scan skill's table records them. An empty list means nobody
+  there can be named yet.
+- `experts[]`: `{ id, name, class, specs?, mark: { server, role, verifiedDate } }`. The role
+  must be on that server's `counts`, and the server must be one for the expert's class.
+  `specs` narrows what they may be quoted on; without it they cover the class.
+- `notes[]`: `{ id, spec | class, expert, date, channel, text, supersededBy? }`. Exactly one
+  of `spec` (one row) or `class` (every row of the class). `text` is a distillation in the
+  tracker's words, 500 characters at most. A superseded note stays in the file and leaves
+  the page.
+- `bugs[]`: `{ id, spec | class, title, detail?, reported, server, channel, expert?,
+  status: "open" | "fixed", fixed?, fixedNote? }`. `expert` only when the reporter is
+  marked. A fixed bug needs both fix fields and is never deleted.
+- Dates are the UTC dates Discord gives the posts, real and not in the future.
+- On the page: a row with notes or bugs opens (a button in the spec cell) to show "Known
+  bugs" (open first, then fixed) and "Expert notes" (newest first, each with author, role,
+  server, channel and date). A red **BUG** mark (`BUG·2` for two) counts the row's open
+  bugs. The how-to box and the footer explain the lane only when it holds something.
+- `buildPayload` hangs `notes` and `bugs` on each spec and reads nothing from them for
+  the consensus; `test/discord.test.mjs` compares every letter, score and rank with and
+  without the lane.
+
 ## Sources (as of 2026-11-30)
 
 | Outlet | Pages | Scale | Dates | Access |
@@ -152,20 +185,29 @@ scope, owner decision), and boosting or gold-selling sites.
 Manual, in Claude in Chrome, when Riley asks: `.claude/skills/refresh-tiers/SKILL.md` is the
 procedure, with the per-outlet extraction scripts and their traps.
 
+The class Discords are a separate pass, `.claude/skills/discord-scan/SKILL.md`: the server
+table (guild ids, Forever channels, which roles count, which servers open on a ban-trap
+channel), the safety rules and the reading recipe. First run 2026-12-07: eight servers read, ten
+notes, seven bugs.
+
 ## Left out of v1 on purpose
 
-PTR tracking, forecasts, creator takes, WCL metrics, a nightly job and gates. Add any of
-them only when Riley asks. (A GitHub remote and hosting were on this list until Riley asked
-for them on 2026-12-07.)
+PTR tracking, forecasts, creator takes from videos, WCL metrics, a nightly job and gates. Add
+any of them only when Riley asks. (A GitHub remote and hosting were on this list until Riley
+asked for them on 2026-12-07, and the Discord lane was added the same day.) The community
+bug tracker several servers point to, `github.com/ClassicWoWCommunity/forever-bugs`, is not
+a source; adding it is an owner decision.
 
 ## Layout
 
 ```
-data/     specs.json · sources.json · scales.json · reads/<date>.json
+data/     specs.json · sources.json · scales.json · reads/<date>.json ·
+          discord.json (expert notes and known bugs from the class Discords, display only)
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
           load.mjs · build.mjs · template.html · serve.mjs
-test/     normalize · validate · apply-ratings · build
-.claude/  skills/refresh-tiers/ (SKILL.md + log.md) · launch.json (serve on 8318)
+test/     normalize · validate · apply-ratings · build · discord
+.claude/  skills/refresh-tiers/ and skills/discord-scan/ (each SKILL.md + log.md) ·
+          launch.json (serve on 8318)
 .github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages)
 dist/     index.html (generated, gitignored)
 ```

@@ -128,11 +128,127 @@ function validateSpecs(specs, sources, scales, errors) {
   }
 }
 
-export function validateData({ specs, sources, scales }, { today = null } = {}) {
+/* data/discord.json: what the discord-scan skill read in the class Discords. Display only;
+   nothing here reaches a letter. The checks carry the lane's two promises: a person is named
+   only when their server marks them as an expert (a registered server, a role on that
+   server's counts list), and text is a short distillation, never a transcript. */
+const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const NOTE_MAX = 500;
+function validateDiscord(discord, specs, errors, today) {
+  if (discord === undefined || discord === null) return;
+  const where = "discord.json";
+  const classes = new Set((specs ?? []).map(s => s.class));
+  const specById = new Map((specs ?? []).map(s => [s.id, s]));
+  const dateOk = (v, label) => {
+    if (!isIsoDate(v)) { errors.push(`${label} must be a real YYYY-MM-DD date`); return false; }
+    if (today && v > today) { errors.push(`${label} ${v} is in the future`); return false; }
+    return true;
+  };
+  const through = discord.scan?.through ?? null;
+  if (through !== null) dateOk(through, `${where}: scan.through`);
+
+  const servers = new Map();
+  for (const s of discord.servers ?? []) {
+    if (typeof s?.name !== "string" || !s.name) { errors.push(`${where}: every server needs a name`); continue; }
+    if (servers.has(s.name)) errors.push(`${where}: server "${s.name}" is listed twice`);
+    servers.set(s.name, s);
+    if (!Array.isArray(s.classes) || s.classes.length === 0 || s.classes.some(c => !classes.has(c))) errors.push(`${where}: server "${s.name}" needs classes from the roster`);
+    if (!Array.isArray(s.counts) || s.counts.some(r => typeof r !== "string" || !r)) errors.push(`${where}: server "${s.name}" needs a counts list (the roles that mark an expert there; it may be empty)`);
+  }
+
+  const experts = new Map();
+  for (const e of discord.experts ?? []) {
+    if (typeof e?.id !== "string" || !KEBAB.test(e.id)) { errors.push(`${where}: expert id "${e?.id}" must be lowercase words joined by dashes`); continue; }
+    const w = `${where}: expert "${e.id}"`;
+    if (experts.has(e.id)) errors.push(`${w} is listed twice`);
+    experts.set(e.id, e);
+    if (typeof e.name !== "string" || !e.name) errors.push(`${w} needs a name, as the server shows it`);
+    if (!classes.has(e.class)) errors.push(`${w}: class "${e.class}" is not in the roster`);
+    const srv = servers.get(e.mark?.server);
+    if (!srv) errors.push(`${w}: mark.server "${e.mark?.server}" is not a registered server`);
+    else {
+      if (!srv.classes?.includes(e.class)) errors.push(`${w}: ${srv.name} is not a ${e.class} server`);
+      if (!srv.counts?.includes(e.mark.role)) errors.push(`${w}: role "${e.mark.role}" is not on ${srv.name}'s counts list, so it does not mark an expert`);
+    }
+    dateOk(e.mark?.verifiedDate, `${w}: mark.verifiedDate`);
+    if (e.specs !== undefined && (!Array.isArray(e.specs) || e.specs.length === 0 || e.specs.some(id => specById.get(id)?.class !== e.class))) errors.push(`${w}: specs must be spec ids of class ${e.class}`);
+  }
+
+  const textOk = (v, label, max) => {
+    if (typeof v !== "string" || v.trim().length < 10) errors.push(`${label} needs a sentence of text`);
+    else if (v.length > max) errors.push(`${label} is ${v.length} characters; distill it to ${max} or fewer (never a transcript)`);
+  };
+  const channelOk = (v, label) => { if (typeof v !== "string" || !/^#\S+$/.test(v)) errors.push(`${label}: channel must look like #forever-pve`); };
+
+  const notes = new Map();
+  for (const n of discord.notes ?? []) {
+    if (typeof n?.id !== "string" || !KEBAB.test(n.id)) { errors.push(`${where}: note id "${n?.id}" must be lowercase words joined by dashes`); continue; }
+    const w = `${where}: note "${n.id}"`;
+    if (notes.has(n.id)) errors.push(`${w} is listed twice`);
+    notes.set(n.id, n);
+    /* A note is about one spec, or about the whole class (it then shows on every spec of it). */
+    const hasSpec = n.spec !== undefined, hasClass = n.class !== undefined;
+    if (hasSpec === hasClass) errors.push(`${w} needs exactly one of spec (one spec) or class (every spec of the class)`);
+    const spec = hasSpec ? specById.get(n.spec) : null;
+    if (hasSpec && !spec) errors.push(`${w}: spec "${n.spec}" is not in the roster`);
+    if (hasClass && !classes.has(n.class)) errors.push(`${w}: class "${n.class}" is not in the roster`);
+    const cls = spec ? spec.class : hasClass ? n.class : null;
+    const e = experts.get(n.expert);
+    if (!e) errors.push(`${w}: author "${n.expert}" is not a registered expert (only authors a server marks are named)`);
+    else if (cls) {
+      if (e.class !== cls) errors.push(`${w}: ${e.name} is marked for ${e.class}, not ${cls}`);
+      else if (e.specs && !spec) errors.push(`${w}: ${e.name} is scoped to some specs, so a class-wide note is outside their scope`);
+      else if (e.specs && !e.specs.includes(spec.id)) errors.push(`${w}: ${spec.id} is outside ${e.name}'s specs`);
+    }
+    dateOk(n.date, `${w}: date`);
+    channelOk(n.channel, w);
+    textOk(n.text, `${w}: text`, NOTE_MAX);
+  }
+  for (const n of notes.values()) {
+    if (n.supersededBy === undefined) continue;
+    const by = notes.get(n.supersededBy);
+    if (!by || by === n) errors.push(`${where}: note "${n.id}" is superseded by "${n.supersededBy}", which is not another note`);
+    else if (by.spec !== n.spec || by.class !== n.class || by.expert !== n.expert) errors.push(`${where}: note "${n.id}" can only be superseded by the same author's note on the same spec`);
+    else if (isIsoDate(by.date) && isIsoDate(n.date) && by.date < n.date) errors.push(`${where}: note "${n.id}" is superseded by an older note`);
+  }
+
+  const bugs = new Set();
+  for (const b of discord.bugs ?? []) {
+    if (typeof b?.id !== "string" || !KEBAB.test(b.id)) { errors.push(`${where}: bug id "${b?.id}" must be lowercase words joined by dashes`); continue; }
+    const w = `${where}: bug "${b.id}"`;
+    if (bugs.has(b.id)) errors.push(`${w} is listed twice`);
+    bugs.add(b.id);
+    const hasSpec = b.spec !== undefined, hasClass = b.class !== undefined;
+    if (hasSpec === hasClass) errors.push(`${w} needs exactly one of spec (one spec) or class (every spec of the class)`);
+    const cls = hasSpec ? specById.get(b.spec)?.class : b.class;
+    if (hasSpec && !specById.has(b.spec)) errors.push(`${w}: spec "${b.spec}" is not in the roster`);
+    if (hasClass && !classes.has(b.class)) errors.push(`${w}: class "${b.class}" is not in the roster`);
+    const srv = servers.get(b.server);
+    if (!srv) errors.push(`${w}: server "${b.server}" is not a registered server`);
+    else if (cls && !srv.classes?.includes(cls)) errors.push(`${w}: ${srv.name} is not a ${cls} server`);
+    channelOk(b.channel, w);
+    if (b.expert !== undefined) {
+      const e = experts.get(b.expert);
+      if (!e) errors.push(`${w}: reporter "${b.expert}" is not a registered expert; an unmarked reporter is cited by server and channel only`);
+      else if (cls && e.class !== cls) errors.push(`${w}: ${e.name} is marked for ${e.class}, not ${cls}`);
+    }
+    textOk(b.title, `${w}: title`, 140);
+    if (b.detail !== undefined) textOk(b.detail, `${w}: detail`, NOTE_MAX);
+    const reportedOk = dateOk(b.reported, `${w}: reported`);
+    if (b.status !== "open" && b.status !== "fixed") errors.push(`${w}: status must be open or fixed`);
+    if (b.status === "fixed") {
+      if (dateOk(b.fixed, `${w}: fixed`) && reportedOk && b.fixed < b.reported) errors.push(`${w}: fixed ${b.fixed} is before reported ${b.reported}`);
+      if (typeof b.fixedNote !== "string" || !b.fixedNote.trim()) errors.push(`${w}: a fixed bug needs fixedNote (who said so and where)`);
+    } else if (b.fixed !== undefined || b.fixedNote !== undefined) errors.push(`${w}: only a fixed bug carries fixed and fixedNote`);
+  }
+}
+
+export function validateData({ specs, sources, scales, discord }, { today = null } = {}) {
   const errors = [];
   validateScales(scales, errors);
   validateSources(sources, scales, errors, today);
   validateSpecs(specs, sources, scales, errors);
+  validateDiscord(discord, specs, errors, today);
   return errors;
 }
 
