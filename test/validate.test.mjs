@@ -18,8 +18,8 @@ test("specId builds the roster id from class, spec and role", () => {
 
 test("a letter outside the outlet's scale is refused", () => {
   const d = fresh();
-  d.specs[0].ratings.icyveins = "D";
-  has(errorsOf(d), /tier "D" is not in scale "icyveins"/);
+  d.specs[0].ratings.mobalytics = "D";
+  has(errorsOf(d), /tier "D" is not in scale "mobalytics"/);
 });
 
 test("a rating from an unregistered outlet is refused", () => {
@@ -49,6 +49,8 @@ test("a letter without a snapshot date on its page is refused", () => {
 test("page dates must be real and in order", () => {
   const d = fresh();
   const pg = d.sources.sources[0].pages[0];
+  pg.snapshot = "2026-11-30";
+  pg.listChanged = null;
   pg.pageDate = "2026-12-05";
   has(errorsOf(d), /pageDate 2026-12-05 is after the snapshot/);
   pg.pageDate = "2026-02-30";

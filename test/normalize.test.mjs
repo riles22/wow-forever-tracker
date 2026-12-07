@@ -16,7 +16,8 @@ test("scoreFor maps letters through the outlet's scale and passes null through",
   assert.equal(scoreFor(scales, "wowhead", "D"), 0);
   assert.equal(scoreFor(scales, "icyveins", "C"), 25);
   assert.equal(scoreFor(scales, "icyveins", null), null);
-  assert.throws(() => scoreFor(scales, "icyveins", "D"), /not defined/);
+  assert.equal(scoreFor(scales, "icyveins", "D"), 0);
+  assert.throws(() => scoreFor(scales, "mobalytics", "D"), /not defined/);
   assert.throws(() => scoreFor(scales, "nope", "S"), /Unknown scale/);
 });
 

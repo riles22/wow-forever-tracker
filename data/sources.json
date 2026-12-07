@@ -18,25 +18,25 @@
           "role": "DPS",
           "label": "DPS PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/dps-pve-rankings",
-          "snapshot": "2026-11-30",
-          "pageDate": "2026-11-21",
-          "listChanged": "2026-11-13"
+          "snapshot": "2026-12-07",
+          "pageDate": "2026-12-03",
+          "listChanged": "2026-12-03"
         },
         {
           "role": "Tank",
           "label": "Tank PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
-          "snapshot": "2026-11-30",
-          "pageDate": "2026-11-21",
+          "snapshot": "2026-12-07",
+          "pageDate": "2026-12-02",
           "listChanged": "2026-11-13"
         },
         {
           "role": "Healer",
           "label": "Healer PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
-          "snapshot": "2026-11-30",
-          "pageDate": "2026-11-21",
-          "listChanged": "2026-11-13"
+          "snapshot": "2026-12-07",
+          "pageDate": "2026-12-02",
+          "listChanged": "2026-12-02"
         }
       ]
     },
@@ -52,7 +52,7 @@
           "role": "DPS",
           "label": "PvE DPS tier list",
           "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-dps-specs",
-          "snapshot": "2026-11-30",
+          "snapshot": "2026-12-07",
           "pageDate": "2026-11-15",
           "listChanged": "2026-11-15"
         },
@@ -60,7 +60,7 @@
           "role": "Tank",
           "label": "PvE tank tier list",
           "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-tank-specs",
-          "snapshot": "2026-11-30",
+          "snapshot": "2026-12-07",
           "pageDate": "2026-11-15",
           "listChanged": "2026-11-15"
         },
@@ -68,7 +68,7 @@
           "role": "Healer",
           "label": "PvE healer tier list",
           "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-healer-specs",
-          "snapshot": "2026-11-30",
+          "snapshot": "2026-12-07",
           "pageDate": "2026-11-15",
           "listChanged": "2026-11-15"
         }
@@ -86,24 +86,24 @@
           "role": "DPS",
           "label": "DPS tier list",
           "url": "https://mobalytics.gg/wow-forever/tier-lists/dps",
-          "snapshot": "2026-11-30",
-          "pageDate": "2026-11-30",
+          "snapshot": "2026-12-07",
+          "pageDate": "2026-12-07",
           "listChanged": null
         },
         {
           "role": "Tank",
           "label": "Tanking tier list",
           "url": "https://mobalytics.gg/wow-forever/tier-lists/tanking",
-          "snapshot": "2026-11-30",
-          "pageDate": "2026-11-30",
+          "snapshot": "2026-12-07",
+          "pageDate": "2026-12-07",
           "listChanged": null
         },
         {
           "role": "Healer",
           "label": "Healing tier list",
           "url": "https://mobalytics.gg/wow-forever/tier-lists/healing",
-          "snapshot": "2026-11-30",
-          "pageDate": "2026-11-30",
+          "snapshot": "2026-12-07",
+          "pageDate": "2026-12-07",
           "listChanged": null
         }
       ]

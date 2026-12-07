@@ -20,7 +20,8 @@ test("the payload carries every spec, each with a consensus and a rank in its ro
     const ranks = p.specs.filter(s => s.role === role).map(s => s.rank);
     assert.equal(Math.min(...ranks), 1, `${role} ranking starts at 1`);
   }
-  assert.equal(p.latestSnapshot, "2026-11-30");
+  const snapshots = data.sources.sources.flatMap(s => s.pages.map(pg => pg.snapshot)).filter(Boolean).sort();
+  assert.equal(p.latestSnapshot, snapshots.at(-1));
 });
 
 test("equal consensus means share a rank (competition ranking)", () => {

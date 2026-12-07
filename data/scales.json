@@ -8,8 +8,8 @@
     },
     "icyveins": {
       "label": "Icy Veins",
-      "tiers": ["S", "A", "B", "C"],
-      "values": { "S": 100, "A": 75, "B": 50, "C": 25 }
+      "tiers": ["S", "A", "B", "C", "D"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25, "D": 0 }
     },
     "mobalytics": {
       "label": "Mobalytics",

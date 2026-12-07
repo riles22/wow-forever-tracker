@@ -74,6 +74,9 @@ JSON.stringify({updated:t.slice(a,a+60), list:t.slice(i+k.length,j), changelog:c
 - Dates come from the changelog (`15 Nov. 2026: Tier List Pre-Raid Update.`). Both
   `pageDate` and `listChanged` were 2026-11-15 on 2026-11-30.
 - These are raid lists, marked NOT FINAL by the page.
+- The changelog does not record every move. On 2026-12-07 Arms Warrior had gone from C to a
+  new D row while the changelog and "Last Updated" still said Nov 15. Compare the letters
+  themselves every read; keep the page's stated dates and say so in the note.
 
 ### Mobalytics (`mobalytics.gg/wow-forever/tier-lists/{dps,tanking,healing}`)
 

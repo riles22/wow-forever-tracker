@@ -1,11 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { loadData, formatSpecs } from "../src/load.mjs";
 import { applyRatings } from "../src/apply-ratings.mjs";
 
-const fresh = () => structuredClone(loadData());
-const committedReads = JSON.parse(readFileSync(new URL("../data/reads/2026-11-30.json", import.meta.url), "utf8"));
+/* Every fixture starts from the committed data with its page dates rewound to BASE, so no
+   assertion here depends on when the lists were last refreshed. (Until 2026-12-07 these tests
+   named the first read file and its dates outright, and the second refresh reddened four.) */
+const BASE = "2026-11-30";
+const fresh = () => {
+  const d = structuredClone(loadData());
+  for (const s of d.sources.sources) for (const p of s.pages) { p.snapshot = BASE; p.pageDate = null; p.listChanged = null; }
+  return d;
+};
+const readsDir = new URL("../data/reads/", import.meta.url);
+const newestReads = readdirSync(readsDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
+const committedReads = JSON.parse(readFileSync(new URL(newestReads, readsDir), "utf8"));
+const otherLetter = t => (t === "A" ? "B" : "A");
 
 /* A full Icy Veins Tank block built from the committed data, so the tests track the roster. */
 function tankBlock(data, overrides = {}) {
@@ -15,8 +26,8 @@ function tankBlock(data, overrides = {}) {
   return { readOn: "2026-12-07", pages: [{ source: "icyveins", role: "Tank", pageDate: "2026-12-06", listChanged: "2026-12-06" }], ratings: rows };
 }
 
-test("re-applying the committed reads changes nothing", () => {
-  const { errors, changes, data } = applyRatings(fresh(), committedReads);
+test("re-applying the newest committed reads changes nothing", () => {
+  const { errors, changes, data } = applyRatings(structuredClone(loadData()), committedReads);
   assert.deepEqual(errors, []);
   assert.equal(changes.length, 0);
   assert.equal(formatSpecs(data.specs), readFileSync(new URL("../data/specs.json", import.meta.url), "utf8").replace(/\r\n/g, "\n"));
@@ -24,15 +35,17 @@ test("re-applying the committed reads changes nothing", () => {
 
 test("a changed letter is reported and only the read page gets the new dates", () => {
   const d = fresh();
-  const { errors, changes, data } = applyRatings(d, tankBlock(d, { "paladin-protection-tank": "A" }));
+  const was = d.specs.find(s => s.id === "paladin-protection-tank").ratings.icyveins;
+  const now = otherLetter(was);
+  const { errors, changes, data } = applyRatings(d, tankBlock(d, { "paladin-protection-tank": now }));
   assert.deepEqual(errors, []);
   assert.equal(changes.length, 1);
-  assert.equal(changes[0].before, "B");
-  assert.equal(changes[0].after, "A");
+  assert.equal(changes[0].before, was);
+  assert.equal(changes[0].after, now);
   const iv = data.sources.sources.find(s => s.id === "icyveins");
   assert.equal(iv.pages.find(p => p.role === "Tank").snapshot, "2026-12-07");
-  assert.equal(iv.pages.find(p => p.role === "DPS").snapshot, "2026-11-30");
-  assert.equal(d.specs.find(s => s.id === "paladin-protection-tank").ratings.icyveins, "B", "input data is not mutated");
+  assert.equal(iv.pages.find(p => p.role === "DPS").snapshot, BASE);
+  assert.equal(d.specs.find(s => s.id === "paladin-protection-tank").ratings.icyveins, was, "input data is not mutated");
 });
 
 test("aliases match case-insensitively (Feral Combat, prot)", () => {
@@ -72,8 +85,8 @@ test("pages and ratings must pair up, and letters must be on the outlet's scale"
   noRows.pages.push({ source: "wowhead", role: "Tank", pageDate: "2026-12-01" });
   assert.ok(applyRatings(d, noRows).errors.some(e => /pages entry wowhead Tank has no ratings/.test(e)));
   const offScale = tankBlock(d);
-  offScale.ratings[0].tier = "D";
-  assert.ok(applyRatings(d, offScale).errors.some(e => /tier "D" is not in scale "icyveins"/.test(e)));
+  offScale.ratings[0].tier = "F";
+  assert.ok(applyRatings(d, offScale).errors.some(e => /tier "F" is not in scale "icyveins"/.test(e)));
 });
 
 test("duplicate rows and a bad read date are refused", () => {

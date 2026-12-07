@@ -82,8 +82,9 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 
 ### `data/scales.json`: letters to numbers
 - Every outlet letter sits on one 0-100 axis: S 100, A 75, B 50, C 25, D 0. **The same
-  letter has the same value at every outlet**; a test pins that. Wowhead has a D row, Icy
-  Veins and Mobalytics stop at C.
+  letter has the same value at every outlet**; a test pins that. Wowhead and Icy Veins have a
+  D row (Icy Veins gained its own on the 2026-12-07 read, holding Arms Warrior; owner-approved
+  scale edit that day); Mobalytics stops at C.
 - Consensus is the unweighted mean of the outlets that rate the spec, mapped through
   `consensus.bands` to a half-step letter: S, A+, A, B+, B, C+, C, D+, D (owner decision
   2026-11-30). A plus means the outlets split between that letter and the one above, for
@@ -104,7 +105,7 @@ can always be traced to the read it came from.
 | Outlet | Pages | Scale | Dates | Access |
 |---|---|---|---|---|
 | Wowhead | DPS, Tank, Healer PvE rankings | S-D | "Updated" line + changelog table | plain fetch and Chrome both work |
-| Icy Veins | PvE (raid) DPS, Tank, Healer | S-C | changelog ("15 Nov. 2026: ...") | HTTP 403 to automated fetch; read in Chrome |
+| Icy Veins | PvE (raid) DPS, Tank, Healer | S-D | changelog ("15 Nov. 2026: ...") | HTTP 403 to automated fetch; read in Chrome |
 | Mobalytics | DPS, Tanking, Healing | S-C | "Updated on" only, no changelog | client-rendered; read in Chrome |
 
 Left out (recorded in `notListed`): Mobalytics "by Progress" lists (one vote per outlet),
