@@ -1,5 +1,5 @@
 /* data/ + src/template.html -> dist/index.html, one self-contained page, plus the icon
-   files beside it. The build refuses to run on validation errors. Nothing here reads the
+   files, the link-preview card, robots.txt and sitemap.xml beside it. The build refuses to run on validation errors. Nothing here reads the
    clock, so the same data always builds the same page. */
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -14,6 +14,23 @@ import { hotfixFeed } from "./hotfixes.mjs";
 /* Copied from src/assets/ into dist/ beside the page: the sized icons that shortcut and
    touch launchers fetch. The tab icon itself is an inline SVG in the template. */
 export const ICON_ASSETS = ["favicon-192.png", "apple-touch-icon.png"];
+/* The 1200x630 link-preview image the head names in og:image (its source is
+   src/assets/og-card.html, which is not published). */
+export const PREVIEW_CARD = "og-card.png";
+export const STATIC_ASSETS = [...ICON_ASSETS, PREVIEW_CARD];
+export const SITE_URL = "https://forever.wowspectracker.com/";
+
+/* What a crawler is told (2026-12-08): both files returned 404 until then. The site is
+   one page, so the sitemap is one address; its lastmod is the newest date a list was
+   read, the one date the data owns. Reads no clock. */
+export function robotsTxt() {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`;
+}
+export function sitemapXml(latestSnapshot) {
+  const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(latestSnapshot ?? "") ? `<lastmod>${latestSnapshot}</lastmod>` : "";
+  return `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE_URL}</loc>${lastmod}</url>\n</urlset>\n`;
+}
 
 /* Competition ranking within a role on the consensus mean: equal means share a rank
    (1, 1, 3). Unrated specs get no rank. */
@@ -202,7 +219,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const html = finishHtml(renderHtml(template, payload), template);
   mkdirSync(join(ROOT, "dist"), { recursive: true });
   writeFileSync(join(ROOT, "dist", "index.html"), html);
-  for (const name of ICON_ASSETS) copyFileSync(join(ROOT, "src", "assets", name), join(ROOT, "dist", name));
+  for (const name of STATIC_ASSETS) copyFileSync(join(ROOT, "src", "assets", name), join(ROOT, "dist", name));
+  writeFileSync(join(ROOT, "dist", "robots.txt"), robotsTxt());
+  writeFileSync(join(ROOT, "dist", "sitemap.xml"), sitemapXml(payload.latestSnapshot));
   const rated = payload.specs.filter(s => s.consensus).length;
   console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, lists read ${payload.latestSnapshot ?? "never"}`);
 }

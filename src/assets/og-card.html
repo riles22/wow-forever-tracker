@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Source of og-card.png, the 1200x630 link-preview image the page names in og:image.
+     Not published: the build copies the PNG only. To change the card, edit this file,
+     open it in a 1200x630 viewport with web fonts loaded, and screenshot it over
+     og-card.png. Patch-agnostic on purpose, like the head: no label here can go stale. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:630px}
+body{background:#0F0B08;color:#F4ECDF;font-family:Inter,system-ui,sans-serif;overflow:hidden;position:relative}
+.glow{position:absolute;inset:0;background:
+  radial-gradient(700px 420px at 86% 12%,rgba(227,166,60,.20),transparent 70%),
+  radial-gradient(620px 380px at 8% 100%,rgba(255,140,46,.10),transparent 70%)}
+.frame{position:absolute;inset:26px;border:1.5px solid rgba(227,166,60,.42);border-radius:28px}
+.wrap{position:absolute;inset:0;padding:84px 92px;display:flex;flex-direction:column;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:26px}
+.mark{width:104px;height:104px;border-radius:22px;background:#19120C;border:6px solid #E3A63C;padding:19px 17px;display:flex;flex-direction:column;justify-content:space-between}
+.mark i{display:block;height:15px;border-radius:8px}
+.mark i:nth-child(1){width:100%;background:#FF8C2E}
+.mark i:nth-child(2){width:74%;background:#B57BF2}
+.mark i:nth-child(3){width:47%;background:#559FEF}
+.name{font:700 56px/1 Cinzel,Georgia,serif;letter-spacing:.02em;color:#fff}
+h1{font:600 62px/1.12 Inter,system-ui,sans-serif;letter-spacing:-.02em;max-width:1000px}
+h1 b{color:#E3A63C;font-weight:600}
+.sub{margin-top:22px;font:400 29px/1.35 Inter,system-ui,sans-serif;color:#C9B79B;max-width:980px}
+.foot{display:flex;justify-content:space-between;align-items:center;font:500 26px/1 "JetBrains Mono",ui-monospace,monospace;color:#C9B79B}
+.tiers{display:flex;gap:12px}
+.tiers span{width:58px;height:46px;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#201405}
+.tiers span:nth-child(1){background:#FF8C2E}
+.tiers span:nth-child(2){background:#B57BF2}
+.tiers span:nth-child(3){background:#559FEF}
+.url{color:#F4ECDF}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="frame"></div>
+<div class="wrap">
+  <div class="brand">
+    <div class="mark"><i></i><i></i><i></i></div>
+    <div class="name">Forever Spec Tracker</div>
+  </div>
+  <div>
+    <h1>Every WoW: Forever tier list, <b>one consensus</b></h1>
+    <p class="sub">Every spec in PvE, each outlet's own letter and the date it was read, and what moved since the last read.</p>
+  </div>
+  <div class="foot">
+    <div class="tiers"><span>S</span><span>A</span><span>B</span></div>
+    <div class="url">forever.wowspectracker.com</div>
+  </div>
+</div>
+</body>
+</html>

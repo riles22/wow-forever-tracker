@@ -1,17 +1,19 @@
 /* Preview dist/ at http://localhost:8318 (the retail tracker uses 8317). Serves only
-   the built page and its icons, each by name; run `npm run build` first. */
+   the built page, its images, robots.txt and sitemap.xml, each by name; run `npm run build` first. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ROOT } from "./load.mjs";
-import { ICON_ASSETS } from "./build.mjs";
+import { STATIC_ASSETS } from "./build.mjs";
 
 const PORT = Number(process.env.PORT) || 8318;
 const HTML = "text/html; charset=utf-8";
 const FILES = {
   "/": ["index.html", HTML],
   "/index.html": ["index.html", HTML],
-  ...Object.fromEntries(ICON_ASSETS.map(f => ["/" + f, [f, "image/png"]])),
+  ...Object.fromEntries(STATIC_ASSETS.map(f => ["/" + f, [f, "image/png"]])),
+  "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
+  "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
 };
 
 createServer(async (req, res) => {
