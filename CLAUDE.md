@@ -214,6 +214,36 @@ first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
   them for a letter; `test/hotfixes.test.mjs` compares every letter, score and rank with
   and without the file.
 
+### `data/creators.json`: creator takes (display only)
+`{ watch: { since }, creators: [...], takes: [...], seen: [...] }`. Owner decisions
+2026-12-07: takes come from **creators Riley approved**, are written by the
+`watch-creators` skill on a local run that **opens a pull request** (Riley merges; nothing
+is published unattended), and never change a letter.
+
+- `creators[]`: `{ id, name, kind: "specialist" | "general", class?, specs?, credential,
+  links: { youtube?, twitch?, guide?, x? }, channelId?, approved }`. A specialist has a
+  roster class and may be narrowed to `specs`; a general creator has neither. `credential`
+  says in 200 characters why they are tracked, and the page prints it beside every take.
+  `approved` is the day Riley approved them: **no creator is added, removed or re-scoped
+  without Riley.** Links are https on their own hosts (`guide` is Icy Veins or Wowhead), and
+  a `youtube` link needs the channel's `channelId`, or its feed is never read.
+- `takes[]`: `{ id, creator, spec | class, date, url, text, supersededBy? }`. `text` is a
+  distillation in the tracker's words, 400 characters at most, never a quotation; `url` is
+  the video or page it came from (YouTube, Icy Veins or Wowhead) and `date` the day it was
+  published. A specialist is quoted only inside their class and specs. A superseded take
+  stays in the file and leaves the page.
+- `seen[]`: `{ video, creator, date, outcome }`, one entry per video a run read (`takes`,
+  `none`, `not-forever`, `no-captions`), so no run reads a video twice. It never reaches the
+  page.
+- `watch.since`: videos published before this day are not read.
+- On the page: a "Creator takes" section in the spec's drawer (text, who, why they are
+  tracked, date, a link), an "N takes" count in the row, a Compare row, and a "Creators"
+  paragraph in the footer naming everyone tracked. All of it appears only when a take or a
+  creator is on file.
+- `buildPayload` hangs `takes` on each spec and reads nothing from them for a letter;
+  `test/creators.test.mjs` compares every letter, score and rank with and without the file.
+  The tests use made-up creators (`test/fixtures/creators.mjs`), never a real person's words.
+
 ### Computed at build time (never hand-written)
 
 - **Movement** (`src/changes.mjs`, added 2026-12-07): the build replays `data/reads/*.json`
@@ -285,13 +315,14 @@ links. Do not add those unasked.
 - **Touch.** Under `pointer: coarse` every control is at least 24px both ways and the main
   ones 40px. Motion follows the OS reduced-motion setting.
 
-**Asked for on 2026-12-07.** The hotfix feed is built (`data/hotfixes.json` above). **Not
-built yet:** a nightly check for creator takes beyond Discord, wanted most once the raids
-open on 2026-12-09. Owner decisions for it, same day: a scheduled Claude run on Riley's PC
-(not an Action) that distils new creator videos and posts into short cited takes and opens
-a pull request, which Riley merges, so nothing is published unattended; takes are display
-only and never change a letter; and the creators to track are proposed to Riley as a list
-and approved before anyone is tracked.
+**Asked for on 2026-12-07.** The hotfix feed is built (`data/hotfixes.json` above), and so
+is the creator-take lane (`data/creators.json` above, `.claude/skills/watch-creators/`):
+wanted most once the raids open on 2026-12-09. Owner decisions for it, same day: a scheduled
+Claude run on Riley's PC (not an Action) distils new creator videos into short cited takes
+and opens a pull request, which Riley merges, so nothing is published unattended; takes are
+display only; and the creators to track are proposed to Riley as a list and approved before
+anyone is tracked. **Until Riley approves that list `creators` is empty, and the scheduled
+task is created only after it holds someone.**
 
 ## Sources (as of 2026-11-30)
 
@@ -337,12 +368,17 @@ table (guild ids, Forever channels, which roles count, which servers open on a b
 channel), the safety rules and the reading recipe. First run 2026-12-07: eight servers read, ten
 notes, seven bugs.
 
+Creators are a third pass, `.claude/skills/watch-creators/SKILL.md`: approved creators'
+YouTube feeds, captions through yt-dlp, takes into `data/creators.json`, any unsummarised
+hotfix day filled in, and a pull request for Riley. It never pushes to `main`.
+
 ## Left out of v1 on purpose
 
-PTR tracking, forecasts, creator takes from videos, WCL metrics, and a nightly refresh of the
-letters with its gates. Add any of them only when Riley asks. (A GitHub remote and hosting
-were on this list until Riley asked for them on 2026-12-07; the Discord lane and the hotfix
-feed, whose daily Action reads no outlet and moves no letter, were added the same day.) The community
+PTR tracking, forecasts, WCL metrics, and a nightly refresh of the letters with its gates.
+Add any of them only when Riley asks. (A GitHub remote and hosting were on this list until
+Riley asked for them on 2026-12-07; the Discord lane, the hotfix feed, whose daily Action
+reads no outlet and moves no letter, and the creator-take lane were added the same day.
+Takes are display only: they are not an expert panel and feed no forecast.) The community
 bug tracker several servers point to, `github.com/ClassicWoWCommunity/forever-bugs`, is not
 a source; adding it is an owner decision.
 
@@ -351,15 +387,18 @@ a source; adding it is an owner decision.
 ```
 data/     specs.json · sources.json · scales.json · reads/<date>.json ·
           discord.json (expert notes and known bugs from the class Discords, display only) ·
-          hotfixes.json (Blizzard's class hotfixes by day, display only)
+          hotfixes.json (Blizzard's class hotfixes by day, display only) ·
+          creators.json (approved creators and their takes, display only)
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
           merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
           icon copy) · template.html · serve.mjs (the page and its two icons, by name) ·
           assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them)
 test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes ·
+          creators (+ fixtures/creators.mjs, made-up creators for the tests) ·
           ui (browser tests of the page's script; skip without Playwright)
-.claude/  skills/refresh-tiers/ and skills/discord-scan/ (each SKILL.md + log.md) ·
+.claude/  skills/refresh-tiers/, skills/discord-scan/ and skills/watch-creators/ (each
+          SKILL.md + log.md) ·
           launch.json (serve on 8318)
 .github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages) ·
           workflows/ci.yml (every pull request: the suite, then the suite again with

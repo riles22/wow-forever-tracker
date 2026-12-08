@@ -22,6 +22,7 @@ export function loadData(dir = DATA) {
     scales: readJson(join(dir, "scales.json")),
     discord: readJson(join(dir, "discord.json")),
     hotfixes: existsSync(join(dir, "hotfixes.json")) ? readJson(join(dir, "hotfixes.json")) : null,
+    creators: existsSync(join(dir, "creators.json")) ? readJson(join(dir, "creators.json")) : null,
     reads: loadReads(dir)
   };
 }

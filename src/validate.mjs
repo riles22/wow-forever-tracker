@@ -304,8 +304,103 @@ function validateHotfixes(hotfixes, specs, errors, today) {
   }
 }
 
-export function validateData({ specs, sources, scales, discord, hotfixes }, { today = null } = {}) {
+/* data/creators.json: short cited takes from creators Riley has approved. Display only.
+   The checks carry the lane's promises: a creator is on file only with an approval date, a
+   specialist is quoted only on their own class and specs, every take cites the video or
+   page it came from on a known host, and text is a short distillation in our own words. */
+export const TAKE_MAX = 400;
+const CREATOR_KINDS = ["specialist", "general"];
+const LINK_HOSTS = {
+  youtube: ["www.youtube.com"], twitch: ["www.twitch.tv"],
+  guide: ["www.icy-veins.com", "www.wowhead.com"], x: ["x.com", "twitter.com"]
+};
+const TAKE_HOSTS = ["www.youtube.com", "youtu.be", "www.icy-veins.com", "www.wowhead.com"];
+const SEEN_OUTCOMES = ["takes", "none", "not-forever", "no-captions"];
+const httpsOn = (v, hosts) => { try { const u = new URL(v); return u.protocol === "https:" && hosts.includes(u.hostname); } catch { return false; } };
+function validateCreators(creators, specs, errors, today) {
+  if (creators === undefined || creators === null) return;
+  const where = "creators.json";
+  const classes = new Set((specs ?? []).map(s => s.class));
+  const specById = new Map((specs ?? []).map(s => [s.id, s]));
+  const dateOk = (v, label) => {
+    if (!isIsoDate(v)) { errors.push(`${label} must be a real YYYY-MM-DD date`); return false; }
+    if (today && v > today) { errors.push(`${label} ${v} is in the future`); return false; }
+    return true;
+  };
+  dateOk(creators.watch?.since, `${where}: watch.since`);
+
+  const byId = new Map();
+  for (const c of creators.creators ?? []) {
+    if (typeof c?.id !== "string" || !KEBAB.test(c.id)) { errors.push(`${where}: creator id "${c?.id}" must be lowercase words joined by dashes`); continue; }
+    const w = `${where}: creator "${c.id}"`;
+    if (byId.has(c.id)) errors.push(`${w} is listed twice`);
+    byId.set(c.id, c);
+    if (typeof c.name !== "string" || !c.name) errors.push(`${w} needs a name, as their channel or byline shows it`);
+    if (!CREATOR_KINDS.includes(c.kind)) errors.push(`${w}: kind must be one of ${CREATOR_KINDS.join(", ")}`);
+    if (c.kind === "specialist") {
+      if (!classes.has(c.class)) errors.push(`${w}: a specialist needs a class from the roster`);
+      if (c.specs !== undefined && (!Array.isArray(c.specs) || c.specs.length === 0 || c.specs.some(id => specById.get(id)?.class !== c.class))) errors.push(`${w}: specs must be spec ids of class ${c.class}`);
+    } else if (c.class !== undefined || c.specs !== undefined) errors.push(`${w}: only a specialist carries class and specs`);
+    if (typeof c.credential !== "string" || c.credential.trim().length < 10 || c.credential.length > 200) errors.push(`${w}: credential must say in 200 characters or fewer why they are tracked`);
+    dateOk(c.approved, `${w}: approved (the day Riley approved tracking them)`);
+    const links = Object.entries(c.links ?? {});
+    if (links.length === 0) errors.push(`${w} needs at least one link`);
+    for (const [k, v] of links) {
+      if (!LINK_HOSTS[k]) errors.push(`${w}: link "${k}" is not one of ${Object.keys(LINK_HOSTS).join(", ")}`);
+      else if (!httpsOn(v, LINK_HOSTS[k])) errors.push(`${w}: the ${k} link must be an https address on ${LINK_HOSTS[k].join(" or ")}`);
+    }
+    const hasYt = c.links?.youtube !== undefined;
+    if (hasYt && !/^UC[\w-]{22}$/.test(c.channelId ?? "")) errors.push(`${w}: a YouTube creator needs its channelId (UC...), or its feed is never read`);
+    if (!hasYt && c.channelId !== undefined) errors.push(`${w}: channelId without a youtube link`);
+  }
+
+  const takes = new Map();
+  for (const t of creators.takes ?? []) {
+    if (typeof t?.id !== "string" || !KEBAB.test(t.id)) { errors.push(`${where}: take id "${t?.id}" must be lowercase words joined by dashes`); continue; }
+    const w = `${where}: take "${t.id}"`;
+    if (takes.has(t.id)) errors.push(`${w} is listed twice`);
+    takes.set(t.id, t);
+    const hasSpec = t.spec !== undefined, hasClass = t.class !== undefined;
+    if (hasSpec === hasClass) errors.push(`${w} needs exactly one of spec (one spec) or class (every spec of the class)`);
+    const spec = hasSpec ? specById.get(t.spec) : null;
+    if (hasSpec && !spec) errors.push(`${w}: spec "${t.spec}" is not in the roster`);
+    if (hasClass && !classes.has(t.class)) errors.push(`${w}: class "${t.class}" is not in the roster`);
+    const cls = spec ? spec.class : hasClass ? t.class : null;
+    const c = byId.get(t.creator);
+    if (!c) errors.push(`${w}: "${t.creator}" is not an approved creator`);
+    else if (c.kind === "specialist" && cls) {
+      if (c.class !== cls) errors.push(`${w}: ${c.name} is tracked for ${c.class}, not ${cls}`);
+      else if (c.specs && !spec) errors.push(`${w}: ${c.name} is scoped to some specs, so a class-wide take is outside their scope`);
+      else if (c.specs && !c.specs.includes(spec.id)) errors.push(`${w}: ${spec.id} is outside ${c.name}'s specs`);
+    }
+    dateOk(t.date, `${w}: date`);
+    if (!httpsOn(t.url, TAKE_HOSTS)) errors.push(`${w}: url must be the https address of the video or page, on ${TAKE_HOSTS.join(", ")}`);
+    if (typeof t.text !== "string" || t.text.trim().length < 10) errors.push(`${w}: text needs a sentence`);
+    else if (t.text.length > TAKE_MAX) errors.push(`${w}: text is ${t.text.length} characters; distill it to ${TAKE_MAX} or fewer, in our own words (never a transcript)`);
+  }
+  for (const t of takes.values()) {
+    if (t.supersededBy === undefined) continue;
+    const by = takes.get(t.supersededBy);
+    if (!by || by === t) errors.push(`${where}: take "${t.id}" is superseded by "${t.supersededBy}", which is not another take`);
+    else if (by.spec !== t.spec || by.class !== t.class || by.creator !== t.creator) errors.push(`${where}: take "${t.id}" can only be superseded by the same creator's take on the same spec`);
+    else if (isIsoDate(by.date) && isIsoDate(t.date) && by.date < t.date) errors.push(`${where}: take "${t.id}" is superseded by an older take`);
+  }
+
+  const seen = new Set();
+  for (const s of creators.seen ?? []) {
+    const w = `${where}: seen "${s?.video}"`;
+    if (typeof s?.video !== "string" || !/^[\w-]{11}$/.test(s.video)) { errors.push(`${where}: every seen entry needs its 11-character video id`); continue; }
+    if (seen.has(s.video)) errors.push(`${w} is listed twice`);
+    seen.add(s.video);
+    if (!byId.has(s.creator)) errors.push(`${w}: "${s.creator}" is not an approved creator`);
+    dateOk(s.date, `${w}: date`);
+    if (!SEEN_OUTCOMES.includes(s.outcome)) errors.push(`${w}: outcome must be one of ${SEEN_OUTCOMES.join(", ")}`);
+  }
+}
+
+export function validateData({ specs, sources, scales, discord, hotfixes, creators }, { today = null } = {}) {
   const errors = [];
+  validateCreators(creators, specs, errors, today);
   validateScales(scales, errors);
   validateSources(sources, scales, errors, today);
   validateSpecs(specs, sources, scales, errors);
