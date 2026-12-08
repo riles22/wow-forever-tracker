@@ -10,7 +10,9 @@ and nothing here may be written into it.
 **Public since 2026-12-07** (owner decision that day; it was local only until then): the
 repo is `riles22/wow-forever-tracker` and every push to `main` publishes the page at
 https://forever.wowspectracker.com/ (`.github/workflows/deploy.yml`: test, build,
-deploy; no outlet is read there). The one tie to the retail tracker is a "Retail / Forever"
+deploy; no outlet is read there). One workflow pushes to `main` by itself: the daily hotfix
+feed, `.github/workflows/hotfixes.yml`, which commits `data/hotfixes.json` and nothing else
+(see that file's section below). The one tie to the retail tracker is a "Retail / Forever"
 switch in both mastheads: this page links https://wowspectracker.com/ and
 that page links this one. A build test pins the link. The address is a custom domain since
 2026-12-07 (owner decision): `forever.wowspectracker.com` is a CNAME to `riles22.github.io`
@@ -36,6 +38,8 @@ put forward.
   files copied beside it; the build refuses to run on any validation error.
 - `npm run validate`: data checks only.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
+- `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and update
+  `data/hotfixes.json` (the daily Action runs the same script).
 - `npm run serve`: preview at http://localhost:8318.
 
 Run `npm test && npm run build` after any data edit. Never edit `dist/index.html` by hand;
@@ -56,7 +60,10 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 4. **The template is presentation only.** `src/template.html` holds no Forever data; tests
    check it for spec names, the patch label, dates, and any Discord server or expert name.
 5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
-   applies only after that. The apply step refuses the whole file on any problem.
+   applies only after that. The apply step refuses the whole file on any problem. The one
+   unattended write is the hotfix feed (owner decision 2026-12-07), and it can write only
+   dates, post numbers, roster names and counts; the words on the page about a hotfix are
+   still written in a session.
 6. **Warcraft Logs**: read-only. Pages are read in Riley's Brave through Claude in Chrome
    (ordinary page loads; stop at any challenge, never try to get past one). Ask Riley before
    using the local WCL API client, and never print or copy its credentials (they live in the
@@ -159,6 +166,54 @@ can always be traced to the read it came from.
   the consensus; `test/discord.test.mjs` compares every letter, score and rank with and
   without the lane.
 
+### `data/hotfixes.json`: Blizzard's class hotfixes (display only)
+`{ thread: { topic, url }, days: [{ date, post, version, dateFrom?, general, note?,
+scopes: [{ class, spec?, lines, summary?, direction?, summaryVersion? }] }] }`, newest day
+first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
+
+- **Source.** Blizzard's WoW: Forever hotfix thread on the US forums (`thread.url`, a public
+  Discourse topic read as JSON with a plain request). Post 1 is a rolling copy and is
+  ignored; each later staff reply is one hotfix day.
+- **Two writers, two sets of fields.** `src/fetch-hotfixes.mjs` (the parser is
+  `src/hotfixes.mjs`) writes the machine fields: `date` (the post's own heading; when it has
+  none, the Pacific day it was posted and `dateFrom: "posted"`), `post`, `version` (the
+  forum's edit count), `general` (lines under no class), and one scope per class or talent
+  tree named, with its line count. **It stores no sentence from the thread**, only names
+  already in the roster and numbers, which is what makes it safe to run unattended. A
+  session writes the rest by hand, from the post, in the tracker's own words: per scope
+  `summary` (320 characters at most), `direction` (`up`, `down`, `mixed`, or `fix` when
+  every line is a bug, tooltip or interface repair) and `summaryVersion` (the `version` the
+  summary was written from), written together or not at all; per day an optional `note`.
+  Never paste Blizzard's wording.
+- **Re-reads keep the hand-written fields.** A day the thread no longer returns stays on
+  file; a scope the post dropped is reported and removed. When Blizzard edits a post its
+  `version` rises above `summaryVersion` and the page says "Blizzard edited the post after
+  this was written" beside that summary: re-read the post, fix the summary, and set `summaryVersion` to the new version.
+- **The Action** (`.github/workflows/hotfixes.yml`, daily at 09:17 UTC and by dispatch): no
+  AI, no secret. It runs the script; if the file changed it runs validate, the tests and a
+  build, commits `data/hotfixes.json` alone as github-actions[bot], pushes to `main` and
+  dispatches `deploy.yml` (a `GITHUB_TOKEN` push does not start `on: push`). A thread it
+  cannot read or parse fails the run red and writes nothing. A test pins that shape. GitHub
+  switches scheduled workflows off after 60 days without repository activity.
+- **A new day arrives unsummarised.** The page shows it as "N change lines in Blizzard's
+  post, not summarised yet" with a link. **Any session in this repo checks for scopes with
+  no `summary`** (`npm run hotfixes -- --dry` first, then read each such post) and writes
+  them; the local nightly task does the same once it exists.
+- **"Newer than a list."** Per spec, the newest hotfix that is not a `fix` (an unsummarised
+  one counts) is compared with each outlet's `pageDate` for the spec's role. Outlets that
+  rate the spec and dated their page before that day are named in the row's notes line
+  ("▼ Hotfix Dec 4") and in the drawer. A page's date does not prove its letters were
+  reviewed that day, and the page says so. Mobalytics' "Updated on" may be today's date on
+  every load (open question), which would mean it never reads as behind.
+- On the page: a folded **Hotfixes** strip under "What changed" (every day and scope, with
+  the buff / nerf / mixed / fix label and a link to Blizzard's post), a **Hotfixes** section
+  in the drawer of every spec the feed reaches (three newest open, the rest folded), a
+  "Newest hotfix" row in Compare and a paragraph in the footer. With hotfixes on file every
+  spec's row opens.
+- `buildPayload` hangs `hotfixes` and `hotfixNewer` on each spec and reads nothing from
+  them for a letter; `test/hotfixes.test.mjs` compares every letter, score and rank with
+  and without the file.
+
 ### Computed at build time (never hand-written)
 
 - **Movement** (`src/changes.mjs`, added 2026-12-07): the build replays `data/reads/*.json`
@@ -206,9 +261,14 @@ links. Do not add those unasked.
   `?` (opens "How to read it"). On a phone it is two lines.
 - **Above the tables.** One pitch line with "How to read it" folded beside it, a one-line
   consensus note, a "Letters last changed" line per outlet (so Icy Veins' older date is not
-  only in the footer), and the folded "What changed" strip. Measured 2026-12-07 with web
-  fonts loaded: first row at 357px with 14 whole rows at 1440x900 (was 494px and 7); first
-  card at 483px with 3 whole cards at 375x812 (was 708px and 1).
+  only in the footer), and two folded strips, "What changed" and "Hotfixes". Under 760px
+  the two strips share one line as chips ("What changed 17 moved", "Hotfixes Dec 7") and an
+  opened one takes the full width; stacked, they cost the phone its third card. Measured
+  2026-12-07 with web fonts loaded, hotfix strip included: first row at 411px with 13 whole
+  rows at 1440x900 (357px and 14 before the strip; 494px and 7 before the rebuild); first
+  card at 454px with 3 whole cards at 375x812, with 4px to spare (708px and 1 before the
+  rebuild). A card with a notes line is 118px, and most have one while hotfixes are newer
+  than the lists.
 - **Rows.** A CSS grid with ARIA table roles: star and rank, spec (class bar, BUG mark, note
   count), class, consensus (bar, score, letter, move arrow and ⚑ in fixed slots so a mark
   never shifts a letter), one column per outlet with its "changed" date under the header,
@@ -225,10 +285,13 @@ links. Do not add those unasked.
 - **Touch.** Under `pointer: coarse` every control is at least 24px both ways and the main
   ones 40px. Motion follows the OS reduced-motion setting.
 
-**Asked for on 2026-12-07 and not built yet** (each needs its own plan and owner decisions
-first): a hotfix and notes feed, and a nightly check for creator takes beyond Discord,
-wanted most once the raids open on 2026-12-09. Until they land, "Left out of v1" below still
-describes the repo.
+**Asked for on 2026-12-07.** The hotfix feed is built (`data/hotfixes.json` above). **Not
+built yet:** a nightly check for creator takes beyond Discord, wanted most once the raids
+open on 2026-12-09. Owner decisions for it, same day: a scheduled Claude run on Riley's PC
+(not an Action) that distils new creator videos and posts into short cited takes and opens
+a pull request, which Riley merges, so nothing is published unattended; takes are display
+only and never change a letter; and the creators to track are proposed to Riley as a list
+and approved before anyone is tracked.
 
 ## Sources (as of 2026-11-30)
 
@@ -276,9 +339,10 @@ notes, seven bugs.
 
 ## Left out of v1 on purpose
 
-PTR tracking, forecasts, creator takes from videos, WCL metrics, a nightly job and gates. Add
-any of them only when Riley asks. (A GitHub remote and hosting were on this list until Riley
-asked for them on 2026-12-07, and the Discord lane was added the same day.) The community
+PTR tracking, forecasts, creator takes from videos, WCL metrics, and a nightly refresh of the
+letters with its gates. Add any of them only when Riley asks. (A GitHub remote and hosting
+were on this list until Riley asked for them on 2026-12-07; the Discord lane and the hotfix
+feed, whose daily Action reads no outlet and moves no letter, were added the same day.) The community
 bug tracker several servers point to, `github.com/ClassicWoWCommunity/forever-bugs`, is not
 a source; adding it is an owner decision.
 
@@ -286,17 +350,21 @@ a source; adding it is an owner decision.
 
 ```
 data/     specs.json · sources.json · scales.json · reads/<date>.json ·
-          discord.json (expert notes and known bugs from the class Discords, display only)
+          discord.json (expert notes and known bugs from the class Discords, display only) ·
+          hotfixes.json (Blizzard's class hotfixes by day, display only)
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
-          load.mjs · changes.mjs (what moved between reads) · build.mjs (payload, CSP,
+          load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
+          merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
           icon copy) · template.html · serve.mjs (the page and its two icons, by name) ·
           assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them)
-test/     normalize · validate · apply-ratings · changes · build · discord ·
+test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes ·
           ui (browser tests of the page's script; skip without Playwright)
 .claude/  skills/refresh-tiers/ and skills/discord-scan/ (each SKILL.md + log.md) ·
           launch.json (serve on 8318)
 .github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages) ·
           workflows/ci.yml (every pull request: the suite, then the suite again with
-          Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07)
+          Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07) ·
+          workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
+          when it changed, start the deploy; the one workflow that pushes to main)
 dist/     index.html + favicon-192.png + apple-touch-icon.png (generated, gitignored)
 ```

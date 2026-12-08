@@ -12,6 +12,7 @@
     "validate": "node src/validate.mjs",
     "build": "node src/build.mjs",
     "apply": "node src/apply-ratings.mjs",
+    "hotfixes": "node src/fetch-hotfixes.mjs",
     "serve": "node src/serve.mjs"
   }
 }

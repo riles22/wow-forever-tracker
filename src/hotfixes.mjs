@@ -1,0 +1,261 @@
+/* The hotfix feed's pure half: read one post of Blizzard's Forever hotfix thread, merge what
+   it says into data/hotfixes.json, and shape the feed for the page. No network and no clock
+   here; src/fetch-hotfixes.mjs does the fetching.
+
+   What is taken from a post is deliberately small: its date, and for its "Classes" section
+   which classes and talent trees it names and how many change lines each has. None of
+   Blizzard's wording is stored. The one-line summary of a change is written separately, in
+   this tracker's own words, and the merge below carries it across re-reads. */
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const VOID = new Set(["br", "hr", "img", "wbr"]);
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+  if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? m;
+  const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+  return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+});
+
+/* A small tolerant HTML reader: enough for a forum post's paragraphs, lists and emphasis.
+   A close tag with no open one is ignored; an unclosed element ends with its parent. */
+export function parseHtml(html) {
+  const root = { tag: "#root", children: [] };
+  const stack = [root];
+  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>|([^<]+)/g;
+  let m;
+  while ((m = re.exec(String(html ?? "")))) {
+    if (m[3] !== undefined) { stack.at(-1).children.push({ text: decode(m[3]) }); continue; }
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      for (let i = stack.length - 1; i > 0; i--) if (stack[i].tag === tag) { stack.length = i; break; }
+    } else {
+      const node = { tag, children: [] };
+      stack.at(-1).children.push(node);
+      if (!VOID.has(tag) && !m[0].endsWith("/>")) stack.push(node);
+    }
+  }
+  return root;
+}
+
+const squash = s => s.replace(/\s+/g, " ").trim();
+const isList = n => n.tag === "ul" || n.tag === "ol";
+const textOf = (n, skipLists = false) => n.text !== undefined ? n.text
+  : skipLists && isList(n) ? "" : n.children.map(c => textOf(c, skipLists)).join("");
+const kids = n => n.children.filter(c => c.tag || squash(c.text));
+const items = list => list.children.filter(c => c.tag === "li");
+
+/* "December 7, 2026" -> "2026-12-07"; anything else is not a date heading. */
+export function parseHeadingDate(text) {
+  const m = /^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/.exec(squash(text));
+  if (!m) return null;
+  const month = MONTHS.indexOf(m[1].toLowerCase());
+  if (month === -1) return null;
+  const iso = `${m[3]}-${String(month + 1).padStart(2, "0")}-${String(Number(m[2])).padStart(2, "0")}`;
+  return new Date(iso + "T00:00:00Z").toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+/* A heading is an <h1>..<h6>, or a paragraph that is nothing but bold text. */
+function headingText(n) {
+  if (/^h[1-6]$/.test(n.tag ?? "")) return squash(textOf(n));
+  if (n.tag !== "p") return null;
+  const k = kids(n);
+  return k.length && k.every(c => c.tag === "strong" || c.tag === "b") ? squash(textOf(n)) : null;
+}
+/* A change line in a loose list is wrapped in a paragraph; read through it. */
+const ownText = li => squash(textOf(li, true));
+/* A list item that only names something: bold text (bare, or in its own paragraph, as a
+   "loose" list writes it), then at most a nested list. */
+const isBold = n => n.tag === "strong" || n.tag === "b";
+function leadName(li) {
+  const k = kids(li);
+  if (!k.length || !(isBold(k[0]) || (k[0].tag === "p" && headingText(k[0]) !== null))) return null;
+  const name = squash(textOf(k[0]));
+  return name && ownText(li) === name ? name : null;
+}
+const nested = li => li.children.find(isList) ?? null;
+/* Blizzard's commentary on a change, not a change: left out of the line counts. */
+const isDevNote = li => /^developers?[’']?\s*notes?\b/i.test(ownText(li));
+const changeLines = list => list ? items(list).filter(li => !isDevNote(li)).length : 0;
+
+/* The roster as the parser needs it: class name -> (tree name or alias, lowercased -> the
+   roster's spelling of that tree). Both Feral rows share the tree "Feral". */
+export function rosterOf(specs) {
+  const classes = new Map();
+  for (const s of specs) {
+    if (!classes.has(s.class)) classes.set(s.class, new Map());
+    for (const n of [s.spec, ...(s.aliases ?? [])]) classes.get(s.class).set(n.toLowerCase(), s.spec);
+  }
+  return classes;
+}
+
+/* One post -> { date, hasClasses, scopes, general, warnings }.
+   scopes: [{ class, spec?, lines }] in the post's order, one per class (lines under the
+   class itself) and one per talent tree it names. general counts Classes lines filed under
+   no class. Only the first dated block is read, so the rolling first post of the thread,
+   which stacks every day, would yield just its newest. */
+export function parseHotfixPost(cooked, roster) {
+  const out = { date: null, hasClasses: false, scopes: [], general: 0, warnings: [] };
+  const classByLower = new Map([...roster.keys()].map(c => [c.toLowerCase(), c]));
+  const add = (cls, spec, lines) => {
+    if (lines <= 0) return;
+    const hit = out.scopes.find(s => s.class === cls && s.spec === spec);
+    if (hit) hit.lines += lines;
+    else out.scopes.push(spec === undefined ? { class: cls, lines } : { class: cls, spec, lines });
+  };
+  const classList = (cls, list) => {
+    for (const li of items(list)) {
+      const name = leadName(li);
+      if (name) {
+        let tree = roster.get(cls).get(name.toLowerCase());
+        if (!tree) out.warnings.push(`${cls}: "${name}" is not a talent tree in the roster; its lines are counted for the whole class`);
+        /* A plain line that is exactly another tree's name starts that tree: Blizzard has
+           left a tree heading unbolded inside the list of the tree before it. */
+        for (const sub of nested(li) ? items(nested(li)) : []) {
+          const other = roster.get(cls).get(ownText(sub).toLowerCase());
+          if (other && !nested(sub)) { tree = other; continue; }
+          if (!isDevNote(sub)) add(cls, tree, 1);
+        }
+      } else if (!isDevNote(li)) add(cls, undefined, 1);
+    }
+  };
+  let inClasses = false, cls = null;
+  for (const n of parseHtml(cooked).children) {
+    if (!n.tag) continue;
+    const h = headingText(n);
+    if (h !== null) {
+      const date = parseHeadingDate(h);
+      if (date) {
+        if (out.date) break;
+        out.date = date; inClasses = false; cls = null;
+      } else if (h.toLowerCase() === "classes") { inClasses = true; cls = null; out.hasClasses = true; }
+      else if (inClasses && classByLower.has(h.toLowerCase())) cls = classByLower.get(h.toLowerCase());
+      else { inClasses = false; cls = null; }
+      continue;
+    }
+    if (!inClasses || !isList(n)) continue;
+    if (cls) { classList(cls, n); continue; }
+    for (const li of items(n)) {
+      const name = leadName(li);
+      const named = name ? classByLower.get(name.toLowerCase()) : null;
+      if (named) { if (nested(li)) classList(named, nested(li)); }
+      else if (name) out.general += changeLines(nested(li));
+      else if (!isDevNote(li)) out.general += 1;
+    }
+  }
+  return out;
+}
+
+/* The calendar day, US Pacific, of an ISO instant: the day Blizzard's own headings use. */
+export const pacificDate = iso => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+
+/* Thread posts -> day records. Only staff posts after the first are read (the first is a
+   rolling copy of the rest). A post with a Classes section and no date heading takes the
+   Pacific day it was posted, and says so. A dated heading more than a week from its post
+   is refused: that is a misread or a typo, and either way not something to publish. */
+export function daysFromPosts(posts, roster) {
+  const days = [], warnings = [], errors = [];
+  for (const p of posts) {
+    if (!p || p.post_number <= 1 || p.staff !== true || typeof p.cooked !== "string") continue;
+    const r = parseHotfixPost(p.cooked, roster);
+    if (!r.hasClasses || (r.scopes.length === 0 && r.general === 0)) continue;
+    const posted = pacificDate(p.created_at);
+    const date = r.date ?? posted;
+    const gap = Math.abs(Date.parse(date + "T00:00:00Z") - Date.parse(posted + "T00:00:00Z")) / 864e5;
+    if (gap > 7) { errors.push(`post ${p.post_number}: heading date ${date} is ${gap} days from the day it was posted (${posted})`); continue; }
+    for (const w of r.warnings) warnings.push(`post ${p.post_number}: ${w}`);
+    days.push({ date, post: p.post_number, version: Number.isInteger(p.version) ? p.version : 1, ...(r.date ? {} : { dateFrom: "posted" }), general: r.general, scopes: r.scopes });
+  }
+  return { days, warnings, errors };
+}
+
+const scopeKey = s => `${s.class}|${s.spec ?? ""}`;
+export const scopeLabel = s => s.spec ? `${s.spec} ${s.class}` : s.class;
+const WRITTEN = ["summary", "direction", "summaryVersion"];
+const byNewest = (a, b) => b.date.localeCompare(a.date) || b.post - a.post;
+
+/* Fold freshly read days into the file. The counted fields are replaced; what was written
+   by hand is carried across: a day's note, and a scope's summary, direction and
+   summaryVersion, matched by class and tree. A day the thread no longer returns is kept.
+   Returns the new file and what changed, in words. */
+export function mergeHotfixes(existing, readDays) {
+  const changes = [];
+  const prior = new Map((existing.days ?? []).map(d => [d.post, d]));
+  const seen = new Set();
+  const days = readDays.map(d => {
+    seen.add(d.post);
+    const old = prior.get(d.post);
+    const oldScopes = new Map((old?.scopes ?? []).map(s => [scopeKey(s), s]));
+    const scopes = d.scopes.map(s => {
+      const o = oldScopes.get(scopeKey(s));
+      return o ? { ...s, ...Object.fromEntries(WRITTEN.filter(k => o[k] !== undefined).map(k => [k, o[k]])) } : s;
+    });
+    const { scopes: _counted, ...meta } = d;
+    const next = { ...meta, ...(old?.note !== undefined ? { note: old.note } : {}), scopes };
+    if (!old) changes.push(`new: ${d.date} (post ${d.post}): ${d.scopes.map(scopeLabel).join(", ") || "no class named"}`);
+    else {
+      const now = new Set(d.scopes.map(scopeKey));
+      for (const o of old.scopes ?? []) if (!now.has(scopeKey(o))) changes.push(`removed by Blizzard: ${old.date} ${scopeLabel(o)}${o.summary ? " (its summary went with it)" : ""}`);
+      if (JSON.stringify(old) !== JSON.stringify(next)) changes.push(`updated: ${d.date} (post ${d.post}), version ${old.version} to ${d.version}`);
+    }
+    return next;
+  });
+  for (const d of existing.days ?? []) if (!seen.has(d.post)) days.push(d);
+  days.sort(byNewest);
+  return { file: { ...existing, days }, changes };
+}
+
+/* The file as text: one day per block and one scope per line, so a diff reads as a table.
+   JSON.parse of the result gives the file back. */
+const inlineObj = o => "{ " + Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ") + " }";
+export function formatHotfixes(file) {
+  const { days = [], ...rest } = file;
+  const head = JSON.stringify(rest, null, 2).replace(/\n\}$/, "");
+  const day = d => {
+    const { scopes = [], ...meta } = d;
+    const lead = Object.entries(meta).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ");
+    return `    { ${lead}, "scopes": [` + (scopes.length ? "\n" + scopes.map(s => "      " + inlineObj(s)).join(",\n") + "\n    " : "") + "] }";
+  };
+  return head + `,\n  "days": [` + (days.length ? "\n" + days.map(day).join(",\n") + "\n  " : "") + "]\n}\n";
+}
+
+/* ---------- for the page ---------- */
+
+const DIRECTIONS = ["up", "down", "mixed", "fix"];
+export const HOTFIX_DIRECTIONS = DIRECTIONS;
+
+/* The feed for the page, and each spec's share of it. A scope reaches a spec when it names
+   the spec's class and either no tree or the spec's own. `newer` answers one question per
+   spec: which outlets dated their list before the newest hotfix that changed how the spec
+   plays (a "fix" is a bug or tooltip repair and is not counted; a line nobody has
+   summarised yet is). Display only: nothing here reaches a letter. */
+export function hotfixFeed(hotfixes, specs, tierSources) {
+  const h = hotfixes ?? {};
+  const url = h.thread?.url ?? null;
+  const days = [...(h.days ?? [])].sort(byNewest).map(d => ({
+    date: d.date, url: url ? `${url}/${d.post}` : null, general: d.general ?? 0, note: d.note ?? null,
+    scopes: d.scopes.map(s => ({
+      class: s.class, spec: s.spec ?? null, lines: s.lines,
+      summary: s.summary ?? null, direction: s.direction ?? null,
+      edited: s.summary !== undefined && Number.isInteger(s.summaryVersion) && s.summaryVersion < d.version
+    }))
+  }));
+  const forSpec = spec => {
+    const list = days.flatMap(d => d.scopes
+      .filter(s => s.class === spec.class && (s.spec === null || s.spec === spec.spec))
+      .map(s => ({ date: d.date, url: d.url, classWide: s.spec === null, lines: s.lines, summary: s.summary, direction: s.direction, edited: s.edited })));
+    const tuning = list.find(e => e.direction !== "fix");
+    let newer = null;
+    if (tuning) {
+      const behind = tierSources.filter(src => {
+        const page = src.pages.find(p => p.role === spec.role);
+        return page?.pageDate && spec.ratings?.[src.id] != null && page.pageDate < tuning.date;
+      }).map(src => src.id);
+      /* A day can reach a spec twice, through its class and through its tree. */
+      const dirs = new Set(list.filter(e => e.date === tuning.date && e.direction !== "fix").map(e => e.direction));
+      const direction = dirs.size === 1 ? [...dirs][0] : dirs.has(null) ? null : "mixed";
+      if (behind.length) newer = { date: tuning.date, direction, sources: behind };
+    }
+    return { list, newer };
+  };
+  return { summary: { url, newest: days[0]?.date ?? null, days }, forSpec };
+}

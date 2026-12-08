@@ -32,8 +32,13 @@ if (!pw && required) throw new Error("REQUIRE_UI=1 but playwright is not install
 const skip = pw ? false : "playwright is not installed (see the note at the top of this file)";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
-const P = JSON.parse(JSON.stringify(buildPayload(loadData())));
+const data = loadData();
+const P = JSON.parse(JSON.stringify(buildPayload(data)));
 const html = finishHtml(renderHtml(template, P), template);
+/* The same page with no hotfix day on file, served at /bare: the committed data gives every
+   spec a hotfix, so only this page still has rows with nothing to open. */
+const BARE = JSON.parse(JSON.stringify(buildPayload({ ...data, hotfixes: { ...data.hotfixes, days: [] } })));
+const bareHtml = finishHtml(renderHtml(template, BARE), template);
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812 };
 
 let server, browser, origin;
@@ -43,8 +48,8 @@ before(async () => {
     const path = new URL(req.url, "http://localhost").pathname;
     const icon = ICON_ASSETS.find(name => path === "/" + name);
     if (icon) { res.writeHead(200, { "content-type": "image/png" }).end(readFileSync(new URL(`../src/assets/${icon}`, import.meta.url))); return; }
-    if (path !== "/") { res.writeHead(404).end(); return; }
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html);
+    if (path !== "/" && path !== "/bare") { res.writeHead(404).end(); return; }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(path === "/bare" ? bareHtml : html);
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   origin = `http://127.0.0.1:${server.address().port}/`;
@@ -54,14 +59,14 @@ after(async () => { await browser?.close(); server?.close(); });
 
 /* A fresh context per test: its own localStorage, its own viewport. `problems` collects
    console errors, page errors and anything the Content-Security-Policy blocked. */
-async function open({ viewport = DESKTOP, touch = false, hash = "" } = {}) {
+async function open({ viewport = DESKTOP, touch = false, hash = "", path = "" } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
   const page = await ctx.newPage();
   const problems = [];
   page.on("console", m => { if (m.type() === "error") problems.push(m.text()); });
   page.on("pageerror", e => problems.push(String(e)));
-  await page.goto(origin + hash);
+  await page.goto(origin + path + hash);
   return { ctx, page, problems };
 }
 const using = (opts, fn) => async () => { const o = await open(opts); try { await fn(o); } finally { await o.ctx.close(); } };
@@ -196,14 +201,49 @@ test("the BUG mark counts the open bugs and opens the row on that list", { skip:
   assert.equal(await page.locator(`#d-${bugged.id}`).count(), 0);
 }));
 
-test("a row with nothing from its class Discord has no way to open, and says so to no one", { skip }, using({}, async ({ page }) => {
-  const plain = P.specs.filter(s => !s.bugs.length && !s.notes.length);
-  const rich = P.specs.filter(s => s.bugs.length || s.notes.length);
+test("with no hotfix on file: no strip, and a row with nothing to show has no way to open", { skip }, using({ path: "bare" }, async ({ page, problems }) => {
+  const plain = BARE.specs.filter(s => !s.bugs.length && !s.notes.length);
+  const rich = BARE.specs.filter(s => s.bugs.length || s.notes.length);
+  assert.ok(plain.length > 0, "the committed Discord lane leaves some specs with nothing");
+  assert.equal(await page.locator("#hotfixbox").count(), 0);
   assert.equal(await page.locator("button[data-open]").count(), rich.length);
   for (const s of plain.slice(0, 3)) {
     await page.click(`.row[data-id="${s.id}"] .spec-txt`);
     assert.equal(await page.locator(".drawer").count(), 0);
   }
+  assert.deepEqual(problems, []);
+}));
+
+const HF = P.hotfixes;
+test("the hotfix strip: folded, names the newest day, and opens to every day and scope on file", { skip: skip || (HF.days.length ? false : "no hotfix day on file") }, using({}, async ({ page }) => {
+  const box = page.locator("#hotfixbox");
+  assert.equal(await box.evaluate(d => d.open), false, "folded until asked for");
+  const newest = HF.days[0];
+  for (const cls of new Set(newest.scopes.map(s => s.class))) assert.ok((await box.locator("summary").textContent()).includes(cls), `the summary names ${cls}`);
+  await box.locator("summary").click();
+  assert.equal(await box.locator(".hf-day").count(), HF.days.length);
+  assert.equal(await box.locator(".hf-scopes > li").count(), HF.days.reduce((n, d) => n + d.scopes.length, 0));
+  assert.deepEqual(await box.locator(".hf-day .hf-note").allTextContents(), HF.days.filter(d => d.note).map(d => d.note), "a day's note is shown where one was written");
+  const hrefs = await box.locator("a").evaluateAll(as => as.map(a => a.href));
+  assert.ok(hrefs.length > HF.days.length - 1 && hrefs.every(h => h.startsWith(HF.url)), "every link goes to Blizzard's thread");
+  const summarised = HF.days.flatMap(d => d.scopes).filter(s => s.summary).length;
+  assert.equal(await box.locator(".hf-scopes .hfdir:not(.none)").count(), summarised, "a label only where a summary was written");
+}));
+
+const tuned = P.specs.find(s => s.hotfixNewer);
+test("a spec changed after a list was dated says so in its row, and its drawer lists its hotfixes", { skip: skip || (tuned ? false : "no hotfix is newer than a list") }, using({}, async ({ page }) => {
+  const row = page.locator(`.row[data-id="${tuned.id}"]`);
+  assert.equal(await row.locator(".notecell .nhot").count(), 1);
+  assert.equal(await page.locator(".row .notecell .nhot").count(), P.specs.filter(s => s.hotfixNewer).length);
+  await page.click(`button[data-open="${tuned.id}"]`);
+  const drawer = page.locator(`#d-${tuned.id}`);
+  assert.equal(await drawer.locator(".hf-h").textContent(), "Hotfixes");
+  assert.equal(await drawer.locator("li.hf").count(), tuned.hotfixes.length);
+  for (const id of tuned.hotfixNewer.sources) {
+    assert.ok((await drawer.locator(".hf-newer").textContent()).includes(P.sources.find(s => s.id === id).name), `the drawer names ${id} as dated before the change`);
+  }
+  const folded = Math.max(0, tuned.hotfixes.length - 3);
+  assert.equal(await drawer.locator(".hf-more li.hf").count(), folded, "all but the newest three sit behind a fold");
 }));
 
 test("the masthead: one link to the retail tracker, this page as plain text, icons that load", { skip }, using({}, async ({ page }) => {

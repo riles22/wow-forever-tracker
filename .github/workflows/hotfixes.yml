@@ -1,0 +1,77 @@
+name: Hotfix feed
+
+# Reads Blizzard's WoW: Forever hotfix thread once a day and, when it has a new hotfix day
+# or an edited one, commits data/hotfixes.json to main and starts the deploy. No AI and no
+# secret: src/fetch-hotfixes.mjs writes only dates, post numbers, class and tree names that
+# are already in the roster, and line counts, so no sentence from the thread reaches the
+# repo. The short summary of each change is written by hand, in a Claude run, later; until
+# then the page says the lines are not summarised yet.
+#
+# This is the one workflow that pushes to main by itself. It commits data/hotfixes.json and
+# nothing else, only after validate, the tests and a build pass on the changed file. A
+# thread that cannot be read or parsed fails the run red and writes nothing. A push made
+# with GITHUB_TOKEN does not start deploy.yml's "on: push", so the last step dispatches it.
+#
+# GitHub turns scheduled workflows off after 60 days with no activity in the repository;
+# any commit, this workflow's own included, restarts the clock.
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hotfixes
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Read the thread
+        run: node src/fetch-hotfixes.mjs
+      - name: Did the feed change?
+        id: diff
+        run: |
+          if git diff --quiet -- data/hotfixes.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No new or edited hotfix day."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- data/hotfixes.json
+          fi
+      - name: Validate
+        if: steps.diff.outputs.changed == 'true'
+        run: npm run validate
+      - name: Test
+        if: steps.diff.outputs.changed == 'true'
+        run: npm test
+      - name: Build
+        if: steps.diff.outputs.changed == 'true'
+        run: npm run build
+      - name: Commit and push the feed
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/hotfixes.json
+          git commit -m "Hotfix feed: thread read $(date -u +%F)"
+          git push origin HEAD:main
+      - name: Start the deploy
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
