@@ -75,6 +75,54 @@
       "approved": "2026-12-08"
     }
   ],
-  "takes": [],
-  "seen": []
+  "takes": [
+    {
+      "id": "gga-rogue-subtlety-2026-12-07",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-07",
+      "url": "https://www.youtube.com/watch?v=qGcOCS8wai4&t=62s",
+      "text": "His re-run sims, on the rogue buffs Blizzard scheduled for Dec 7, put Subtlety as the best rogue spec on single bosses, about 5% ahead of Assassination and second of all specs behind Survival Hunter. He favours the deep Subtlety build with a dagger in the main hand. His warning: much of its damage is bleeds, so a boss that cannot bleed costs it a lot. Sims, not raid logs."
+    },
+    {
+      "id": "gga-rogue-combat-2026-12-07",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-combat-dps",
+      "date": "2026-12-07",
+      "url": "https://www.youtube.com/watch?v=qGcOCS8wai4&t=309s",
+      "text": "In his re-run sims Combat gained about 12% from the Dec 7 rogue buffs and sits in his top five. With a second target it pulls about 4.5% ahead of Subtlety, and stays about 4% ahead on five, because it is the one rogue spec with real cleave. He would keep it for trash and fights with adds, and for bosses that cannot bleed. Sims, not raid logs."
+    },
+    {
+      "id": "gga-rogue-assassination-2026-12-07",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-assassination-dps",
+      "date": "2026-12-07",
+      "url": "https://www.youtube.com/watch?v=qGcOCS8wai4&t=339s",
+      "text": "His earlier guide picked Assassination for raids. After the Dec 7 rogue buffs his re-run sims put it about 5% behind Subtlety on bosses, having gained about 12%. He still ranks it the third best spec overall and tells players already geared for it not to worry. Sims, not raid logs."
+    },
+    {
+      "id": "gga-hunter-survival-2026-12-07",
+      "creator": "good-game-azeroth",
+      "spec": "hunter-survival-dps",
+      "date": "2026-12-07",
+      "url": "https://www.youtube.com/watch?v=qGcOCS8wai4&t=92s",
+      "text": "In his sims Survival Hunter is still the top DPS spec after the hunter nerf, but with the Dec 7 rogue buffs its lead over second place is under 5%. Sims, not raid logs."
+    },
+    {
+      "id": "gga-rogue-subtlety-2026-12-05",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-05",
+      "url": "https://www.youtube.com/watch?v=8wEXdO7ihgo&t=0s",
+      "text": "Simmed before the rogue buffs went live: Subtlety gains about 22% against about 12% for the other two rogue specs and moves from 15th to second in his list. He would play it on bosses with a dagger in the main hand and keep Combat for trash.",
+      "supersededBy": "gga-rogue-subtlety-2026-12-07"
+    }
+  ],
+  "seen": [
+    { "video": "YgFxnIFiodc", "creator": "madskillzztv", "date": "2026-12-08", "outcome": "stream" },
+    { "video": "qGcOCS8wai4", "creator": "good-game-azeroth", "date": "2026-12-07", "outcome": "takes" },
+    { "video": "8wEXdO7ihgo", "creator": "good-game-azeroth", "date": "2026-12-05", "outcome": "takes" },
+    { "video": "iRmyp1FWQok", "creator": "good-game-azeroth", "date": "2026-12-03", "outcome": "none" },
+    { "video": "vningyPuHYk", "creator": "good-game-azeroth", "date": "2026-12-03", "outcome": "none" }
+  ]
 }
