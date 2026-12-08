@@ -3,6 +3,37 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-08: first run, 5 takes from one video pair, captions rate-limited
+
+Scheduled run. Seven creators polled, all seven feeds answered. 19 videos were new (on or
+after 2026-12-01, none seen before): the newest 12 were taken, as the skill caps it.
+
+- **Read, by outcome (5):** `stream` 1 (`YgFxnIFiodc`, a 7.9-hour recording, not read);
+  `takes` 2 (`qGcOCS8wai4`, `8wEXdO7ihgo`, both Good Game Azeroth); `none` 2
+  (`iRmyp1FWQok`, `vningyPuHYk`: the stamina hotfix by class while leveling and in PvP, no
+  view of a spec's raid or dungeon standing).
+- **Takes added (5), all Good Game Azeroth:** Subtlety, Combat and Assassination Rogue and
+  Survival Hunter from the 12-07 video; one Subtlety take from the 12-05 short, already
+  superseded by the 12-07 one (same view, two days older).
+- **Blocked (7), left unseen:** YouTube answered HTTP 429 on the caption download for
+  `lG_5H4fuN5I`, `ivO2P1Wy2AM`, `duQv42p8eGI`, `I9ZUsFniPSc`, `wHq6IKwey2M`, `GztyBcWfspo`
+  and `zsSNPOWMmDM`. One slower retry (one track, stopped at the first 429) was refused
+  too. Their metadata read fine; none is a stream. They stay out of `seen`.
+- **Past the cap (7), left unseen:** `gEIyAurR9_0`, `5kpT-sdNdJ0`, `VzXWeh8ohbQ`,
+  `MtyUx1C94KY`, `9roIZpVwvMA`, `hdn8ha6-ahI`, `BmabsA63iMI`.
+- **Hotfixes:** `npm run hotfixes -- --dry` read 20 posts, no change. Every scope has a
+  summary and no post's `version` is above its `summaryVersion`. Nothing written.
+- **Open bugs:** no hotfix day after `scan.hotfixesThrough` (2026-12-07, the newest on
+  file), so the seven open bugs were held against nothing new. `data/discord.json`
+  untouched.
+
+Gotchas for the skill (not edited here: a run commits only the data files and this log):
+- `--sub-langs "en.*"` asks for three tracks a video (`en`, `en-en`, `en-orig`), and the
+  429s began on the second video. One track is enough; this run read `en-orig`, the
+  auto-caption.
+- yt-dlp here is 2026.07.04 and warns that it has no JavaScript runtime and no
+  impersonation target. Captions still downloaded when not rate-limited.
+
 ## 2026-12-07: lane built, no creator approved yet
 
 The data file, validation, page section and this skill were added. `creators` is empty: the
