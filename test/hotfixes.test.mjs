@@ -159,7 +159,9 @@ test("the committed file is in the form the nightly writes, so its first run cha
 });
 
 const withHotfixes = h => ({ ...data, hotfixes: h });
-const errorsFor = h => validateData(withHotfixes(h));
+/* Only this file's errors: the committed Discord lane says which hotfix day its open bugs
+   were checked through, and a fixture file with other days would trip that rule instead. */
+const errorsFor = h => validateData(withHotfixes(h)).filter(e => e.startsWith("hotfixes.json"));
 
 test("validation: the committed file passes, and each rule catches its own mistake", () => {
   assert.deepEqual(errorsFor(data.hotfixes), []);

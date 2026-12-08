@@ -66,7 +66,20 @@ const QUIET_SERVER = "Test Quiet Server";
 const QUIET = JSON.parse(JSON.stringify(buildPayload({
   ...data, discord: { ...data.discord, servers: [...data.discord.servers, { name: QUIET_SERVER, classes: [data.specs[0].class], counts: [] }] }
 })));
-const PAGES = { "/": html, "/bare": bareHtml, "/takes": takesHtml, "/raid": pageOf(RAID), "/postraid": pageOf(POSTRAID), "/noraid": pageOf(NORAID), "/quiet": pageOf(QUIET) };
+/* Open bugs against the hotfix feed, on made-up days: /bugcheck has two hotfix days dated
+   after the bugs were last checked, /bugchecked has none, /nobugcheck has no check on file. */
+const CHECK_DAYS = ["2026-12-06", "2026-12-04", "2026-12-01"];
+const withBugCheck = through => {
+  const d = structuredClone(data);
+  d.hotfixes.days = CHECK_DAYS.map((date, i) => ({ date, post: i + 2, version: 1, general: 1, scopes: [] }));
+  if (through) d.discord.scan.hotfixesThrough = through; else delete d.discord.scan.hotfixesThrough;
+  return JSON.parse(JSON.stringify(buildPayload(d)));
+};
+const BUGCHECK = withBugCheck("2026-12-01"), BUGCHECKED = withBugCheck("2026-12-06"), NOBUGCHECK = withBugCheck(null);
+const PAGES = {
+  "/": html, "/bare": bareHtml, "/takes": takesHtml, "/raid": pageOf(RAID), "/postraid": pageOf(POSTRAID), "/noraid": pageOf(NORAID), "/quiet": pageOf(QUIET),
+  "/bugcheck": pageOf(BUGCHECK), "/bugchecked": pageOf(BUGCHECKED), "/nobugcheck": pageOf(NOBUGCHECK)
+};
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812 };
 
 let server, browser, origin;
@@ -228,6 +241,34 @@ test("the BUG mark counts the open bugs and opens the row on that list", { skip:
   await page.click(`button[data-open="${bugged.id}"]`);
   assert.equal(await page.locator(`#d-${bugged.id}`).count(), 0);
 }));
+
+test("open bugs say how far they were checked against Blizzard's hotfixes, and name a day not checked yet", { skip: skip || (bugged ? false : "no open bug on file") }, async () => {
+  const noteOn = async path => {
+    const o = await open({ path });
+    try {
+      await o.page.click(`button[data-bugs="${bugged.id}"]`);
+      const sec = o.page.locator(`#d-${bugged.id} .d-sec`).filter({ has: o.page.locator(".bugs-h") });
+      const note = sec.locator(".bug-check");
+      const footer = await o.page.evaluate(() => {
+        const h = [...document.querySelectorAll("footer h2")].find(x => x.textContent === "Class Discords");
+        return h ? h.nextElementSibling.innerText : "";
+      });
+      return { n: await note.count(), text: (await note.count()) ? await note.innerText() : null, pending: (await note.count()) ? await note.evaluate(el => el.classList.contains("pending")) : false, footer };
+    } finally { await o.ctx.close(); }
+  };
+  const late = await noteOn("bugcheck");
+  assert.deepEqual(BUGCHECK.discord.hotfixesPending, ["2026-12-06", "2026-12-04"]);
+  assert.equal(late.pending, true);
+  assert.match(late.text, /Not yet checked against Blizzard's Dec 4 to Dec 6 hotfixes\./);
+  assert.match(late.text, /through Dec 1,/);
+  assert.match(late.footer, /Open bugs were last compared with Blizzard's hotfix notes through Dec 1, 2026/);
+  const done = await noteOn("bugchecked");
+  assert.equal(done.pending, false);
+  assert.match(done.text, /^Compared with Blizzard's hotfix notes through Dec 6: /);
+  const none = await noteOn("nobugcheck");
+  assert.equal(none.n, 0, "with no check on file the page claims nothing");
+  assert.doesNotMatch(none.footer, /hotfix notes through/);
+});
 
 test("with no hotfix on file: no strip, and a row with nothing to show has no way to open", { skip }, using({ path: "bare" }, async ({ page, problems }) => {
   const plain = BARE.specs.filter(s => !s.bugs.length && !s.notes.length);

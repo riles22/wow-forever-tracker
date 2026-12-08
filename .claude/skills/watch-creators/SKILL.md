@@ -1,6 +1,6 @@
 ---
 name: watch-creators
-description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the nightly scheduled run.
+description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the nightly scheduled run.
 ---
 
 # Creator watch: approved creators, short cited takes, a pull request
@@ -45,35 +45,55 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    `direction` and `summaryVersion` as `CLAUDE.md` describes, plus a day `note` when the
    post frames the day. Also re-read any scope whose `summaryVersion` is below the day's
    `version`. Our own words; Blizzard's text is never pasted.
-3. **Feeds.** For each creator with a `channelId`, fetch
+3. **Open bugs against the new hotfix days** (owner request 2026-12-08). `data/discord.json`
+   lists known bugs; `scan.hotfixesThrough` is the newest hotfix day they were compared
+   with, and the page tells readers when a newer day has not been checked. For every day in
+   `data/hotfixes.json` dated after it (and any day whose `version` rose since the last
+   run), read the **whole** post, the lines under no class included (a fix can sit under
+   Items or Dungeons), and hold every `status: "open"` bug against it:
+   - **The post plainly says that behaviour was fixed** (the same ability or talent, the
+     same fault): set `status: "fixed"`, `fixed` to the day's date and `fixedNote` to
+     "Blizzard's hotfix notes of <date>", in our words. Never paste Blizzard's line.
+   - **The post changes the same ability without saying the fault is fixed**, or the match
+     is a guess: leave the bug open and name it in the pull request as "worth a look in the
+     next Discord scan". A tuning change is not a fix.
+   - **Nothing about it**: leave it open.
+   Then set `scan.hotfixesThrough` to the newest day read. Never touch `scan.through`, a
+   note, an expert or a server here: this step reads Blizzard's post, not Discord. The pull
+   request says which days were read and, per open bug, the result (fixed, worth a look, or
+   nothing), so a morning with no fix still leaves a record. No open bug on file: move the
+   date and say so.
+4. **Feeds.** For each creator with a `channelId`, fetch
    `https://www.youtube.com/feeds/videos.xml?channel_id=<channelId>` (a plain request). A
    video is new when its id is not in `seen` and it was published on or after `watch.since`.
    Do not filter by title: a title is a poor guide to what a video says, and the date bound
    keeps the sweep small. More than 12 new videos in one run: take the newest 12 and say so.
-4. **Streams first.** `yt-dlp --skip-download --print "%(live_status)s %(duration)s" "<video
+5. **Streams first.** `yt-dlp --skip-download --print "%(live_status)s %(duration)s" "<video
    url>"`. A live-stream recording (`was_live`) longer than 60 minutes is not read: hours of
    chat for almost no stated view. Record it in `seen` as `stream`. Several tracked channels
    upload these almost daily.
-5. **Captions.** `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*"
+6. **Captions.** `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*"
    --sub-format vtt -o "<scratchpad>/%(id)s" "<video url>"`. Captions only; never the video.
    No captions on a video under two days old: leave it unseen, it may get them. Older:
    record it in `seen` as `no-captions`. A blocked or rate-limited request is not an outcome:
    leave the video unseen and report it.
-6. **Read and decide**, per video:
+7. **Read and decide**, per video:
    - not about WoW: Forever (retail, another classic version, off-topic): `not-forever`;
    - about Forever but with no view of a spec's PvE standing: `none`;
    - otherwise write the takes and record `takes`.
    Every video read gets one `seen` entry (`video`, `creator`, `date`, `outcome`), so no run
    reads it twice.
-7. **Check.** `npm run validate && npm test && npm run build`. Read the test counts.
-8. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json` and this skill's
-   `log.md` (nothing else), with the repo's noreply address. Push `claude/creator-watch` by
-   name. Open the pull request, or leave a comment on the open one saying what this run
-   added. Wait for its `test` and `ui` checks. **Never merge it.** A run that found nothing
-   new commits nothing and opens nothing.
-9. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
-   hotfix scopes summarised, anything blocked). The report to Riley leads with the pull
-   request link, or "nothing new".
+8. **Check.** `npm run validate && npm test && npm run build`. Read the test counts.
+9. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
+   (only when step 3 changed it) and this skill's `log.md` (nothing else), with the repo's
+   noreply address. Push `claude/creator-watch` by name. Open the pull request, or leave a
+   comment on the open one saying what this run added. Wait for its `test` and `ui` checks.
+   **Never merge it.** A run that found nothing new commits nothing and opens nothing; a
+   new hotfix day is always something new, because step 3 moves `scan.hotfixesThrough`.
+10. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
+    hotfix scopes summarised, the hotfix days the open bugs were held against and what came
+    of each bug, anything blocked). The report to Riley leads with the pull request link,
+    or "nothing new", and names any bug it proposes as fixed.
 
 ## Rules that do not bend
 

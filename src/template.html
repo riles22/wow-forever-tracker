@@ -195,6 +195,8 @@ button { font-family: inherit; }
 .nhot.mixed { color: var(--v-mix); }
 .hf-newer { margin: 0 0 8px; font-size: 13px; color: var(--ink-dim); }
 .hf-newer b { color: var(--ink); font-weight: 600; }
+.bug-check { margin: 0 0 8px; font-size: 13px; color: var(--ink-dim); }
+.bug-check b { color: var(--ink); font-weight: 600; }
 .hf-more { margin: 0 0 8px; font-size: 13px; }
 .hf-more > summary { cursor: pointer; color: var(--accent-2); text-decoration: underline dotted; text-underline-offset: 3px; min-height: 24px; margin-bottom: 8px; }
 .d-sec li.hf { border-left-color: var(--edge-2); }
@@ -754,7 +756,16 @@ p.fine { margin-top: 18px; }
       (b.detail ? `<p>${esc(b.detail)}</p>` : "") +
       `<span class="by">${b.status === "fixed" ? `Fixed ${esc(fmtDate(b.fixed))}: ${esc(b.fixedNote)} · reported` : "Open · reported"} ${esc(fmtDate(b.reported))} · ${esc(b.where)}</span></li>`;
     const note = n => `<li><p>${esc(n.text)}</p><span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
-    return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3><ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
+    /* Whether the open bugs have been compared with Blizzard's newest hotfix days. A day
+       that arrived after the last check is named: a bug listed as open may be fixed in it. */
+    const openN = r.bugs.filter(b => b.status === "open").length;
+    const through = P.discord.hotfixesThrough, pending = P.discord.hotfixesPending ?? [];
+    const bugCheck = !openN || !through ? ""
+      : pending.length
+        ? `<p class="bug-check pending"><b>Not yet checked against Blizzard's ${pending.length > 1 ? `${esc(fmtShort(pending.at(-1)))} to ${esc(fmtShort(pending[0]))} hotfixes` : `${esc(fmtShort(pending[0]))} hotfixes`}.</b> ` +
+          `${openN > 1 ? "These open bugs were" : "This open bug was"} last compared with its hotfix notes through ${esc(fmtShort(through))}, so ${openN > 1 ? "one" : "it"} may be fixed already.</p>`
+        : `<p class="bug-check">Compared with Blizzard's hotfix notes through ${esc(fmtShort(through))}: ${openN > 1 ? "none of the open bugs is" : "the open bug is not"} listed there as fixed.</p>`;
+    return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3>${bugCheck}<ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
       hotfixSection(r) +
       (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "") +
       (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><ul>${r.takes.map(take).join("")}</ul></div>` : "");
@@ -981,6 +992,7 @@ p.fine { margin-top: 18px; }
       (dLanded.length ? ` (${esc(dLanded.join(", "))})` : "") + `, read through ${esc(fmtDate(P.discord.through))}. ` +
       /* Joined with commas and semicolons, never "and": a server's own name may hold one. */
       (dEmpty.length ? `Also read, with nothing on file: ${esc(dEmpty.join("; "))}. ` : "") +
+      (P.discord.hotfixesThrough ? `Open bugs were last compared with Blizzard's hotfix notes through ${esc(fmtDate(P.discord.hotfixesThrough))}; a bug is marked fixed only when Blizzard or its own server says so. ` : "") +
       `Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
     : "";
   const tracked = P.creators.creators;

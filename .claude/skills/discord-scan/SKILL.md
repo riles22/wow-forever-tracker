@@ -27,8 +27,9 @@ server does not mark is never named in the repo: this repo is public.
 1. **Browser.** `list_connected_browsers`, pick Brave, and confirm a Discord tab is signed in.
    No Brave or no sign-in: skip the scan and say so. Never sign in, type a credential or
    switch accounts.
-2. **State.** Read `scan.through` in `data/discord.json`, the ids in use, and every expert's
-   `mark`.
+2. **State.** Read `scan.through` and `scan.hotfixesThrough` in `data/discord.json`, the ids
+   in use, every expert's `mark`, and the list of open bugs: each is re-checked this scan
+   (Procedure, step 4).
 3. **Window.** From `scan.through` (inclusive) to today. Pinned posts are re-read every scan:
    they are edited in place.
 
@@ -89,12 +90,30 @@ hidden need Riley to opt in through their Channels & Roles; this skill never cha
    - a marked author's read of how a spec plays or performs in PvE (note);
    - a described bug in a spec's or class's kit: an ability or talent not working as written
      (bug). A complaint about tuning is not a bug, and a relayed Blizzard post is neither.
-4. **Role check, for every author who might be named.** Click the author in the search result
+4. **Re-check every open bug, every scan** (owner request 2026-12-08). A bug on file is not
+   left standing just because nobody looked again. For each `status: "open"` bug, on its own
+   server:
+   - go back to where it was reported (the forum thread or the channel in `channel`) and
+     read what came after `reported`: a reply saying it is fixed, a "fixed" or "resolved"
+     tag on the thread, an edit to the pinned bug list;
+   - read that server's newer pins and its patch-notes or game-updates channel for the same
+     ability.
+   **The server says it is fixed** (its staff, a marked expert, the thread's own tag or the
+   pinned list): `status: "fixed"`, `fixed` = the UTC date of the post that says so,
+   `fixedNote` = who said it and where, by role and channel ("marked fixed in the server's
+   bug forum", "a Theorycrafter in #forever-mm"). An unmarked player is never named.
+   **Players saying "seems fixed"** is not the server saying so: leave it open and put it
+   in the report for Riley. **Nothing new**: leave it open.
+   Then hold the open bugs against Blizzard's hotfix days as the `watch-creators` skill's
+   step 3 describes (every day in `data/hotfixes.json` after `scan.hotfixesThrough`, the
+   whole post), and move `scan.hotfixesThrough` to the newest day read. A server that could
+   not be read this scan leaves its bugs unchecked: name them in the log and the report.
+5. **Role check, for every author who might be named.** Click the author in the search result
    (it jumps to the message), click their name in the chat for the profile popout, expand
    "View N more", and read the roles from the last `[role="dialog"]`. A Counts role: they
    qualify, and their `mark` is `{ server, role, verifiedDate: <today> }`. Anything else: no
    note, and a bug they reported is cited by server and channel only.
-5. **Land it** in `data/discord.json`:
+6. **Land it** in `data/discord.json`:
    - **Expert**: `id` (kebab), `name` as the server shows it without status text or tags,
      `class`, `specs` when their role or writing is about some specs only, `mark`.
    - **Note**: `id`, exactly one of `spec` or `class`, `expert`, `date`, `channel`, `text`.
@@ -103,13 +122,15 @@ hidden need Riley to opt in through their Channels & Roles; this skill never cha
    - **Bug**: `id`, exactly one of `spec` or `class`, `title`, optional `detail`, `reported`,
      `server`, `channel`, `expert` only when the reporter is marked, `status: "open"`. Check
      for a duplicate first. A bug becomes `fixed` (with `fixed` and `fixedNote`) only when a
-     Blizzard post or the same server says so; it is never deleted.
-   - `scan.through` = today.
-6. **Verify**: `npm test && npm run build`, then open a row on the built page.
-7. **Show Riley the diff before committing** (hard rule: plan-first), as a clickable choice.
-8. **Log** (prepend to `log.md`): date, servers read and skipped, what landed by id, roles
-   moved between columns, content-filter gaps. No post text and no unmarked player's name.
-9. Commit and push. Pushing publishes.
+     Blizzard post or the same server says so (step 4); it is never deleted.
+   - `scan.through` = today. `scan.hotfixesThrough` = the newest hotfix day step 4 read,
+     never later than the newest day in `data/hotfixes.json` (validation refuses that).
+7. **Verify**: `npm test && npm run build`, then open a row on the built page.
+8. **Show Riley the diff before committing** (hard rule: plan-first), as a clickable choice.
+9. **Log** (prepend to `log.md`): date, servers read and skipped, what landed by id, every
+   open bug re-checked and what came of it (still open, fixed, not reachable), roles moved
+   between columns, content-filter gaps. No post text and no unmarked player's name.
+10. Commit and push. Pushing publishes.
 
 ## Gotchas
 
