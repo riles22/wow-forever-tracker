@@ -1,7 +1,7 @@
 name: Deploy to GitHub Pages
 
 # Tests, builds dist/index.html from data/ and src/template.html, and publishes it at
-# https://riles22.github.io/wow-forever-tracker/. dist/ is gitignored, so the page that
+# https://forever.wowspectracker.com/. dist/ is gitignored, so the page that
 # is served is always the one this run built from the pushed commit. Nothing here reads
 # an outlet: the letters only change when a refresh is committed.
 
