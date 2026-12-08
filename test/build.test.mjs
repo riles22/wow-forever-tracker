@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS } from "../src/build.mjs";
+import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml } from "../src/build.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
@@ -150,8 +150,20 @@ test("link previews and the canonical address name this site, and the page is da
   const site = "https://forever.wowspectracker.com/";
   assert.ok(template.includes(`<link rel="canonical" href="${site}">`));
   assert.ok(template.includes(`<meta property="og:url" content="${site}">`));
+  assert.equal(SITE_URL, site);
+  // 2026-12-08: the image is the 1200x630 card, shown large. The 192px icon drew a
+  // thumbnail on the sites where the link gets pasted.
   const image = template.match(/<meta property="og:image" content="([^"]*)">/)?.[1] ?? "";
-  assert.ok(ICON_ASSETS.some(name => image === site + name), "og:image is an icon the build ships, at its absolute address");
+  assert.equal(image, site + PREVIEW_CARD, "og:image is the card the build ships, at its absolute address");
+  assert.ok(STATIC_ASSETS.includes(PREVIEW_CARD) && ICON_ASSETS.every(name => STATIC_ASSETS.includes(name)));
+  const card = readFileSync(new URL(`../src/assets/${PREVIEW_CARD}`, import.meta.url));
+  assert.ok(card.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), "the card is a PNG");
+  assert.deepEqual([card.readUInt32BE(16), card.readUInt32BE(20)], [1200, 630], "the card is 1200x630");
+  assert.match(template, /<meta property="og:image:width" content="1200">\s*<meta property="og:image:height" content="630">/);
+  assert.ok(template.includes('<meta name="twitter:card" content="summary_large_image">'), "the large card");
+  const title = template.match(/<title>([^<]*)<\/title>/)[1];
+  assert.match(title, /^WoW: Forever .*Tier List.* — Forever Spec Tracker$/, "the title leads with what people search for");
+  assert.ok(template.includes(`<meta property="og:title" content="${title}">`), "the preview title is the page title");
   for (const tag of ['property="og:title"', 'property="og:description"', 'name="twitter:card"', 'name="description"', 'name="theme-color"']) {
     assert.ok(template.includes(`<meta ${tag}`), `missing <meta ${tag}>`);
   }
@@ -164,4 +176,15 @@ test("the template holds no Forever data of its own", () => {
     assert.ok(!template.includes(word), `template.html mentions "${word}"; data belongs in data/`);
   }
   assert.throws(() => renderHtml("<p>no marker</p>", {}), /exactly once/);
+});
+
+/* 2026-12-08: robots.txt and sitemap.xml returned 404 on the live site. */
+test("robots.txt points at the sitemap, and the sitemap is this one page dated by its newest read", () => {
+  assert.equal(robotsTxt(), "User-agent: *\nAllow: /\n\nSitemap: https://forever.wowspectracker.com/sitemap.xml\n");
+  const payload = buildPayload(loadData());
+  assert.match(payload.latestSnapshot, /^\d{4}-\d{2}-\d{2}$/);
+  const xml = sitemapXml(payload.latestSnapshot);
+  assert.deepEqual([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]), ["https://forever.wowspectracker.com/"]);
+  assert.ok(xml.includes(`<lastmod>${payload.latestSnapshot}</lastmod>`));
+  assert.ok(!sitemapXml(null).includes("lastmod") && !sitemapXml("yesterday").includes("lastmod"), "no date is better than a made-up one");
 });

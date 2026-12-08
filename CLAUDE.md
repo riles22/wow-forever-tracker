@@ -49,7 +49,7 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   or set `PLAYWRIGHT_PATH` to a `package.json` whose `node_modules` holds Playwright (the
   retail checkout's works). `REQUIRE_UI=1` turns a missing browser into a failure.
 - `npm run build`: data and template are built into `dist/index.html`, with the two icon
-  files copied beside it; the build refuses to run on any validation error.
+  files, the link-preview card, `robots.txt` and `sitemap.xml` written beside it; the build refuses to run on any validation error.
 - `npm run validate`: data checks only.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
 - `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and update
@@ -341,6 +341,16 @@ links. Do not add those unasked.
   redraw the PNGs, render the two SVGs in a browser at those sizes (transparent background
   for the favicon only). The head also carries a description, canonical link, and Open
   Graph and Twitter tags, patch-agnostic so nothing there goes stale.
+- **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
+  site; the build now writes both (`robotsTxt`, `sitemapXml` in build.mjs). The sitemap is
+  the one page, and its `lastmod` is `payload.latestSnapshot`, the newest date a list was
+  read. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
+  where the 192px icon drew a thumbnail. Its source is `src/assets/og-card.html`, which is
+  not published: edit it, screenshot it at 1200x630 with web fonts loaded, and save over
+  `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever PvE Tier
+  List Consensus — Forever Spec Tracker". Build tests pin all of it. Not done: the specs
+  and letters exist only in the script-drawn payload, so the HTML before the script runs
+  names no spec.
 - **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
   same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
   `?` (opens "How to read it"). On a phone it is two lines.
@@ -461,8 +471,9 @@ data/     specs.json · sources.json · scales.json · reads/<date>.json ·
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
           merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
-          icon copy) · template.html · serve.mjs (the page and its two icons, by name) ·
-          assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them)
+          icon copy) · template.html · serve.mjs (the page, its images, robots.txt and sitemap.xml, by name) ·
+          assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them;
+          og-card.html and the og-card.png drawn from it)
 test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes ·
           workflows (action pins, the deploy check's shape, README and LICENSE) ·
           creators (+ fixtures/creators.mjs, made-up creators for the tests) ·
@@ -478,5 +489,6 @@ README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test
           Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
           when it changed, start the deploy; the one workflow that pushes to main)
-dist/     index.html + favicon-192.png + apple-touch-icon.png (generated, gitignored)
+dist/     index.html + favicon-192.png + apple-touch-icon.png + og-card.png + robots.txt +
+          sitemap.xml (generated, gitignored)
 ```
