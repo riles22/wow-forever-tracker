@@ -198,7 +198,7 @@ first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
 - **A new day arrives unsummarised.** The page shows it as "N change lines in Blizzard's
   post, not summarised yet" with a link. **Any session in this repo checks for scopes with
   no `summary`** (`npm run hotfixes -- --dry` first, then read each such post) and writes
-  them; the local nightly task does the same once it exists.
+  them; the local nightly task (`forever-creator-watch`) does the same.
 - **"Newer than a list."** Per spec, the newest hotfix that is not a `fix` (an unsummarised
   one counts) is compared with each outlet's `pageDate` for the spec's role. Outlets that
   rate the spec and dated their page before that day are named in the row's notes line
@@ -233,7 +233,8 @@ is published unattended), and never change a letter.
   published. A specialist is quoted only inside their class and specs. A superseded take
   stays in the file and leaves the page.
 - `seen[]`: `{ video, creator, date, outcome }`, one entry per video a run read (`takes`,
-  `none`, `not-forever`, `no-captions`), so no run reads a video twice. It never reaches the
+  `none`, `not-forever`, `no-captions`, or `stream` for a long live-stream recording that
+  was not read), so no run reads a video twice. It never reaches the
   page.
 - `watch.since`: videos published before this day are not read.
 - On the page: a "Creator takes" section in the spec's drawer (text, who, why they are
@@ -321,8 +322,10 @@ wanted most once the raids open on 2026-12-09. Owner decisions for it, same day:
 Claude run on Riley's PC (not an Action) distils new creator videos into short cited takes
 and opens a pull request, which Riley merges, so nothing is published unattended; takes are
 display only; and the creators to track are proposed to Riley as a list and approved before
-anyone is tracked. **Until Riley approves that list `creators` is empty, and the scheduled
-task is created only after it holds someone.**
+anyone is tracked. **Riley approved seven on 2026-12-08** (three guide authors and four
+general channels; the list is `data/creators.json`, each with its `approved` date), and the
+scheduled task `forever-creator-watch` on Riley's PC runs the skill each morning after the
+hotfix Action. Names Riley was shown and did not pick stay out until Riley says otherwise.
 
 ## Sources (as of 2026-11-30)
 

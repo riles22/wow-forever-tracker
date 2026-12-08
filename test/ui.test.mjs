@@ -36,9 +36,12 @@ const template = readFileSync(new URL("../src/template.html", import.meta.url), 
 const data = loadData();
 const P = JSON.parse(JSON.stringify(buildPayload(data)));
 const html = finishHtml(renderHtml(template, P), template);
-/* The same page with no hotfix day on file, served at /bare: the committed data gives every
-   spec a hotfix, so only this page still has rows with nothing to open. */
-const BARE = JSON.parse(JSON.stringify(buildPayload({ ...data, hotfixes: { ...data.hotfixes, days: [] } })));
+/* The same page with no hotfix day and no creator on file, served at /bare: the committed
+   data gives every spec a hotfix, so only this page still has rows with nothing to open,
+   and only this page shows what the footer says when nobody is tracked. */
+const BARE = JSON.parse(JSON.stringify(buildPayload({
+  ...data, hotfixes: { ...data.hotfixes, days: [] }, creators: { ...data.creators, creators: [], takes: [], seen: [] }
+})));
 const bareHtml = finishHtml(renderHtml(template, BARE), template);
 /* The page with made-up creator takes on file, served at /takes: the committed file may
    hold none, and no test may depend on what a real creator said. */
@@ -255,13 +258,21 @@ test("creator takes: a count in the row, a cited list in the drawer, the creator
     for (const c of TAKES.creators.creators) assert.ok(foot.includes(c.name) && foot.includes(c.credential), `the footer names ${c.name}`);
     assert.deepEqual(problems, []);
   } finally { await a.ctx.close(); }
-  if (!P.specs.some(s => s.takes.length)) {
-    const b = await open({});
-    try {
-      assert.equal(await b.page.locator(".takemark, .takes-h").count(), 0);
-      assert.ok(!(await b.page.locator("#sources").textContent()).includes("Creator takes"));
-    } finally { await b.ctx.close(); }
-  }
+  const b = await open({ path: "bare" });
+  try {
+    assert.equal(await b.page.locator(".takemark, .takes-h").count(), 0);
+    assert.ok(!(await b.page.locator("#sources").textContent()).includes("Creator takes"), "nobody tracked: the footer says nothing about creators");
+  } finally { await b.ctx.close(); }
+  /* The committed page: everyone tracked is named with their credential, and while no take
+     is on file the footer says so instead of implying there are some. */
+  const c = await open({});
+  try {
+    const foot = await c.page.locator("#sources").textContent();
+    for (const who of P.creators.creators) assert.ok(foot.includes(who.name) && foot.includes(who.credential), `the footer names ${who.name}`);
+    const live = P.specs.some(s => s.takes.length);
+    assert.equal(await c.page.locator(".row .takemark").count(), P.specs.filter(s => s.takes.length).length);
+    if (P.creators.creators.length) assert.equal(foot.includes("No take is on file yet"), !live);
+  } finally { await c.ctx.close(); }
 });
 
 const tuned = P.specs.find(s => s.hotfixNewer);

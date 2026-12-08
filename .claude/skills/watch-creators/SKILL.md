@@ -50,24 +50,28 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    video is new when its id is not in `seen` and it was published on or after `watch.since`.
    Do not filter by title: a title is a poor guide to what a video says, and the date bound
    keeps the sweep small. More than 12 new videos in one run: take the newest 12 and say so.
-4. **Captions.** `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*"
+4. **Streams first.** `yt-dlp --skip-download --print "%(live_status)s %(duration)s" "<video
+   url>"`. A live-stream recording (`was_live`) longer than 60 minutes is not read: hours of
+   chat for almost no stated view. Record it in `seen` as `stream`. Several tracked channels
+   upload these almost daily.
+5. **Captions.** `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*"
    --sub-format vtt -o "<scratchpad>/%(id)s" "<video url>"`. Captions only; never the video.
    No captions on a video under two days old: leave it unseen, it may get them. Older:
    record it in `seen` as `no-captions`. A blocked or rate-limited request is not an outcome:
    leave the video unseen and report it.
-5. **Read and decide**, per video:
+6. **Read and decide**, per video:
    - not about WoW: Forever (retail, another classic version, off-topic): `not-forever`;
    - about Forever but with no view of a spec's PvE standing: `none`;
    - otherwise write the takes and record `takes`.
    Every video read gets one `seen` entry (`video`, `creator`, `date`, `outcome`), so no run
    reads it twice.
-6. **Check.** `npm run validate && npm test && npm run build`. Read the test counts.
-7. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json` and this skill's
+7. **Check.** `npm run validate && npm test && npm run build`. Read the test counts.
+8. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json` and this skill's
    `log.md` (nothing else), with the repo's noreply address. Push `claude/creator-watch` by
    name. Open the pull request, or leave a comment on the open one saying what this run
    added. Wait for its `test` and `ui` checks. **Never merge it.** A run that found nothing
    new commits nothing and opens nothing.
-8. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
+9. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
    hotfix scopes summarised, anything blocked). The report to Riley leads with the pull
    request link, or "nothing new".
 

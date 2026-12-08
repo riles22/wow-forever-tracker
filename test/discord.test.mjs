@@ -28,7 +28,10 @@ const lane = () => ({
   ]
 });
 const fresh = () => ({ ...structuredClone(loadData()), discord: lane() });
-const errorsOf = d => validateData(d, { today: "2026-12-07" });
+/* Only this lane's errors: the clock is pinned for the fixture's dates, and the committed
+   hotfix days, list reads and creator approvals all move past it. Unfiltered, the first
+   hotfix day after 2026-12-07 would have failed the nightly Action's own `npm test`. */
+const errorsOf = d => validateData(d, { today: "2026-12-07" }).filter(e => e.startsWith("discord.json"));
 const has = (errors, re) => assert.ok(errors.some(e => re.test(e)), `expected an error matching ${re}, got:\n${errors.join("\n")}`);
 
 test("the committed Discord file and the fixture both validate clean", () => {

@@ -315,7 +315,7 @@ const LINK_HOSTS = {
   guide: ["www.icy-veins.com", "www.wowhead.com"], x: ["x.com", "twitter.com"]
 };
 const TAKE_HOSTS = ["www.youtube.com", "youtu.be", "www.icy-veins.com", "www.wowhead.com"];
-const SEEN_OUTCOMES = ["takes", "none", "not-forever", "no-captions"];
+const SEEN_OUTCOMES = ["takes", "none", "not-forever", "no-captions", "stream"];
 const httpsOn = (v, hosts) => { try { const u = new URL(v); return u.protocol === "https:" && hosts.includes(u.hostname); } catch { return false; } };
 function validateCreators(creators, specs, errors, today) {
   if (creators === undefined || creators === null) return;
