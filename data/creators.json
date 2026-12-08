@@ -1,7 +1,80 @@
 {
   "_comment": "Creator takes: short cited reads of a spec from creators Riley has approved. Display only; nothing here reaches a letter. Written by the watch-creators skill (.claude/skills/watch-creators/SKILL.md) and merged through a pull request. A creator is added only with Riley's approval, recorded as `approved`.",
   "watch": { "since": "2026-12-01" },
-  "creators": [],
+  "creators": [
+    {
+      "id": "riyani",
+      "name": "Riyani",
+      "kind": "general",
+      "credential": "Writes Wowhead's WoW: Forever PvE tier lists and its Protection Paladin and Protection Warrior guides.",
+      "links": {
+        "youtube": "https://www.youtube.com/@riyaniwow",
+        "guide": "https://www.wowhead.com/forever/guide/classes/tier-lists/dps-pve-rankings"
+      },
+      "channelId": "UC5nR6CSXRYpE4DLNQyg6Jnw",
+      "approved": "2026-12-08"
+    },
+    {
+      "id": "farmerfarms",
+      "name": "Farmerfarms",
+      "kind": "specialist",
+      "class": "Mage",
+      "specs": ["mage-arcane-dps", "mage-fire-dps"],
+      "credential": "Writes Icy Veins' WoW: Forever Arcane and Fire Mage guides.",
+      "links": {
+        "youtube": "https://www.youtube.com/@Farmer_Farms",
+        "guide": "https://www.icy-veins.com/wow-forever/arcane-mage-ranged-dps-pve-guide"
+      },
+      "channelId": "UCWcR4UMso5jqb6jv7vd0oUg",
+      "approved": "2026-12-08"
+    },
+    {
+      "id": "crix-forever",
+      "name": "Crix Forever",
+      "kind": "specialist",
+      "class": "Warlock",
+      "credential": "Warlock guide channel. It says it writes Mobalytics' Warlock guides; that was not confirmed on Mobalytics' own site.",
+      "links": { "youtube": "https://www.youtube.com/@CrixForeverGuides" },
+      "channelId": "UCPhMcl-ppbEqGDulH_Kf1MQ",
+      "approved": "2026-12-08"
+    },
+    {
+      "id": "perfect-gaming-weather",
+      "name": "Perfect Gaming Weather",
+      "kind": "general",
+      "credential": "Publishes a simulated WoW: Forever DPS tier list, redone after each hotfix. No outlet stands behind it.",
+      "links": { "youtube": "https://www.youtube.com/@Perfectgamingweather" },
+      "channelId": "UC1DbFfl3Ca4dBU2ibkVjB_w",
+      "approved": "2026-12-08"
+    },
+    {
+      "id": "doublezug",
+      "name": "DoubleZug",
+      "kind": "general",
+      "credential": "Pre-raid gear, healer tier list and tuning analysis videos for WoW: Forever. No outlet stands behind it.",
+      "links": { "youtube": "https://www.youtube.com/@doublezug" },
+      "channelId": "UCejjdupOkilDs-1x8Hak94A",
+      "approved": "2026-12-08"
+    },
+    {
+      "id": "good-game-azeroth",
+      "name": "Good Game Azeroth",
+      "kind": "general",
+      "credential": "Simulated WoW: Forever raid guides, spec by spec. A small channel; no outlet stands behind it.",
+      "links": { "youtube": "https://www.youtube.com/@GoodGameAzeroth" },
+      "channelId": "UCtCOhrQ0jxLW8u_bcI2YGWQ",
+      "approved": "2026-12-08"
+    },
+    {
+      "id": "madskillzztv",
+      "name": "MadSkillzzTV",
+      "kind": "general",
+      "credential": "Healer-focused channel that ranks the WoW: Forever healers. Added at the owner's request; no outlet stands behind it.",
+      "links": { "youtube": "https://www.youtube.com/@MadSkillzzTV" },
+      "channelId": "UCh9tBg-00bU299M4wc9YUDQ",
+      "approved": "2026-12-08"
+    }
+  ],
   "takes": [],
   "seen": []
 }
