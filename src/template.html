@@ -3,222 +3,550 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forever Spec Tracker</title>
-<meta name="description" content="PvE tier-list consensus for WoW: Forever: every spec's letter from each outlet, averaged into one.">
-<meta name="color-scheme" content="dark light">
+<title>Forever Spec Tracker — WoW: Forever PvE tier-list consensus</title>
+<!-- Link previews and the address a search engine should keep. Patch-agnostic on purpose:
+     no label here can go stale. -->
+<meta name="description" content="Every WoW: Forever PvE tier list for every spec, distilled into one consensus: each outlet's own letter, the dates they were read, what moved since the last read, and known bugs from the class Discords.">
+<meta name="author" content="riles22">
+<meta name="theme-color" content="#19120C">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://forever.wowspectracker.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Forever Spec Tracker">
+<meta property="og:title" content="Forever Spec Tracker — WoW: Forever PvE tier-list consensus">
+<meta property="og:description" content="Every WoW: Forever PvE tier list for every spec, distilled into one consensus: each outlet's own letter, the dates they were read, what moved since the last read, and known bugs from the class Discords.">
+<meta property="og:url" content="https://forever.wowspectracker.com/">
+<meta property="og:image" content="https://forever.wowspectracker.com/favicon-192.png">
+<meta name="twitter:card" content="summary">
+<!-- The brand mark: the retail tracker's three tier bars, in this tracker's own colours.
+     The bars are S, A and B in the item-quality colours the letters use; the tile and its
+     gold ring are the warm skin. The inline SVG keeps the tab icon working when the file is
+     opened from disk; the two PNGs (src/assets, drawn from src/assets/brandmark.svg) are
+     what shortcut and touch launchers fetch. The masthead copy is the .brandmark SVG. -->
+<link rel="icon" href='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect x=%223%22 y=%223%22 width=%2258%22 height=%2258%22 rx=%2213%22 fill=%22%2319120C%22 stroke=%22%23E3A63C%22 stroke-width=%224%22/><rect x=%2213%22 y=%2214%22 width=%2238%22 height=%229%22 rx=%224.5%22 fill=%22%23FF8C2E%22/><rect x=%2213%22 y=%2227.5%22 width=%2228%22 height=%229%22 rx=%224.5%22 fill=%22%23B57BF2%22/><rect x=%2213%22 y=%2241%22 width=%2218%22 height=%229%22 rx=%224.5%22 fill=%22%23559FEF%22/></svg>'>
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load from the main script, so first paint never waits on them. -->
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
-/* Presentation only: every letter, date and name on this page comes from the payload. */
+/* Presentation only: every letter, date and name on this page comes from the payload.
+   A sibling of the retail tracker's "Console" skin: the same bar, mark, type and row
+   grammar, in a warm palette (retail is violet), with letters in item-quality colours. */
 :root {
-  --bg: #12141a; --panel: #1a1d25; --panel-2: #20242e; --line: #2c313d;
-  --text: #e8e6e1; --muted: #a3a8b4; --faint: #7d8391; --accent: #e0b04f;
-  --t-S: #ff9a3c; --t-A: #c08af7; --t-B: #5aa8f5; --t-C: #52cf63; --t-D: #b0b0b0;
-  --split: #ff7a6b; --focus: #e0b04f;
-  --radius: 10px;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f6f4ef; --panel: #ffffff; --panel-2: #f0ede6; --line: #ddd8ce;
-    --text: #1d1f24; --muted: #555b66; --faint: #6b7180; --accent: #8a5a00;
-    --t-S: #a85200; --t-A: #7a2fc0; --t-B: #0a5cb0; --t-C: #1d7a2c; --t-D: #5f5f5f;
-    --split: #b3261e; --focus: #8a5a00;
-  }
+  --bg: #0F0B08; --bg-2: #19120C; --bg-3: #231A11;
+  --edge: #352719; --edge-2: #4D3A25; --hair: #211810;
+  --ink: #F4ECDF; --ink-dim: #C9B79B; --ink-faint: #A39077;
+  --accent: #E3A63C; --accent-2: #F1CF8E; --on-accent: #201405;
+  /* Item quality: S legendary, A epic, B rare, C uncommon, D poor. A plus letter is a
+     consensus half-step and takes a lighter shade of the letter it sits above. */
+  --t-S: #FF8C2E; --t-Ap: #D9B3FF; --t-A: #B57BF2; --t-Bp: #9CCBFF; --t-B: #559FEF;
+  --t-Cp: #A3E8AC; --t-C: #4FC764; --t-Dp: #D6D6D6; --t-D: #A8A8A8;
+  --v-pos: #5CCB7F; --v-mix: #E8B04A; --v-neg: #F0796C;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --disp: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--text);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
 }
-a { color: var(--accent); }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--panel); padding: 6px 10px; z-index: 5; }
-.skip:focus { left: 8px; }
-.wrap { max-width: 920px; margin: 0 auto; padding: 0 16px 48px; }
-
-header.top { padding: 20px 0 12px; }
-/* The switch between Riley's two trackers. The current one is plain text, not a link. */
-.games { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
-.games a, .games span { display: inline-flex; align-items: center; min-height: 28px; padding: 0 14px; border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; }
-.games a:hover { color: var(--text); background: var(--panel-2); }
-.games [aria-current="page"] { color: var(--text); font-weight: 600; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--accent); }
-@media (pointer: coarse) { .games a, .games span { min-height: 40px; } }
-.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-h1 { margin: 0; font-size: 26px; letter-spacing: .2px; }
-.chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
-.pitch { margin: 6px 0 2px; color: var(--muted); }
-.meta { margin: 0; font-size: 13px; color: var(--faint); }
-
-.howto { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 14px 0; font-size: 14px; color: var(--muted); }
-.howto p { margin: 0 0 6px; }
-.howto p:last-child { margin: 0; }
-.howto b { color: var(--text); font-weight: 600; }
-
-.roles { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 4px; }
-.roles button {
-  font: inherit; font-size: 14px; color: var(--muted); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 36px;
+a { color: var(--accent-2); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.grow { flex: 1 1 auto; }
+.skiplink {
+  position: absolute; left: -9999px; top: 0; z-index: 100; font-size: 13px; font-weight: 600;
+  background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: 0 0 9px 0;
 }
-.roles button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background: var(--panel-2); }
+.skiplink:focus { left: 0; }
 
-section.role { margin-top: 22px; }
-section.role h2 { font-size: 18px; margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; }
-section.role h2 .count { font-size: 13px; font-weight: 400; color: var(--faint); }
-.tablebox { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
-tr:last-child td { border-bottom: 0; }
-thead th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); white-space: nowrap; }
-thead th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-thead th[aria-sort] button::after { content: " ↓"; color: var(--accent); }
-thead th[aria-sort="ascending"] button::after { content: " ↑"; }
-th.num, td.num { text-align: center; }
-td.rank { width: 36px; color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; padding-right: 4px; }
-td.spec { width: 100%; }
-.specname { display: flex; align-items: center; gap: 10px; }
-.cbar { width: 4px; align-self: stretch; min-height: 30px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(127,127,127,.25); flex: none; }
-.specname .sn { font-weight: 600; }
-.specname .cl { display: block; font-size: 12px; color: var(--muted); }
-
-.tier {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 26px; padding: 0 6px;
-  border-radius: 6px; font-weight: 700; font-size: 14px; color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tc) 35%, transparent);
+/* ---------- masthead: one bar ---------- */
+.masthead { border-bottom: 1px solid var(--edge); background: var(--bg-2); }
+.topbar {
+  max-width: 1120px; margin: 0 auto; padding: 9px 20px; min-height: 60px;
+  display: flex; align-items: center; gap: 11px; flex-wrap: wrap;
 }
-.tier.src { font-weight: 600; background: none; border-color: color-mix(in srgb, var(--tc) 28%, transparent); min-width: 28px; height: 24px; font-size: 13px; }
-.tier.none { --tc: var(--faint); border-style: dashed; font-weight: 400; }
-.cons { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.score { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; min-width: 2ch; }
-.split { font-size: 12px; color: var(--split); font-weight: 600; }
-.split-note { color: var(--split); font-weight: 600; }
-.short { display: none; }
+.brandlink { display: inline-block; line-height: 0; border-radius: 10px; flex: none; }
+.brandmark { width: 26px; height: 26px; }
+.brandname { font-family: var(--disp); font-weight: 700; font-size: 18px; letter-spacing: .01em; margin: 0; color: #fff; white-space: nowrap; }
+.patchchip {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 6px; padding: 4px 9px; white-space: nowrap;
+}
+.pc-short { display: none; }
+/* The switch between the two trackers, in the same place as on the retail page: this page
+   as plain text, the retail tracker as the one link. Under 1100px only the link shows. */
+.gameswitch { display: inline-flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--edge-2); border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1; }
+.gameswitch > a, .gameswitch > span { display: inline-flex; align-items: center; min-height: 24px; padding: 0 11px; border-radius: 999px; color: var(--ink-dim); white-space: nowrap; }
+.gameswitch > [aria-current="page"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.gameswitch > a:hover { color: var(--ink); background: color-mix(in srgb, var(--accent) 12%, transparent); text-decoration: none; }
+.gs-go { display: none; margin-right: 3px; }
+.toolbtn {
+  font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); background: var(--bg-2);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 9px; padding: 7px 13px;
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; flex: none;
+}
+.toolbtn:hover { border-color: var(--accent); }
+.toolbtn .n { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+.toolbtn .n:empty { display: none; }
+@media (max-width: 1099px) {
+  .gameswitch { border: 0; padding: 0; }
+  .gameswitch > [aria-current="page"] { display: none; }
+  .gameswitch > a { min-height: 27px; padding: 0 9px; border: 1px solid var(--edge-2); }
+  .gs-go { display: inline; }
+}
+/* Phone: the identity line (mark, name, the retail link), then the chip and the tools. */
+@media (max-width: 759px) {
+  .topbar { gap: 7px 9px; padding: 8px 16px; min-height: 0; }
+  .brandname { font-size: 16px; }
+  .gameswitch { margin-left: auto; }
+  .patchchip { order: 1; }
+  .topbar .grow { order: 2; }
+  .toolbtn { order: 3; padding: 7px 11px; }
+}
+@media (max-width: 399px) { .pc-full { display: none; } .pc-short { display: inline; } }
+@media (max-width: 359px) { .brandname { font-size: 14px; } }
 
-/* The class-Discord lane: a row with notes or bugs opens to show them. */
-.rowtoggle { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; }
-.chev { flex: none; width: 12px; color: var(--muted); font-size: 14px; line-height: 1; }
-.rowtoggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
-.snline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-.marks { display: inline-flex; align-items: center; gap: 6px; }
-.bugmark { display: inline-block; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: .4px; color: var(--split); border: 1px solid color-mix(in srgb, var(--split) 55%, transparent); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
-.notemark { font-size: 11px; color: var(--muted); white-space: nowrap; }
-tr.detail td { background: var(--panel-2); padding: 12px 14px 4px; }
-.detail h3 { font-size: 13px; margin: 0 0 6px; color: var(--text); }
-.detail ul { list-style: none; margin: 0 0 12px; padding: 0; }
-.detail li { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 14px; }
-.detail li.bug { border-left-color: var(--split); }
-.detail li.bug.fixed { border-left-color: var(--line); color: var(--muted); }
-.detail li p { margin: 0; }
-.detail .by { display: block; margin-top: 2px; font-size: 12px; color: var(--faint); }
-.detail .aside { font-size: 12px; color: var(--faint); }
-@media (pointer: coarse) { .rowtoggle { min-height: 44px; } }
+/* ---------- controls ---------- */
+.controls { border-bottom: 1px solid var(--edge); padding: 10px 0; }
+.controls-row { max-width: 1120px; margin: 0 auto; padding: 0 20px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--bg-2); border: 1px solid var(--edge); border-radius: 9px; padding: 3px; gap: 2px; }
+.seg button { font-size: 13px; font-weight: 600; color: var(--ink-dim); background: transparent; border: 0; border-radius: 6px; padding: 6px 13px; cursor: pointer; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); margin-right: -6px; }
+.sortsel { font-family: var(--body); font-size: 13px; color: var(--ink); background: var(--bg-2); border: 1px solid var(--edge); border-radius: 8px; padding: 7px 9px; cursor: pointer; }
+.toggle { display: inline-flex; align-items: center; min-height: 24px; gap: 8px; font-size: 13px; color: var(--ink-dim); cursor: pointer; user-select: none; position: relative; }
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch { width: 36px; height: 20px; border-radius: 20px; background: var(--bg-3); border: 1px solid var(--edge-2); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-faint); transition: transform .15s; }
+.toggle input:checked + .switch { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.toggle input:checked + .switch::after { transform: translateX(16px); background: #fff; }
+.toggle input:focus-visible + .switch { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.toolstatus { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-align: right; min-width: 0; }
 
-footer { margin-top: 36px; font-size: 14px; color: var(--muted); }
-footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
-.outlet { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 10px; }
-.outlet h3 { margin: 0 0 4px; font-size: 15px; color: var(--text); }
+/* ---------- the premise, and how to read the page ---------- */
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 72px; }
+.pitch { padding: 10px 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.pitchline { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
+.pitchline b { color: var(--ink); }
+.howto { font-size: 12.5px; }
+.howto > summary { display: inline-block; padding: 3px 0; cursor: pointer; color: var(--accent-2); font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
+.howto > summary::-webkit-details-marker { display: none; }
+.howto[open] { flex-basis: 100%; margin-top: 4px; }
+.howto[open] > summary { display: block; margin: 0 0 6px; }
+.howto-in { color: var(--ink-dim); max-width: 92ch; font-size: 13px; border-left: 2px solid var(--edge-2); padding-left: 12px; }
+.howto-in p { margin: 0 0 7px; }
+.howto-in b { color: var(--ink); font-weight: 600; }
+.swatches { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.note { margin: 7px 0 0; font-size: 12.5px; color: var(--ink-dim); }
+.note b { color: var(--ink); font-weight: 600; }
+.flagc { color: var(--v-mix); font-family: var(--mono); font-weight: 700; }
+
+/* ---------- what changed ---------- */
+.changes { margin: 10px 0 0; padding: 9px 13px; font-size: 12.5px; background: color-mix(in srgb, var(--accent) 6%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 8px; }
+.changes > summary { cursor: pointer; color: var(--ink-dim); list-style: none; min-height: 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.changes > summary::-webkit-details-marker { display: none; }
+.changes > summary b { color: var(--accent); font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.changes > summary .more { color: var(--accent-2); text-decoration: underline dotted; text-underline-offset: 3px; }
+.changes[open] > summary .more { display: none; }
+.chchip { font-family: var(--mono); font-size: 11px; white-space: nowrap; color: var(--ink); }
+.mvr-note { margin: 8px 0 10px; max-width: 86ch; color: var(--ink-dim); }
+.mvr-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 30px; }
+@media (min-width: 760px) { .mvr-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.mvr-cols h3 { margin: 0 0 5px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; }
+.mvr-cols h4 { margin: 8px 0 3px; font-size: 12px; color: var(--ink); font-weight: 600; }
+.mvr-cols ul { list-style: none; margin: 0; padding: 0; }
+.mvr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: baseline; padding: 2px 0; }
+.mvr-n { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mvr-n i { font-style: normal; color: var(--ink-faint); font-size: 11.5px; }
+.mvr-t { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
+.mvr-d { font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; min-width: 30px; text-align: right; }
+.up { color: var(--v-pos); } .down { color: var(--v-neg); } .added, .removed { color: var(--v-mix); }
+
+/* ---------- the tables ---------- */
+section.role { margin-top: 18px; }
+section.role > h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; }
+section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--ink-faint); }
+.matrix { border: 1px solid var(--edge); border-radius: 12px; overflow: clip; background: var(--bg-2); }
+.head, .row {
+  display: grid; align-items: center; gap: 10px; padding: 5px 14px;
+  grid-template-columns: 52px minmax(196px, 1.1fr) 88px 128px repeat(var(--nsrc, 3), 86px) minmax(0, 1.5fr) 60px;
+}
+.metaline { display: contents; }
+.mtag { display: none; }
+.head {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-faint);
+  background: var(--bg-3); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 5; padding-top: 7px; padding-bottom: 7px;
+}
+.head > span:not(.metaline), .head .metaline > span { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.hsort { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
+.hsort:hover { color: var(--ink-dim); }
+.hsort.on { color: var(--accent); }
+.hcaret { font-size: 8px; line-height: 1; min-width: 6px; }
+/* Says which date the letters under a column carry, so a screenshot cannot misdate them. */
+.hqual { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 9.5px; white-space: nowrap; }
+.row { border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 12px; min-height: 36px; }
+.row:last-child { border-bottom: 0; }
+.row.clickable { cursor: pointer; }
+.row.clickable:hover, .row.open { background: var(--bg-3); }
+.idcell { display: flex; align-items: center; gap: 5px; }
+.rank { font-size: 11px; font-weight: 700; color: var(--ink-faint); }
+.starbtn { background: none; border: 0; cursor: pointer; font-size: 14px; color: var(--ink-faint); padding: 0; min-width: 24px; min-height: 24px; line-height: 1; flex: none; }
+.starbtn:hover, .starbtn.on { color: var(--accent); }
+.speccell { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cbar { width: 4px; height: 20px; border-radius: 3px; flex: none; }
+.spec-txt { font-family: var(--body); font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bugbadge { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--on-accent); background: var(--v-neg); border: 0; border-radius: 4px; padding: 2px 4px; flex: none; cursor: pointer; min-height: 24px; white-space: nowrap; }
+span.bugbadge { cursor: default; min-height: 0; }
+.notemark { font-size: 11px; color: var(--ink-faint); white-space: nowrap; flex: none; }
+.clscell { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Fixed slots, so a mark beside one letter never shifts the letters in the rows around it
+   (the split flag used to pull its row's badge 18px left of the column). */
+.conscell { display: inline-grid; grid-template-columns: 34px 22px 28px 11px 13px; align-items: center; column-gap: 4px; }
+.ovbar { height: 4px; border-radius: 2px; background: var(--edge); overflow: hidden; }
+.ovbar i { display: block; height: 100%; border-radius: 2px; background: var(--tc, var(--ink-faint)); }
+.ovnum { font-size: 12px; color: var(--ink); text-align: right; }
+.tcol { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+.tcol .tier { min-width: 12px; }
+.tier { font-family: var(--mono); font-weight: 700; font-size: 13px; letter-spacing: .02em; color: var(--tc, var(--ink-dim)); min-width: 22px; }
+.tier.none { color: var(--ink-faint); font-weight: 400; }
+.tier.plate { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 7px; border-radius: 6px; font-size: 12px; background: color-mix(in srgb, var(--tc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 38%, transparent); }
+.mv { font-size: 9px; line-height: 1; min-width: 11px; display: inline-block; }
+.flag { color: var(--v-mix); font-weight: 700; font-size: 12px; line-height: 1; }
+.notecell { font-size: 11px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.notecell .sep { color: var(--edge-2); }
+.nsplit { color: var(--v-mix); }
+.actcell { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.cmpbtn, .chevbtn { background: none; border: 1px solid transparent; color: var(--ink-faint); cursor: pointer; min-width: 26px; min-height: 26px; border-radius: 6px; font-size: 13px; line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.cmpbtn:hover, .chevbtn:hover { color: var(--ink); border-color: var(--edge-2); }
+.cmpbtn.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.chevbtn.ghost { visibility: hidden; }
+.chevbtn[aria-expanded="true"] { transform: rotate(90deg); color: var(--accent); }
+@media (min-width: 860px) and (max-width: 1019px) {
+  .head, .row { grid-template-columns: 52px minmax(120px, 1fr) 88px 128px repeat(var(--nsrc, 3), 86px) 60px; }
+  .head .notecell, .row .notecell { display: none; }
+}
+.empty { margin-top: 18px; padding: 22px; text-align: center; color: var(--ink-dim); border: 1px dashed var(--edge-2); border-radius: 12px; font-size: 14px; }
+.empty .toolbtn { margin-left: 12px; }
+
+/* ---------- a row's drawer: what its class Discord says ---------- */
+.drawer { border-bottom: 1px solid var(--hair); background: var(--bg-3); }
+.drawer:last-child { border-bottom: 0; }
+.drawer-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 30px; padding: 12px 16px 6px 20px; border-left: 2px solid var(--accent); margin-left: 14px; font-family: var(--body); }
+@media (min-width: 860px) { .drawer-in.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.d-h { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; margin: 0 0 7px; }
+.d-sec ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.d-sec li { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--edge-2); font-size: 13.5px; color: var(--ink); }
+.d-sec li.bug { border-left-color: var(--v-neg); }
+.d-sec li.bug.fixed { border-left-color: var(--edge-2); color: var(--ink-dim); }
+.d-sec li p { margin: 0; }
+.d-sec .by { display: block; margin-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
+.d-sec .aside { font-size: 12px; color: var(--ink-faint); }
+
+/* ---------- phone and narrow tablet: rows become cards ---------- */
+@media (max-width: 859px) {
+  .head { display: none; }
+  .row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 9px; padding: 0; align-items: start; }
+  .idcell { grid-column: 1; grid-row: 1 / span 4; flex-direction: column; justify-content: center; align-self: stretch; gap: 2px; border-right: 1px solid var(--hair); background: color-mix(in srgb, var(--bg-3) 45%, transparent); }
+  /* No notes line: span three lines. Spanning a hidden fourth still adds its row gap. */
+  .row:has(> .notecell:empty) .idcell { grid-row: 1 / span 3; }
+  .starbtn { min-width: 40px; min-height: 34px; font-size: 16px; }
+  .speccell { grid-column: 2; grid-row: 1; flex-wrap: wrap; padding-top: 9px; row-gap: 3px; }
+  .spec-txt { font-size: 14px; }
+  .actcell { grid-column: 3; grid-row: 1 / span 2; padding: 5px 8px 0 0; }
+  .cmpbtn, .chevbtn { min-width: 36px; min-height: 36px; font-size: 15px; }
+  .chevbtn.ghost { display: none; }
+  .clscell { grid-column: 2; grid-row: 2; }
+  .metaline { grid-column: 2 / 4; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; padding: 2px 10px 9px 0; }
+  .conscell { display: inline-flex; gap: 5px; }
+  .ovnum { min-width: 22px; }
+  .conscell .ovbar { width: 30px; }
+  .conscell .mv:empty, .conscell .flag:empty, .tcol .mv:empty { display: none; }
+  .mtag { display: inline; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+  .tier { min-width: 0; }
+  .notecell { grid-column: 2 / 4; grid-row: 4; white-space: normal; padding: 0 12px 9px 0; line-height: 1.45; margin-top: -4px; }
+  .notecell:empty { display: none; }
+  .drawer-in { margin-left: 0; padding-left: 14px; }
+  .controls { padding: 8px 0; }
+  .controls-row { padding: 0 16px; }
+  .wrap { padding: 0 16px 56px; }
+  .toolstatus { flex: 1 1 0; }
+}
+@media (max-width: 759px) {
+  /* The lines above the tables, cut to what a phone needs before the first card: the
+     scale and the sample moves are one tap away, in How to read it and What changed. */
+  .controls .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .seg button { padding-left: 11px; padding-right: 11px; }
+  .ts-x, .sn-x, .chchip, .controls .grow { display: none; }
+  .toolstatus { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .changes > summary { display: block; }
+  .changes > summary > * { margin-right: 8px; }
+  .pitch { display: block; }
+  .pitchline, .howto:not([open]) { display: inline; }
+  .howto[open] { display: block; }
+  .changes { padding: 7px 11px; }
+  section.role { margin-top: 14px; }
+}
+
+/* ---------- footer ---------- */
+footer { margin-top: 34px; font-size: 13px; color: var(--ink-dim); }
+footer h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; font-weight: 700; }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+@media (min-width: 860px) { .foot-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); } }
+.outlet { background: var(--bg-2); border: 1px solid var(--edge); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+.outlet h3 { margin: 0 0 4px; font-size: 14px; color: var(--ink); }
+.outlet h3 .ab { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--ink-faint); margin-left: 6px; }
 .outlet p { margin: 0 0 8px; }
-.pages { width: 100%; font-size: 13px; }
-.pages th, .pages td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
-.pages thead th { background: none; padding-left: 0; }
+.pages { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; }
+.pages th, .pages td { padding: 4px 8px 4px 0; text-align: left; border-bottom: 1px solid var(--hair); }
+.pages th { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; }
 .pages tr:last-child td { border-bottom: 0; }
-.notlisted { padding-left: 18px; margin: 6px 0 0; }
-.notlisted li { margin-bottom: 4px; }
-.fine { font-size: 12px; color: var(--faint); margin-top: 18px; }
+.pages a { text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-width: 24px; padding: 4px 0; }
+.notlisted { padding-left: 18px; margin: 0 0 16px; }
+.notlisted li { margin-bottom: 5px; }
+.notlisted b { color: var(--ink); font-weight: 600; }
+.fine { font-size: 12px; color: var(--ink-faint); }
+p.fine { margin-top: 18px; }
 
-@media (max-width: 560px) {
-  h1 { font-size: 22px; }
-  th, td { padding: 7px 5px; }
-  td.rank { width: 24px; padding-right: 2px; }
-  .full { display: none; }
-  .short { display: inline; }
-  .score { display: none; }
-  .tier.src { min-width: 24px; padding: 0 4px; }
-  .pages .pd { display: none; }
+/* ---------- compare: tray and sheet ---------- */
+.cmp-tray { position: fixed; right: 16px; bottom: 16px; z-index: 40; background: var(--bg-2); border: 1px solid var(--edge-2); border-radius: 12px; padding: 10px 12px; display: none; flex-direction: column; gap: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); max-width: 270px; font-size: 13px; }
+.cmp-tray.show { display: flex; }
+.cmp-item { display: flex; align-items: center; gap: 8px; }
+.cmp-item span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-item button, .cmp-clear { background: none; border: 0; color: var(--ink-faint); cursor: pointer; font-size: 13px; min-width: 26px; min-height: 26px; }
+.cmp-item button:hover, .cmp-clear:hover { color: var(--ink); }
+.cmp-acts { display: flex; align-items: center; gap: 8px; }
+.cmp-go { font-weight: 600; font-size: 13px; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; flex: 1 1 auto; }
+.ov { position: fixed; inset: 0; z-index: 60; display: none; background: rgba(8, 5, 3, .74); backdrop-filter: blur(6px); overflow-y: auto; }
+.ov.open { display: block; }
+.ov-panel { max-width: 860px; margin: 6vh auto; background: var(--bg-2); border: 1px solid var(--edge-2); border-radius: 14px; padding: 18px 20px 20px; }
+.ov-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ov-top h2 { font-family: var(--disp); font-size: 18px; margin: 0; color: #fff; flex: 1 1 auto; }
+.ov-close { background: none; border: 1px solid var(--edge-2); border-radius: 8px; color: var(--ink-dim); font-size: 13px; padding: 6px 11px; cursor: pointer; }
+.ov-close:hover { color: var(--ink); border-color: var(--accent); }
+.cmp-scroll { overflow-x: auto; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cmp-table th, .cmp-table td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.cmp-table tr:last-child th, .cmp-table tr:last-child td { border-bottom: 0; }
+.cmp-table thead th { color: var(--ink); font-size: 14px; }
+.cmp-table thead th i { display: block; font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 400; }
+.cmp-table tbody th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); white-space: nowrap; font-weight: 500; }
+.cmp-table td { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+.cmp-table td small { display: block; font-size: 11px; color: var(--ink-faint); font-family: var(--body); margin-top: 2px; }
+.ov-note { font-size: 12.5px; color: var(--ink-dim); margin: 12px 0 0; }
+@media (max-width: 759px) {
+  .ov-panel { margin: 12px; padding: 14px 12px; }
+  .cmp-tray { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  /* Three picks on a phone: a narrow label column, so the third spec is not off-screen. */
+  .cmp-table th, .cmp-table td { padding: 6px 5px; }
+  .cmp-table thead th { font-size: 12.5px; }
+  .cmp-table tbody th { white-space: normal; font-size: 9.5px; letter-spacing: .04em; width: 58px; }
 }
+
+/* ---------- touch targets and motion ---------- */
+@media (pointer: coarse) {
+  .gameswitch > a { min-height: 40px; }
+  .hsort { min-height: 44px; }
+  .starbtn, .cmpbtn, .chevbtn { min-width: 40px; min-height: 40px; }
+  button.bugbadge { min-height: 28px; padding: 2px 7px; }
+  .seg button { padding: 10px 14px; }
+  .howto > summary { padding: 6px 0; }
+  .changes > summary { padding: 6px 0; }
+  .pages a { padding: 6px 0; }
+  .toolbtn, .ov-close, .cmp-go { min-height: 40px; }
+  .cmp-item button, .cmp-clear { min-width: 40px; min-height: 40px; }
+  .sortsel { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to the tables</a>
-<div class="wrap">
-  <header class="top">
-    <nav class="games" aria-label="Spec trackers">
-      <a href="https://wowspectracker.com/" title="The retail (Midnight) spec tracker">Retail</a>
-      <span aria-current="page" title="This page: WoW: Forever">Forever</span>
-    </nav>
-    <div class="brand"><h1>Forever Spec Tracker</h1><span class="chip" id="patch"></span></div>
-    <p class="pitch">How each outlet ranks every WoW: Forever spec for PvE, and where they agree.</p>
-    <p class="meta" id="meta"></p>
-  </header>
-
-  <div class="howto" id="howto"></div>
-
-  <div class="roles" role="group" aria-label="Show role" id="roles"></div>
-
-  <main id="main"></main>
-
-  <footer id="sources"></footer>
+<a class="skiplink" href="#main">Skip to the tables</a>
+<header class="masthead">
+  <div class="topbar">
+    <a id="brandhome" class="brandlink" href="#" title="Back to the default view"><svg class="brandmark" viewBox="0 0 64 64" role="img" aria-label="Forever Spec Tracker: back to the default view"><rect x="3" y="3" width="58" height="58" rx="13" fill="#19120C" stroke="#E3A63C" stroke-width="4"/><rect x="13" y="14" width="38" height="9" rx="4.5" fill="#FF8C2E"/><rect x="13" y="27.5" width="28" height="9" rx="4.5" fill="#B57BF2"/><rect x="13" y="41" width="18" height="9" rx="4.5" fill="#559FEF"/></svg></a>
+    <h1 class="brandname">Forever Spec Tracker</h1>
+    <span class="patchchip" id="patch"></span>
+    <nav class="gameswitch" aria-label="Spec trackers"><a href="https://wowspectracker.com/" title="The retail (Midnight) spec tracker"><span class="gs-go" aria-hidden="true">‹</span>Retail</a><span aria-current="page" title="This page: WoW: Forever">Forever</span></nav>
+    <span class="grow"></span>
+    <button class="toolbtn" id="cmpopen" type="button"><span aria-hidden="true">⊞</span>Compare<span class="n" id="cmpcount"></span></button>
+    <button class="toolbtn" id="helpbtn" type="button" aria-label="How to read this page">?</button>
+  </div>
+</header>
+<div class="controls">
+  <div class="controls-row">
+    <div class="seg" role="group" aria-label="Show role" id="roles"></div>
+    <label class="lbl" for="sortsel">Sort</label>
+    <select class="sortsel" id="sortsel"></select>
+    <label class="toggle"><input type="checkbox" id="staronly"><span class="switch"></span>★ Starred</label>
+    <span class="grow"></span>
+    <span class="toolstatus" id="toolstatus" role="status" aria-live="polite"></span>
+  </div>
 </div>
+<main class="wrap" id="main">
+  <div class="pitch">
+    <p class="pitchline">Every WoW: Forever PvE tier list, distilled into <b>one consensus</b>.</p>
+    <details class="howto" id="howto"><summary>How to read it</summary><div class="howto-in" id="howto-in"></div></details>
+  </div>
+  <p class="note" id="scorenote"></p>
+  <p class="note" id="freshnote"></p>
+  <div id="changes"></div>
+  <div id="tables"></div>
+  <footer id="sources" role="contentinfo"></footer>
+</main>
+<div class="cmp-tray" id="cmptray" role="region" aria-label="Specs picked to compare"></div>
+<div class="ov" id="ov"><div class="ov-panel" role="dialog" aria-modal="true" aria-labelledby="ov-title"><div class="ov-top"><h2 id="ov-title"></h2><button type="button" class="ov-close" id="ov-close">Close</button></div><div id="ov-body"></div></div></div>
 
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
 (() => {
+  /* Fonts first, so the swap happens as early as it can. */
+  { const l = document.createElement("link"); l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l); }
+
   const P = JSON.parse(document.getElementById("payload").textContent);
+  const $ = id => document.getElementById(id);
+  /* Class colours are the game's own. Shaman's blue misses 4.5:1 as small text on this
+     background, so text uses a lighter blue and the 4px bar keeps the canonical one. */
   const CLASS_COLOR = {
     Druid: "#FF7C0A", Hunter: "#AAD372", Mage: "#3FC7EB", Paladin: "#F48CBA", Priest: "#E9E9E9",
     Rogue: "#FFF468", Shaman: "#0070DD", Warlock: "#8788EE", Warrior: "#C69B6D"
   };
+  const CLASS_TEXT = { ...CLASS_COLOR, Shaman: "#4C9BF0" };
   const SHORT = { wowhead: "WH", icyveins: "IV", mobalytics: "MB" };
+  const STAR_KEY = "fst-starred", CMP_MAX = 3;
+
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const shortName = s => SHORT[s.id] || s.name.slice(0, 2).toUpperCase();
-  const fmtDate = d => {
-    if (!d) return "not stated";
-    const [y, m, day] = d.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  };
-  const letterVar = t => `--tc: var(--t-${esc(String(t)[0])})`;
-  const tierBadge = (t, cls = "") => t == null
-    ? `<span class="tier none ${cls}" aria-label="not rated">—</span>`
-    : `<span class="tier ${cls}" style="${letterVar(t)}">${esc(t)}</span>`;
-
-  /* Header */
-  document.getElementById("patch").textContent = `Patch ${P.patch.label}`;
-  const outletNames = P.sources.map(s => s.name);
+  const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  const dateOf = d => { const [y, m, day] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, day)); };
+  const fmtDate = d => d ? dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "not stated";
+  const fmtShort = d => d ? dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "not stated";
   const listOf = a => a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
-  document.getElementById("meta").textContent =
-    `${P.sources.length} outlets (${listOf(outletNames)}) · lists last read ${fmtDate(P.latestSnapshot)}`;
+  const specById = new Map(P.specs.map(s => [s.id, s]));
+  const fullName = r => `${r.spec} ${r.class}`;
 
-  /* How to read it, built from the bands and scales so it cannot drift from the math */
+  /* A letter's colour token: S, A, B... and a "p" for a plus half-step. An unknown letter
+     falls back to plain text colour rather than borrowing another letter's. */
+  const tierVar = t => {
+    const s = String(t), key = s[0] + (s.endsWith("+") ? "p" : "");
+    return /^[A-Z]p?$/.test(key) ? `--tc:var(--t-${key},var(--ink-dim))` : "--tc:var(--ink-dim)";
+  };
+  const tierHtml = (t, cls = "") => t == null
+    ? `<span class="tier none ${cls}"><span aria-hidden="true">—</span><span class="vh">not rated</span></span>`
+    : `<span class="tier ${cls}" style="${tierVar(t)}">${esc(t)}</span>`;
+  const MV_GLYPH = { up: "▲", down: "▼", added: "●", removed: "●" };
+  const mvLabel = m => m.dir === "added" ? "newly rated" : m.dir === "removed" ? `no longer rated, was ${m.from}` : `${m.dir} from ${m.from}`;
+  /* Always emitted, even empty: the slot keeps the letters in a column aligned. */
+  const mvHtml = m => m
+    ? `<span class="mv ${esc(m.dir)}"><span aria-hidden="true">${MV_GLYPH[m.dir] || ""}</span><span class="vh">${esc(mvLabel(m))}</span></span>`
+    : `<span class="mv"></span>`;
+
+  /* ---------- state ---------- */
+  const starred = new Set((() => {
+    try { const v = JSON.parse(localStorage.getItem(STAR_KEY) || "[]"); return Array.isArray(v) ? v.filter(x => specById.has(x)) : []; }
+    catch { return []; }
+  })());
+  const saveStars = () => { try { localStorage.setItem(STAR_KEY, JSON.stringify([...starred])); } catch { /* private mode: stars last for this visit */ } };
+  const DEFAULT_SORT = { key: "consensus", dir: "desc" };
+  const state = { role: "All", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, cmp: [] };
+
+  /* ---------- masthead and the lines above the tables ---------- */
+  $("patch").innerHTML = `<span class="pc-full">Patch ${esc(P.patch.label)}</span><span class="pc-short">${esc(P.patch.label)}</span>`;
+  const outletNames = P.sources.map(s => s.name);
   const scaleLine = (() => {
     const all = {};
     for (const s of P.sources) for (const t of s.tiers) all[t] = s.values[t];
-    return Object.entries(all).sort((a, b) => b[1] - a[1]).map(([t, v]) => `${t}&nbsp;${v}`).join(" · ");
+    return Object.entries(all).sort((a, b) => b[1] - a[1]).map(([t, v]) => `${esc(t)}&nbsp;${esc(v)}`).join(" · ");
   })();
-  const plusExample = P.bands.find(b => b.tier.endsWith("+"));
+  const plusBand = P.bands.find(b => b.tier.endsWith("+"));
   const s0 = P.sources[0];
   const letterStep = s0 && s0.tiers.length > 1 ? s0.values[s0.tiers[0]] - s0.values[s0.tiers[1]] : 0;
-  const splitLetters = letterStep ? P.spreadThreshold / letterStep : null;
-  document.getElementById("howto").innerHTML =
+  const splitLetters = letterStep && Number.isInteger(P.spreadThreshold / letterStep) ? P.spreadThreshold / letterStep : null;
+  const splitPhrase = splitLetters ? `${splitLetters} or more letters apart` : "far apart";
+  const hasLane = P.specs.some(s => s.notes.length || s.bugs.length);
+
+  $("scorenote").innerHTML =
+    `<b>Consensus 0–100</b>: the average of ${plural(P.sources.length, "outlet")}' letters<span class="sn-x"> (${scaleLine}), shown as the nearest half letter</span>. ` +
+    `Ranks compare <b>within a role</b>. <span class="flagc">⚑</span> outlets ${splitPhrase}.`;
+  $("freshnote").innerHTML = `<b>Letters last changed</b>: ` + P.sources.map(s => {
+    const newest = s.pages.map(p => p.listChanged).filter(Boolean).sort().at(-1);
+    return `${esc(s.name)} ${newest ? esc(fmtShort(newest)) : "not stated"}`;
+  }).join(" · ") + `. Lists last read ${esc(fmtDate(P.latestSnapshot))}.`;
+
+  $("howto-in").innerHTML =
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
-    (plusExample ? `A plus means the outlets split between two letters: S on one list and A on another reads <b>A+</b>. No outlet publishes plus letters for Forever. ` : "") +
-    `</p><p><span class="split-note">⚑ split</span> marks a spec whose outlets are ${Number.isInteger(splitLetters) ? splitLetters : ""} or more letters apart. ` +
+    (plusBand ? `A plus means the outlets split between two letters: S on one list and A on another reads <b>A+</b>. No outlet publishes plus letters for Forever. ` : "") +
+    `The number beside it is that average, 0 to 100.</p>` +
+    `<p class="swatches">${P.bands.map(b => tierHtml(b.tier, "plate")).join("")}<span>the consensus letters, best to worst, coloured like item quality.</span></p>` +
+    `<p><span class="flagc">⚑</span> marks a spec whose outlets are ${splitPhrase}; its notes line names the two lists furthest apart. ` +
     `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
-    (P.specs.some(s => s.notes.length || s.bugs.length)
+    (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
+    `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>.</p>` +
+    (hasLane
       ? `<p>A row with a ▸ opens to show what its class Discord says: known bugs, and short notes from people that Discord itself marks as experts. ` +
-        `<span class="bugmark">BUG</span> marks a spec with an open bug. None of it changes a letter.</p>`
+        `<span class="bugbadge">BUG</span> marks a spec with an open bug. None of it changes a letter.</p>`
       : "");
 
-  /* Role filter */
-  const rolesEl = document.getElementById("roles");
-  const roleKeys = ["All", ...P.roles];
-  rolesEl.innerHTML = roleKeys.map(r => `<button type="button" data-role="${esc(r)}">${esc(r === "All" ? "All roles" : r)}</button>`).join("");
+  /* ---------- what changed ---------- */
+  const ch = P.changes;
+  if (ch) {
+    const consMoves = P.specs.filter(s => s.moved?.consensus)
+      .sort((a, b) => Math.abs(b.moved.consensus.toScore - b.moved.consensus.fromScore) - Math.abs(a.moved.consensus.toScore - a.moved.consensus.fromScore) || fullName(a).localeCompare(fullName(b)));
+    const arrow = dir => `<span class="${esc(dir)}" aria-hidden="true">${MV_GLYPH[dir] || ""}</span>`;
+    const chip = s => { const c = s.moved.consensus; return `<span class="chchip">${esc(fullName(s))} ${esc(c.from ?? "—")}→${esc(c.to ?? "—")} ${arrow(c.dir)}</span>`; };
+    const consRow = s => {
+      const c = s.moved.consensus, rk = s.moved.rank;
+      const d = c.toScore != null && c.fromScore != null ? Math.abs(c.toScore - c.fromScore) : "";
+      return `<li class="mvr"><span class="mvr-n">${esc(fullName(s))} <i>${esc(s.role)}</i></span>` +
+        `<span class="mvr-t">${esc(c.from ?? "—")} ${esc(c.fromScore ?? "")} → ${esc(c.to ?? "—")} ${esc(c.toScore ?? "")}${rk ? ` · #${esc(rk.from)} → #${esc(rk.to)}` : ""}</span>` +
+        `<span class="mvr-d ${esc(c.dir)}">${MV_GLYPH[c.dir] || ""} ${esc(d)}</span></li>`;
+    };
+    const outletBlock = src => {
+      const rows = P.specs.filter(s => s.moved?.sources?.[src.id]);
+      if (!rows.length) return "";
+      return `<h4>${esc(src.name)}</h4><ul>` + rows.map(s => {
+        const m = s.moved.sources[src.id];
+        return `<li class="mvr"><span class="mvr-n">${esc(fullName(s))} <i>${esc(s.role)}</i></span>` +
+          `<span class="mvr-t">${esc(m.from ?? "—")} → ${esc(m.to ?? "—")}</span>` +
+          `<span class="mvr-d ${esc(m.dir)}">${MV_GLYPH[m.dir] || ""}<span class="vh"> ${esc(mvLabel(m))}</span></span></li>`;
+      }).join("") + `</ul>`;
+    };
+    $("changes").innerHTML = `<details class="changes" id="changesbox"><summary><b>What changed</b>` +
+      `<span>${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ${esc(ch.letters)} of ${esc(ch.of)} outlet letters moved, ${plural(ch.consensus, "consensus score")}.</span>` +
+      consMoves.slice(0, 2).map(chip).join("") +
+      `<span class="more">show all</span></summary>` +
+      `<p class="mvr-note">Compared with the lists as they stood before the ${esc(fmtShort(ch.to))} read. A consensus moves when any outlet's letter does; nothing here is a forecast.</p>` +
+      `<div class="mvr-cols"><div><h3>Consensus</h3><ul>${consMoves.map(consRow).join("") || `<li class="mvr"><span class="mvr-n">No consensus score moved.</span></li>`}</ul></div>` +
+      `<div><h3>Outlet letters</h3>${P.sources.map(outletBlock).join("")}</div></div></details>`;
+  }
 
-  /* Tables */
-  const state = { role: "All", sort: { key: "consensus", dir: "desc" }, open: new Set() };
+  /* ---------- controls ---------- */
+  const rolesEl = $("roles");
+  rolesEl.innerHTML = ["All", ...P.roles].map(r => `<button type="button" data-role="${esc(r)}">${esc(r)}</button>`).join("");
+  const sortSel = $("sortsel");
+  sortSel.innerHTML = [["consensus", "Consensus"], ["spec", "Spec name"], ...P.sources.map(s => [s.id, s.name])]
+    .map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join("");
+
+  /* ---------- tables ---------- */
+  const tables = $("tables");
+  tables.style.setProperty("--nsrc", P.sources.length);
   const sortVal = (row, key) => {
     if (key === "consensus") return row.consensus ? row.consensus.mean : -1;
-    if (key === "spec") return `${row.spec} ${row.class}`;
-    const src = P.sources.find(s => s.id === key);
-    const t = row.ratings[key];
-    return t == null ? -1 : src.values[t];
+    if (key === "spec") return fullName(row);
+    const src = P.sources.find(s => s.id === key), t = row.ratings[key];
+    return t == null || !src ? -1 : src.values[t];
   };
   const sorted = rows => {
     const { key, dir } = state.sort;
@@ -227,36 +555,75 @@ footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
       let c = typeof va === "string" ? va.localeCompare(vb) : va - vb;
       if (dir === "desc") c = -c;
       if (c === 0) c = (b.consensus?.mean ?? -1) - (a.consensus?.mean ?? -1);
-      if (c === 0) c = `${a.spec} ${a.class}`.localeCompare(`${b.spec} ${b.class}`);
+      if (c === 0) c = fullName(a).localeCompare(fullName(b));
       return c;
     });
   };
-  const th = (key, full, short, cls = "") => {
+  const hcol = (key, label, qual, cls) => {
     const active = state.sort.key === key;
     const ariaSort = active ? ` aria-sort="${state.sort.dir === "desc" ? "descending" : "ascending"}"` : "";
-    return `<th scope="col" class="${cls}"${ariaSort}><button type="button" data-sort="${esc(key)}"><span class="full">${esc(full)}</span><span class="short" aria-hidden="true">${esc(short)}</span></button></th>`;
+    return `<span class="${cls}" role="columnheader"${ariaSort}><button type="button" class="hsort${active ? " on" : ""}" data-sort="${esc(key)}">${esc(label)}` +
+      `<span class="hcaret" aria-hidden="true">${active ? (state.sort.dir === "desc" ? "▾" : "▴") : ""}</span></button>${qual ? `<i class="hqual">${esc(qual)}</i>` : ""}</span>`;
+  };
+  const qualFor = (s, role) => {
+    const page = s.pages.find(p => p.role === role);
+    if (!page) return "no list";
+    return page.listChanged ? `changed ${fmtShort(page.listChanged)}` : "no changelog";
+  };
+  const headHtml = role => `<div class="head" role="row">
+    <span class="idcell" role="columnheader"><span aria-hidden="true">#</span><span class="vh">Star and rank</span></span>
+    ${hcol("spec", "Spec", "", "speccell")}
+    <span class="clscell" role="columnheader">Class</span>
+    <span class="metaline" role="none">${hcol("consensus", "Consensus", `of ${plural(P.sources.length, "outlet")}`, "conscell-h")}${P.sources.map(s => hcol(s.id, s.name, qualFor(s, role), "tcol-h")).join("")}</span>
+    <span class="notecell" role="columnheader">Notes</span>
+    <span class="actcell" role="columnheader"><span class="vh">Compare and details</span></span>
+  </div>`;
+
+  /* The notes line: the two lists furthest apart on a split spec, then each letter that
+     moved. It is visible text, so nothing in a row depends on a hover. */
+  const noteParts = r => {
+    const parts = [];
+    if (r.consensus?.split) {
+      const rated = P.sources.filter(s => r.ratings[s.id] != null).sort((a, b) => b.values[r.ratings[b.id]] - a.values[r.ratings[a.id]]);
+      const hi = rated[0], lo = rated.at(-1);
+      if (hi && lo) parts.push({ cls: "nsplit", text: `⚑ ${hi.name} ${r.ratings[hi.id]} ↔ ${lo.name} ${r.ratings[lo.id]}` });
+    }
+    for (const s of P.sources) {
+      const m = r.moved?.sources?.[s.id];
+      if (m) parts.push({ cls: m.dir, text: `${MV_GLYPH[m.dir] || ""} ${s.name} ${m.from ?? "—"}→${m.to ?? "—"}` });
+    }
+    return parts;
   };
   const rowHtml = r => {
-    const c = r.consensus;
-    const title = c ? `Mean ${c.mean.toFixed(1)} from ${c.count} outlet${c.count === 1 ? "" : "s"}` : "No outlet has rated this spec";
-    const cons = c
-      ? `<span class="cons">${tierBadge(c.tier)}<span class="score">${c.score}</span>${c.split ? `<span class="split" title="Outlets are far apart">⚑<span class="full"> split</span></span>` : ""}</span>`
-      : tierBadge(null);
-    const srcCells = P.sources.map(s => `<td class="num">${tierBadge(r.ratings[s.id], "src")}</td>`).join("");
+    const c = r.consensus, id = esc(r.id), name = esc(fullName(r));
+    const hasDetail = r.notes.length || r.bugs.length, isOpen = hasDetail && state.open.has(r.id);
     const openBugs = r.bugs.filter(b => b.status === "open").length;
-    const marks = (openBugs ? `<span class="bugmark" title="${openBugs} open bug${openBugs === 1 ? "" : "s"} reported in the class Discord">BUG${openBugs > 1 ? "·" + openBugs : ""}</span>` : "") +
-      (r.notes.length ? `<span class="notemark">${r.notes.length} note${r.notes.length === 1 ? "" : "s"}</span>` : "");
-    const name = `<span><span class="snline"><span class="sn">${esc(r.spec)}</span>${marks ? `<span class="marks">${marks}</span>` : ""}</span><span class="cl">${esc(r.class)}</span></span>`;
-    const hasDetail = r.notes.length || r.bugs.length;
-    const isOpen = hasDetail && state.open.has(r.id);
-    const cbar = `<span class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></span>`;
-    return `<tr>
-      <td class="rank">${r.rank ?? ""}</td>
-      <td class="spec"><div class="specname">${cbar}${hasDetail
-        ? `<button type="button" class="rowtoggle" data-open="${esc(r.id)}" aria-expanded="${isOpen}">${name}<span class="chev" aria-hidden="true">▸</span></button>`
-        : name}</div></td>
-      <td class="num" title="${esc(title)}">${cons}</td>${srcCells}
-    </tr>${isOpen ? `<tr class="detail"><td colspan="${3 + P.sources.length}">${detailHtml(r)}</td></tr>` : ""}`;
+    const star = starred.has(r.id), pinned = state.cmp.includes(r.id);
+    const marks =
+      (openBugs ? `<button type="button" class="bugbadge" data-bugs="${id}" aria-label="${plural(openBugs, "open bug")} for ${name}: show">BUG${openBugs > 1 ? "·" + openBugs : ""}</button>` : "") +
+      (r.notes.length ? `<span class="notemark">${plural(r.notes.length, "note")}</span>` : "");
+    const cons = c
+      ? `<span class="conscell" role="cell" style="${tierVar(c.tier)}" title="${esc(`Mean ${c.mean.toFixed(1)} from ${plural(c.count, "outlet")}`)}"><span class="mtag">Cons</span>` +
+        `<span class="ovbar" aria-hidden="true"><i style="width:${Number(c.score)}%"></i></span><span class="ovnum">${esc(c.score)}</span>` +
+        `${tierHtml(c.tier)}${mvHtml(r.moved?.consensus)}<span class="flag">${c.split ? `<span aria-hidden="true">⚑</span><span class="vh">outlets split</span>` : ""}</span></span>`
+      : `<span class="conscell" role="cell"><span class="mtag">Cons</span><span></span><span></span>${tierHtml(null)}<span class="mv"></span><span class="flag"></span></span>`;
+    const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag">${esc(shortName(s))}</span>${tierHtml(r.ratings[s.id])}${mvHtml(r.moved?.sources?.[s.id])}</span>`).join("");
+    const parts = noteParts(r);
+    const noteText = parts.map(p => p.text).join(" · ");
+    const note = parts.map(p => `<span class="${esc(p.cls)}">${esc(p.text)}</span>`).join(`<span class="sep"> · </span>`);
+    return `<div class="row${hasDetail ? " clickable" : ""}${isOpen ? " open" : ""}" role="row" data-id="${id}">` +
+      `<span class="idcell" role="cell"><button type="button" class="starbtn${star ? " on" : ""}" data-star="${id}" aria-pressed="${star}" aria-label="${star ? "Unstar" : "Star"} ${name}">${star ? "★" : "☆"}</button>` +
+      `<span class="rank">${r.rank == null ? "" : esc(String(r.rank).padStart(2, "0"))}</span></span>` +
+      `<span class="speccell" role="cell"><i class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></i><span class="spec-txt">${esc(r.spec)}</span>${marks}</span>` +
+      `<span class="clscell" role="cell" style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}</span>` +
+      `<span class="metaline" role="none">${cons}${srcCells}</span>` +
+      `<span class="notecell" role="cell"${noteText ? ` title="${esc(noteText)}"` : ""}>${note}</span>` +
+      `<span class="actcell" role="cell"><button type="button" class="cmpbtn${pinned ? " on" : ""}" data-cmp="${id}" aria-pressed="${pinned}" aria-label="${pinned ? `Remove ${name} from compare` : `Add ${name} to compare`}">${pinned ? "✓" : "＋"}</button>` +
+      (hasDetail
+        ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}" aria-controls="d-${id}" aria-label="Bugs and notes for ${name}">▸</button>`
+        : `<span class="chevbtn ghost" aria-hidden="true"></span>`) +
+      `</span></div>` +
+      (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${r.bugs.length && r.notes.length ? " two" : ""}" role="cell">${detailHtml(r)}</div></div>` : "");
   };
   /* What the class Discord says about one spec. Bugs first (open, then fixed), then notes. */
   const detailHtml = r => {
@@ -264,82 +631,218 @@ footer h2 { font-size: 16px; color: var(--text); margin: 0 0 8px; }
       (b.detail ? `<p>${esc(b.detail)}</p>` : "") +
       `<span class="by">${b.status === "fixed" ? `Fixed ${esc(fmtDate(b.fixed))}: ${esc(b.fixedNote)} · reported` : "Open · reported"} ${esc(fmtDate(b.reported))} · ${esc(b.where)}</span></li>`;
     const note = n => `<li><p>${esc(n.text)}</p><span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
-    return `<div class="detail">` +
-      (r.bugs.length ? `<h3>Known bugs</h3><ul>${r.bugs.map(bug).join("")}</ul>` : "") +
-      (r.notes.length ? `<h3>Expert notes</h3><ul>${r.notes.map(note).join("")}</ul>` : "") +
-      `</div>`;
+    return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3><ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
+      (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "");
   };
-  const main = document.getElementById("main");
+
   function render() {
-    main.innerHTML = P.roles.map(role => {
-      const rows = P.specs.filter(s => s.role === role);
-      const hidden = state.role !== "All" && state.role !== role;
+    let shown = 0;
+    const html = P.roles.map(role => {
+      const all = P.specs.filter(s => s.role === role);
+      const rows = state.starOnly ? all.filter(s => starred.has(s.id)) : all;
+      const hidden = (state.role !== "All" && state.role !== role) || rows.length === 0;
+      if (!hidden) shown += rows.length;
+      const count = rows.length === all.length ? plural(all.length, "spec") : `${rows.length} of ${plural(all.length, "spec")}`;
       return `<section class="role" aria-labelledby="h-${esc(role)}"${hidden ? " hidden" : ""}>
-        <h2 id="h-${esc(role)}">${esc(role)}<span class="count">${rows.length} specs</span></h2>
-        <div class="tablebox"><table>
-          <thead><tr><th scope="col" class="rank"><span class="full">#</span><span class="short">#</span></th>${th("spec", "Spec", "Spec")}${th("consensus", "Consensus", "Cons.", "num")}${P.sources.map(s => th(s.id, s.name, shortName(s), "num")).join("")}</tr></thead>
-          <tbody>${sorted(rows).map(rowHtml).join("")}</tbody>
-        </table></div>
+        <h2 id="h-${esc(role)}">${esc(role)}<span class="count">${esc(count)}</span></h2>
+        <div class="matrix" role="table" aria-labelledby="h-${esc(role)}">${headHtml(role)}${sorted(rows).map(rowHtml).join("")}</div>
       </section>`;
     }).join("");
+    tables.innerHTML = html + (shown === 0
+      ? `<div class="empty">${state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
+      : "");
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
+    sortSel.value = state.sort.key;
+    $("staronly").checked = state.starOnly;
+    $("toolstatus").innerHTML = `${shown} of ${esc(plural(P.specs.length, "spec"))}<span class="ts-x"> · consensus of ${esc(plural(P.sources.length, "outlet"))} · lists read ${esc(fmtDate(P.latestSnapshot))}</span>`;
   }
+  const refocus = sel => tables.querySelector(sel)?.focus();
+  const setRole = role => {
+    state.role = role;
+    history.replaceState(null, "", role === "All" ? location.pathname + location.search : "#" + role.toLowerCase());
+  };
+
   rolesEl.addEventListener("click", e => {
     const b = e.target.closest("button[data-role]");
     if (!b) return;
-    state.role = b.dataset.role;
-    history.replaceState(null, "", state.role === "All" ? location.pathname + location.search : "#" + state.role.toLowerCase());
+    setRole(b.dataset.role);
     render();
   });
-  main.addEventListener("click", e => {
-    const t = e.target.closest("button[data-open]");
-    if (t) {
-      const id = t.dataset.open;
-      if (!state.open.delete(id)) state.open.add(id);
+  sortSel.addEventListener("change", () => { state.sort = { key: sortSel.value, dir: sortSel.value === "spec" ? "asc" : "desc" }; render(); });
+  $("staronly").addEventListener("change", e => { state.starOnly = e.target.checked; render(); });
+  const toggleOpen = id => { if (!state.open.delete(id)) state.open.add(id); };
+  tables.addEventListener("click", e => {
+    const hit = sel => e.target.closest(sel);
+    let b;
+    if ((b = hit("button[data-star]"))) {
+      const id = b.dataset.star;
+      if (!starred.delete(id)) starred.add(id);
+      saveStars(); render();
+      refocus(`button[data-star="${CSS.escape(id)}"]`);
+    } else if ((b = hit("button[data-cmp]"))) {
+      const id = b.dataset.cmp;
+      toggleCmp(id); render();
+      refocus(`button[data-cmp="${CSS.escape(id)}"]`);
+    } else if ((b = hit("button[data-bugs]"))) {
+      const id = b.dataset.bugs;
+      state.open.add(id); render();
+      const h = tables.querySelector(`#${CSS.escape("d-" + id)} .bugs-h`);
+      h?.focus(); h?.scrollIntoView({ block: "nearest" });
+    } else if ((b = hit("button[data-open]"))) {
+      const id = b.dataset.open;
+      toggleOpen(id); render();
+      refocus(`button[data-open="${CSS.escape(id)}"]`);
+    } else if ((b = hit("button[data-sort]"))) {
+      const key = b.dataset.sort;
+      if (state.sort.key === key) state.sort.dir = state.sort.dir === "desc" ? "asc" : "desc";
+      else state.sort = { key, dir: key === "spec" ? "asc" : "desc" };
+      const role = b.closest("section")?.getAttribute("aria-labelledby");
       render();
-      main.querySelector(`button[data-open="${CSS.escape(id)}"]`)?.focus();
-      return;
+      refocus(`section[aria-labelledby="${CSS.escape(role)}"] button[data-sort="${CSS.escape(key)}"]`);
+    } else if (hit("#clearfilters")) {
+      state.starOnly = false; setRole("All"); render();
+    } else if (!hit("button, a") && (b = hit(".row.clickable"))) {
+      /* A click anywhere else on a row that has something to show opens it; the ▸ button
+         is the keyboard path. */
+      toggleOpen(b.dataset.id); render();
     }
-    const b = e.target.closest("button[data-sort]");
-    if (!b) return;
-    const key = b.dataset.sort;
-    if (state.sort.key === key) state.sort.dir = state.sort.dir === "desc" ? "asc" : "desc";
-    else state.sort = { key, dir: key === "spec" ? "asc" : "desc" };
-    render();
-    main.querySelector(`button[data-sort="${CSS.escape(key)}"]`)?.focus();
   });
+  $("brandhome").addEventListener("click", e => {
+    e.preventDefault();
+    state.sort = { ...DEFAULT_SORT }; state.open.clear(); state.starOnly = false;
+    setRole("All"); render(); scrollTo(0, 0);
+  });
+  $("helpbtn").addEventListener("click", () => {
+    const d = $("howto");
+    d.open = true;
+    d.querySelector("summary").focus();
+    d.scrollIntoView({ block: "nearest" });
+  });
+
+  /* ---------- compare ---------- */
+  const tray = $("cmptray");
+  function toggleCmp(id) {
+    const i = state.cmp.indexOf(id);
+    if (i >= 0) state.cmp.splice(i, 1);
+    else { if (state.cmp.length >= CMP_MAX) state.cmp.shift(); state.cmp.push(id); }
+    renderTray();
+  }
+  function renderTray() {
+    const picks = state.cmp.map(id => specById.get(id)).filter(Boolean);
+    $("cmpcount").textContent = picks.length ? `(${picks.length})` : "";
+    tray.classList.toggle("show", picks.length > 0);
+    tray.innerHTML = picks.map(r => `<div class="cmp-item"><i class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></i><span>${esc(fullName(r))}</span>` +
+      `<button type="button" data-uncmp="${esc(r.id)}" aria-label="Remove ${esc(fullName(r))} from compare">✕</button></div>`).join("") +
+      `<div class="cmp-acts"><button type="button" class="cmp-go" id="cmpgo">Compare${picks.length > 1 ? ` ${picks.length}` : ""}</button><button type="button" class="cmp-clear" id="cmpclear">Clear</button></div>`;
+  }
+  function compareHtml() {
+    const picks = state.cmp.map(id => specById.get(id)).filter(Boolean);
+    if (!picks.length) return `<p class="ov-note">Nothing picked yet. Use ＋ at the end of a row to pick up to ${CMP_MAX} specs, then open Compare.</p>`;
+    const roleCount = role => P.specs.filter(s => s.role === role && s.rank != null).length;
+    const row = (label, cell) => `<tr><th scope="row">${esc(label)}</th>${picks.map(r => `<td>${cell(r)}</td>`).join("")}</tr>`;
+    const spreadCell = r => {
+      const rated = P.sources.filter(s => r.ratings[s.id] != null).sort((a, b) => b.values[r.ratings[b.id]] - a.values[r.ratings[a.id]]);
+      if (rated.length < 2) return "—";
+      const hi = r.ratings[rated[0].id], lo = r.ratings[rated.at(-1).id];
+      return hi === lo ? "all agree" : `${esc(hi)} ↔ ${esc(lo)}${r.consensus?.split ? ` <span class="flagc">⚑ split</span>` : ""}`;
+    };
+    const movedCell = r => {
+      const c = r.moved?.consensus;
+      const letters = P.sources.filter(s => r.moved?.sources?.[s.id]).map(s => { const m = r.moved.sources[s.id]; return `${esc(s.name)} ${esc(m.from ?? "—")}→${esc(m.to ?? "—")}`; });
+      if (!c && !letters.length) return "no change";
+      return (c ? `<span class="${esc(c.dir)}">${MV_GLYPH[c.dir] || ""}</span> ${esc(c.from ?? "—")} ${esc(c.fromScore ?? "")} → ${esc(c.to ?? "—")} ${esc(c.toScore ?? "")}` : "consensus unchanged") +
+        (letters.length ? `<small>${letters.join(" · ")}</small>` : "");
+    };
+    const bugCell = r => {
+      const open = r.bugs.filter(b => b.status === "open");
+      return open.length ? `${open.length}<small>${open.map(b => esc(b.title)).join("<br>")}</small>` : "none known";
+    };
+    const mixed = new Set(picks.map(r => r.role)).size > 1;
+    return `<div class="cmp-scroll"><table class="cmp-table"><thead><tr><th scope="col"><span class="vh">Measure</span></th>` +
+      picks.map(r => `<th scope="col">${esc(r.spec)}<i style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}</i></th>`).join("") + `</tr></thead><tbody>` +
+      row("Role", r => esc(r.role)) +
+      row("Rank in role", r => r.rank == null ? "—" : `${esc(r.rank)} of ${roleCount(r.role)}`) +
+      row("Consensus", r => r.consensus ? `${tierHtml(r.consensus.tier, "plate")} ${esc(r.consensus.score)}` : tierHtml(null)) +
+      P.sources.map(s => row(s.name, r => `${tierHtml(r.ratings[s.id])}${mvHtml(r.moved?.sources?.[s.id])}`)).join("") +
+      row("Spread", spreadCell) +
+      (P.changes ? row(P.changes.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", movedCell) : "") +
+      (hasLane ? row("Open bugs", bugCell) + row("Expert notes", r => r.notes.length ? esc(plural(r.notes.length, "note")) : "none") : "") +
+      `</tbody></table></div>` +
+      (mixed ? `<p class="ov-note">These specs are in different roles. Each outlet ranks within a role, so a letter means "among tanks" or "among healers", not the same thing across the table.</p>` : "");
+  }
+  tray.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.uncmp) { toggleCmp(b.dataset.uncmp); render(); }
+    else if (b.id === "cmpclear") { state.cmp = []; renderTray(); render(); }
+    else if (b.id === "cmpgo") openOverlay("Compare", compareHtml(), $("cmpopen"));
+  });
+  $("cmpopen").addEventListener("click", e => openOverlay("Compare", compareHtml(), e.currentTarget));
+
+  /* ---------- the one dialog ---------- */
+  const ov = $("ov");
+  let opener = null;
+  function openOverlay(title, body, from) {
+    opener = from && document.contains(from) ? from : $("cmpopen");
+    $("ov-title").textContent = title;
+    $("ov-body").innerHTML = body;
+    ov.classList.add("open");
+    document.body.style.overflow = "hidden";
+    $("ov-close").focus();
+  }
+  function closeOverlay() {
+    if (!ov.classList.contains("open")) return;
+    ov.classList.remove("open");
+    document.body.style.overflow = "";
+    (opener && document.contains(opener) ? opener : $("cmpopen")).focus();
+  }
+  $("ov-close").addEventListener("click", closeOverlay);
+  ov.addEventListener("click", e => { if (e.target === ov) closeOverlay(); });
+  document.addEventListener("keydown", e => {
+    if (!ov.classList.contains("open")) return;
+    if (e.key === "Escape") { e.preventDefault(); closeOverlay(); return; }
+    if (e.key !== "Tab") return;
+    const f = [...ov.querySelectorAll("button, a[href], [tabindex]:not([tabindex='-1'])")].filter(el => el.offsetParent !== null || el.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f.at(-1);
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
   /* #dps / #tank / #healer pick a role, on load and on a same-page link or Back.
-     replaceState in the click handler does not fire hashchange, so this cannot loop. */
+     replaceState does not fire hashchange, so the page's own writes cannot loop. */
   const roleFromHash = () => P.roles.find(r => "#" + r.toLowerCase() === location.hash.toLowerCase()) ?? "All";
   window.addEventListener("hashchange", () => { state.role = roleFromHash(); render(); });
   state.role = roleFromHash();
   render();
+  renderTray();
 
-  /* Sources footer */
+  /* ---------- sources footer ---------- */
   const outlets = P.sources.map(s => `
     <div class="outlet">
-      <h3>${esc(s.name)} <span class="short" aria-hidden="true">(${esc(shortName(s))})</span></h3>
+      <h3>${esc(s.name)}<span class="ab">${esc(shortName(s))} on a phone</span></h3>
       ${s.notes ? `<p>${esc(s.notes)}</p>` : ""}
       <table class="pages">
-        <thead><tr><th scope="col">List</th><th scope="col" class="pd">Page dated</th><th scope="col">Letters changed</th><th scope="col">Read</th></tr></thead>
+        <thead><tr><th scope="col">List</th><th scope="col">Page dated</th><th scope="col">Letters changed</th><th scope="col">Read</th></tr></thead>
         <tbody>${s.pages.map(p => `<tr>
           <td><a href="${esc(p.url)}" rel="noopener noreferrer">${esc(p.role)}</a></td>
-          <td class="pd">${esc(fmtDate(p.pageDate))}</td>
-          <td>${esc(p.listChanged ? fmtDate(p.listChanged) : "not stated")}</td>
-          <td>${esc(p.snapshot ? fmtDate(p.snapshot) : "never")}</td>
+          <td>${esc(fmtShort(p.pageDate))}</td>
+          <td>${esc(p.listChanged ? fmtShort(p.listChanged) : "not stated")}</td>
+          <td>${esc(p.snapshot ? fmtShort(p.snapshot) : "never")}</td>
         </tr>`).join("")}</tbody>
       </table>
     </div>`).join("");
   const notListed = P.notListed.length
-    ? `<h2 style="margin-top:18px">Not on this page</h2><ul class="notlisted">${P.notListed.map(n => `<li><b>${esc(n.name)}</b>: ${esc(n.reason)} <span class="fine">(${esc(fmtDate(n.asOf))})</span></li>`).join("")}</ul>`
+    ? `<h2>Not on this page</h2><ul class="notlisted">${P.notListed.map(n => `<li><b>${esc(n.name)}</b>: ${esc(n.reason)} <span class="fine">(${esc(fmtDate(n.asOf))})</span></li>`).join("")}</ul>`
     : "";
   const discordNote = P.discord.servers.length && P.discord.through
-    ? `<h2 style="margin-top:18px">Class Discords</h2><p>Known bugs and expert notes are distilled from ${P.discord.servers.length} class Discord${P.discord.servers.length === 1 ? "" : "s"} (${esc(listOf(P.discord.servers))}), read through ${esc(fmtDate(P.discord.through))}. Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
+    ? `<h2>Class Discords</h2><p>Known bugs and expert notes are distilled from ${plural(P.discord.servers.length, "class Discord")} (${esc(listOf(P.discord.servers))}), read through ${esc(fmtDate(P.discord.through))}. Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
     : "";
-  document.getElementById("sources").innerHTML =
-    `<h2>Sources and dates</h2>
-     <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it.</p>
-     ${outlets}${notListed}${discordNote}
+  $("sources").innerHTML =
+    `<div class="foot-grid"><div><h2>Sources and dates</h2>
+       <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote.</p>
+       ${outlets}</div>
+     <div>${notListed}${discordNote}</div></div>
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning.</p>`;
 })();
 </script>

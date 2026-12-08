@@ -1,12 +1,18 @@
-/* data/ + src/template.html -> dist/index.html, one self-contained page.
-   The build refuses to run on validation errors. Nothing here reads the clock, so the
-   same data always builds the same page. */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+/* data/ + src/template.html -> dist/index.html, one self-contained page, plus the icon
+   files beside it. The build refuses to run on validation errors. Nothing here reads the
+   clock, so the same data always builds the same page. */
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, loadData } from "./load.mjs";
 import { ROLES, consensusFor } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
+import { movementFor } from "./changes.mjs";
+
+/* Copied from src/assets/ into dist/ beside the page: the sized icons that shortcut and
+   touch launchers fetch. The tab icon itself is an inline SVG in the template. */
+export const ICON_ASSETS = ["favicon-192.png", "apple-touch-icon.png"];
 
 /* Competition ranking within a role on the consensus mean: equal means share a rank
    (1, 1, 3). Unrated specs get no rank. */
@@ -42,15 +48,18 @@ function discordFor(discord) {
   };
 }
 
-export function buildPayload({ specs, sources, scales, discord }) {
+export function buildPayload({ specs, sources, scales, discord, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
   const lane = discordFor(discord);
+  /* What moved since the last refresh that changed a letter (src/changes.mjs). Display only. */
+  const movement = movementFor({ specs, sources, scales, reads });
   const rows = specs.map(s => {
     const c = consensusFor(s.ratings, tierSources, scales);
     return {
       id: s.id, class: s.class, spec: s.spec, role: s.role,
       ratings: Object.fromEntries(tierSources.map(src => [src.id, s.ratings?.[src.id] ?? null])),
       consensus: c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count },
+      moved: movement.bySpec.get(s.id) ?? null,
       notes: lane.notes(s), bugs: lane.bugs(s)
     };
   });
@@ -70,6 +79,7 @@ export function buildPayload({ specs, sources, scales, discord }) {
     spreadThreshold: scales.consensus.spreadThreshold,
     notListed: sources.notListed ?? [],
     discord: lane.summary,
+    changes: movement.summary,
     specs: rows
   };
 }
@@ -90,6 +100,37 @@ export function renderHtml(template, payload) {
   return template.slice(0, at) + embedJson(payload) + template.slice(at + marker.length);
 }
 
+/* The page's one executable script: the last bare <script> block. The payload sits in a
+   type="application/json" block, which a browser never runs and CSP does not gate. */
+const SCRIPT_OPEN = "<script>", SCRIPT_CLOSE = "</script>";
+function executableScript(html) {
+  const start = html.lastIndexOf(SCRIPT_OPEN);
+  const end = html.indexOf(SCRIPT_CLOSE, start);
+  if (start === -1 || end === -1) throw new Error("template.html must end with one bare <script> block");
+  return html.slice(start + SCRIPT_OPEN.length, end);
+}
+const scriptTagCount = html => html.toLowerCase().split("<script").length - 1;
+
+/* Finish the page: LF line ends (a CRLF checkout on Windows would otherwise hash
+   differently from what a browser hashes, and from the Linux build that deploys), then a
+   Content-Security-Policy that allows exactly the script this template authored. Nothing
+   else may load but the two font origins and same-origin icons. The build refuses a page
+   with more script tags than the template has, so a value that slipped past embedJson
+   could not be blessed. Modeled on the retail tracker's build. */
+export function finishHtml(html, template) {
+  const out = html.replace(/\r\n?/g, "\n");
+  if (scriptTagCount(out) !== scriptTagCount(template)) {
+    throw new Error(`the page has ${scriptTagCount(out)} script tag(s) but template.html authors ${scriptTagCount(template)}; refusing to build`);
+  }
+  const hash = createHash("sha256").update(executableScript(out), "utf8").digest("base64");
+  const csp = `default-src 'none'; script-src 'sha256-${hash}'; ` +
+    "style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; " +
+    "img-src 'self' data:; base-uri 'none'; form-action 'none'";
+  const charset = '<meta charset="utf-8">';
+  if (!out.includes(charset)) throw new Error(`template.html must contain ${charset}`);
+  return out.replace(charset, `${charset}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const data = loadData();
   const errors = validateData(data);
@@ -98,9 +139,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(1);
   }
   const payload = buildPayload(data);
-  const html = renderHtml(readFileSync(join(ROOT, "src", "template.html"), "utf8"), payload);
+  const template = readFileSync(join(ROOT, "src", "template.html"), "utf8");
+  const html = finishHtml(renderHtml(template, payload), template);
   mkdirSync(join(ROOT, "dist"), { recursive: true });
   writeFileSync(join(ROOT, "dist", "index.html"), html);
+  for (const name of ICON_ASSETS) copyFileSync(join(ROOT, "src", "assets", name), join(ROOT, "dist", name));
   const rated = payload.specs.filter(s => s.consensus).length;
   console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, lists read ${payload.latestSnapshot ?? "never"}`);
 }

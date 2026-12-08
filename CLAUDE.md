@@ -26,9 +26,14 @@ put forward.
 
 ## Commands
 
-- `npm test`: validation, engine, apply and build tests (`node --test`, no dependencies).
-- `npm run build`: data and template are built into `dist/index.html`; the build refuses to
-  run on any validation error.
+- `npm test`: validation, engine, apply, movement and build tests (`node --test`, no
+  dependencies). `test/ui.test.mjs` runs the page's own script in Chromium and **skips
+  without Playwright**, which is deliberately not a dependency; read the skip count. To run
+  it: `npm i --no-save playwright@1.61.1 && npx playwright install chromium && npm test`,
+  or set `PLAYWRIGHT_PATH` to a `package.json` whose `node_modules` holds Playwright (the
+  retail checkout's works). `REQUIRE_UI=1` turns a missing browser into a failure.
+- `npm run build`: data and template are built into `dist/index.html`, with the two icon
+  files copied beside it; the build refuses to run on any validation error.
 - `npm run validate`: data checks only.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
 - `npm run serve`: preview at http://localhost:8318.
@@ -99,6 +104,8 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
     tidied navigation or headings does not count. `null` when the page has no changelog
     (Mobalytics), which the page shows as "not stated".
   - Order is enforced: `listChanged <= pageDate <= snapshot`, and no snapshot in the future.
+    The apply command also refuses a `readOn` after today (it passes its own clock; until
+    2026-12-07 a read dated 2099 applied with no error).
 - `url` must be https on the outlet's `host`.
 - `notListed[]`: `{ name, reason, asOf }` for every outlet or data source looked at and left
   out, so the next session does not re-investigate it. Shown in the page footer.
@@ -142,13 +149,86 @@ can always be traced to the read it came from.
   status: "open" | "fixed", fixed?, fixedNote? }`. `expert` only when the reporter is
   marked. A fixed bug needs both fix fields and is never deleted.
 - Dates are the UTC dates Discord gives the posts, real and not in the future.
-- On the page: a row with notes or bugs opens (a button in the spec cell) to show "Known
-  bugs" (open first, then fixed) and "Expert notes" (newest first, each with author, role,
-  server, channel and date). A red **BUG** mark (`BUG·2` for two) counts the row's open
-  bugs. The how-to box and the footer explain the lane only when it holds something.
+- On the page: a row with notes or bugs opens (the ▸ button at its end, or a click on the
+  row) to show "Known bugs" (open first, then fixed) and "Expert notes" (newest first, each
+  with author, role, server, channel and date). A red **BUG** mark (`BUG·2` for two) counts
+  the row's open bugs and opens the row on that list. A row with nothing from its Discord
+  does not open (owner decision 2026-12-07: "every row opens" was offered and not picked).
+  "How to read it" and the footer explain the lane only when it holds something.
 - `buildPayload` hangs `notes` and `bugs` on each spec and reads nothing from them for
   the consensus; `test/discord.test.mjs` compares every letter, score and rank with and
   without the lane.
+
+### Computed at build time (never hand-written)
+
+- **Movement** (`src/changes.mjs`, added 2026-12-07): the build replays `data/reads/*.json`
+  oldest first and compares today's letters with the lists as they stood just before the
+  NEWEST read that changed a letter. A refresh that finds nothing new therefore leaves the
+  last real change on the page. Each spec gets `moved` (`sources: { <id>: { from, to, dir } }`,
+  `consensus: { from, to, fromScore, toScore, dir }`, `rank: { from, to }`, or `null`), and the
+  payload gets `changes: { from, to, letters, of, consensus }` (`null` with fewer than two
+  differing reads). `dir` is `up` / `down`, or `added` / `removed` when a list starts or stops
+  rating a spec. "Now" is always `data/specs.json`, never the replay. Display only: a test
+  compares every letter, score and rank with and without the reads. **Committing each
+  refresh's reads file is what feeds this**; a refresh applied without its file on disk
+  shows no movement.
+- `finishHtml` (`src/build.mjs`): the built page is LF, and carries a Content-Security-Policy
+  that allows exactly the template's one script by hash, styles inline and from Google Fonts,
+  fonts from gstatic, and same-origin or `data:` images. The build refuses a page with more
+  script tags than the template has. Any new outside request (an image host, an analytics
+  script) is blocked until the policy in `finishHtml` names it, which is a reviewed edit.
+
+## The page (rebuilt 2026-12-07 as a sibling of the retail tracker)
+
+Owner decisions of 2026-12-07, after an audit against the retail page: **the same structure
+and type as Retail, in Forever's own colours** ("sibling skin"); the name stays "Forever
+Spec Tracker"; letters keep the item-quality colours; and the page gained starring, Compare
+and "What changed". Offered and not picked: every row opening, and search with full deep
+links. Do not add those unasked.
+
+- **Skin.** Retail's bar, mark, fonts (Cinzel wordmark, Inter, JetBrains Mono, loaded from
+  Google Fonts by the page script) and "Console" row, on a warm brown-black palette with a
+  gold accent where Retail is violet. Letters: S orange, A purple, B blue, C green, D grey,
+  and a lighter shade for a plus. **Dark only**, like Retail; the light theme was removed
+  and a build test refuses `prefers-color-scheme`. Every text colour measures at least
+  5.5:1 on all three backgrounds (the old `--faint` was 4.08:1). Shaman's class blue is
+  lifted for text (`CLASS_TEXT`); the 4px bar keeps the game's colour.
+- **Brand mark and icons.** Retail's three tier bars on a warm tile with a gold ring, the
+  bars in the S, A and B letter colours. `src/assets/brandmark.svg` is the source;
+  `favicon-192.png` is that file at 192px and `apple-touch-icon.png` is `apple-touch.svg`
+  (the same bars, opaque and full-bleed) at 180px. The template carries two inline copies,
+  the tab icon and the masthead mark, and a build test holds their colours to the SVG. To
+  redraw the PNGs, render the two SVGs in a browser at those sizes (transparent background
+  for the favicon only). The head also carries a description, canonical link, and Open
+  Graph and Twitter tags, patch-agnostic so nothing there goes stale.
+- **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
+  same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
+  `?` (opens "How to read it"). On a phone it is two lines.
+- **Above the tables.** One pitch line with "How to read it" folded beside it, a one-line
+  consensus note, a "Letters last changed" line per outlet (so Icy Veins' older date is not
+  only in the footer), and the folded "What changed" strip. Measured 2026-12-07 with web
+  fonts loaded: first row at 357px with 14 whole rows at 1440x900 (was 494px and 7); first
+  card at 483px with 3 whole cards at 375x812 (was 708px and 1).
+- **Rows.** A CSS grid with ARIA table roles: star and rank, spec (class bar, BUG mark, note
+  count), class, consensus (bar, score, letter, move arrow and ⚑ in fixed slots so a mark
+  never shifts a letter), one column per outlet with its "changed" date under the header,
+  a notes line (the two lists furthest apart on a split spec, then each moved letter), and
+  ＋ compare and ▸ open. The notes column drops from 860 to 1019px; under 860px rows are
+  cards, the column headers are hidden and every letter carries its own label (Cons, WH,
+  IV, MB). Anything explained by a `title` also has visible text.
+- **Starred**: ☆ per row, kept in `localStorage` (`fst-starred`), and a Starred filter.
+  **Compare**: ＋ picks up to three specs (a fourth replaces the oldest); the sheet is a
+  focus-trapped dialog with role, rank, consensus, each outlet, spread, what moved, open
+  bugs and note count. Mixed roles get a line saying ranks are within a role.
+- **Links.** `#dps`, `#tank` and `#healer` pick a role, on arrival and on Back. Sort,
+  stars and compare picks are not in the URL.
+- **Touch.** Under `pointer: coarse` every control is at least 24px both ways and the main
+  ones 40px. Motion follows the OS reduced-motion setting.
+
+**Asked for on 2026-12-07 and not built yet** (each needs its own plan and owner decisions
+first): a hotfix and notes feed, and a nightly check for creator takes beyond Discord,
+wanted most once the raids open on 2026-12-09. Until they land, "Left out of v1" below still
+describes the repo.
 
 ## Sources (as of 2026-11-30)
 
@@ -208,10 +288,15 @@ a source; adding it is an owner decision.
 data/     specs.json · sources.json · scales.json · reads/<date>.json ·
           discord.json (expert notes and known bugs from the class Discords, display only)
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
-          load.mjs · build.mjs · template.html · serve.mjs
-test/     normalize · validate · apply-ratings · build · discord
+          load.mjs · changes.mjs (what moved between reads) · build.mjs (payload, CSP,
+          icon copy) · template.html · serve.mjs (the page and its two icons, by name) ·
+          assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them)
+test/     normalize · validate · apply-ratings · changes · build · discord ·
+          ui (browser tests of the page's script; skip without Playwright)
 .claude/  skills/refresh-tiers/ and skills/discord-scan/ (each SKILL.md + log.md) ·
           launch.json (serve on 8318)
-.github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages)
-dist/     index.html (generated, gitignored)
+.github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages) ·
+          workflows/ci.yml (every pull request: the suite, then the suite again with
+          Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07)
+dist/     index.html + favicon-192.png + apple-touch-icon.png (generated, gitignored)
 ```

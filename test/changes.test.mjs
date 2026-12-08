@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadData, loadReads } from "../src/load.mjs";
+import { baselineFrom, movementFor } from "../src/changes.mjs";
+import { buildPayload } from "../src/build.mjs";
+
+/* Reads are built from the committed roster, so no assertion here depends on what the last
+   refresh happened to find. A read is every spec's letter from every outlet, with
+   `overrides` ({ specId: { sourceId: tier } }) standing in for what that day's lists said. */
+const data = () => structuredClone(loadData());
+const tierSources = d => d.sources.sources.filter(s => s.kind === "tier-list");
+function readOf(d, readOn, overrides = {}) {
+  const ratings = [];
+  for (const s of d.specs) for (const src of tierSources(d)) {
+    const o = overrides[s.id];
+    ratings.push({ source: src.id, role: s.role, class: s.class, spec: s.spec, tier: o && Object.hasOwn(o, src.id) ? o[src.id] : s.ratings[src.id] });
+  }
+  return { readOn, ratings };
+}
+const movement = (d, reads) => movementFor({ specs: d.specs, sources: d.sources, scales: d.scales, reads });
+const other = t => (t === "A" ? "B" : "A");
+
+test("no read, or a single read, means nothing to compare", () => {
+  const d = data();
+  for (const reads of [undefined, [], [readOf(d, "2026-12-01")]]) {
+    const m = movement(d, reads);
+    assert.equal(m.summary, null);
+    assert.equal(m.bySpec.size, 0);
+  }
+});
+
+test("two reads that differ: each changed letter is counted once, with its direction", () => {
+  const d = data();
+  const [a, b] = d.specs;
+  const src = tierSources(d)[0], values = d.scales.scales[src.scale].values;
+  const wasA = other(a.ratings[src.id]), wasB = other(b.ratings[src.id]);
+  const reads = [readOf(d, "2026-12-01", { [a.id]: { [src.id]: wasA }, [b.id]: { [src.id]: wasB } }), readOf(d, "2026-12-05")];
+  const m = movement(d, reads);
+  assert.deepEqual({ from: m.summary.from, to: m.summary.to, letters: m.summary.letters }, { from: "2026-12-01", to: "2026-12-05", letters: 2 });
+  assert.equal(m.summary.of, d.specs.length * tierSources(d).length);
+  const moveA = m.bySpec.get(a.id).sources[src.id];
+  assert.deepEqual(moveA, { from: wasA, to: a.ratings[src.id], dir: values[a.ratings[src.id]] > values[wasA] ? "up" : "down" });
+  assert.ok(m.bySpec.get(a.id).consensus, "one outlet's letter moving moves the consensus mean");
+  assert.equal(m.summary.consensus, [...m.bySpec.values()].filter(x => x.consensus).length);
+});
+
+test("a later read that changes nothing keeps the last real change on the page", () => {
+  const d = data();
+  const s = d.specs[0], src = tierSources(d)[0];
+  const reads = [readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } }), readOf(d, "2026-12-05"), readOf(d, "2026-12-09")];
+  const m = movement(d, reads);
+  assert.deepEqual([m.summary.from, m.summary.to, m.summary.letters], ["2026-12-01", "2026-12-05", 1]);
+});
+
+test("reads are replayed by date, whatever order they arrive in", () => {
+  const d = data();
+  const s = d.specs[0], src = tierSources(d)[0];
+  const reads = [readOf(d, "2026-12-05"), readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } })];
+  assert.equal(movement(d, reads).summary.to, "2026-12-05");
+  assert.equal(baselineFrom(d.specs, reads).ratings.get(s.id)[src.id], other(s.ratings[src.id]));
+});
+
+test("a list that starts or stops rating a spec reads as added or removed, never as a move up or down", () => {
+  const d = data();
+  const [a, b] = d.specs;
+  const src = tierSources(d)[0];
+  const keptA = a.ratings[src.id];
+  b.ratings[src.id] = null; /* today the list leaves b out */
+  const reads = [readOf(d, "2026-12-01", { [a.id]: { [src.id]: null }, [b.id]: { [src.id]: "A" } }), readOf(d, "2026-12-05")];
+  const m = movement(d, reads);
+  assert.deepEqual(m.bySpec.get(a.id).sources[src.id], { from: null, to: keptA, dir: "added" });
+  assert.deepEqual(m.bySpec.get(b.id).sources[src.id], { from: "A", to: null, dir: "removed" });
+});
+
+test("a letter the scale no longer holds reads as not rated; a row for a spec no longer on the roster is skipped", () => {
+  const d = data();
+  const s = d.specs[0], src = tierSources(d)[0];
+  const first = readOf(d, "2026-12-01", { [s.id]: { [src.id]: "Z" } });
+  first.ratings.push({ source: src.id, role: "DPS", class: "Death Knight", spec: "Frost", tier: "S" });
+  const m = movement(d, [first, readOf(d, "2026-12-05")]);
+  assert.equal(m.bySpec.get(s.id).sources[src.id].from, null);
+  assert.equal(m.bySpec.get(s.id).sources[src.id].dir, "added");
+  assert.equal(m.summary.letters, 1);
+});
+
+test("rows match the roster by alias, as the apply step does", () => {
+  const d = data();
+  const s = d.specs.find(x => (x.aliases ?? []).length);
+  const src = tierSources(d)[0];
+  const first = readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } });
+  first.ratings.find(r => r.spec === s.spec && r.class === s.class && r.role === s.role && r.source === src.id).spec = s.aliases[0].toUpperCase();
+  assert.equal(movement(d, [first, readOf(d, "2026-12-05")]).summary.letters, 1);
+});
+
+test("a rank change is reported within the role, from the baseline's ranking to today's", () => {
+  const d = data();
+  const tanks = d.specs.filter(s => s.role === "Tank");
+  const srcs = tierSources(d);
+  /* Before: the first tank at the bottom of every list and the others at the top. */
+  const worst = () => Object.fromEntries(srcs.map(src => [src.id, d.scales.scales[src.scale].tiers.at(-1)]));
+  const best = () => Object.fromEntries(srcs.map(src => [src.id, d.scales.scales[src.scale].tiers[0]]));
+  const overrides = Object.fromEntries(tanks.map((t, i) => [t.id, i === 0 ? worst() : best()]));
+  const reads = [readOf(d, "2026-12-01", overrides), readOf(d, "2026-12-05")];
+  const m = movement(d, reads);
+  const pageRank = id => buildPayload({ ...d, reads }).specs.find(s => s.id === id).rank;
+  for (const t of tanks) {
+    const rank = m.bySpec.get(t.id)?.rank;
+    if (!rank) continue;
+    assert.notEqual(rank.from, rank.to);
+    assert.equal(rank.to, pageRank(t.id), "today's rank is the page's rank");
+  }
+  /* Everyone else tied for first, so the first tank was last: rank = the number of tanks
+     (competition ranking). If it is still last today, no rank change is reported. */
+  assert.ok(tanks.length > 1);
+  assert.equal(m.bySpec.get(tanks[0].id).rank?.from ?? pageRank(tanks[0].id), tanks.length);
+});
+
+test("movement is display only: the reads never change a consensus or a rank", () => {
+  const d = data();
+  const s = d.specs[0], src = tierSources(d)[0];
+  const reads = [readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } }), readOf(d, "2026-12-05")];
+  const strip = p => p.specs.map(x => ({ id: x.id, ratings: x.ratings, consensus: x.consensus, rank: x.rank }));
+  assert.deepEqual(strip(buildPayload({ ...d, reads })), strip(buildPayload({ ...d, reads: [] })));
+  assert.equal(buildPayload({ ...d, reads: [] }).changes, null);
+});
+
+test("the committed reads replay cleanly, and the payload's counts agree with its rows", () => {
+  const d = loadData();
+  assert.deepEqual(d.reads.map(r => r.readOn), loadReads().map(r => r.readOn));
+  assert.deepEqual(d.reads.map(r => r.readOn), [...d.reads.map(r => r.readOn)].sort(), "reads load oldest first");
+  const p = buildPayload(d);
+  const letterMoves = p.specs.reduce((n, s) => n + Object.keys(s.moved?.sources ?? {}).length, 0);
+  if (p.changes === null) { assert.equal(letterMoves, 0); return; }
+  assert.ok(d.reads.some(r => r.readOn === p.changes.to), "the change is dated by a read on file");
+  assert.ok(p.changes.from === null || p.changes.from < p.changes.to);
+  assert.equal(p.changes.letters, letterMoves);
+  assert.ok(p.changes.letters >= 1 && p.changes.letters <= p.changes.of);
+  assert.equal(p.changes.consensus, p.specs.filter(s => s.moved?.consensus).length);
+  for (const s of p.specs) for (const [id, m] of Object.entries(s.moved?.sources ?? {})) {
+    assert.equal(m.to, s.ratings[id], `${s.id} ${id}: "to" is today's letter`);
+    assert.notEqual(m.from, m.to);
+  }
+});

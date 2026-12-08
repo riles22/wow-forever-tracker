@@ -1,0 +1,55 @@
+name: Tests
+
+# Runs on every pull request, so a change is checked before it can reach main (a push to
+# main publishes: deploy.yml). Two jobs:
+#   test  the suite as deploy.yml runs it, with no browser: the browser tests skip.
+#   ui    the same suite with Playwright installed, so test/ui.test.mjs runs the page's own
+#         script in Chromium. REQUIRE_UI=1 makes a missing browser a failure, not a skip.
+# The browser stays out of the release path on purpose: deploy.yml does not install it.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Validate (with today's date, so a future date fails)
+        run: npm run validate
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install Playwright (not a dependency of the project)
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.61.1
+          npx playwright install --with-deps chromium
+      - name: Test, browser tests included
+        env:
+          REQUIRE_UI: "1"
+        run: npm test

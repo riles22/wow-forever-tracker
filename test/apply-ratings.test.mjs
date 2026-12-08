@@ -105,3 +105,11 @@ test("a page date after the read date fails validation and writes nothing", () =
   input.pages[0].pageDate = "2026-12-09";
   assert.ok(applyRatings(d, input).errors.some(e => /is after the snapshot/.test(e)));
 });
+
+test("a read dated after today is refused when the caller gives its clock; without one nothing reads a clock", () => {
+  const d = fresh();
+  const input = tankBlock(d); /* readOn 2026-12-07 */
+  assert.ok(applyRatings(d, input, { today: "2026-12-06" }).errors.some(e => /readOn 2026-12-07 is in the future/.test(e)));
+  assert.deepEqual(applyRatings(d, input, { today: "2026-12-07" }).errors, []);
+  assert.deepEqual(applyRatings(d, input).errors, []);
+});

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -7,12 +7,21 @@ export const DATA = join(ROOT, "data");
 
 const readJson = path => JSON.parse(readFileSync(path, "utf8"));
 
+/* Every committed refresh, oldest first. The file name is the read date, so a plain sort is
+   chronological. They are the record the page's "what changed" is computed from. */
+export function loadReads(dir = DATA) {
+  const reads = join(dir, "reads");
+  if (!existsSync(reads)) return [];
+  return readdirSync(reads).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().map(f => readJson(join(reads, f)));
+}
+
 export function loadData(dir = DATA) {
   return {
     specs: readJson(join(dir, "specs.json")),
     sources: readJson(join(dir, "sources.json")),
     scales: readJson(join(dir, "scales.json")),
-    discord: readJson(join(dir, "discord.json"))
+    discord: readJson(join(dir, "discord.json")),
+    reads: loadReads(dir)
   };
 }
 

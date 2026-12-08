@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, embedJson } from "../src/build.mjs";
+import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS } from "../src/build.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
@@ -49,10 +50,79 @@ test("no data value can close the payload script element", () => {
 });
 
 test("the masthead links the retail tracker once, and shows this page as plain text", () => {
-  const nav = template.match(/<nav class="games"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const nav = template.match(/<nav class="gameswitch"[\s\S]*?<\/nav>/)?.[0] ?? "";
   const hrefs = [...nav.matchAll(/href="([^"]*)"/g)].map(m => m[1]);
   assert.deepEqual(hrefs, ["https://wowspectracker.com/"]);
   assert.match(nav, /<span aria-current="page"[^>]*>Forever<\/span>/);
+  /* The switch sits in the bar, on the identity line, as it does on the retail page. */
+  const bar = template.match(/<div class="topbar">[\s\S]*?<\/div>/)?.[0] ?? "";
+  assert.ok(bar.includes(nav) && bar.indexOf("brandname") < bar.indexOf(nav));
+});
+
+/* ---------- the finished page: CSP, icons, link previews ---------- */
+
+const finished = () => finishHtml(renderHtml(template, buildPayload(loadData())), template);
+const lastScript = html => { const a = html.lastIndexOf("<script>"); return html.slice(a + 8, html.indexOf("</script>", a)); };
+
+test("the finished page allows exactly its own script, and nothing but fonts and same-origin icons", () => {
+  const html = finished();
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? "";
+  const hash = createHash("sha256").update(lastScript(html), "utf8").digest("base64");
+  assert.ok(csp.includes(`script-src 'sha256-${hash}'`), "the CSP hash is the hash of the page's one script");
+  assert.ok(csp.startsWith("default-src 'none'"));
+  assert.ok(!/script-src[^;]*(unsafe-inline|unsafe-eval|https?:)/.test(csp), "no script may load from anywhere else");
+  assert.match(csp, /img-src 'self' data:/);
+  assert.match(csp, /base-uri 'none'; form-action 'none'/);
+  assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<title>"), "the policy comes before anything it governs");
+  assert.ok(!html.includes("\r"), "the page is LF, so the hash is the same on every checkout");
+});
+
+test("a CRLF checkout builds the same page as an LF one", () => {
+  const p = buildPayload(loadData());
+  const lf = template.replace(/\r\n/g, "\n"), crlf = lf.replace(/\n/g, "\r\n");
+  assert.equal(finishHtml(renderHtml(crlf, p), crlf), finishHtml(renderHtml(lf, p), lf));
+});
+
+test("finishHtml refuses a page with a script the template did not author, or no charset to anchor on", () => {
+  const html = renderHtml(template, buildPayload(loadData()));
+  assert.throws(() => finishHtml(html.replace("</body>", "<script>alert(1)</script></body>"), template), /refusing to build/);
+  assert.throws(() => finishHtml(html.replace('<meta charset="utf-8">', ""), template.replace('<meta charset="utf-8">', "")), /must contain/);
+});
+
+test("every icon the head names is one the build copies, and each is a real PNG", () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const name of ICON_ASSETS) {
+    assert.ok(template.includes(`href="${name}"`), `the head links ${name}`);
+    const bytes = readFileSync(new URL(`../src/assets/${name}`, import.meta.url));
+    assert.ok(bytes.subarray(0, 8).equals(png), `${name} is a PNG`);
+  }
+  const relative = [...template.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"':]+)"/g)].map(m => m[1]);
+  assert.deepEqual(relative.sort(), [...ICON_ASSETS].sort(), "no icon link points at a file the build does not ship");
+});
+
+test("the inline brand marks carry the colours of src/assets/brandmark.svg", () => {
+  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const colours = [...svg.matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map(m => m[1]);
+  assert.ok(colours.length >= 5);
+  const mark = template.match(/<svg class="brandmark"[\s\S]*?<\/svg>/)?.[0] ?? "";
+  const tab = template.match(/<link rel="icon" href='data:image\/svg\+xml,[^']*'>/)?.[0] ?? "";
+  for (const c of colours) {
+    assert.ok(mark.includes(`"${c}"`), `the masthead mark uses ${c}`);
+    assert.ok(tab.includes("%23" + c.slice(1)), `the tab icon uses ${c}`);
+  }
+});
+
+test("link previews and the canonical address name this site, and the page is dark only", () => {
+  const site = "https://forever.wowspectracker.com/";
+  assert.ok(template.includes(`<link rel="canonical" href="${site}">`));
+  assert.ok(template.includes(`<meta property="og:url" content="${site}">`));
+  const image = template.match(/<meta property="og:image" content="([^"]*)">/)?.[1] ?? "";
+  assert.ok(ICON_ASSETS.some(name => image === site + name), "og:image is an icon the build ships, at its absolute address");
+  for (const tag of ['property="og:title"', 'property="og:description"', 'name="twitter:card"', 'name="description"', 'name="theme-color"']) {
+    assert.ok(template.includes(`<meta ${tag}`), `missing <meta ${tag}>`);
+  }
+  assert.ok(template.includes('<meta name="color-scheme" content="dark">'));
+  assert.ok(!template.includes("prefers-color-scheme"), "one theme: the retail tracker is dark only and so is this one");
 });
 
 test("the template holds no Forever data of its own", () => {
