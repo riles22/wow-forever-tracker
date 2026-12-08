@@ -157,8 +157,8 @@ button { font-family: inherit; }
 .changes > summary { cursor: pointer; color: var(--ink-dim); list-style: none; min-height: 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .changes > summary::-webkit-details-marker { display: none; }
 .changes > summary b { color: var(--accent); font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
-.changes > summary .more { color: var(--accent-2); text-decoration: underline dotted; text-underline-offset: 3px; }
-.changes[open] > summary .more { display: none; }
+.changes > summary .more, .changes > summary .sum-short { color: var(--accent-2); text-decoration: underline dotted; text-underline-offset: 3px; }
+.changes[open] > summary .more, .changes > summary .sum-short { display: none; }
 .chchip { font-family: var(--mono); font-size: 11px; white-space: nowrap; color: var(--ink); }
 .mvr-note { margin: 8px 0 10px; max-width: 86ch; color: var(--ink-dim); }
 .mvr-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 30px; }
@@ -172,6 +172,35 @@ button { font-family: inherit; }
 .mvr-t { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
 .mvr-d { font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; min-width: 30px; text-align: right; }
 .up { color: var(--v-pos); } .down { color: var(--v-neg); } .added, .removed { color: var(--v-mix); }
+
+/* ---------- hotfixes: Blizzard's class changes by day ---------- */
+.hfdir { font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.hfdir.mixed { color: var(--v-mix); }
+.hfdir.fix, .hfdir.none { color: var(--ink-faint); font-weight: 400; }
+.hf-days { list-style: none; margin: 0; padding: 0; }
+.hf-day { padding: 9px 0 5px; border-top: 1px solid var(--hair); }
+.hf-day h3 { margin: 0 0 4px; font-size: 13px; color: var(--ink); font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.hf-day h3 a, .d-sec .by a, .mvr-note a { text-decoration: underline; text-underline-offset: 2px; }
+.mvr-note a { padding: 5px 0; } /* inline on purpose: a taller target without a taller line */
+.hf-day h3 a { font-family: var(--mono); font-size: 11px; font-weight: 400; display: inline-block; padding: 4px 0; }
+.hf-day > p { margin: 0 0 5px; color: var(--ink-dim); max-width: 96ch; }
+.hf-scopes { list-style: none; margin: 0; padding: 0; }
+.hf-scopes li { display: grid; grid-template-columns: 172px 58px minmax(0, 1fr); gap: 2px 10px; padding: 2px 0; align-items: baseline; color: var(--ink-dim); }
+.hf-who { color: var(--ink); font-weight: 600; }
+.hf-who i { font-style: normal; font-weight: 400; color: var(--ink-faint); font-size: 11.5px; }
+@media (max-width: 759px) {
+  .hf-scopes li { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 0; }
+  .hf-sum { grid-column: 1 / -1; }
+}
+.nhot.mixed { color: var(--v-mix); }
+.hf-newer { margin: 0 0 8px; font-size: 13px; color: var(--ink-dim); }
+.hf-newer b { color: var(--ink); font-weight: 600; }
+.hf-more { margin: 0 0 8px; font-size: 13px; }
+.hf-more > summary { cursor: pointer; color: var(--accent-2); text-decoration: underline dotted; text-underline-offset: 3px; min-height: 24px; margin-bottom: 8px; }
+.d-sec li.hf { border-left-color: var(--edge-2); }
+.d-sec li.hf.up { border-left-color: var(--v-pos); }
+.d-sec li.hf.down { border-left-color: var(--v-neg); }
+.d-sec li.hf.mixed { border-left-color: var(--v-mix); }
 
 /* ---------- the tables ---------- */
 section.role { margin-top: 18px; }
@@ -291,11 +320,22 @@ span.bugbadge { cursor: default; min-height: 0; }
   .toolstatus { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .changes > summary { display: block; }
   .changes > summary > * { margin-right: 8px; }
+  /* Folded, the two strips share one line as chips: a label and a few words. An open one
+     takes the full width and its full sentence back. */
+  .strips { display: flex; flex-wrap: wrap; gap: 0 8px; }
+  .strips > div { flex: 1 1 auto; min-width: 0; }
+  .strips > div:empty { display: none; }
+  .strips > div:has(> details[open]) { flex-basis: 100%; }
+  .strips .changes { margin-top: 8px; padding: 0 11px; }
+  .strips .changes[open] { padding-bottom: 7px; }
+  .strips .changes > summary { padding: 10px 0; }
+  .strips .changes:not([open]) > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .strips .changes:not([open]) > summary .sum-long, .strips .changes:not([open]) > summary .more { display: none; }
+  .strips .changes:not([open]) > summary .sum-short { display: inline; margin-right: 0; }
   .pitch { display: block; }
   .pitchline, .howto:not([open]) { display: inline; }
   .howto[open] { display: block; }
-  .changes { padding: 7px 11px; }
-  section.role { margin-top: 14px; }
+  section.role { margin-top: 12px; }
 }
 
 /* ---------- footer ---------- */
@@ -312,6 +352,7 @@ footer h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; te
 .pages th { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; }
 .pages tr:last-child td { border-bottom: 0; }
 .pages a { text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-width: 24px; padding: 4px 0; }
+footer p a { display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 2px; }
 .notlisted { padding-left: 18px; margin: 0 0 16px; }
 .notlisted li { margin-bottom: 5px; }
 .notlisted b { color: var(--ink); font-weight: 600; }
@@ -362,6 +403,8 @@ p.fine { margin-top: 18px; }
   .seg button { padding: 10px 14px; }
   .howto > summary { padding: 6px 0; }
   .changes > summary { padding: 6px 0; }
+  .hf-more > summary { padding: 8px 0; }
+  .hf-day h3 a, .d-sec .by a { display: inline-block; padding: 8px 0; }
   .pages a { padding: 6px 0; }
   .toolbtn, .ov-close, .cmp-go { min-height: 40px; }
   .cmp-item button, .cmp-clear { min-width: 40px; min-height: 40px; }
@@ -400,7 +443,7 @@ p.fine { margin-top: 18px; }
   </div>
   <p class="note" id="scorenote"></p>
   <p class="note" id="freshnote"></p>
-  <div id="changes"></div>
+  <div class="strips"><div id="changes"></div><div id="hotfixes"></div></div>
   <div id="tables"></div>
   <footer id="sources" role="contentinfo"></footer>
 </main>
@@ -476,6 +519,15 @@ p.fine { margin-top: 18px; }
   const splitLetters = letterStep && Number.isInteger(P.spreadThreshold / letterStep) ? P.spreadThreshold / letterStep : null;
   const splitPhrase = splitLetters ? `${splitLetters} or more letters apart` : "far apart";
   const hasLane = P.specs.some(s => s.notes.length || s.bugs.length);
+  /* Blizzard's hotfixes. The labels are this tracker's reading of the change lines. */
+  const HF = P.hotfixes && P.hotfixes.days.length ? P.hotfixes : null;
+  const DIR = { up: ["▲", "buff"], down: ["▼", "nerf"], mixed: ["◆", "mixed"], fix: ["", "fix"] };
+  const dirHtml = d => DIR[d]
+    ? `<span class="hfdir ${esc(d)}">${DIR[d][0] ? `<span aria-hidden="true">${DIR[d][0]}</span> ` : ""}${DIR[d][1]}</span>`
+    : `<span class="hfdir none">no summary</span>`;
+  const sourceById = new Map(P.sources.map(s => [s.id, s]));
+  const hfBody = e => esc(e.summary ?? `${plural(e.lines, "change line")} in Blizzard's post, not summarised yet.`) +
+    (e.edited ? ` <span class="aside">Blizzard edited the post after this was written.</span>` : "");
 
   $("scorenote").innerHTML =
     `<b>Consensus 0–100</b>: the average of ${plural(P.sources.length, "outlet")}' letters<span class="sn-x"> (${scaleLine}), shown as the nearest half letter</span>. ` +
@@ -494,10 +546,33 @@ p.fine { margin-top: 18px; }
     `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
     (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
     `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>.</p>` +
+    (HF
+      ? `<p><b>Hotfixes</b> lists Blizzard's class hotfixes by day, each with a short summary in this tracker's own words and a link to Blizzard's post. ` +
+        `${dirHtml("up")}, ${dirHtml("down")} and ${dirHtml("mixed")} are this tracker's reading of the change lines; ${dirHtml("fix")} is a bug or tooltip repair. ` +
+        `A row's notes line names a hotfix when it is newer than the date on at least one outlet's list, so that letter may not reflect it yet. A hotfix never changes a letter here.</p>`
+      : "") +
     (hasLane
-      ? `<p>A row with a ▸ opens to show what its class Discord says: known bugs, and short notes from people that Discord itself marks as experts. ` +
+      ? `<p>A row with a ▸ opens to show ${HF ? "its hotfixes and " : ""}what its class Discord says: known bugs, and short notes from people that Discord itself marks as experts. ` +
         `<span class="bugbadge">BUG</span> marks a spec with an open bug. None of it changes a letter.</p>`
       : "");
+
+  /* ---------- hotfixes ---------- */
+  if (HF) {
+    const newest = HF.days[0];
+    const behind = P.sources.map(s => [s, P.specs.filter(r => r.hotfixNewer?.sources.includes(s.id)).length]);
+    const scopeRow = s => `<li><span class="hf-who">${esc(s.spec ? `${s.spec} ${s.class}` : s.class)}${s.spec ? "" : ` <i>every spec</i>`}</span>${dirHtml(s.direction)}<span class="hf-sum">${hfBody(s)}</span></li>`;
+    const dayHtml = d => `<li class="hf-day"><h3>${esc(fmtDate(d.date))}${d.url ? `<a href="${esc(d.url)}" rel="noopener noreferrer">Blizzard's post</a>` : ""}</h3>` +
+      (d.note ? `<p class="hf-note">${esc(d.note)}</p>` : "") +
+      (d.scopes.length ? `<ul class="hf-scopes">${d.scopes.map(scopeRow).join("")}</ul>` : "") + `</li>`;
+    $("hotfixes").innerHTML = `<details class="changes" id="hotfixbox"><summary><b>Hotfixes</b>` +
+      `<span class="sum-short">${esc(fmtShort(newest.date))}</span>` +
+      `<span class="sum-long">Newest ${esc(fmtDate(newest.date))}: ${esc(listOf([...new Set(newest.scopes.map(s => s.class))]) || "no class named")}.</span>` +
+      (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
+      `<span class="more">show all</span></summary>` +
+      `<p class="mvr-note">Blizzard's class hotfixes, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the buff, nerf, mixed and fix labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
+      `Specs with a buff, nerf or mixed change newer than the date on an outlet's page: ${behind.map(([s, n]) => `${esc(s.name)} ${n} of ${P.specs.length}`).join(", ")}. A page's date does not prove its letters were reviewed that day.</p>` +
+      `<ul class="hf-days">${HF.days.map(dayHtml).join("")}</ul></details>`;
+  }
 
   /* ---------- what changed ---------- */
   const ch = P.changes;
@@ -524,7 +599,8 @@ p.fine { margin-top: 18px; }
       }).join("") + `</ul>`;
     };
     $("changes").innerHTML = `<details class="changes" id="changesbox"><summary><b>What changed</b>` +
-      `<span>${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ${esc(ch.letters)} of ${esc(ch.of)} outlet letters moved, ${plural(ch.consensus, "consensus score")}.</span>` +
+      `<span class="sum-short">${esc(ch.letters)} moved</span>` +
+      `<span class="sum-long">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ${esc(ch.letters)} of ${esc(ch.of)} outlet letters moved, ${plural(ch.consensus, "consensus score")}.</span>` +
       consMoves.slice(0, 2).map(chip).join("") +
       `<span class="more">show all</span></summary>` +
       `<p class="mvr-note">Compared with the lists as they stood before the ${esc(fmtShort(ch.to))} read. A consensus moves when any outlet's letter does; nothing here is a forecast.</p>` +
@@ -583,6 +659,9 @@ p.fine { margin-top: 18px; }
      moved. It is visible text, so nothing in a row depends on a hover. */
   const noteParts = r => {
     const parts = [];
+    const hn = r.hotfixNewer;
+    if (hn) parts.push({ cls: `nhot ${hn.direction ?? ""}`, text: `${DIR[hn.direction]?.[0] || "•"} Hotfix ${fmtShort(hn.date)}`,
+      title: `Hotfix ${fmtShort(hn.date)}${DIR[hn.direction] ? ` (${DIR[hn.direction][1]})` : ""}, newer than ${listOf(hn.sources.map(id => sourceById.get(id)?.name ?? id))}` });
     if (r.consensus?.split) {
       const rated = P.sources.filter(s => r.ratings[s.id] != null).sort((a, b) => b.values[r.ratings[b.id]] - a.values[r.ratings[a.id]]);
       const hi = rated[0], lo = rated.at(-1);
@@ -596,7 +675,8 @@ p.fine { margin-top: 18px; }
   };
   const rowHtml = r => {
     const c = r.consensus, id = esc(r.id), name = esc(fullName(r));
-    const hasDetail = r.notes.length || r.bugs.length, isOpen = hasDetail && state.open.has(r.id);
+    const hasDetail = r.notes.length || r.bugs.length || r.hotfixes.length, isOpen = hasDetail && state.open.has(r.id);
+    const sections = (r.bugs.length ? 1 : 0) + (r.notes.length ? 1 : 0) + (r.hotfixes.length ? 1 : 0);
     const openBugs = r.bugs.filter(b => b.status === "open").length;
     const star = starred.has(r.id), pinned = state.cmp.includes(r.id);
     const marks =
@@ -609,7 +689,7 @@ p.fine { margin-top: 18px; }
       : `<span class="conscell" role="cell"><span class="mtag">Cons</span><span></span><span></span>${tierHtml(null)}<span class="mv"></span><span class="flag"></span></span>`;
     const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag">${esc(shortName(s))}</span>${tierHtml(r.ratings[s.id])}${mvHtml(r.moved?.sources?.[s.id])}</span>`).join("");
     const parts = noteParts(r);
-    const noteText = parts.map(p => p.text).join(" · ");
+    const noteText = parts.map(p => p.title ?? p.text).join(" · ");
     const note = parts.map(p => `<span class="${esc(p.cls)}">${esc(p.text)}</span>`).join(`<span class="sep"> · </span>`);
     return `<div class="row${hasDetail ? " clickable" : ""}${isOpen ? " open" : ""}" role="row" data-id="${id}">` +
       `<span class="idcell" role="cell"><button type="button" class="starbtn${star ? " on" : ""}" data-star="${id}" aria-pressed="${star}" aria-label="${star ? "Unstar" : "Star"} ${name}">${star ? "★" : "☆"}</button>` +
@@ -620,10 +700,25 @@ p.fine { margin-top: 18px; }
       `<span class="notecell" role="cell"${noteText ? ` title="${esc(noteText)}"` : ""}>${note}</span>` +
       `<span class="actcell" role="cell"><button type="button" class="cmpbtn${pinned ? " on" : ""}" data-cmp="${id}" aria-pressed="${pinned}" aria-label="${pinned ? `Remove ${name} from compare` : `Add ${name} to compare`}">${pinned ? "✓" : "＋"}</button>` +
       (hasDetail
-        ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}" aria-controls="d-${id}" aria-label="Bugs and notes for ${name}">▸</button>`
+        ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}" aria-controls="d-${id}" aria-label="Details for ${name}">▸</button>`
         : `<span class="chevbtn ghost" aria-hidden="true"></span>`) +
       `</span></div>` +
-      (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${r.bugs.length && r.notes.length ? " two" : ""}" role="cell">${detailHtml(r)}</div></div>` : "");
+      (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${sections > 1 ? " two" : ""}" role="cell">${detailHtml(r)}</div></div>` : "");
+  };
+  /* One spec's hotfixes, newest first: the first few open, the rest behind a fold. */
+  const HF_OPEN = 3;
+  const hotfixSection = r => {
+    if (!r.hotfixes.length) return "";
+    const item = e => `<li class="hf ${esc(e.direction ?? "none")}"><p>${dirHtml(e.direction)} <b>${esc(fmtDate(e.date))}</b>${e.classWide ? ` <span class="aside">(every ${esc(r.class)} spec)</span>` : ""}</p>` +
+      `<p>${hfBody(e)}</p><span class="by">Blizzard hotfix · ${esc(plural(e.lines, "change line"))}${e.url ? ` · <a href="${esc(e.url)}" rel="noopener noreferrer">read the post</a>` : ""}</span></li>`;
+    const hn = r.hotfixNewer;
+    const dated = id => { const s = sourceById.get(id), pg = s?.pages.find(p => p.role === r.role); return `${esc(s?.name ?? id)} (${esc(fmtShort(pg?.pageDate))})`; };
+    const first = r.hotfixes.slice(0, HF_OPEN), rest = r.hotfixes.slice(HF_OPEN);
+    return `<div class="d-sec"><h3 class="d-h hf-h" tabindex="-1">Hotfixes</h3>` +
+      (hn ? `<p class="hf-newer"><b>Changed ${esc(fmtShort(hn.date))}</b>, after these lists were dated: ${listOf(hn.sources.map(dated))}. Their letters may not reflect it yet.</p>` : "") +
+      `<ul>${first.map(item).join("")}</ul>` +
+      (rest.length ? `<details class="hf-more"><summary>${esc(plural(rest.length, "earlier hotfix", "earlier hotfixes"))}</summary><ul>${rest.map(item).join("")}</ul></details>` : "") +
+      `</div>`;
   };
   /* What the class Discord says about one spec. Bugs first (open, then fixed), then notes. */
   const detailHtml = r => {
@@ -632,6 +727,7 @@ p.fine { margin-top: 18px; }
       `<span class="by">${b.status === "fixed" ? `Fixed ${esc(fmtDate(b.fixed))}: ${esc(b.fixedNote)} · reported` : "Open · reported"} ${esc(fmtDate(b.reported))} · ${esc(b.where)}</span></li>`;
     const note = n => `<li><p>${esc(n.text)}</p><span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
     return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3><ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
+      hotfixSection(r) +
       (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "");
   };
 
@@ -757,6 +853,13 @@ p.fine { margin-top: 18px; }
       const open = r.bugs.filter(b => b.status === "open");
       return open.length ? `${open.length}<small>${open.map(b => esc(b.title)).join("<br>")}</small>` : "none known";
     };
+    const hotfixCell = r => {
+      const e = r.hotfixes[0];
+      if (!e) return "none";
+      const hn = r.hotfixNewer;
+      return `${esc(fmtShort(e.date))} ${dirHtml(e.direction)}` +
+        (hn ? `<small>${hn.date === e.date ? "" : `${esc(fmtShort(hn.date))} `}newer than ${esc(listOf(hn.sources.map(id => sourceById.get(id)?.name ?? id)))}</small>` : "");
+    };
     const mixed = new Set(picks.map(r => r.role)).size > 1;
     return `<div class="cmp-scroll"><table class="cmp-table"><thead><tr><th scope="col"><span class="vh">Measure</span></th>` +
       picks.map(r => `<th scope="col">${esc(r.spec)}<i style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}</i></th>`).join("") + `</tr></thead><tbody>` +
@@ -766,6 +869,7 @@ p.fine { margin-top: 18px; }
       P.sources.map(s => row(s.name, r => `${tierHtml(r.ratings[s.id])}${mvHtml(r.moved?.sources?.[s.id])}`)).join("") +
       row("Spread", spreadCell) +
       (P.changes ? row(P.changes.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", movedCell) : "") +
+      (HF ? row("Newest hotfix", hotfixCell) : "") +
       (hasLane ? row("Open bugs", bugCell) + row("Expert notes", r => r.notes.length ? esc(plural(r.notes.length, "note")) : "none") : "") +
       `</tbody></table></div>` +
       (mixed ? `<p class="ov-note">These specs are in different roles. Each outlet ranks within a role, so a letter means "among tanks" or "among healers", not the same thing across the table.</p>` : "");
@@ -838,11 +942,15 @@ p.fine { margin-top: 18px; }
   const discordNote = P.discord.servers.length && P.discord.through
     ? `<h2>Class Discords</h2><p>Known bugs and expert notes are distilled from ${plural(P.discord.servers.length, "class Discord")} (${esc(listOf(P.discord.servers))}), read through ${esc(fmtDate(P.discord.through))}. Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
     : "";
+  const hotfixNote = HF
+    ? `<h2>Hotfixes</h2><p>From Blizzard's ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">WoW: Forever hotfix thread</a>` : "WoW: Forever hotfix thread"}, checked automatically each night; the newest day on file is ${esc(fmtDate(HF.newest))}. ` +
+      `Which classes a day names, and how many change lines each has, are read from the post. The summaries and the buff, nerf, mixed and fix labels are this tracker's own. They sit beside the letters and never change one.</p>`
+    : "";
   $("sources").innerHTML =
     `<div class="foot-grid"><div><h2>Sources and dates</h2>
        <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote.</p>
        ${outlets}</div>
-     <div>${notListed}${discordNote}</div></div>
+     <div>${notListed}${hotfixNote}${discordNote}</div></div>
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning.</p>`;
 })();
 </script>

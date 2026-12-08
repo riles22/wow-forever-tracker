@@ -243,12 +243,74 @@ function validateDiscord(discord, specs, errors, today) {
   }
 }
 
-export function validateData({ specs, sources, scales, discord }, { today = null } = {}) {
+/* data/hotfixes.json: Blizzard's hotfix days, per class. The counted half is written by
+   src/fetch-hotfixes.mjs; the summary, direction and summaryVersion of a scope are written
+   by hand. Display only. The checks keep the two halves honest: a scope names a class and
+   tree from the roster, a summary is short (our own words, never Blizzard's text) and says
+   which version of the post it was written from. */
+export const HOTFIX_SUMMARY_MAX = 320;
+const HOTFIX_HOST = "us.forums.blizzard.com";
+const HOTFIX_DIRECTIONS = ["up", "down", "mixed", "fix"];
+const isCount = (v, min) => Number.isInteger(v) && v >= min;
+function validateHotfixes(hotfixes, specs, errors, today) {
+  if (hotfixes === undefined || hotfixes === null) return;
+  const where = "hotfixes.json";
+  const t = hotfixes.thread;
+  let url = null;
+  try { url = new URL(t?.url); } catch { /* reported below */ }
+  if (!isCount(t?.topic, 1)) errors.push(`${where}: thread.topic must be the forum topic's number`);
+  if (!url || url.protocol !== "https:" || url.hostname !== HOTFIX_HOST) errors.push(`${where}: thread.url must be an https address on ${HOTFIX_HOST}`);
+  else if (!url.pathname.endsWith(`/t/${t.topic}`) || url.search || url.hash) errors.push(`${where}: thread.url must end with /t/${t.topic}`);
+  if (!Array.isArray(hotfixes.days)) { errors.push(`${where}: days must be a list`); return; }
+  const trees = new Map();
+  for (const s of specs ?? []) {
+    if (!trees.has(s.class)) trees.set(s.class, new Set());
+    trees.get(s.class).add(s.spec);
+  }
+  const posts = new Set();
+  let prev = null;
+  for (const d of hotfixes.days) {
+    const w = `${where}: day ${d?.date} (post ${d?.post})`;
+    if (!isIsoDate(d?.date)) { errors.push(`${where}: every day needs a real YYYY-MM-DD date (post ${d?.post})`); continue; }
+    if (today && d.date > today) errors.push(`${w}: the date is in the future`);
+    if (!isCount(d.post, 2)) errors.push(`${w}: post must be a reply's number (2 or more; post 1 is the thread's rolling copy)`);
+    if (posts.has(d.post)) errors.push(`${w}: the post is listed twice`);
+    posts.add(d.post);
+    if (!isCount(d.version, 1)) errors.push(`${w}: version must be the post's edit version, 1 or more`);
+    if (!isCount(d.general, 0)) errors.push(`${w}: general must be a count, 0 or more`);
+    if (d.dateFrom !== undefined && d.dateFrom !== "posted") errors.push(`${w}: dateFrom can only be "posted"`);
+    if (d.note !== undefined && (typeof d.note !== "string" || d.note.trim().length < 10 || d.note.length > HOTFIX_SUMMARY_MAX)) errors.push(`${w}: note must be a sentence of ${HOTFIX_SUMMARY_MAX} characters or fewer`);
+    if (prev && (prev.date < d.date || (prev.date === d.date && prev.post < d.post))) errors.push(`${w}: days must be listed newest first`);
+    prev = d;
+    if (!Array.isArray(d.scopes)) { errors.push(`${w}: scopes must be a list`); continue; }
+    if (d.scopes.length === 0 && !(d.general > 0)) errors.push(`${w}: a day needs a scope or a general line`);
+    const seen = new Set();
+    for (const s of d.scopes) {
+      const label = `${w}: ${s?.spec ? s.spec + " " : ""}${s?.class}`;
+      if (!trees.has(s?.class)) { errors.push(`${w}: class "${s?.class}" is not in the roster`); continue; }
+      if (s.spec !== undefined && !trees.get(s.class).has(s.spec)) errors.push(`${label}: "${s.spec}" is not a ${s.class} talent tree in the roster`);
+      const key = `${s.class}|${s.spec ?? ""}`;
+      if (seen.has(key)) errors.push(`${label} is listed twice`);
+      seen.add(key);
+      if (!isCount(s.lines, 1)) errors.push(`${label}: lines must be a count, 1 or more`);
+      const written = ["summary", "direction", "summaryVersion"].filter(k => s[k] !== undefined);
+      if (written.length === 0) continue;
+      if (written.length !== 3) { errors.push(`${label}: summary, direction and summaryVersion are written together`); continue; }
+      if (typeof s.summary !== "string" || s.summary.trim().length < 10) errors.push(`${label}: summary needs a sentence of text`);
+      else if (s.summary.length > HOTFIX_SUMMARY_MAX) errors.push(`${label}: summary is ${s.summary.length} characters; keep it to ${HOTFIX_SUMMARY_MAX} or fewer, in our own words`);
+      if (!HOTFIX_DIRECTIONS.includes(s.direction)) errors.push(`${label}: direction must be one of ${HOTFIX_DIRECTIONS.join(", ")}`);
+      if (!isCount(s.summaryVersion, 1) || (isCount(d.version, 1) && s.summaryVersion > d.version)) errors.push(`${label}: summaryVersion must be the post version the summary was written from (1 to ${d.version})`);
+    }
+  }
+}
+
+export function validateData({ specs, sources, scales, discord, hotfixes }, { today = null } = {}) {
   const errors = [];
   validateScales(scales, errors);
   validateSources(sources, scales, errors, today);
   validateSpecs(specs, sources, scales, errors);
   validateDiscord(discord, specs, errors, today);
+  validateHotfixes(hotfixes, specs, errors, today);
   return errors;
 }
 

@@ -1,0 +1,138 @@
+{
+  "_comment": "Blizzard's WoW: Forever hotfixes, per class. thread is the official forum topic. days is written by src/fetch-hotfixes.mjs (nightly, .github/workflows/hotfixes.yml): date, post number, Blizzard's edit version of the post, and per scope (a class, or one of its talent trees) how many change lines the post has. general counts Classes lines filed under no class. None of Blizzard's wording is stored. A scope's summary, direction (up, down, mixed, or fix for a bug or tooltip repair) and summaryVersion are written by hand in this tracker's own words and carried across re-reads. Display only: a hotfix never changes a letter.",
+  "thread": {
+    "topic": 2403040,
+    "url": "https://us.forums.blizzard.com/en/wow/t/2403040"
+  },
+  "days": [
+    { "date": "2026-12-07", "post": 20, "version": 1, "general": 1, "note": "Blizzard calls this a tuning round for classes that were over- or under-performing at 60, and says more will follow. Also refunds some Priest and Hunter talents that should not have been reachable.", "scopes": [
+      { "class": "Druid", "lines": 7, "summary": "Natural Reaction's dodge and Thick Hide's armor go up, Lacerate does more weapon damage per stack, and the threat multipliers on Maul, Lacerate and Primal Bite come down.", "direction": "mixed", "summaryVersion": 1 },
+      { "class": "Paladin", "lines": 4, "summary": "Righteous Fury gives far more threat (80%, was 33%) and its improved talent cuts more damage taken. Seal of Fury, Judgement of Fury and Holy Shield do about 18% less damage, and Seal of Fury turns all of its damage into an absorb (was half).", "direction": "mixed", "summaryVersion": 1 },
+      { "class": "Paladin", "spec": "Holy", "lines": 2, "summary": "Holy Shock's base healing is up 20% and Oath of Light's benefits are up by about half.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Priest", "spec": "Shadow", "lines": 2, "summary": "Shadow Weaving gives 3% Shadow damage per stack (was 2%), and Improved Mind Flay ramps harder with each tick.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Rogue", "lines": 5, "summary": "Damage up across the kit: Eviscerate 11%, Deadly Poison 35%, Instant Poison 20%, Garrote and Rupture 18% each.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Rogue", "spec": "Assassination", "lines": 1, "summary": "Mutilate hits for full weapon damage (was 90%), and its bonus against poisoned targets rises to 50% (was 20%).", "direction": "up", "summaryVersion": 1 },
+      { "class": "Rogue", "spec": "Combat", "lines": 1, "summary": "Aggression's bonus to Eviscerate and Sinister Strike doubles, to 30% at three points. Blizzard's post files this under Assassination, below an unbolded Combat heading.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Rogue", "spec": "Subtlety", "lines": 3, "summary": "Hemorrhage hits much harder (145% weapon damage, 210% with a dagger) and raises Rupture and Garrote damage by 40% (was 15%). Boot Knife also discounts the next finisher, and Death Mark stores 50% more damage.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Shaman", "spec": "Elemental", "lines": 2, "summary": "Call of Thunder also halves the mana cost of Lightning Bolt and Chain Lightning, and Lightning Mastery's cooldown drops to 2 minutes (was 3).", "direction": "up", "summaryVersion": 1 },
+      { "class": "Shaman", "spec": "Enhancement", "lines": 1, "summary": "Maelstrom Weapon also adds spell hit and makes Lightning Bolt hit harder per stack.", "direction": "up", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-12-04", "post": 19, "version": 1, "general": 0, "scopes": [
+      { "class": "Hunter", "lines": 7, "summary": "Blizzard says it is lowering every Hunter spec's damage: Arcane Shot about 30% less, Summon Hawk about 25% less, less attack power from Hunter's Mark and Trueshot Aura, Lone Wolf down to 15%, a 30-second cooldown on Volley, and Strider Kick sharing a cooldown with Aimed Shot and Multi-Shot.", "direction": "down", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-12-03", "post": 18, "version": 1, "general": 1, "note": "Also: Dire Maul Tribute buffs no longer last through death.", "scopes": [
+      { "class": "Paladin", "spec": "Retribution", "lines": 3, "summary": "Bug fixes: Eye for an Eye now hits whoever struck the Paladin and no longer fires on critical heal-over-time ticks, and Sanctified Judgements no longer returns extra mana with Benediction.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Rogue", "spec": "Assassination", "lines": 1, "summary": "Bug fix: Relentless Strikes was acting as if it always had five points.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Rogue", "spec": "Subtlety", "lines": 1, "summary": "Bug fix: Preparation now resets Shank's cooldown.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warlock", "spec": "Demonology", "lines": 1, "summary": "Bug fix: Demonic Aegis no longer drops Demon Skin and Demon Armor on entering or leaving an instance.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-12-01", "post": 17, "version": 2, "general": 3, "note": "Every class: Stamina gives 15 health per point (was 10) above 20 Stamina, and bandages, food, healing potions and drinks restore 25% more.", "scopes": [
+      { "class": "Druid", "lines": 1, "summary": "Bug fix: Demoralizing Roar now tags its targets for the Druid.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Druid", "spec": "Feral", "lines": 1, "summary": "Bug fix: a Feral Charge (Cat) that fails for path or line of sight no longer breaks Prowl.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Mage", "spec": "Arcane", "lines": 2, "summary": "Bug fixes: Frostfire Bolt no longer gets double the benefit from Arcane Blast stacks, and Blizzard's Clearcasting rolls are corrected.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Mage", "spec": "Fire", "lines": 1, "summary": "Bug fix: of two Pyroblasts cast back to back, the second no longer keeps Heating Up stacks.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Mage", "spec": "Frost", "lines": 1, "summary": "Fingers of Frost now rolls once per wave of Blizzard, not once per target hit.", "direction": "down", "summaryVersion": 2 },
+      { "class": "Priest", "lines": 2, "summary": "Shadow Focus now also helps Mana Burn land. Bug fix: Soulstone can be used after Spirit of Redemption ends.", "direction": "up", "summaryVersion": 2 },
+      { "class": "Rogue", "lines": 2, "summary": "Hack and Slash reapplies after a battleground resurrection (bug fix), and Sap can no longer raise weapon skill.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Shaman", "lines": 1, "summary": "Bug fix: Windfury Totem's attack power bonus now applies to its attack.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Warlock", "lines": 1, "summary": "Bug fix: succubus and incubus now get the right spell critical strike chance.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Warlock", "spec": "Affliction", "lines": 1, "summary": "Bug fix: Wrack no longer jumps onto the action bars when learned or on a spec change.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Warlock", "spec": "Demonology", "lines": 1, "summary": "Bug fix: Demonic Sacrifice no longer drops at login with a Demonic Pact pet out.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Warlock", "spec": "Destruction", "lines": 1, "summary": "Bug fix: Bane of Havoc keeps working when its target is switched or despawns.", "direction": "fix", "summaryVersion": 2 }
+    ] },
+    { "date": "2026-11-25", "post": 16, "version": 1, "general": 0, "scopes": [
+      { "class": "Druid", "lines": 1, "summary": "Bug fix: Hurricane now lands its final hit.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Druid", "spec": "Balance", "lines": 7, "summary": "A Balance rework: two talents are renamed and now also speed up and protect Starfire, Improved Starfire shrinks to 2 points, Eclipse adds Wrath crit, Moonfury is replaced by Dreamstate (an Innervate talent), and Moonkin Form adds 10% Arcane and Nature damage.", "direction": "mixed", "summaryVersion": 1 },
+      { "class": "Hunter", "lines": 1, "summary": "Bug fix: pets had no critical strike chance on basic melee attacks.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Hunter", "spec": "Beast Mastery", "lines": 5, "summary": "Summoned Hawks behave better: they attack their summon target even on Passive, pick up the current target when idle, and can be dismissed. A bug that cost them about 5% crit is fixed.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Paladin", "lines": 2, "summary": "Bug fixes: Judgements under 20 seconds now refresh from attacks, and Exorcism can crit.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Paladin", "spec": "Holy", "lines": 1, "summary": "Oath of Light now lasts 60 minutes.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Rogue", "lines": 2, "summary": "Poisons and Blinding Powder are bind-on-pickup for now while a bug is fixed. Bug fix: Poised now drops when Sap or Distract is cast from Stealth.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Shaman", "lines": 1, "summary": "Bug fix: Chain Lightning now uses up Clearcasting when cast with five Maelstrom Weapon stacks.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warlock", "lines": 2, "summary": "Bug fixes to pet crit: basic melee attacks had none, and succubus and incubus had 5% too much.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warrior", "spec": "Arms", "lines": 1, "summary": "Bug fix: Weaponmaster now reapplies after a death in a battleground.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-23", "post": 15, "version": 1, "general": 0, "scopes": [
+      { "class": "Druid", "lines": 1, "summary": "Bug fix: the 4-piece Feralheart bonus now gives its Energy regeneration.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Priest", "lines": 1, "summary": "Mind Vision no longer triggers proc effects.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Priest", "spec": "Shadow", "lines": 2, "summary": "Bug fixes: Dark Inspiration gives the right Spirit bonus when Mind Flay triggers it, and Chastise works in Shadowform.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warlock", "spec": "Destruction", "lines": 1, "summary": "Bug fix: Intensity now works on Incinerate.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warrior", "lines": 1, "summary": "Bug fix: Mortal Strike can no longer be used without its talent.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-20", "post": 14, "version": 1, "general": 0, "scopes": [
+      { "class": "Rogue", "spec": "Combat", "lines": 1, "summary": "Bug fix: Blade Flurry now carries Shank's damage to a second target.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warlock", "spec": "Demonology", "lines": 1, "summary": "Bug fix: Demonic Aegis could be kept on Demon Armor or Demon Skin after the talent was unlearned.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-19", "post": 13, "version": 1, "general": 0, "scopes": [
+      { "class": "Paladin", "spec": "Retribution", "lines": 1, "summary": "Bug fix: Two-Handed Weapon Specialization now raises all Holy damage while a two-hander is equipped.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-17", "post": 12, "version": 1, "general": 2, "note": "Also: Might of Stormwind and Warchief's Blessing now always end on death and no longer land on non-players.", "scopes": [
+      { "class": "Shaman", "lines": 1, "summary": "Bug fix: Flurry no longer loses stacks to Windfury Totem attacks.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-16", "post": 11, "version": 1, "general": 0, "scopes": [
+      { "class": "Druid", "lines": 1, "summary": "Bug fix: lower ranks of Wild Growth now go on cooldown.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Druid", "spec": "Balance", "lines": 1, "summary": "Bug fix: Genesis now raises the damage of Pounce's bleed.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Priest", "lines": 2, "summary": "Vampiric Embrace heals the party for 10% of Shadow damage (was 20%), with the Priest healed as before. Bug fix: Dark Inspiration no longer stacks from several Shadow priests in one party.", "direction": "down", "summaryVersion": 1 },
+      { "class": "Rogue", "lines": 2, "summary": "Bug fixes: poison ranks can no longer go past the maximum, and Shank no longer wipes combo points on other targets.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Shaman", "lines": 4, "summary": "Bug fixes to Windfury Totem: its attacks no longer ignore armor or skip the internal cooldown, they generate Rage, and several abilities lose an extra chance to trigger it.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Shaman", "spec": "Enhancement", "lines": 2, "summary": "Bug fixes: Maelstrom Weapon can no longer benefit two casts, and Thundering Strikes gives its crit without a weapon equipped.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warrior", "lines": 1, "summary": "Bug fix: the Revered Champion now offers Legacy of Valor to Warriors who qualify.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warrior", "spec": "Fury", "lines": 4, "summary": "Bug fixes: Cleave and Heroic Strike now trigger Unbridled Wrath and Reckless Swings and no longer use up Flurry stacks.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-13", "post": 10, "version": 1, "general": 2, "note": "Also: stun diminishing returns between players and creatures were missing in both directions and are back.", "scopes": [
+      { "class": "Druid", "spec": "Restoration", "lines": 2, "summary": "Wild Growth's healing coefficient doubles (6.6%, was 3.3%). Bug fix: it can no longer be cast while moving.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Mage", "lines": 1, "summary": "Bug fix: Frost Nova now breaks on proc damage and on Blizzard's damage.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Paladin", "lines": 1, "summary": "Judgement of Command counts as a melee attack and triggers on-hit effects; the other Judgements stay ranged attacks.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Priest", "lines": 1, "summary": "Bug fix: the legacy perk The Quick and the Dead now lowers Divine Spirit's mana cost.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Shaman", "lines": 1, "summary": "Bug fix: Windfury Totem now triggers from the main-hand strike of every melee ability.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warlock", "lines": 1, "summary": "Bug fix: rank 1 Siphon Life can no longer be cast while silenced.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warrior", "lines": 1, "summary": "Bug fix: Berserker Rage now removes Sap.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-12", "post": 9, "version": 1, "dateFrom": "posted", "general": 0, "scopes": [
+      { "class": "Shaman", "lines": 1, "summary": "Weapon imbues and weapon totems can be used together. Blizzard says the Shaman changes it listed on Nov 10 went live late, on Nov 12.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Shaman", "spec": "Enhancement", "lines": 4, "summary": "The Nov 10 changes, live late: Stormstrike drops to 100% weapon damage on an 8-second cooldown, Mental Dexterity converts less Intellect to attack power, and Maelstrom Weapon triggers less often below max rank.", "direction": "down", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-11", "post": 8, "version": 1, "general": 0, "scopes": [
+      { "class": "Druid", "spec": "Feral", "lines": 1, "summary": "Rend and Tear now works with Pounce's bleed.", "direction": "up", "summaryVersion": 1 },
+      { "class": "Hunter", "lines": 2, "summary": "Bug fixes: Volley no longer triggers procs or keeps channelling while the Hunter moves.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Paladin", "lines": 1, "summary": "Judgement is now a ranged attack: it uses ranged hit chance and no longer triggers melee procs.", "direction": "mixed", "summaryVersion": 1 },
+      { "class": "Paladin", "spec": "Retribution", "lines": 1, "summary": "Unsealed Fury no longer makes echoes from Windfury Totem attacks.", "direction": "down", "summaryVersion": 1 },
+      { "class": "Priest", "lines": 1, "summary": "Bug fix: the Gnome ability Confounding Flash works in Shadowform.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Priest", "spec": "Holy", "lines": 1, "summary": "Bug fix: Twilight Focus now works in Shadowform.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Shaman", "lines": 1, "summary": "Bug fix: rank 2 Flametongue Totem works again.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-10", "post": 6, "version": 2, "general": 0, "scopes": [
+      { "class": "Druid", "lines": 1, "summary": "Bug fix: Omen of Clarity now triggers after a spec swap.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Druid", "spec": "Restoration", "lines": 1, "summary": "Nature's Swiftness now also makes Wild Growth instant.", "direction": "up", "summaryVersion": 2 },
+      { "class": "Hunter", "lines": 2, "summary": "Pet health is corrected to 115% of normal (a bug had it at 150%), and Arcane Shot costs a flat 11% of base mana at every rank.", "direction": "down", "summaryVersion": 2 },
+      { "class": "Hunter", "spec": "Beast Mastery", "lines": 2, "summary": "The Hawk pet's melee damage is up about 80%, and Summon Hawk costs 11% of base mana at every rank.", "direction": "up", "summaryVersion": 2 },
+      { "class": "Paladin", "lines": 1, "summary": "Redoubt can be tracked in the Cooldown Manager.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Priest", "lines": 1, "summary": "Bug fix: Vampiric Embrace healing no longer triggers the Revelation enchant.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Priest", "spec": "Holy", "lines": 1, "summary": "Bug fix: Holy Nova is now unlearned when its talent point is removed.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Shaman", "lines": 2, "summary": "Weapon imbues and weapon totems can be used at the same time, and Maelstrom Weapon shows in the Cooldown Manager.", "direction": "up", "summaryVersion": 2 },
+      { "class": "Shaman", "spec": "Enhancement", "lines": 4, "summary": "Stormstrike drops to 100% weapon damage (was 150%) on an 8-second cooldown, Mental Dexterity converts less Intellect to attack power, and Maelstrom Weapon gives its full discount per stack at every rank but triggers less often below max rank.", "direction": "down", "summaryVersion": 2 },
+      { "class": "Warlock", "lines": 5, "summary": "Pets are sturdier: Imp, Voidwalker, Incubus and Succubus gain about 15% base health, and the Imp's early Firebolt ranks hit harder.", "direction": "up", "summaryVersion": 2 },
+      { "class": "Warlock", "spec": "Affliction", "lines": 4, "summary": "Wrack is reworked: 30% less damage and no more bonus to other periodic effects, but while channelled it makes Siphon Life, Corruption and Bane of Agony tick twice as fast. Soul Siphon now counts only those three spells, up to 36%.", "direction": "mixed", "summaryVersion": 2 },
+      { "class": "Warlock", "spec": "Destruction", "lines": 1, "summary": "Bug fix: Bane of Havoc now triggers a global cooldown.", "direction": "fix", "summaryVersion": 2 },
+      { "class": "Warrior", "spec": "Arms", "lines": 1, "summary": "Sweeping Strikes no longer spends charges when no second target is hit.", "direction": "up", "summaryVersion": 2 }
+    ] },
+    { "date": "2026-11-09", "post": 5, "version": 1, "general": 0, "scopes": [
+      { "class": "Druid", "lines": 2, "summary": "Interface fixes: the Cooldown Manager shows Lacerate and not Berserk, and Idol of Ferocity's tooltip no longer lists Mangle.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Druid", "spec": "Feral", "lines": 3, "summary": "Bug fixes: Feral Charge (Cat) starts combat at once, Natural Instinct applies to Lacerate and Pounce, and Pounce's stun shows on the enemy.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Hunter", "lines": 2, "summary": "Bug fixes: two rare beasts are in the right pet families, and targeting an enemy no longer pulls it from far away.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Mage", "lines": 2, "summary": "Bug fixes: Flamestrike's ground ticks no longer use up Clearcasting, and Arcane Concentration's chance is split across a cast and its bolts as intended.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Paladin", "lines": 2, "summary": "Bug fixes: Consecration keeps its bonus damage after a target despawns, and the Cooldown Manager shows Seals correctly.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Priest", "lines": 2, "summary": "Bug fixes: Fear Ward no longer breaks Shadowform, and Power Infusion lasts on allies.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Shaman", "lines": 3, "summary": "Bug fix: Lightning Overload deals the right damage for Lightning Bolt. Two visual fixes besides.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warlock", "lines": 2, "summary": "Bug fixes: the Felsteed quest grants riding skill, and Incinerate is no longer available outside Destruction.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warrior", "lines": 1, "summary": "The Cooldown Manager now shows only Thunderclap's cooldown.", "direction": "fix", "summaryVersion": 1 }
+    ] },
+    { "date": "2026-11-06", "post": 4, "version": 1, "general": 2, "note": "Also: a fix to the legacy talent The Quick and the Dead, and the Cooldown Manager shows crowd-control durations correctly.", "scopes": [
+      { "class": "Druid", "lines": 4, "summary": "Bug fix: Bloom heals its target. Three tooltip corrections (Bear Form, Ravage, Swiftmend) with no change to what the abilities do.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Mage", "lines": 2, "summary": "Bug fixes: the stray Research spell is gone, and Arcane Blast's effect lasts its full 18 seconds.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Rogue", "lines": 2, "summary": "Tooltip fixes for Shank: it shows its ranks, and its combo points with Boot Knife.", "direction": "fix", "summaryVersion": 1 },
+      { "class": "Warlock", "lines": 2, "summary": "Voidwalker base health is up by about 40 at every level. Bug fix: Soul Siphon no longer makes Wrack raise its own damage.", "direction": "mixed", "summaryVersion": 1 },
+      { "class": "Warrior", "lines": 1, "summary": "Tooltip fix: Reckless Swings mentions that it triggers Gore Drinker.", "direction": "fix", "summaryVersion": 1 }
+    ] }
+  ]
+}

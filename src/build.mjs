@@ -9,6 +9,7 @@ import { ROOT, loadData } from "./load.mjs";
 import { ROLES, consensusFor } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
 import { movementFor } from "./changes.mjs";
+import { hotfixFeed } from "./hotfixes.mjs";
 
 /* Copied from src/assets/ into dist/ beside the page: the sized icons that shortcut and
    touch launchers fetch. The tab icon itself is an inline SVG in the template. */
@@ -48,19 +49,23 @@ function discordFor(discord) {
   };
 }
 
-export function buildPayload({ specs, sources, scales, discord, reads }) {
+export function buildPayload({ specs, sources, scales, discord, hotfixes, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
   const lane = discordFor(discord);
+  /* Blizzard's hotfixes, per spec (src/hotfixes.mjs). Display only. */
+  const feed = hotfixFeed(hotfixes, specs, tierSources);
   /* What moved since the last refresh that changed a letter (src/changes.mjs). Display only. */
   const movement = movementFor({ specs, sources, scales, reads });
   const rows = specs.map(s => {
     const c = consensusFor(s.ratings, tierSources, scales);
+    const hf = feed.forSpec(s);
     return {
       id: s.id, class: s.class, spec: s.spec, role: s.role,
       ratings: Object.fromEntries(tierSources.map(src => [src.id, s.ratings?.[src.id] ?? null])),
       consensus: c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count },
       moved: movement.bySpec.get(s.id) ?? null,
-      notes: lane.notes(s), bugs: lane.bugs(s)
+      notes: lane.notes(s), bugs: lane.bugs(s),
+      hotfixes: hf.list, hotfixNewer: hf.newer
     };
   });
   for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));
@@ -79,6 +84,7 @@ export function buildPayload({ specs, sources, scales, discord, reads }) {
     spreadThreshold: scales.consensus.spreadThreshold,
     notListed: sources.notListed ?? [],
     discord: lane.summary,
+    hotfixes: feed.summary,
     changes: movement.summary,
     specs: rows
   };
