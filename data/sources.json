@@ -1,9 +1,15 @@
 {
-  "_comment": "Source registry. Only kind 'tier-list' exists in v1; every entry is one outlet and gets one vote in the consensus. Per page: snapshot = the date we read the page; pageDate = the date the page states about itself; listChanged = the newest changelog entry that changed the letters, when the page has a changelog (null when it does not say). Dates are written by src/apply-ratings.mjs from a refresh, never by hand. host pins every page URL to its outlet.",
+  "_comment": "Source registry. Only kind 'tier-list' exists in v1; every entry is one outlet and gets one vote in the consensus. Per page: snapshot = the date we read the page; pageDate = the date the page states about itself; listChanged = the newest changelog entry that changed the letters, when the page has a changelog (null when it does not say). Dates are written by src/apply-ratings.mjs from a refresh, never by hand, and so is patch (a read's own patch block). host pins every page URL to its outlet. raids = the day the raids unlock as Blizzard states it, with where and when that was read; a reviewed hand edit.",
   "patch": {
     "label": "1.60.1",
     "readFrom": "wowhead",
-    "asOf": "2026-11-30"
+    "asOf": "2026-12-08"
+  },
+  "raids": {
+    "unlock": "2026-12-09",
+    "name": "Blizzard's raid overview",
+    "url": "https://news.blizzard.com/en-us/article/24303009/world-of-warcraft-forever-raid-overviewlocations-raid-sizes-and-attunement",
+    "asOf": "2026-12-08"
   },
   "sources": [
     {

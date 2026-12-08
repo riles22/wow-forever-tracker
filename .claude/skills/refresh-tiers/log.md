@@ -13,3 +13,8 @@
   12-02, which was used). Mobalytics' "Updated on" printed the read day both times (11-30 and
   12-07), so it may be the current date rather than an edit date. On the tank page a "Shaman
   Leveling Guide" link trails the empty C row even after the block cut. Patch still 1.60.1.
+- 2026-12-08: patch label only (`data/reads/2026-12-08.json`): Wowhead's DPS page prints
+  1.60.1, page "Updated" 12-03, so no list was re-read and no letter or page date moved.
+  First read to carry a `patch` entry; before it the label's date had stayed at 11-30 because
+  nothing wrote it. Same day, `sources.json` gained `raids` (unlock 12-09, from Blizzard's
+  raid overview post): 6 of 9 lists last changed before it, Mobalytics' three do not say.

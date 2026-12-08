@@ -47,7 +47,26 @@ const bareHtml = finishHtml(renderHtml(template, BARE), template);
    hold none, and no test may depend on what a real creator said. */
 const TAKES = JSON.parse(JSON.stringify(buildPayload({ ...data, creators: creatorFixture(data.specs) })));
 const takesHtml = finishHtml(renderHtml(template, TAKES), template);
-const PAGES = { "/": html, "/bare": bareHtml, "/takes": takesHtml };
+/* The raid unlock, on made-up dates so no test here depends on when a list last changed:
+   /raid has one list changed on the unlock day, one that does not say, and the rest before
+   it; /postraid has every list changed on or after it; /noraid has no raid date on file.
+   /quiet adds a Discord server that was read and has nothing on file. */
+const RAID_ON = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
+const withRaids = (raids, changed) => {
+  const d = structuredClone(data);
+  if (raids) d.sources.raids = raids; else delete d.sources.raids;
+  d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); });
+  return JSON.parse(JSON.stringify(buildPayload(d)));
+};
+const pageOf = payload => finishHtml(renderHtml(template, payload), template);
+const RAID = withRaids(RAID_ON, i => (i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-01"));
+const POSTRAID = withRaids(RAID_ON, i => (i === 1 ? null : "2026-12-10"));
+const NORAID = withRaids(null, () => "2026-12-01");
+const QUIET_SERVER = "Test Quiet Server";
+const QUIET = JSON.parse(JSON.stringify(buildPayload({
+  ...data, discord: { ...data.discord, servers: [...data.discord.servers, { name: QUIET_SERVER, classes: [data.specs[0].class], counts: [] }] }
+})));
+const PAGES = { "/": html, "/bare": bareHtml, "/takes": takesHtml, "/raid": pageOf(RAID), "/postraid": pageOf(POSTRAID), "/noraid": pageOf(NORAID), "/quiet": pageOf(QUIET) };
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812 };
 
 let server, browser, origin;
@@ -290,6 +309,84 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
   const folded = Math.max(0, tuned.hotfixes.length - 3);
   assert.equal(await drawer.locator(".hf-more li.hf").count(), folded, "all but the newest three sit behind a fold");
 }));
+
+/* ---------- the raid unlock ---------- */
+
+test("raid unlock: the line above the tables names the day and the count, How to read it links Blizzard, and the footer tags each earlier list", { skip }, using({ path: "raid" }, async ({ page, problems }) => {
+  const note = await page.locator("#freshnote").innerText();
+  assert.match(note, new RegExp(`Raid unlock Dec 9: ${RAID.raids.before} of ${RAID.raids.of} lists last changed before it\\.`));
+  assert.ok(!note.includes("Lists last read"), "the raid note takes the read date's place here");
+  assert.match(await page.locator("#toolstatus").innerText(), /lists read /, "the status line still gives the read date");
+  await page.click(".howto > summary");
+  const how = page.locator("#howto-in");
+  assert.deepEqual(await how.locator(`a[href="${RAID_ON.url}"]`).evaluateAll(as => as.map(a => [a.textContent, a.rel])), [[RAID_ON.name, "noopener noreferrer"]]);
+  const howText = await how.innerText();
+  assert.ok(howText.includes(`${RAID.raids.before} of ${RAID.raids.of} lists`) && howText.includes("1 more does not say"), "the count, and the list that does not say");
+  /* One tag per list whose letters last changed before the unlock: not the list changed
+     that day, and not the one that does not say. */
+  const tagged = await page.locator("footer table.pages tr").evaluateAll(rows => rows.filter(r => r.querySelector(".pretag")).length);
+  assert.equal(tagged, RAID.raids.before);
+  assert.equal(RAID.raids.before, RAID.raids.of - 2);
+  assert.ok((await page.locator("footer").innerText()).includes(RAID_ON.name), "the footer says where the date was read");
+  assert.deepEqual(problems, []);
+}));
+
+test("raid unlock on a phone: the day stays above the tables, the count is one tap away, and nothing runs off the side", { skip }, using({ path: "raid", viewport: PHONE, touch: true }, async ({ page }) => {
+  const note = await page.locator("#freshnote").innerText();
+  assert.match(note, /Raid unlock Dec 9\.$/);
+  assert.ok(!note.includes(" lists last changed before it"), "the count folds away on a phone");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click(".howto > summary");
+  assert.ok((await page.locator("#howto-in").innerText()).includes(`${RAID.raids.before} of ${RAID.raids.of} lists`));
+}));
+
+test("raid unlock: no note once every dated list changed on or after it, and none with no raid date on file", { skip }, async () => {
+  for (const [path, payload] of [["postraid", POSTRAID], ["noraid", NORAID]]) {
+    const o = await open({ path });
+    try {
+      assert.equal(await o.page.locator(".raidnote, .pretag").count(), 0, `/${path} shows no raid note`);
+      assert.match(await o.page.locator("#freshnote").innerText(), /Lists last read /, `/${path} keeps the read date`);
+      await o.page.click(".howto > summary");
+      assert.ok(!(await o.page.locator("#howto-in").innerText()).includes("Raid unlock"));
+      assert.deepEqual(o.problems, []);
+    } finally { await o.ctx.close(); }
+    assert.equal(payload.raids ? payload.raids.before : 0, 0);
+  }
+});
+
+test("the committed page shows the raid note exactly when a list on file last changed before the unlock", { skip }, using({}, async ({ page }) => {
+  const before = P.raids ? P.raids.before : 0;
+  assert.equal(await page.locator("#freshnote .raidnote").count(), before > 0 ? 1 : 0);
+  assert.equal(await page.locator("footer table.pages .pretag").count(), before);
+}));
+
+/* ---------- the Discord footer ---------- */
+
+test("the Discord footer counts the servers with something on file, and names the ones read with nothing", { skip }, async () => {
+  const para = page => page.evaluate(() => {
+    const h = [...document.querySelectorAll("footer h2")].find(x => x.textContent === "Class Discords");
+    return h ? h.nextElementSibling.innerText : null;
+  });
+  const q = await open({ path: "quiet" });
+  try {
+    const text = await para(q.page);
+    const [counted, rest] = text.split(", read through ");
+    assert.match(counted, new RegExp(`from ${QUIET.discord.landed.length} class Discords? \\(`));
+    for (const name of QUIET.discord.landed) assert.ok(counted.includes(name), `${name} is counted`);
+    assert.ok(!counted.includes(QUIET_SERVER) && rest.includes(QUIET_SERVER), "the quiet server is named as read, not counted");
+    assert.match(rest, /Also read, with nothing on file: /);
+  } finally { await q.ctx.close(); }
+  const c = await open({});
+  try {
+    const text = await para(c.page);
+    if (!P.discord.servers.length || !P.discord.through) { assert.equal(text, null); return; }
+    const empty = P.discord.servers.filter(n => !P.discord.landed.includes(n));
+    const [counted, rest] = text.split(", read through ");
+    for (const name of P.discord.landed) assert.ok(counted.includes(name));
+    for (const name of empty) assert.ok(!counted.includes(name) && rest.includes(name), `${name} landed nothing and is not counted`);
+    assert.equal(/Also read, with nothing on file: /.test(rest), empty.length > 0);
+  } finally { await c.ctx.close(); }
+});
 
 test("the masthead: one link to the retail tracker, this page as plain text, icons that load", { skip }, using({}, async ({ page }) => {
   const nav = page.locator("nav.gameswitch");

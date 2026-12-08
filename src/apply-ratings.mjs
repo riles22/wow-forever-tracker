@@ -5,9 +5,14 @@
    reads.json:
    {
      "readOn": "YYYY-MM-DD",                     // the day the pages were read
+     "patch":   { "label", "readFrom" },         // optional: the patch label an outlet printed
      "pages":   [{ "source", "role", "pageDate", "listChanged" }],
      "ratings": [{ "source", "role", "class", "spec", "tier" }]
    }
+
+   `patch` is how sources.json's patch label and its date move: label as the outlet prints
+   it, readFrom the outlet's id, and the date is readOn. Until 2026-12-08 nothing wrote it,
+   so its date stayed at the first read's. A read may carry `patch` alone.
 
    Every (source, role) in ratings needs a pages entry and the reverse, and each such
    block must name EVERY roster spec of that role: a spec the list leaves out is sent as
@@ -31,6 +36,12 @@ export function applyRatings(data, input, { today = null } = {}) {
   const readOn = input?.readOn;
   if (typeof readOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(readOn)) errors.push("readOn must be a YYYY-MM-DD date");
   else if (today && readOn > today) errors.push(`readOn ${readOn} is in the future (today is ${today})`);
+
+  const patch = input?.patch;
+  if (patch !== undefined) {
+    if (!patch || typeof patch.label !== "string" || !srcById.has(patch.readFrom)) errors.push("patch needs a label and readFrom, the id of the outlet that printed it");
+    else if (typeof readOn === "string" && sources.patch?.asOf > readOn) errors.push(`patch: sources.json already holds a patch label read ${sources.patch.asOf}, after this read`);
+  }
 
   const pageKeys = new Set();
   for (const p of input?.pages ?? []) {
@@ -73,7 +84,8 @@ export function applyRatings(data, input, { today = null } = {}) {
   }
 
   if (errors.length === 0) {
-    for (const p of input.pages) {
+    if (patch) sources.patch = { label: patch.label, readFrom: patch.readFrom, asOf: readOn };
+    for (const p of input.pages ?? []) {
       const pg = srcById.get(p.source).pages.find(x => x.role === p.role);
       pg.snapshot = readOn;
       pg.pageDate = p.pageDate ?? null;
@@ -110,7 +122,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(1);
   }
   console.log(describeChanges(changes));
-  console.log(`pages dated ${input.readOn}: ${input.pages.map(p => `${p.source} ${p.role}`).join(", ")}`);
+  const before = loadData().sources.patch;
+  if (input.patch) console.log(`patch: ${before.label} (read ${before.asOf}) -> ${input.patch.label} (read ${input.readOn}, from ${input.patch.readFrom})`);
+  console.log(`pages dated ${input.readOn}: ${(input.pages ?? []).map(p => `${p.source} ${p.role}`).join(", ") || "none"}`);
   if (dryRun) { console.log("dry run: nothing written"); process.exit(0); }
   saveData(data);
   console.log("written: data/specs.json, data/sources.json");

@@ -4,6 +4,10 @@ name: Deploy to GitHub Pages
 # https://forever.wowspectracker.com/. dist/ is gitignored, so the page that
 # is served is always the one this run built from the pushed commit. Nothing here reads
 # an outlet: the letters only change when a refresh is committed.
+#
+# The last job reads the public address back and fails unless it serves the page this run
+# built, byte for byte. An upload that succeeded is not proof the site changed: a stale
+# cache, a wrong custom domain or a Pages setting can each leave the old page up.
 
 on:
   push:
@@ -22,6 +26,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      page_sha256: ${{ steps.hash.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +39,9 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Hash the page
+        id: hash
+        run: echo "sha256=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload the page
@@ -53,3 +62,37 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Holds no permission and no secret: it only reads the public page, as a visitor would.
+  # Each try asks for a fresh copy (the query string is the run and try number, nothing
+  # else) and the tries are bounded, so a slow CDN is waited for and a wrong page is not.
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 10
+    steps:
+      - name: Check the served page is the page this run built
+        env:
+          WANT: ${{ needs.build.outputs.page_sha256 }}
+          SITE: https://forever.wowspectracker.com/
+        run: |
+          if ! printf '%s' "$WANT" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::The build job passed no page hash, so there is nothing to compare."
+            exit 1
+          fi
+          for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsSL --max-time 20 -o served.html "${SITE}?deploy-check=${GITHUB_RUN_ID}-${try}"; then
+              got="$(sha256sum served.html | cut -d' ' -f1)"
+            else
+              got="unreachable"
+            fi
+            if [ "$got" = "$WANT" ]; then
+              echo "Try ${try}: ${SITE} serves the page this run built (${got})."
+              exit 0
+            fi
+            echo "Try ${try}: served ${got}, built ${WANT}."
+            sleep 20
+          done
+          echo "::error::${SITE} does not serve the page this run built. The upload succeeded; the site did not change."
+          exit 1

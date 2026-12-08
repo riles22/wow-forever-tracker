@@ -148,7 +148,25 @@ test("the payload hangs notes and bugs on their spec; a class bug reaches every 
   }
   assert.deepEqual(spec("druid-feral-dps").bugs, []);
   assert.deepEqual(spec("druid-feral-dps").notes, []);
-  assert.deepEqual(p.discord, { servers: ["Test Warriors", "Test Druids"], through: "2026-12-05" });
+  /* `landed` is the servers with something on file: a live note's author marked there, or a
+     bug citing it. Test Druids was read and has neither, so the footer must not count it. */
+  assert.deepEqual(p.discord, { servers: ["Test Warriors", "Test Druids"], landed: ["Test Warriors"], through: "2026-12-05" });
+});
+
+test("a server lands on a bug alone, or on a live note alone, and not on a superseded note", () => {
+  const bugOnly = fresh();
+  bugOnly.discord.notes = [];
+  bugOnly.discord.bugs = [{ id: "bear-x", class: "Druid", title: "A bear bug", reported: "2026-12-02", server: "Test Druids", channel: "#forever-bear", status: "open" }];
+  assert.deepEqual(buildPayload(bugOnly).discord.landed, ["Test Druids"]);
+  const noteOnly = fresh();
+  noteOnly.discord.bugs = [];
+  assert.deepEqual(buildPayload(noteOnly).discord.landed, ["Test Warriors"]);
+  const stale = fresh();
+  stale.discord.bugs = [];
+  stale.discord.notes = stale.discord.notes.filter(n => n.supersededBy);
+  assert.deepEqual(buildPayload(stale).discord.landed, []);
+  const committed = buildPayload(loadData()).discord;
+  assert.ok(committed.landed.every(n => committed.servers.includes(n)));
 });
 
 test("nothing from Discord moves a letter, a score or a rank", () => {
