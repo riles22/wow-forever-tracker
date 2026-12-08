@@ -181,7 +181,7 @@ button { font-family: inherit; }
 .hf-day { padding: 9px 0 5px; border-top: 1px solid var(--hair); }
 .hf-day h3 { margin: 0 0 4px; font-size: 13px; color: var(--ink); font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .hf-day h3 a, .d-sec .by a, .mvr-note a { text-decoration: underline; text-underline-offset: 2px; }
-.mvr-note a { padding: 5px 0; } /* inline on purpose: a taller target without a taller line */
+.mvr-note a, .d-sec .by a { padding: 5px 0; } /* inline on purpose: a taller target without a taller line */
 .hf-day h3 a { font-family: var(--mono); font-size: 11px; font-weight: 400; display: inline-block; padding: 4px 0; }
 .hf-day > p { margin: 0 0 5px; color: var(--ink-dim); max-width: 96ch; }
 .hf-scopes { list-style: none; margin: 0; padding: 0; }
@@ -237,7 +237,8 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
 .spec-txt { font-family: var(--body); font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bugbadge { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--on-accent); background: var(--v-neg); border: 0; border-radius: 4px; padding: 2px 4px; flex: none; cursor: pointer; min-height: 24px; white-space: nowrap; }
 span.bugbadge { cursor: default; min-height: 0; }
-.notemark { font-size: 11px; color: var(--ink-faint); white-space: nowrap; flex: none; }
+/* The counts give way before the name does: a tight cell trims "1 take", not the spec. */
+.notemark { font-size: 11px; color: var(--ink-faint); white-space: nowrap; flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .clscell { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* Fixed slots, so a mark beside one letter never shifts the letters in the rows around it
    (the split flag used to pull its row's badge 18px left of the column). */
@@ -519,6 +520,7 @@ p.fine { margin-top: 18px; }
   const splitLetters = letterStep && Number.isInteger(P.spreadThreshold / letterStep) ? P.spreadThreshold / letterStep : null;
   const splitPhrase = splitLetters ? `${splitLetters} or more letters apart` : "far apart";
   const hasLane = P.specs.some(s => s.notes.length || s.bugs.length);
+  const hasTakes = P.specs.some(s => s.takes.length);
   /* Blizzard's hotfixes. The labels are this tracker's reading of the change lines. */
   const HF = P.hotfixes && P.hotfixes.days.length ? P.hotfixes : null;
   const DIR = { up: ["▲", "buff"], down: ["▼", "nerf"], mixed: ["◆", "mixed"], fix: ["", "fix"] };
@@ -554,6 +556,10 @@ p.fine { margin-top: 18px; }
     (hasLane
       ? `<p>A row with a ▸ opens to show ${HF ? "its hotfixes and " : ""}what its class Discord says: known bugs, and short notes from people that Discord itself marks as experts. ` +
         `<span class="bugbadge">BUG</span> marks a spec with an open bug. None of it changes a letter.</p>`
+      : "") +
+    (hasTakes
+      ? `<p><b>Creator takes</b> are short summaries, in this tracker's words, of what a tracked creator said about a spec, each with a link to the video or page and its date. ` +
+        `The footer lists who is tracked and why. A take is one person's read and never changes a letter.</p>`
       : "");
 
   /* ---------- hotfixes ---------- */
@@ -675,13 +681,14 @@ p.fine { margin-top: 18px; }
   };
   const rowHtml = r => {
     const c = r.consensus, id = esc(r.id), name = esc(fullName(r));
-    const hasDetail = r.notes.length || r.bugs.length || r.hotfixes.length, isOpen = hasDetail && state.open.has(r.id);
-    const sections = (r.bugs.length ? 1 : 0) + (r.notes.length ? 1 : 0) + (r.hotfixes.length ? 1 : 0);
+    const hasDetail = r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length, isOpen = hasDetail && state.open.has(r.id);
+    const sections = (r.bugs.length ? 1 : 0) + (r.notes.length ? 1 : 0) + (r.hotfixes.length ? 1 : 0) + (r.takes.length ? 1 : 0);
     const openBugs = r.bugs.filter(b => b.status === "open").length;
     const star = starred.has(r.id), pinned = state.cmp.includes(r.id);
     const marks =
       (openBugs ? `<button type="button" class="bugbadge" data-bugs="${id}" aria-label="${plural(openBugs, "open bug")} for ${name}: show">BUG${openBugs > 1 ? "·" + openBugs : ""}</button>` : "") +
-      (r.notes.length ? `<span class="notemark">${plural(r.notes.length, "note")}</span>` : "");
+      (r.notes.length ? `<span class="notemark">${plural(r.notes.length, "note")}</span>` : "") +
+      (r.takes.length ? `<span class="notemark takemark">${plural(r.takes.length, "take")}</span>` : "");
     const cons = c
       ? `<span class="conscell" role="cell" style="${tierVar(c.tier)}" title="${esc(`Mean ${c.mean.toFixed(1)} from ${plural(c.count, "outlet")}`)}"><span class="mtag">Cons</span>` +
         `<span class="ovbar" aria-hidden="true"><i style="width:${Number(c.score)}%"></i></span><span class="ovnum">${esc(c.score)}</span>` +
@@ -728,8 +735,13 @@ p.fine { margin-top: 18px; }
     const note = n => `<li><p>${esc(n.text)}</p><span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
     return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3><ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
       hotfixSection(r) +
-      (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "");
+      (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "") +
+      (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><ul>${r.takes.map(take).join("")}</ul></div>` : "");
   };
+  /* One creator's read of the spec: our summary, who said it and why they are tracked, the
+     date, and a link to the video or page it came from. */
+  const take = t => `<li class="take"><p>${esc(t.text)}</p><span class="by">${esc(t.who)} (${esc(t.credential)}) · ${esc(fmtDate(t.date))}${t.classWide ? " · about the whole class" : ""}` +
+    ` · <a href="${esc(t.url)}" rel="noopener noreferrer">${/youtu\.?be/.test(t.url) ? "watch the video" : "read the page"}</a></span></li>`;
 
   function render() {
     let shown = 0;
@@ -871,6 +883,7 @@ p.fine { margin-top: 18px; }
       (P.changes ? row(P.changes.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", movedCell) : "") +
       (HF ? row("Newest hotfix", hotfixCell) : "") +
       (hasLane ? row("Open bugs", bugCell) + row("Expert notes", r => r.notes.length ? esc(plural(r.notes.length, "note")) : "none") : "") +
+      (hasTakes ? row("Creator takes", r => r.takes.length ? esc(plural(r.takes.length, "take")) : "none") : "") +
       `</tbody></table></div>` +
       (mixed ? `<p class="ov-note">These specs are in different roles. Each outlet ranks within a role, so a letter means "among tanks" or "among healers", not the same thing across the table.</p>` : "");
   }
@@ -942,6 +955,11 @@ p.fine { margin-top: 18px; }
   const discordNote = P.discord.servers.length && P.discord.through
     ? `<h2>Class Discords</h2><p>Known bugs and expert notes are distilled from ${plural(P.discord.servers.length, "class Discord")} (${esc(listOf(P.discord.servers))}), read through ${esc(fmtDate(P.discord.through))}. Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
     : "";
+  const tracked = P.creators.creators;
+  const creatorNote = tracked.length
+    ? `<h2>Creators</h2><p>Creator takes are short summaries, in this tracker's words, of what these people said about a spec, each linked to its video or page. A take is one person's read: it sits beside the letters and never changes one.</p>` +
+      `<ul class="notlisted">${tracked.map(c => `<li><b>${c.url ? `<a href="${esc(c.url)}" rel="noopener noreferrer">${esc(c.name)}</a>` : esc(c.name)}</b>${c.class ? ` (${esc(c.class)})` : ""}: ${esc(c.credential)}</li>`).join("")}</ul>`
+    : "";
   const hotfixNote = HF
     ? `<h2>Hotfixes</h2><p>From Blizzard's ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">WoW: Forever hotfix thread</a>` : "WoW: Forever hotfix thread"}, checked automatically each night; the newest day on file is ${esc(fmtDate(HF.newest))}. ` +
       `Which classes a day names, and how many change lines each has, are read from the post. The summaries and the buff, nerf, mixed and fix labels are this tracker's own. They sit beside the letters and never change one.</p>`
@@ -950,7 +968,7 @@ p.fine { margin-top: 18px; }
     `<div class="foot-grid"><div><h2>Sources and dates</h2>
        <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote.</p>
        ${outlets}</div>
-     <div>${notListed}${hotfixNote}${discordNote}</div></div>
+     <div>${notListed}${hotfixNote}${discordNote}${creatorNote}</div></div>
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning.</p>`;
 })();
 </script>

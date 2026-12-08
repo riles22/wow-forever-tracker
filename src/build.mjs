@@ -49,9 +49,30 @@ function discordFor(discord) {
   };
 }
 
-export function buildPayload({ specs, sources, scales, discord, hotfixes, reads }) {
+/* Creator takes, per spec: each approved creator's live takes on the spec or on its whole
+   class, newest first (a superseded take stays in the data and leaves the page). Display
+   only: nothing here is read by consensusFor or the ranking. */
+function creatorsFor(creators) {
+  const c = creators ?? {};
+  const byId = new Map((c.creators ?? []).map(x => [x.id, x]));
+  const live = (c.takes ?? []).filter(t => !t.supersededBy);
+  const linkOf = x => x.links?.youtube ?? x.links?.guide ?? x.links?.twitch ?? x.links?.x ?? null;
+  return {
+    takes: s => live.filter(t => (t.spec !== undefined ? t.spec === s.id : t.class === s.class)).sort((a, b) => b.date.localeCompare(a.date)).map(t => {
+      const x = byId.get(t.creator);
+      return { date: t.date, text: t.text, url: t.url, who: x.name, credential: x.credential, general: x.kind === "general", classWide: t.spec === undefined };
+    }),
+    summary: {
+      since: c.watch?.since ?? null,
+      creators: (c.creators ?? []).map(x => ({ name: x.name, kind: x.kind, class: x.class ?? null, credential: x.credential, url: linkOf(x) }))
+    }
+  };
+}
+
+export function buildPayload({ specs, sources, scales, discord, hotfixes, creators, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
   const lane = discordFor(discord);
+  const watch = creatorsFor(creators);
   /* Blizzard's hotfixes, per spec (src/hotfixes.mjs). Display only. */
   const feed = hotfixFeed(hotfixes, specs, tierSources);
   /* What moved since the last refresh that changed a letter (src/changes.mjs). Display only. */
@@ -64,7 +85,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, reads 
       ratings: Object.fromEntries(tierSources.map(src => [src.id, s.ratings?.[src.id] ?? null])),
       consensus: c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count },
       moved: movement.bySpec.get(s.id) ?? null,
-      notes: lane.notes(s), bugs: lane.bugs(s),
+      notes: lane.notes(s), bugs: lane.bugs(s), takes: watch.takes(s),
       hotfixes: hf.list, hotfixNewer: hf.newer
     };
   });
@@ -84,6 +105,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, reads 
     spreadThreshold: scales.consensus.spreadThreshold,
     notListed: sources.notListed ?? [],
     discord: lane.summary,
+    creators: watch.summary,
     hotfixes: feed.summary,
     changes: movement.summary,
     specs: rows

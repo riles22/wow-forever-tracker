@@ -18,6 +18,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, finishHtml, ICON_ASSETS } from "../src/build.mjs";
+import { creatorFixture } from "./fixtures/creators.mjs";
 
 async function findPlaywright() {
   try { return await import("playwright"); } catch { /* not installed here */ }
@@ -39,6 +40,11 @@ const html = finishHtml(renderHtml(template, P), template);
    spec a hotfix, so only this page still has rows with nothing to open. */
 const BARE = JSON.parse(JSON.stringify(buildPayload({ ...data, hotfixes: { ...data.hotfixes, days: [] } })));
 const bareHtml = finishHtml(renderHtml(template, BARE), template);
+/* The page with made-up creator takes on file, served at /takes: the committed file may
+   hold none, and no test may depend on what a real creator said. */
+const TAKES = JSON.parse(JSON.stringify(buildPayload({ ...data, creators: creatorFixture(data.specs) })));
+const takesHtml = finishHtml(renderHtml(template, TAKES), template);
+const PAGES = { "/": html, "/bare": bareHtml, "/takes": takesHtml };
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812 };
 
 let server, browser, origin;
@@ -48,8 +54,8 @@ before(async () => {
     const path = new URL(req.url, "http://localhost").pathname;
     const icon = ICON_ASSETS.find(name => path === "/" + name);
     if (icon) { res.writeHead(200, { "content-type": "image/png" }).end(readFileSync(new URL(`../src/assets/${icon}`, import.meta.url))); return; }
-    if (path !== "/" && path !== "/bare") { res.writeHead(404).end(); return; }
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(path === "/bare" ? bareHtml : html);
+    if (!Object.hasOwn(PAGES, path)) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(PAGES[path]);
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   origin = `http://127.0.0.1:${server.address().port}/`;
@@ -229,6 +235,34 @@ test("the hotfix strip: folded, names the newest day, and opens to every day and
   const summarised = HF.days.flatMap(d => d.scopes).filter(s => s.summary).length;
   assert.equal(await box.locator(".hf-scopes .hfdir:not(.none)").count(), summarised, "a label only where a summary was written");
 }));
+
+test("creator takes: a count in the row, a cited list in the drawer, the creators in the footer, and nothing when none is on file", { skip }, async () => {
+  const withTakes = TAKES.specs.filter(s => s.takes.length);
+  const a = await open({ path: "takes" });
+  try {
+    const { page, problems } = a;
+    assert.equal(await page.locator(".row .takemark").count(), withTakes.length);
+    const r = withTakes.find(s => s.takes.length > 1);
+    assert.equal(await page.locator(`.row[data-id="${r.id}"] .takemark`).textContent(), `${r.takes.length} takes`);
+    await page.click(`button[data-open="${r.id}"]`);
+    const drawer = page.locator(`#d-${r.id}`);
+    assert.equal(await drawer.locator(".takes-h").textContent(), "Creator takes");
+    assert.deepEqual(await drawer.locator("li.take > p").allTextContents(), r.takes.map(t => t.text), "newest first, superseded left out");
+    assert.deepEqual(await drawer.locator("li.take a").evaluateAll(as => as.map(x => [x.getAttribute("href"), x.rel])), r.takes.map(t => [t.url, "noopener noreferrer"]));
+    const by = await drawer.locator("li.take .by").first().textContent();
+    assert.ok(by.includes(r.takes[0].who) && by.includes(r.takes[0].credential), "who said it and why they are tracked");
+    const foot = await page.locator("#sources").textContent();
+    for (const c of TAKES.creators.creators) assert.ok(foot.includes(c.name) && foot.includes(c.credential), `the footer names ${c.name}`);
+    assert.deepEqual(problems, []);
+  } finally { await a.ctx.close(); }
+  if (!P.specs.some(s => s.takes.length)) {
+    const b = await open({});
+    try {
+      assert.equal(await b.page.locator(".takemark, .takes-h").count(), 0);
+      assert.ok(!(await b.page.locator("#sources").textContent()).includes("Creator takes"));
+    } finally { await b.ctx.close(); }
+  }
+});
 
 const tuned = P.specs.find(s => s.hotfixNewer);
 test("a spec changed after a list was dated says so in its row, and its drawer lists its hotfixes", { skip: skip || (tuned ? false : "no hotfix is newer than a list") }, using({}, async ({ page }) => {

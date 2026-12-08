@@ -1,0 +1,7 @@
+{
+  "_comment": "Creator takes: short cited reads of a spec from creators Riley has approved. Display only; nothing here reaches a letter. Written by the watch-creators skill (.claude/skills/watch-creators/SKILL.md) and merged through a pull request. A creator is added only with Riley's approval, recorded as `approved`.",
+  "watch": { "since": "2026-12-01" },
+  "creators": [],
+  "takes": [],
+  "seen": []
+}
