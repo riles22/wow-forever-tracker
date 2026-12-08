@@ -9,10 +9,14 @@ and nothing here may be written into it.
 
 **Public since 2026-12-07** (owner decision that day; it was local only until then): the
 repo is `riles22/wow-forever-tracker` and every push to `main` publishes the page at
-https://riles22.github.io/wow-forever-tracker/ (`.github/workflows/deploy.yml`: test, build,
+https://forever.wowspectracker.com/ (`.github/workflows/deploy.yml`: test, build,
 deploy; no outlet is read there). The one tie to the retail tracker is a "Retail / Forever"
-switch in both mastheads: this page links https://riles22.github.io/wow-class-tracker/ and
-that page links this one. A build test pins the link.
+switch in both mastheads: this page links https://wowspectracker.com/ and
+that page links this one. A build test pins the link. The address is a custom domain since
+2026-12-07 (owner decision): `forever.wowspectracker.com` is a CNAME to `riles22.github.io`
+in the domain's DNS at Porkbun, and the domain is a Pages setting on this repo, not a
+`CNAME` file (a workflow-built site ignores that file). The old
+`riles22.github.io/wow-forever-tracker/` address redirects.
 
 Because the repo is public: commits use the GitHub noreply address (set in this repo's
 local git config; the global one is a personal address, and the first three commits were

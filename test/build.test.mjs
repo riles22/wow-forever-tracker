@@ -51,7 +51,7 @@ test("no data value can close the payload script element", () => {
 test("the masthead links the retail tracker once, and shows this page as plain text", () => {
   const nav = template.match(/<nav class="games"[\s\S]*?<\/nav>/)?.[0] ?? "";
   const hrefs = [...nav.matchAll(/href="([^"]*)"/g)].map(m => m[1]);
-  assert.deepEqual(hrefs, ["https://riles22.github.io/wow-class-tracker/"]);
+  assert.deepEqual(hrefs, ["https://wowspectracker.com/"]);
   assert.match(nav, /<span aria-current="page"[^>]*>Forever<\/span>/);
 });
 
