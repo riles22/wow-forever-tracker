@@ -45,7 +45,29 @@ function discordFor(discord) {
         where: `${b.expert ? experts.get(b.expert).name + ", " : ""}${b.server} ${b.channel}`,
         status: b.status, fixed: b.fixed ?? null, fixedNote: b.fixedNote ?? null, classWide: b.spec === undefined
       })),
-    summary: { servers: (d.servers ?? []).map(s => s.name), through: d.scan?.through ?? null }
+    summary: (() => {
+      /* A server "landed" something when a live note's author is marked there or a bug cites
+         it. The footer names those, and says which servers were read with nothing on file. */
+      const landed = new Set([...live.map(n => experts.get(n.expert)?.mark.server), ...(d.bugs ?? []).map(b => b.server)]);
+      const servers = (d.servers ?? []).map(s => s.name);
+      return { servers, landed: servers.filter(n => landed.has(n)), through: d.scan?.through ?? null };
+    })()
+  };
+}
+
+/* The raid unlock, and where each list stands against it. A list whose letters last changed
+   before the unlock was written before anyone had raided: `before`. A page with no changelog
+   does not say when its letters last changed, so it is `unstated`, never guessed from the
+   page's own date (Mobalytics' may be the day it is opened). Reads no clock. */
+function raidsFor(sources, tierSources) {
+  const r = sources.raids;
+  if (!r) return { summary: null, pageState: () => null };
+  const pageState = p => (p.listChanged ? (p.listChanged < r.unlock ? "before" : "after") : "unstated");
+  const states = tierSources.flatMap(s => s.pages.map(pageState));
+  const count = k => states.filter(x => x === k).length;
+  return {
+    summary: { unlock: r.unlock, name: r.name, url: r.url, asOf: r.asOf, before: count("before"), unstated: count("unstated"), of: states.length },
+    pageState
   };
 }
 
@@ -91,15 +113,17 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
   });
   for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));
   const snapshots = tierSources.flatMap(s => s.pages.map(p => p.snapshot)).filter(Boolean).sort();
+  const raids = raidsFor(sources, tierSources);
   return {
     patch: { label: sources.patch.label, asOf: sources.patch.asOf },
+    raids: raids.summary,
     latestSnapshot: snapshots.at(-1) ?? null,
     roles: ROLES,
     sources: tierSources.map(s => ({
       id: s.id, name: s.name, notes: s.notes ?? null,
       tiers: scales.scales[s.scale].tiers,
       values: scales.scales[s.scale].values,
-      pages: s.pages.map(p => ({ role: p.role, label: p.label, url: p.url, snapshot: p.snapshot, pageDate: p.pageDate, listChanged: p.listChanged }))
+      pages: s.pages.map(p => ({ role: p.role, label: p.label, url: p.url, snapshot: p.snapshot, pageDate: p.pageDate, listChanged: p.listChanged, raid: raids.pageState(p) }))
     })),
     bands: scales.consensus.bands,
     spreadThreshold: scales.consensus.spreadThreshold,

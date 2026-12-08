@@ -353,7 +353,8 @@ footer h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; te
 .pages th { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; }
 .pages tr:last-child td { border-bottom: 0; }
 .pages a { text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-width: 24px; padding: 4px 0; }
-footer p a, .notlisted a { display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 2px; }
+footer p a, .notlisted a, .howto-in a { display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 2px; }
+.pretag { font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--edge-2); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
 .notlisted { padding-left: 18px; margin: 0 0 16px; }
 .notlisted li { margin-bottom: 5px; }
 .notlisted b { color: var(--ink); font-weight: 600; }
@@ -531,13 +532,26 @@ p.fine { margin-top: 18px; }
   const hfBody = e => esc(e.summary ?? `${plural(e.lines, "change line")} in Blizzard's post, not summarised yet.`) +
     (e.edited ? ` <span class="aside">Blizzard edited the post after this was written.</span>` : "");
 
+  /* The raid unlock, while any list's own changelog still shows its letters last changing
+     before it: those letters were written before anyone had raided. Counted by the build
+     from the pages' dates, so nothing here reads a clock and the wording has no tense. */
+  const RAID = P.raids && P.raids.before > 0 ? P.raids : null;
+  /* The note must not cost the tables a line, so while it shows it takes the place of the
+     read date here. From 760px the status line above still gives that date; on a phone it
+     is in What changed and the footer, and the count is in How to read it. Measured at
+     360 to 430px wide: the line is shorter than the one it replaces at every width. */
+  const readLine = RAID ? "" : `<span class="fn-read">Lists last read ${esc(fmtDate(P.latestSnapshot))}.</span>`;
+  const raidLine = RAID
+    ? ` <span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b><span class="sn-x">: ${RAID.before} of ${RAID.of} lists last changed before it</span>.</span>`
+    : "";
+
   $("scorenote").innerHTML =
     `<b>Consensus 0–100</b>: the average of ${plural(P.sources.length, "outlet")}' letters<span class="sn-x"> (${scaleLine}), shown as the nearest half letter</span>. ` +
     `Ranks compare <b>within a role</b>. <span class="flagc">⚑</span> outlets ${splitPhrase}.`;
   $("freshnote").innerHTML = `<b>Letters last changed</b>: ` + P.sources.map(s => {
     const newest = s.pages.map(p => p.listChanged).filter(Boolean).sort().at(-1);
     return `${esc(s.name)} ${newest ? esc(fmtShort(newest)) : "not stated"}`;
-  }).join(" · ") + `. Lists last read ${esc(fmtDate(P.latestSnapshot))}.`;
+  }).join(" · ") + `.` + (readLine ? ` ${readLine}` : "") + raidLine;
 
   $("howto-in").innerHTML =
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
@@ -546,6 +560,13 @@ p.fine { margin-top: 18px; }
     `<p class="swatches">${P.bands.map(b => tierHtml(b.tier, "plate")).join("")}<span>the consensus letters, best to worst, coloured like item quality.</span></p>` +
     `<p><span class="flagc">⚑</span> marks a spec whose outlets are ${splitPhrase}; its notes line names the two lists furthest apart. ` +
     `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
+    (RAID
+      ? `<p><b>Raid unlock: ${esc(fmtDate(RAID.unlock))}</b> (<a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a>). ` +
+        `A list whose letters last changed before that day was written before anyone had raided, so its letters are predictions. ` +
+        `By their own changelogs that is ${RAID.before} of ${RAID.of} lists` +
+        (RAID.unstated ? `; ${RAID.unstated} more ${RAID.unstated === 1 ? "does" : "do"} not say when ${RAID.unstated === 1 ? "its" : "their"} letters last changed` : "") +
+        `. The footer marks each one.</p>`
+      : "") +
     (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
     `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>.</p>` +
     (HF
@@ -944,7 +965,7 @@ p.fine { margin-top: 18px; }
         <tbody>${s.pages.map(p => `<tr>
           <td><a href="${esc(p.url)}" rel="noopener noreferrer">${esc(p.role)}</a></td>
           <td>${esc(fmtShort(p.pageDate))}</td>
-          <td>${esc(p.listChanged ? fmtShort(p.listChanged) : "not stated")}</td>
+          <td>${esc(p.listChanged ? fmtShort(p.listChanged) : "not stated")}${RAID && p.raid === "before" ? ` <span class="pretag">pre-raid</span>` : ""}</td>
           <td>${esc(p.snapshot ? fmtShort(p.snapshot) : "never")}</td>
         </tr>`).join("")}</tbody>
       </table>
@@ -952,8 +973,15 @@ p.fine { margin-top: 18px; }
   const notListed = P.notListed.length
     ? `<h2>Not on this page</h2><ul class="notlisted">${P.notListed.map(n => `<li><b>${esc(n.name)}</b>: ${esc(n.reason)} <span class="fine">(${esc(fmtDate(n.asOf))})</span></li>`).join("")}</ul>`
     : "";
+  /* Servers read, and the ones that have something on file: a server where nobody is marked
+     as an expert and no bug was cited is named as read, not as a source. */
+  const dLanded = P.discord.landed, dEmpty = P.discord.servers.filter(n => !dLanded.includes(n));
   const discordNote = P.discord.servers.length && P.discord.through
-    ? `<h2>Class Discords</h2><p>Known bugs and expert notes are distilled from ${plural(P.discord.servers.length, "class Discord")} (${esc(listOf(P.discord.servers))}), read through ${esc(fmtDate(P.discord.through))}. Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
+    ? `<h2>Class Discords</h2><p>Known bugs and expert notes are distilled from ${plural(dLanded.length, "class Discord")}` +
+      (dLanded.length ? ` (${esc(dLanded.join(", "))})` : "") + `, read through ${esc(fmtDate(P.discord.through))}. ` +
+      /* Joined with commas and semicolons, never "and": a server's own name may hold one. */
+      (dEmpty.length ? `Also read, with nothing on file: ${esc(dEmpty.join("; "))}. ` : "") +
+      `Only people a server itself marks as experts are named. They sit beside the letters and never change one.</p>`
     : "";
   const tracked = P.creators.creators;
   const creatorNote = tracked.length
@@ -966,7 +994,8 @@ p.fine { margin-top: 18px; }
     : "";
   $("sources").innerHTML =
     `<div class="foot-grid"><div><h2>Sources and dates</h2>
-       <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote.</p>
+       <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote. The patch label is ${esc(P.patch.label)}, as read ${esc(fmtDate(P.patch.asOf))}.` +
+       (RAID ? ` <span class="pretag">pre-raid</span> marks a list whose letters last changed before the raid unlock on ${esc(fmtDate(RAID.unlock))}, a date read from <a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a> on ${esc(fmtDate(RAID.asOf))}.` : "") + `</p>
        ${outlets}</div>
      <div>${notListed}${hotfixNote}${discordNote}${creatorNote}</div></div>
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning.</p>`;

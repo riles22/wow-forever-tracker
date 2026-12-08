@@ -101,6 +101,33 @@ test("only tier-list outlets exist in v1, each with a known scale", () => {
   has(errorsOf(d2), /unknown scale "nope"/);
 });
 
+test("the patch label's read date cannot be in the future when the caller gives its clock", () => {
+  const d = fresh();
+  d.sources.patch.asOf = "2026-12-08";
+  has(errorsOf(d, { today: "2026-12-07" }), /patch\.asOf 2026-12-08 is in the future/);
+  assert.ok(!errorsOf(d).some(e => /patch\.asOf/.test(e)), "without a clock nothing reads one");
+});
+
+test("raids is optional; when present it needs real dates, a name, and a Blizzard https address", () => {
+  const without = fresh();
+  delete without.sources.raids;
+  assert.deepEqual(errorsOf(without), []);
+  const d = fresh();
+  d.sources.raids = { unlock: "2026-12-09", name: "Blizzard's raid overview", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
+  assert.deepEqual(errorsOf(d), []);
+  has(errorsOf(d, { today: "2026-12-07" }), /raids\.asOf 2026-12-08 is in the future/);
+  d.sources.raids = { unlock: "Dec 9", name: " ", url: "https://www.wowhead.com/forever/raids", asOf: "2026-02-30" };
+  const errors = errorsOf(d);
+  has(errors, /raids\.unlock must be a real/);
+  has(errors, /raids\.asOf .* must be a real/);
+  has(errors, /raids\.name must say where/);
+  has(errors, /raids\.url must be https on news\.blizzard\.com/);
+  d.sources.raids = { unlock: "2026-12-09", name: "x", url: "http://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
+  has(errorsOf(d), /raids\.url must be https/);
+  d.sources.raids = null;
+  has(errorsOf(d), /raids\.unlock must be a real/);
+});
+
 test("every notListed entry carries a reason and a date", () => {
   const d = fresh();
   d.sources.notListed.push({ name: "x", reason: "" , asOf: "soon" });

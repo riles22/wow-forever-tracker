@@ -29,7 +29,12 @@ all nine in one pass so the snapshot dates agree.
 3. Write `data/reads/<YYYY-MM-DD>.json` (shape in CLAUDE.md): one `pages` entry per page read
    with `pageDate`, `listChanged` and a short `note` (changelog line, anything odd), and one
    `ratings` row per roster spec of that role, `tier: null` for a spec the list leaves off.
-   Use the outlet's spelling for spec names; aliases resolve them.
+   Use the outlet's spelling for spec names; aliases resolve them. **Add the patch label the
+   Wowhead script returned as `p`**: `"patch": { "label": "<digits only>", "readFrom":
+   "wowhead" }`. The apply step is the only thing that writes `sources.json`'s patch label
+   and its date (the date is the file's `readOn`); a refresh without the entry leaves the
+   old date on the page. When only the label needs re-reading, a file with `patch` and empty
+   `pages` and `ratings` is enough (`data/reads/2026-12-08.json` is one).
 4. `npm run apply -- data/reads/<date>.json --dry-run`. It refuses the whole file on an
    unmatched, duplicate or off-scale row, a missing spec, or a page with no rows. Fix the
    reads file, never the check.
@@ -56,7 +61,9 @@ const cl=t.indexOf('Changelog\nDate');
 - `pageDate` is the newest changelog row. `listChanged` is the newest row that moved letters:
   on 2026-11-30 the newest row, 2026-11-21 "Navigation Updates", did not, so it was
   2026-11-13 "Post Launch Review".
-- `p` gives the Forever patch label for `sources.json` `patch` (1.60.1 on 2026-11-30).
+- `p` gives the Forever patch label (1.60.1 on 2026-11-30 and again on 2026-12-08). It goes
+  in the reads file's `patch` entry (step 3), never straight into `sources.json`.
+- A plain `fetch` from Node gets a 403 here; the page is read in the browser, as above.
 - The prose under a letter can disagree with the list (on 2026-11-30 the C-tier text called
   Elemental "D-tier" while the list placed it in C). The list wins; note it.
 

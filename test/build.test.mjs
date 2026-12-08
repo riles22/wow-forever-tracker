@@ -33,6 +33,40 @@ test("equal consensus means share a rank (competition ranking)", () => {
   assert.deepEqual(ranks, tanks.map(() => 1));
 });
 
+/* ---------- the raid unlock ---------- */
+
+test("raids: the payload counts the lists last changed before the unlock and marks each page; a list changed that day is not before it", () => {
+  const data = structuredClone(loadData());
+  data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
+  const pages = data.sources.sources.flatMap(s => s.pages);
+  pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; });
+  const p = buildPayload(data);
+  assert.deepEqual(p.raids, { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08", before: pages.length - 2, unstated: 1, of: pages.length });
+  const states = p.sources.flatMap(s => s.pages.map(pg => pg.raid));
+  assert.deepEqual(states, pages.map((_, i) => (i === 0 ? "after" : i === 1 ? "unstated" : "before")));
+});
+
+test("raids: a page that does not say when its letters changed is unstated, never guessed from the page's own date", () => {
+  const data = structuredClone(loadData());
+  data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
+  for (const pg of data.sources.sources.flatMap(s => s.pages)) { pg.listChanged = null; pg.pageDate = "2026-12-01"; }
+  const p = buildPayload(data);
+  assert.equal(p.raids.before, 0);
+  assert.equal(p.raids.unstated, p.raids.of);
+});
+
+test("raids: without the entry the payload says nothing, and with it no letter, score or rank moves", () => {
+  const withRaids = structuredClone(loadData());
+  withRaids.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
+  const without = structuredClone(loadData());
+  delete without.sources.raids;
+  const a = buildPayload(withRaids), b = buildPayload(without);
+  assert.equal(b.raids, null);
+  assert.ok(b.sources.every(s => s.pages.every(pg => pg.raid === null)));
+  assert.deepEqual(a.specs, b.specs);
+  assert.deepEqual(a.changes, b.changes);
+});
+
 test("the rendered page embeds the payload once and round-trips it", () => {
   const p = buildPayload(loadData());
   const html = renderHtml(template, p);

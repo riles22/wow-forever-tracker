@@ -11,11 +11,17 @@ const BASE = "2026-11-30";
 const fresh = () => {
   const d = structuredClone(loadData());
   for (const s of d.sources.sources) for (const p of s.pages) { p.snapshot = BASE; p.pageDate = null; p.listChanged = null; }
+  /* The patch label's and the raid date's read dates rewind too: a test that pins `today`
+     must not start failing the day one of them is next read. */
+  d.sources.patch.asOf = BASE;
+  if (d.sources.raids) d.sources.raids.asOf = BASE;
   return d;
 };
 const readsDir = new URL("../data/reads/", import.meta.url);
-const newestReads = readdirSync(readsDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().at(-1);
-const committedReads = JSON.parse(readFileSync(new URL(newestReads, readsDir), "utf8"));
+const allReads = readdirSync(readsDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort()
+  .map(f => JSON.parse(readFileSync(new URL(f, readsDir), "utf8")));
+/* The newest read that carries letters: a read may carry the patch label alone. */
+const committedReads = allReads.filter(r => r.ratings?.length).at(-1);
 const otherLetter = t => (t === "A" ? "B" : "A");
 
 /* A full Icy Veins Tank block built from the committed data, so the tests track the roster. */
@@ -112,4 +118,44 @@ test("a read dated after today is refused when the caller gives its clock; witho
   assert.ok(applyRatings(d, input, { today: "2026-12-06" }).errors.some(e => /readOn 2026-12-07 is in the future/.test(e)));
   assert.deepEqual(applyRatings(d, input, { today: "2026-12-07" }).errors, []);
   assert.deepEqual(applyRatings(d, input).errors, []);
+});
+
+/* ---------- the patch label ---------- */
+
+test("a read may carry the patch label alone: label, outlet and date move, and nothing else does", () => {
+  const d = fresh();
+  const { errors, changes, data } = applyRatings(d, { readOn: "2026-12-08", patch: { label: "9.9.9", readFrom: "wowhead" }, pages: [], ratings: [] });
+  assert.deepEqual(errors, []);
+  assert.equal(changes.length, 0);
+  assert.deepEqual(data.sources.patch, { label: "9.9.9", readFrom: "wowhead", asOf: "2026-12-08" });
+  assert.deepEqual(data.sources.sources, d.sources.sources, "no page date moved");
+  assert.deepEqual(data.specs, d.specs, "no letter moved");
+  assert.equal(d.sources.patch.asOf, BASE, "input data is not mutated");
+});
+
+test("a read with letters and no patch entry leaves the patch label and its date alone", () => {
+  const d = fresh();
+  const { errors, data } = applyRatings(d, tankBlock(d));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(data.sources.patch, d.sources.patch);
+});
+
+test("a patch entry needs a label and a known outlet, a dotted version, and a read no older than the one on file", () => {
+  const d = fresh();
+  const read = patch => ({ readOn: "2026-12-08", patch, pages: [], ratings: [] });
+  const refused = /patch needs a label and readFrom/;
+  assert.ok(applyRatings(d, read({ label: "1.60.1", readFrom: "goldseller" })).errors.some(e => refused.test(e)));
+  assert.ok(applyRatings(d, read({ readFrom: "wowhead" })).errors.some(e => refused.test(e)));
+  assert.ok(applyRatings(d, read(null)).errors.some(e => refused.test(e)));
+  assert.ok(applyRatings(d, read({ label: "Phase 2", readFrom: "wowhead" })).errors.some(e => /patch\.label must be a dotted version/.test(e)));
+  const later = fresh();
+  later.sources.patch.asOf = "2026-12-09";
+  assert.ok(applyRatings(later, read({ label: "1.60.1", readFrom: "wowhead" })).errors.some(e => /already holds a patch label read 2026-12-09/.test(e)));
+});
+
+test("the patch label on file is the one the newest committed read that names one wrote", () => {
+  const withPatch = allReads.filter(r => r.patch).at(-1);
+  if (!withPatch) return; /* before 2026-12-08 no read file carried the label */
+  const committed = loadData().sources.patch;
+  assert.deepEqual(committed, { label: withPatch.patch.label, readFrom: withPatch.patch.readFrom, asOf: withPatch.readOn });
 });

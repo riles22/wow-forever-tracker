@@ -41,10 +41,25 @@ function validateScales(scales, errors) {
   if (typeof t !== "number" || t <= 0) errors.push("scales.json: consensus.spreadThreshold must be a positive number");
 }
 
+const RAID_HOSTS = ["news.blizzard.com", "worldofwarcraft.blizzard.com"];
+
 function validateSources(sources, scales, errors, today) {
   const p = sources?.patch;
   if (!p || typeof p.label !== "string" || !/^\d+(\.\d+)+$/.test(p.label)) errors.push("sources.json: patch.label must be a dotted version such as 1.60.1");
   if (p && !isIsoDate(p.asOf)) errors.push("sources.json: patch.asOf must be a real YYYY-MM-DD date");
+  else if (p && today && p.asOf > today) errors.push(`sources.json: patch.asOf ${p.asOf} is in the future`);
+  /* Optional: the day the raids unlock, as Blizzard states it. The page counts the lists
+     whose letters last changed before it. A reviewed hand edit, like notListed. */
+  const r = sources?.raids;
+  if (r !== undefined) {
+    if (!isIsoDate(r?.unlock)) errors.push("sources.json: raids.unlock must be a real YYYY-MM-DD date");
+    if (!isIsoDate(r?.asOf)) errors.push("sources.json: raids.asOf (the day the date was read) must be a real YYYY-MM-DD date");
+    else if (today && r.asOf > today) errors.push(`sources.json: raids.asOf ${r.asOf} is in the future`);
+    if (typeof r?.name !== "string" || !r.name.trim()) errors.push("sources.json: raids.name must say where the date was read");
+    let url = null;
+    try { url = new URL(r?.url); } catch { /* reported below */ }
+    if (!url || url.protocol !== "https:" || !RAID_HOSTS.includes(url.hostname)) errors.push(`sources.json: raids.url must be https on ${RAID_HOSTS.join(" or ")}`);
+  }
   const list = sources?.sources;
   if (!Array.isArray(list) || list.length === 0) { errors.push("sources.json: no sources"); return; }
   const ids = new Set();

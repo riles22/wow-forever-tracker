@@ -26,6 +26,20 @@ rewritten for it before the first push), and nothing private goes in a commit: n
 credentials, no raw Discord text, no names of people an outlet or server does not itself
 put forward.
 
+**A deploy is checked, not assumed** (2026-12-08). `deploy.yml` ends with a `verify` job
+that holds no permission and no secret: it fetches the public address up to 12 times, 20
+seconds apart, and fails unless the bytes it gets hash to the page that run built (the
+build is LF on every checkout, and the served page was byte-identical to a local build
+when this was added). A red `verify` after a green `deploy` means the site did not change:
+look at the Pages custom-domain setting and the DNS record before anything else.
+`test/workflows.test.mjs` pins the job's shape.
+
+**Repository settings** (set 2026-12-08, read back that day; they live on GitHub, not in
+this tree). A ruleset, "Protect main history", blocks deleting `main` and force-pushing
+it, with no bypass; it does not stop an ordinary push, so the hotfix Action still commits.
+Dependabot alerts and security updates are on. The homepage field is the custom domain.
+Merged branches are deleted by hand after a merge (the repo does not auto-delete them).
+
 ## Commands
 
 - `npm test`: validation, engine, apply, movement and build tests (`node --test`, no
@@ -100,7 +114,7 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
   not here, the apply step refuses and the spec is added as a reviewed edit.
 
 ### `data/sources.json`: the outlets
-`{ patch: { label, readFrom, asOf }, sources: [...], notListed: [...] }`
+`{ patch: { label, readFrom, asOf }, raids?: { unlock, name, url, asOf }, sources: [...], notListed: [...] }`
 
 - Each source: `id`, `name`, `kind: "tier-list"` (the only kind in v1), `scale`, `host`,
   `notes`, and `pages[]` with `role`, `label`, `url`, `snapshot`, `pageDate`, `listChanged`.
@@ -116,8 +130,24 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 - `url` must be https on the outlet's `host`.
 - `notListed[]`: `{ name, reason, asOf }` for every outlet or data source looked at and left
   out, so the next session does not re-investigate it. Shown in the page footer.
-- `patch.label` is the live Forever patch as the named outlet prints it (1.60.1 on
-  2026-11-30, from Wowhead).
+- `patch.label` is the live Forever patch as the named outlet prints it, `readFrom` that
+  outlet's id and `asOf` the day it was read. **The apply step writes all three, never a
+  hand edit**: a reads file carries `"patch": { "label", "readFrom" }` and the date is its
+  `readOn` (a read may carry `patch` alone, with empty `pages` and `ratings`). Until
+  2026-12-08 nothing wrote it, so the date stayed at the first read's (2026-11-30) through a
+  full refresh on 12-07. A patch entry is refused when its outlet is unknown, when the
+  label is not a dotted version, or when the file on disk already holds a label read later.
+  The footer prints the label with its read date.
+- `raids` (optional, added 2026-12-08): the day the raids unlock, as Blizzard states it.
+  `unlock` and `asOf` (the day the date was read) are real dates, `name` says where it was
+  read and `url` is https on `news.blizzard.com` or `worldofwarcraft.blizzard.com`. A
+  reviewed hand edit, like `notListed`. The build counts the lists whose `listChanged` is
+  before `unlock` (`raidsFor` in build.mjs: `payload.raids` with `before`, `unstated` and
+  `of`, and `raid: "before" | "after" | "unstated"` on each page). A list changed on the
+  unlock day is `after`; a list with no `listChanged` is `unstated`, never guessed from the
+  page's own date. Nothing reads a clock, so the page's wording has no tense. Display only:
+  a test compares every letter, score and rank with and without it. Remove the entry, or
+  leave it, once every list has changed since: the page shows nothing when `before` is 0.
 
 ### `data/scales.json`: letters to numbers
 - Every outlet letter sits on one 0-100 axis: S 100, A 75, B 50, C 25, D 0. **The same
@@ -134,8 +164,8 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
   rank: 1, 1, 3).
 
 ### `data/reads/<date>.json`: one refresh's input, kept as the record
-`{ readOn, readBy, pages: [{ source, role, pageDate, listChanged, note }], ratings:
-[{ source, role, class, spec, tier }] }`. Every (source, role) in `pages` needs its full
+`{ readOn, readBy, patch?: { label, readFrom }, pages: [{ source, role, pageDate,
+listChanged, note }], ratings: [{ source, role, class, spec, tier }] }`. Every (source, role) in `pages` needs its full
 block of ratings, with `tier: null` for a spec the list leaves off. Committed, so a letter
 can always be traced to the read it came from.
 
@@ -165,6 +195,12 @@ can always be traced to the read it came from.
 - `buildPayload` hangs `notes` and `bugs` on each spec and reads nothing from them for
   the consensus; `test/discord.test.mjs` compares every letter, score and rank with and
   without the lane.
+- **The footer counts the servers with something on file, not the servers read**
+  (2026-12-08). `payload.discord.landed` is the servers where a live note's author is marked
+  or that a bug cites; the footer names those as the sources and lists the rest after
+  "Also read, with nothing on file:". Until then it said "8 class Discords" while two of
+  the eight had landed nothing. Names are joined with commas and semicolons, never "and",
+  because a server's own name may hold one.
 
 ### `data/hotfixes.json`: Blizzard's class hotfixes (display only)
 `{ thread: { topic, url }, days: [{ date, post, version, dateFrom?, general, note?,
@@ -300,6 +336,17 @@ links. Do not add those unasked.
   card at 454px with 3 whole cards at 375x812, with 4px to spare (708px and 1 before the
   rebuild). A card with a notes line is 118px, and most have one while hotfixes are newer
   than the lists.
+- **The raid-unlock note** (2026-12-08; `raids` in `data/sources.json`). While any list's
+  letters last changed before the unlock, the "Letters last changed" line ends "Raid unlock
+  Dec 9: 6 of 9 lists last changed before it." (on a phone, "Raid unlock Dec 9."), "How to
+  read it" gains a paragraph that links Blizzard's post and says those letters are
+  predictions, and the footer tags each such list **pre-raid**. **The note takes the place
+  of "Lists last read" on that line, and must not cost the tables a line**: as an addition
+  it cost a row at 1440x900 and 1024x768 and the phone its third card (454px to 473px), and
+  a shortened read date still wrapped at 360px. From 760px the status line gives the read
+  date; on a phone it is in What changed and the footer. Measured 2026-12-08 with the note
+  showing: every figure above unchanged, and at 360 to 430px wide the line is shorter than
+  the one it replaces. With `raids` absent or `before` at 0 the line reads as it did.
 - **Rows.** A CSS grid with ARIA table roles: star and rank, spec (class bar, BUG mark, note
   count), class, consensus (bar, score, letter, move arrow and ⚑ in fixed slots so a mark
   never shifts a letter), one column per outlet with its "changed" date under the header,
@@ -398,12 +445,16 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           icon copy) · template.html · serve.mjs (the page and its two icons, by name) ·
           assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them)
 test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes ·
+          workflows (action pins, the deploy check's shape, README and LICENSE) ·
           creators (+ fixtures/creators.mjs, made-up creators for the tests) ·
           ui (browser tests of the page's script; skip without Playwright)
 .claude/  skills/refresh-tiers/, skills/discord-scan/ and skills/watch-creators/ (each
           SKILL.md + log.md) ·
           launch.json (serve on 8318)
-.github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages) ·
+README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test holds the
+          README to the live address and the commands)
+.github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages, then
+          read the live address back and fail unless it serves the page that run built) ·
           workflows/ci.yml (every pull request: the suite, then the suite again with
           Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
