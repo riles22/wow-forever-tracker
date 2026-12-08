@@ -1,0 +1,220 @@
+/* The only tests that run template.html's own script, in a real browser.
+
+   They need Playwright, which is deliberately not a dependency: `npm test` skips them on a
+   machine without it, and the `ui` job in .github/workflows/ci.yml installs it and sets
+   REQUIRE_UI=1 so a missing browser fails there instead of skipping. To run them locally:
+
+     npm i --no-save playwright@1.61.1 && npx playwright install chromium && npm test
+
+   or point PLAYWRIGHT_PATH at a package.json whose node_modules already holds playwright.
+
+   The page under test is built here from the committed data and served from a local port,
+   so nothing depends on dist/ being fresh. Font requests are answered with an empty sheet:
+   no test waits on the network, and none asserts a pixel position that a font would move. */
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { loadData } from "../src/load.mjs";
+import { buildPayload, renderHtml, finishHtml, ICON_ASSETS } from "../src/build.mjs";
+
+async function findPlaywright() {
+  try { return await import("playwright"); } catch { /* not installed here */ }
+  if (process.env.PLAYWRIGHT_PATH) {
+    try { return createRequire(process.env.PLAYWRIGHT_PATH)("playwright"); } catch { /* not there either */ }
+  }
+  return null;
+}
+const pw = await findPlaywright();
+const required = process.env.REQUIRE_UI === "1";
+if (!pw && required) throw new Error("REQUIRE_UI=1 but playwright is not installed");
+const skip = pw ? false : "playwright is not installed (see the note at the top of this file)";
+
+const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
+const P = JSON.parse(JSON.stringify(buildPayload(loadData())));
+const html = finishHtml(renderHtml(template, P), template);
+const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812 };
+
+let server, browser, origin;
+before(async () => {
+  if (!pw) return;
+  server = createServer((req, res) => {
+    const path = new URL(req.url, "http://localhost").pathname;
+    const icon = ICON_ASSETS.find(name => path === "/" + name);
+    if (icon) { res.writeHead(200, { "content-type": "image/png" }).end(readFileSync(new URL(`../src/assets/${icon}`, import.meta.url))); return; }
+    if (path !== "/") { res.writeHead(404).end(); return; }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html);
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  origin = `http://127.0.0.1:${server.address().port}/`;
+  browser = await pw.chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+/* A fresh context per test: its own localStorage, its own viewport. `problems` collects
+   console errors, page errors and anything the Content-Security-Policy blocked. */
+async function open({ viewport = DESKTOP, touch = false, hash = "" } = {}) {
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on("console", m => { if (m.type() === "error") problems.push(m.text()); });
+  page.on("pageerror", e => problems.push(String(e)));
+  await page.goto(origin + hash);
+  return { ctx, page, problems };
+}
+const using = (opts, fn) => async () => { const o = await open(opts); try { await fn(o); } finally { await o.ctx.close(); } };
+
+test("the page runs under its own Content-Security-Policy with no error", { skip }, using({}, async ({ page, problems }) => {
+  assert.equal(await page.locator(".row").count(), P.specs.length);
+  assert.deepEqual(problems, []);
+  assert.equal(await page.locator("#patch .pc-full").textContent(), `Patch ${P.patch.label}`);
+}));
+
+test("every row shows the payload's letters: consensus first, then each outlet in order", { skip }, using({}, async ({ page }) => {
+  const rows = await page.evaluate(() => [...document.querySelectorAll(".row")].map(r => ({
+    id: r.dataset.id, tiers: [...r.querySelectorAll(".tier")].map(t => (t.classList.contains("none") ? null : t.textContent))
+  })));
+  for (const row of rows) {
+    const s = P.specs.find(x => x.id === row.id);
+    assert.deepEqual(row.tiers, [s.consensus?.tier ?? null, ...P.sources.map(src => s.ratings[src.id])], row.id);
+  }
+}));
+
+test("desktop: no sideways scroll, one header row per role, and every consensus letter on one edge", { skip }, using({}, async ({ page }) => {
+  const m = await page.evaluate(() => ({
+    over: document.documentElement.scrollWidth - innerWidth,
+    heads: [...document.querySelectorAll(".head")].map(h => Math.round(h.getBoundingClientRect().height)),
+    lefts: [...new Set([...document.querySelectorAll(".row .conscell .tier")].map(t => Math.round(t.getBoundingClientRect().left)))],
+    clipped: [...document.querySelectorAll(".row .conscell, .row .tcol")].filter(el => el.scrollWidth > el.clientWidth + 1).length
+  }));
+  assert.ok(m.over <= 0, `the page is ${m.over}px wider than the window`);
+  assert.equal(m.heads.length, P.roles.length);
+  for (const h of m.heads) assert.ok(h < 70, `a column header row is ${h}px tall: its cells have stacked`);
+  assert.equal(m.lefts.length, 1, `consensus letters sit on ${m.lefts.length} different edges: ${m.lefts}`);
+  assert.equal(m.clipped, 0);
+}));
+
+test("phone: cards, no sideways scroll, every letter labelled, and every control at least 24px", { skip }, using({ viewport: PHONE, touch: true }, async ({ page }) => {
+  const m = await page.evaluate(() => {
+    const shown = el => el.getClientRects().length > 0;
+    const row = document.querySelector(".row");
+    return {
+      over: document.documentElement.scrollWidth - innerWidth,
+      head: getComputedStyle(document.querySelector(".head")).display,
+      tags: [...row.querySelectorAll(".mtag")].filter(shown).map(t => t.textContent),
+      small: [...document.querySelectorAll("button, a[href], summary, select")].filter(shown)
+        .map(el => ({ el, b: el.getBoundingClientRect() })).filter(o => o.b.width < 24 || o.b.height < 24)
+        .map(o => `${o.el.tagName}.${o.el.className || o.el.id} ${Math.round(o.b.width)}x${Math.round(o.b.height)}`)
+    };
+  });
+  assert.ok(m.over <= 0, `the page is ${m.over}px wider than the phone`);
+  assert.equal(m.head, "none");
+  assert.equal(m.tags.length, 1 + P.sources.length, "the column headers are hidden on a phone, so each letter carries its own label");
+  assert.deepEqual(m.small, []);
+}));
+
+test("a star survives a reload, and Starred shows only starred specs", { skip }, using({}, async ({ page }) => {
+  const id = P.specs[0].id;
+  await page.click(`button[data-star="${id}"]`);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.star), id, "focus stays on the star that was pressed");
+  await page.reload();
+  assert.equal(await page.getAttribute(`button[data-star="${id}"]`, "aria-pressed"), "true");
+  await page.check("#staronly", { force: true });
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("section.role:not([hidden]) .row")].map(r => r.dataset.id)), [id]);
+  assert.match(await page.textContent("#toolstatus"), new RegExp(`^1 of ${P.specs.length} `));
+  await page.click(`button[data-star="${id}"]`);
+  assert.equal(await page.locator("#clearfilters").count(), 1, "an empty Starred view offers the way back");
+  await page.click("#clearfilters");
+  assert.equal(await page.locator("section.role:not([hidden]) .row").count(), P.specs.length);
+}));
+
+test("compare keeps the newest three picks and is a real dialog: focus in, Escape out, focus back", { skip }, using({}, async ({ page }) => {
+  const ids = P.specs.slice(0, 4).map(s => s.id);
+  for (const id of ids) await page.click(`button[data-cmp="${id}"]`);
+  assert.equal(await page.textContent("#cmpcount"), "(3)");
+  assert.equal(await page.getAttribute(`button[data-cmp="${ids[0]}"]`, "aria-pressed"), "false", "the oldest pick made way");
+  await page.click("#cmpopen");
+  const dialog = page.locator('#ov.open [role="dialog"][aria-modal="true"]');
+  assert.equal(await dialog.count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "ov-close");
+  assert.equal(await page.locator(".cmp-table thead th").count(), 4);
+  const labels = await page.locator(".cmp-table tbody th").allTextContents();
+  for (const src of P.sources) assert.ok(labels.includes(src.name), `compare has a ${src.name} row`);
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+  assert.ok(await page.evaluate(() => document.getElementById("ov").contains(document.activeElement)), "Tab stays inside the dialog");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#ov.open").count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "cmpopen");
+}));
+
+test("a role button filters the tables and writes the hash; a hash on arrival picks the role", { skip }, using({ hash: "#healer" }, async ({ page }) => {
+  const shown = () => page.evaluate(() => [...document.querySelectorAll("section.role:not([hidden]) > h2")].map(h => h.firstChild.textContent));
+  assert.deepEqual(await shown(), ["Healer"]);
+  await page.click('#roles button[data-role="Tank"]');
+  assert.deepEqual(await shown(), ["Tank"]);
+  assert.equal(await page.evaluate(() => location.hash), "#tank");
+  await page.click('#roles button[data-role="All"]');
+  assert.equal(await page.evaluate(() => location.hash), "");
+  assert.deepEqual(await shown(), P.roles);
+}));
+
+test("sorting by an outlet orders each table by that outlet's own letters", { skip }, using({}, async ({ page }) => {
+  const src = P.sources[0];
+  await page.selectOption("#sortsel", src.id);
+  const order = await page.evaluate(() => [...document.querySelectorAll("section.role .row")].map(r => r.dataset.id));
+  for (const role of P.roles) {
+    const values = order.map(id => P.specs.find(s => s.id === id)).filter(s => s.role === role).map(s => (s.ratings[src.id] == null ? -1 : src.values[s.ratings[src.id]]));
+    assert.deepEqual(values, [...values].sort((a, b) => b - a), `${role} by ${src.name}`);
+  }
+  await page.click(`section.role:not([hidden]) button[data-sort="${src.id}"]`);
+  assert.equal(await page.getAttribute(`section.role:not([hidden]) .head [aria-sort]`, "aria-sort"), "ascending");
+}));
+
+test("what changed lists every moved letter the payload carries, and the rows mark them", { skip: skip || (P.changes ? false : "no read on file has changed a letter") }, using({}, async ({ page }) => {
+  const moved = P.specs.reduce((n, s) => n + Object.keys(s.moved?.sources ?? {}).length, 0);
+  assert.match(await page.textContent("#changesbox > summary"), new RegExp(`${P.changes.letters} of ${P.changes.of} outlet letters moved`));
+  assert.equal(await page.evaluate(() => document.getElementById("changesbox").open), false, "folded until asked for");
+  await page.click("#changesbox > summary");
+  assert.equal(await page.locator("#changesbox .mvr-cols > div:last-child .mvr").count(), moved);
+  assert.equal(await page.locator(".row .tcol .mv:not(:empty)").count(), moved);
+  const consensusMoves = P.specs.filter(s => s.moved?.consensus).length;
+  assert.equal(await page.locator(".row .conscell .mv:not(:empty)").count(), consensusMoves);
+}));
+
+const bugged = P.specs.find(s => s.bugs.some(b => b.status === "open"));
+test("the BUG mark counts the open bugs and opens the row on that list", { skip: skip || (bugged ? false : "no open bug on file") }, using({}, async ({ page }) => {
+  const open = bugged.bugs.filter(b => b.status === "open").length;
+  const badge = page.locator(`button[data-bugs="${bugged.id}"]`);
+  assert.equal(await badge.textContent(), open > 1 ? `BUG·${open}` : "BUG");
+  await badge.click();
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Known bugs");
+  assert.equal(await page.locator(`#d-${bugged.id} li.bug`).count(), bugged.bugs.length);
+  assert.equal(await page.getAttribute(`button[data-open="${bugged.id}"]`, "aria-expanded"), "true");
+  await page.click(`button[data-open="${bugged.id}"]`);
+  assert.equal(await page.locator(`#d-${bugged.id}`).count(), 0);
+}));
+
+test("a row with nothing from its class Discord has no way to open, and says so to no one", { skip }, using({}, async ({ page }) => {
+  const plain = P.specs.filter(s => !s.bugs.length && !s.notes.length);
+  const rich = P.specs.filter(s => s.bugs.length || s.notes.length);
+  assert.equal(await page.locator("button[data-open]").count(), rich.length);
+  for (const s of plain.slice(0, 3)) {
+    await page.click(`.row[data-id="${s.id}"] .spec-txt`);
+    assert.equal(await page.locator(".drawer").count(), 0);
+  }
+}));
+
+test("the masthead: one link to the retail tracker, this page as plain text, icons that load", { skip }, using({}, async ({ page }) => {
+  const nav = page.locator("nav.gameswitch");
+  assert.deepEqual(await nav.locator("a").evaluateAll(as => as.map(a => a.href)), ["https://wowspectracker.com/"]);
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(), "Forever");
+  const bar = await page.evaluate(() => {
+    const top = el => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2);
+    return { name: top(document.querySelector(".brandname")), nav: top(document.querySelector(".gameswitch")), h: document.querySelector(".topbar").getBoundingClientRect().height };
+  });
+  assert.ok(Math.abs(bar.name - bar.nav) <= 3, "the switch shares the identity line");
+  assert.ok(bar.h <= 62, `the bar is ${bar.h}px tall at 1440px: something wrapped`);
+  for (const name of ICON_ASSETS) assert.equal((await page.request.get(origin + name)).status(), 200);
+}));

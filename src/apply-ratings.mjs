@@ -21,13 +21,16 @@ import { validateData } from "./validate.mjs";
 
 const norm = s => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 
-export function applyRatings(data, input) {
+/* `today` (YYYY-MM-DD) is the caller's clock: the command line passes it, so a read dated
+   after today is refused; a test or a replay leaves it out and nothing reads a clock. */
+export function applyRatings(data, input, { today = null } = {}) {
   const errors = [];
   const specs = structuredClone(data.specs);
   const sources = structuredClone(data.sources);
   const srcById = new Map(sources.sources.map(s => [s.id, s]));
   const readOn = input?.readOn;
   if (typeof readOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(readOn)) errors.push("readOn must be a YYYY-MM-DD date");
+  else if (today && readOn > today) errors.push(`readOn ${readOn} is in the future (today is ${today})`);
 
   const pageKeys = new Set();
   for (const p of input?.pages ?? []) {
@@ -76,7 +79,7 @@ export function applyRatings(data, input) {
       pg.pageDate = p.pageDate ?? null;
       pg.listChanged = p.listChanged ?? null;
     }
-    errors.push(...validateData({ specs, sources, scales: data.scales }));
+    errors.push(...validateData({ specs, sources, scales: data.scales }, { today }));
   }
   return { errors, changes, data: { ...data, specs, sources } };
 }
@@ -96,7 +99,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const dryRun = process.argv.includes("--dry-run");
   if (!file) { console.error("usage: node src/apply-ratings.mjs <reads.json> [--dry-run]"); process.exit(2); }
   const input = JSON.parse(readFileSync(file, "utf8"));
-  const { errors, changes, data } = applyRatings(loadData(), input);
+  /* The later of the local and the UTC date, so a read made late in the evening west of
+     UTC, or early in the morning east of it, is never called a future one. */
+  const now = new Date(), pad = n => String(n).padStart(2, "0");
+  const local = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const utc = now.toISOString().slice(0, 10);
+  const { errors, changes, data } = applyRatings(loadData(), input, { today: local > utc ? local : utc });
   if (errors.length) {
     console.error(`refused, nothing written. ${errors.length} problem(s):\n` + errors.map(e => "  - " + e).join("\n"));
     process.exit(1);
