@@ -170,7 +170,7 @@ block of ratings, with `tier: null` for a spec the list leaves off. Committed, s
 can always be traced to the read it came from.
 
 ### `data/discord.json`: expert notes and known bugs (display only)
-`{ scan: { through }, servers: [...], experts: [...], notes: [...], bugs: [...] }`
+`{ scan: { through, hotfixesThrough? }, servers: [...], experts: [...], notes: [...], bugs: [...] }`
 
 - `servers[]`: `{ name, classes[], counts[] }`. `counts` is the list of roles that mark an
   expert on that server, as the scan skill's table records them. An empty list means nobody
@@ -185,6 +185,24 @@ can always be traced to the read it came from.
 - `bugs[]`: `{ id, spec | class, title, detail?, reported, server, channel, expert?,
   status: "open" | "fixed", fixed?, fixedNote? }`. `expert` only when the reporter is
   marked. A fixed bug needs both fix fields and is never deleted.
+- **Open bugs are watched, not left standing** (owner request 2026-12-08; until then
+  nothing looked at a bug again after it was filed). Two checks, and a bug is marked fixed
+  only when Blizzard's hotfix notes or its own server say so:
+  - *Against Blizzard's hotfixes.* `scan.hotfixesThrough` is the newest day in
+    `data/hotfixes.json` the open bugs were compared with; validation refuses a date after
+    the newest day on file. The morning `watch-creators` run reads each newer day's whole
+    post, proposes `fixed` in its pull request when the post plainly says so, and moves the
+    date (its step 3). The no-AI hotfix Action never touches it, so a day it adds reads as
+    unchecked until that pull request is merged.
+  - *In the Discord.* Every `discord-scan` goes back to where each open bug was reported
+    (its step 4) and logs what came of it.
+  `payload.discord` carries `hotfixesThrough` and `hotfixesPending` (the days on file after
+  it, newest first). In a drawer with an open bug, "Known bugs" opens with one line: the
+  date they were compared through, or, when days are pending, "Not yet checked against
+  Blizzard's … hotfixes", so a reader is told a listed bug may be fixed already. The footer
+  gives the date too. With no check on file the page claims nothing. First check
+  2026-12-08: the seven open bugs against every day through 2026-12-07, none listed as
+  fixed.
 - Dates are the UTC dates Discord gives the posts, real and not in the future.
 - On the page: a row with notes or bugs opens (the ▸ button at its end, or a click on the
   row) to show "Known bugs" (open first, then fixed) and "Expert notes" (newest first, each
@@ -420,7 +438,8 @@ notes, seven bugs.
 
 Creators are a third pass, `.claude/skills/watch-creators/SKILL.md`: approved creators'
 YouTube feeds, captions through yt-dlp, takes into `data/creators.json`, any unsummarised
-hotfix day filled in, and a pull request for Riley. It never pushes to `main`.
+hotfix day filled in, the open bugs held against each new hotfix day, and a pull request
+for Riley. It never pushes to `main`.
 
 ## Left out of v1 on purpose
 

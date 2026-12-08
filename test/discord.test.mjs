@@ -150,7 +150,48 @@ test("the payload hangs notes and bugs on their spec; a class bug reaches every 
   assert.deepEqual(spec("druid-feral-dps").notes, []);
   /* `landed` is the servers with something on file: a live note's author marked there, or a
      bug citing it. Test Druids was read and has neither, so the footer must not count it. */
-  assert.deepEqual(p.discord, { servers: ["Test Warriors", "Test Druids"], landed: ["Test Warriors"], through: "2026-12-05" });
+  assert.deepEqual(p.discord, { servers: ["Test Warriors", "Test Druids"], landed: ["Test Warriors"], through: "2026-12-05", hotfixesThrough: null, hotfixesPending: [] });
+});
+
+/* A made-up hotfix file, so these tests do not depend on which days the feed holds. */
+const hotfixDays = (...dates) => ({ thread: { topic: 1, url: "https://us.forums.blizzard.com/en/wow/t/1" }, days: dates.map((date, i) => ({ date, post: i + 2, version: 1, general: 1, scopes: [] })) });
+
+test("hotfix days that arrived after the open bugs were last checked are pending, newest first", () => {
+  const d = fresh();
+  d.hotfixes = hotfixDays("2026-12-06", "2026-12-04", "2026-12-01");
+  assert.deepEqual(buildPayload(d).discord.hotfixesPending, [], "no check on file: nothing is claimed either way");
+  d.discord.scan.hotfixesThrough = "2026-12-01";
+  const p = buildPayload(d).discord;
+  assert.equal(p.hotfixesThrough, "2026-12-01");
+  assert.deepEqual(p.hotfixesPending, ["2026-12-06", "2026-12-04"]);
+  d.discord.scan.hotfixesThrough = "2026-12-06";
+  assert.deepEqual(buildPayload(d).discord.hotfixesPending, []);
+});
+
+test("the checked-through date is a real day and never ahead of the hotfix days on file", () => {
+  let d = fresh();
+  d.hotfixes = hotfixDays("2026-12-04", "2026-12-01");
+  d.discord.scan.hotfixesThrough = "2026-12-04";
+  assert.deepEqual(errorsOf(d), []);
+  d.discord.scan.hotfixesThrough = "2026-12-02";
+  assert.deepEqual(errorsOf(d), [], "a date between two days is allowed: every day through it was compared");
+  d.discord.scan.hotfixesThrough = "2026-12-05";
+  has(errorsOf(d), /after the newest hotfix day on file \(2026-12-04\)/);
+  d.discord.scan.hotfixesThrough = "December 4";
+  has(errorsOf(d), /scan\.hotfixesThrough must be a real YYYY-MM-DD date/);
+  d = fresh();
+  d.hotfixes = hotfixDays();
+  d.discord.scan.hotfixesThrough = "2026-12-04";
+  has(errorsOf(d), /holds no day to have checked/);
+});
+
+test("the committed file: its open bugs are checked through a hotfix day that is on file", () => {
+  const data = loadData();
+  const open = data.discord.bugs.filter(b => b.status === "open");
+  if (open.length === 0) return;
+  const through = data.discord.scan.hotfixesThrough;
+  assert.ok(through, "open bugs are on file, so scan.hotfixesThrough says how far they were checked");
+  assert.ok(data.hotfixes.days.some(day => day.date <= through), "at least one hotfix day is covered by the check");
 });
 
 test("a server lands on a bug alone, or on a live note alone, and not on a superseded note", () => {

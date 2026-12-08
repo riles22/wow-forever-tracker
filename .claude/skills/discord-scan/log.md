@@ -1,5 +1,23 @@
 # discord-scan log (newest first)
 
+## 2026-12-08: open bugs held against Blizzard's hotfixes (no Discord read)
+
+- **Not a scan.** No server was opened; `scan.through` stays 2026-12-07. This is the first
+  run of the bug re-check's Blizzard half (Procedure, step 4), done when the check was built.
+- **Read:** Blizzard's hotfix thread, all 20 posts fetched. Every post was searched for each
+  bug's ability and fault (traps, Feign Death, Lone Wolf, Claw and autocast, macros, action
+  bars, Charge, Vanguard, shapeshifting), and the Hunter, Druid and Warrior sections of the
+  days after each report were read in full, through the newest day on file, 2026-12-07.
+- **Result, all seven still open:** hunter-explosive-trap-first-hit,
+  hunter-explosive-trap-overwrite, hunter-feign-death-threat, hunter-lone-wolf-resummon,
+  hunter-pet-claw-autocast, druid-powershift-action-bars, warrior-vanguard-charge-macro.
+  No post names any of them as fixed. The Hunter days in that window (2026-11-25 pet and
+  Hawk repairs, 2026-12-04 damage tuning) and the Druid day (2026-12-07 tuning) do not touch
+  these faults; no Warrior day is dated on or after the Warrior bug's report.
+- **`scan.hotfixesThrough` set to 2026-12-07.**
+- **Still owed:** the Discord half. Nobody has gone back to the three servers since the
+  bugs were filed on 2026-12-07; the next scan does (step 4).
+
 ## 2026-12-07: first scan
 
 - **Scanned through:** 2026-12-07. Window: everything pinned since 2026-09-01, plus the

@@ -149,7 +149,7 @@ function validateSpecs(specs, sources, scales, errors) {
    server's counts list), and text is a short distillation, never a transcript. */
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const NOTE_MAX = 500;
-function validateDiscord(discord, specs, errors, today) {
+function validateDiscord(discord, specs, hotfixes, errors, today) {
   if (discord === undefined || discord === null) return;
   const where = "discord.json";
   const classes = new Set((specs ?? []).map(s => s.class));
@@ -161,6 +161,15 @@ function validateDiscord(discord, specs, errors, today) {
   };
   const through = discord.scan?.through ?? null;
   if (through !== null) dateOk(through, `${where}: scan.through`);
+  /* scan.hotfixesThrough: the newest hotfix day the open bugs were compared with. It may not
+     run ahead of the days on file: a day that arrives later would then read as already
+     checked, and the page's "not yet checked" note would never show for it. */
+  const hfThrough = discord.scan?.hotfixesThrough ?? null;
+  if (hfThrough !== null && dateOk(hfThrough, `${where}: scan.hotfixesThrough`)) {
+    const newestDay = (hotfixes?.days ?? []).map(d => d?.date).filter(isIsoDate).sort().at(-1) ?? null;
+    if (newestDay === null) errors.push(`${where}: scan.hotfixesThrough is set but hotfixes.json holds no day to have checked`);
+    else if (hfThrough > newestDay) errors.push(`${where}: scan.hotfixesThrough ${hfThrough} is after the newest hotfix day on file (${newestDay}); it names the newest day the open bugs were compared with`);
+  }
 
   const servers = new Map();
   for (const s of discord.servers ?? []) {
@@ -419,7 +428,7 @@ export function validateData({ specs, sources, scales, discord, hotfixes, creato
   validateScales(scales, errors);
   validateSources(sources, scales, errors, today);
   validateSpecs(specs, sources, scales, errors);
-  validateDiscord(discord, specs, errors, today);
+  validateDiscord(discord, specs, hotfixes, errors, today);
   validateHotfixes(hotfixes, specs, errors, today);
   return errors;
 }

@@ -28,8 +28,15 @@ function rankWithin(rows) {
 /* The Discord lane, per spec: an author's newest note per spec (a superseded one is kept in
    the data and left off the page), and the bugs filed on the spec or on its whole class,
    open ones first. Display only: nothing here is read by consensusFor or the ranking. */
-function discordFor(discord) {
+function discordFor(discord, hotfixes) {
   const d = discord ?? {};
+  /* The open bugs were last compared with Blizzard's hotfix days through `hotfixesThrough`;
+     every day on file after it is `hotfixesPending` (newest first), and the page says an
+     open bug has not been checked against those yet. With no check on file, nothing is
+     pending and the page says nothing. Reads no clock. */
+  const hotfixesThrough = d.scan?.hotfixesThrough ?? null;
+  const hotfixesPending = hotfixesThrough === null ? []
+    : (hotfixes?.days ?? []).map(x => x.date).filter(x => x > hotfixesThrough).sort().reverse();
   const experts = new Map((d.experts ?? []).map(e => [e.id, e]));
   const live = (d.notes ?? []).filter(n => !n.supersededBy);
   const newestFirst = (a, b) => b.localeCompare(a);
@@ -50,7 +57,7 @@ function discordFor(discord) {
          it. The footer names those, and says which servers were read with nothing on file. */
       const landed = new Set([...live.map(n => experts.get(n.expert)?.mark.server), ...(d.bugs ?? []).map(b => b.server)]);
       const servers = (d.servers ?? []).map(s => s.name);
-      return { servers, landed: servers.filter(n => landed.has(n)), through: d.scan?.through ?? null };
+      return { servers, landed: servers.filter(n => landed.has(n)), through: d.scan?.through ?? null, hotfixesThrough, hotfixesPending };
     })()
   };
 }
@@ -93,7 +100,7 @@ function creatorsFor(creators) {
 
 export function buildPayload({ specs, sources, scales, discord, hotfixes, creators, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
-  const lane = discordFor(discord);
+  const lane = discordFor(discord, hotfixes);
   const watch = creatorsFor(creators);
   /* Blizzard's hotfixes, per spec (src/hotfixes.mjs). Display only. */
   const feed = hotfixFeed(hotfixes, specs, tierSources);

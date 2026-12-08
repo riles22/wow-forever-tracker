@@ -1,6 +1,6 @@
 {
-  "_comment": "What the discord-scan skill read in the class Discords. Display only: nothing here reaches a letter, the consensus or a rank. servers[].counts lists the roles that mark an expert on that server; a person is named only when they hold one. Notes and bug text are short distillations in the tracker's words, never transcripts. Dates are the UTC dates Discord gives the posts.",
-  "scan": { "through": "2026-12-07" },
+  "_comment": "What the discord-scan skill read in the class Discords. Display only: nothing here reaches a letter, the consensus or a rank. servers[].counts lists the roles that mark an expert on that server; a person is named only when they hold one. Notes and bug text are short distillations in the tracker's words, never transcripts. Dates are the UTC dates Discord gives the posts. scan.hotfixesThrough is the newest hotfix day in data/hotfixes.json that the open bugs were compared with.",
+  "scan": { "through": "2026-12-07", "hotfixesThrough": "2026-12-07" },
   "servers": [
     { "name": "Druid Classic", "classes": ["Druid"], "counts": ["Balance Theorycrafter", "Feral Theorycrafter", "Resto Theorycrafter"] },
     { "name": "Classic Hunter Lodge", "classes": ["Hunter"], "counts": ["Theorycrafter"] },
