@@ -26,7 +26,8 @@ test("the preview server serves a spec page only when its name has the page shap
     assert.deepEqual(fileFor("/index.html", root), ["index.html", HTML]);
     assert.deepEqual(fileFor("/sitemap.xml", root), ["sitemap.xml", "application/xml; charset=utf-8"]);
     assert.deepEqual(fileFor("/robots.txt", root), ["robots.txt", "text/plain; charset=utf-8"]);
-    for (const name of STATIC_ASSETS) assert.deepEqual(fileFor("/" + name, root), [name, "image/png"]);
+    for (const name of STATIC_ASSETS) assert.deepEqual(fileFor("/" + name, root), [name, name === "favicon.ico" ? "image/x-icon" : "image/png"]);
+    assert.ok(STATIC_ASSETS.includes("favicon.ico"), "the root icon is served, not answered with a 404");
 
     /* Anything else is a 404: a file in dist that is not listed, a name of the wrong shape,
        a page with no file, and a name an object would answer to by inheritance. */

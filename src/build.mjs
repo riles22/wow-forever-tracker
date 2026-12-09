@@ -21,7 +21,11 @@ export const ICON_ASSETS = ["favicon-192.png", "apple-touch-icon.png"];
 /* The 1200x630 link-preview image the head names in og:image (its source is
    src/assets/og-card.html, which is not published). */
 export const PREVIEW_CARD = "og-card.png";
-export const STATIC_ASSETS = [...ICON_ASSETS, PREVIEW_CARD];
+/* The same brand mark at 16, 32 and 48px, for the crawlers and link-preview tools that ask
+   a site's root for /favicon.ico without reading the page (it answered 404). No page
+   links it: the head names the inline SVG and the PNGs above. */
+export const ROOT_ICON = "favicon.ico";
+export const STATIC_ASSETS = [...ICON_ASSETS, ROOT_ICON, PREVIEW_CARD];
 export const SITE_URL = "https://forever.wowspectracker.com/";
 
 /* What a crawler is told (2026-12-08): both files returned 404 until then. The sitemap
