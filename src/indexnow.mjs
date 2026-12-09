@@ -60,13 +60,20 @@ export async function submitIndexNow({ siteUrl, fetchImpl = fetch, dryRun = fals
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { SITE_URL } = await import("./build.mjs");
-  try {
-    const result = await submitIndexNow({ siteUrl: SITE_URL, dryRun: process.argv.includes("--dry-run") });
-    console.log(`IndexNow: ${result.count} pages, ${result.detail}${result.status ? ` (HTTP ${result.status})` : ""}`);
-    if (!result.ok) process.exitCode = 1;
-  } catch (error) {
-    console.log(`IndexNow: not sent: ${error.message}`);
-    process.exitCode = 1;
-  }
+  /* Not awaited at the top level, on purpose. build.mjs imports this module for the key, so
+     a top-level await on build.mjs here would wait on a module that is itself waiting on
+     this one: Node then exits with "unsettled top-level await" and nothing is sent. Run
+     from a function, this module finishes loading first. A test runs the command to hold it. */
+  const main = async () => {
+    try {
+      const { SITE_URL } = await import("./build.mjs");
+      const result = await submitIndexNow({ siteUrl: SITE_URL, dryRun: process.argv.includes("--dry-run") });
+      console.log(`IndexNow: ${result.count} pages, ${result.detail}${result.status ? ` (HTTP ${result.status})` : ""}`);
+      if (!result.ok) process.exitCode = 1;
+    } catch (error) {
+      console.log(`IndexNow: not sent: ${error.message}`);
+      process.exitCode = 1;
+    }
+  };
+  main();
 }
