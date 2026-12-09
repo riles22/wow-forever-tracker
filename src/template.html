@@ -231,6 +231,8 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
 .hqual { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 9.5px; white-space: nowrap; }
 .row { border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 12px; min-height: 36px; }
 .row:last-child { border-bottom: 0; }
+/* A row brought into view by a #spec= link stops below the sticky column header. */
+.row { scroll-margin-top: 62px; }
 .row.clickable { cursor: pointer; }
 .row.clickable:hover, .row.open { background: var(--bg-3); }
 .idcell { display: flex; align-items: center; gap: 5px; }
@@ -273,6 +275,29 @@ span.bugbadge { cursor: default; min-height: 0; }
 }
 .empty { margin-top: 18px; padding: 22px; text-align: center; color: var(--ink-dim); border: 1px dashed var(--edge-2); border-radius: 12px; font-size: 14px; }
 .empty .toolbtn { margin-left: 12px; }
+/* The build's plain table, in the grid's mount until the script replaces it: what a
+   crawler and a reader with scripts off get. It shares no class with the drawn rows. */
+.sgrid { width: 100%; margin-top: 18px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; background: var(--bg-2); font-family: var(--mono); font-size: 12px; }
+.sgrid caption { caption-side: top; text-align: left; padding: 0 2px 8px; font-family: var(--body); font-size: 12.5px; line-height: 1.45; color: var(--ink-dim); }
+.sgrid th, .sgrid td { padding: 6px 14px; text-align: left; font-weight: 400; color: var(--ink-dim); border-bottom: 1px solid var(--hair); }
+.sgrid thead th { font-size: 9.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-faint); background: var(--bg-3); border-bottom-color: var(--edge); }
+.sgrid tbody th { font-family: var(--body); font-weight: 600; font-size: 13px; }
+.sgrid tbody th a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge-2); text-underline-offset: 3px; }
+.sgrid tbody th a:hover { color: var(--accent-2); }
+.sgrid .sg-t { font-weight: 700; color: var(--ink); }
+.sgrid tbody tr:last-child > * { border-bottom: 0; }
+@media (max-width: 759px) { .sgrid th, .sgrid td { padding-left: 8px; padding-right: 8px; } }
+/* The page-start hold. With scripts on, the grid's mount and the list under the footer are
+   laid out but not shown until the script has drawn the page and set html.booted: shown,
+   the table was painted and then pushed down by the lines the script fills in above it
+   (measured layout shift 0.12 at 1440x900 and 0.68 on a tall window, against 0.008 and
+   0.004 before the table existed and with this rule). It holds the mount, not the table: a
+   visible box around a hidden table still counts as shifted. With scripts off the query
+   does not match and nothing is held. The script also lifts the hold on any error, so a
+   failed start shows the table. */
+@media (scripting: enabled) {
+  html:not(.booted) #tables, html:not(.booted) .specnav { visibility: hidden; }
+}
 
 /* ---------- a row's drawer: what its class Discord says ---------- */
 .drawer { border-bottom: 1px solid var(--hair); background: var(--bg-3); }
@@ -291,7 +316,7 @@ span.bugbadge { cursor: default; min-height: 0; }
 /* ---------- phone and narrow tablet: rows become cards ---------- */
 @media (max-width: 859px) {
   .head { display: none; }
-  .row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 9px; padding: 0; align-items: start; }
+  .row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 9px; padding: 0; align-items: start; scroll-margin-top: 8px; }
   .idcell { grid-column: 1; grid-row: 1 / span 4; flex-direction: column; justify-content: center; align-self: stretch; gap: 2px; border-right: 1px solid var(--hair); background: color-mix(in srgb, var(--bg-3) 45%, transparent); }
   /* No notes line: span three lines. Spanning a hidden fourth still adds its row gap. */
   .row:has(> .notecell:empty) .idcell { grid-row: 1 / span 3; }
@@ -365,6 +390,16 @@ footer p a, .notlisted a, .howto-in a { display: inline-block; padding: 4px 0; t
 .notlisted b { color: var(--ink); font-weight: 600; }
 .fine { font-size: 12px; color: var(--ink-faint); }
 p.fine { margin-top: 18px; }
+/* The build's list of every spec's own page, folded. It is not drawn by the script, so it
+   is in the page with scripts on and off. */
+.specnav { margin-top: 14px; font-size: 13px; color: var(--ink-dim); }
+.specpages > summary { cursor: pointer; color: var(--ink); font-weight: 600; min-height: 24px; }
+.specpages > summary span { font-weight: 400; color: var(--ink-faint); margin-left: 6px; }
+.specpages ul { list-style: none; margin: 0; padding: 0; }
+.sp-roles > li { margin-top: 8px; }
+.sp-roles b { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; }
+.sp-roles ul { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 2px; }
+.sp-roles a { display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- compare: tray and sheet ---------- */
 .cmp-tray { position: fixed; right: 16px; bottom: 16px; z-index: 40; background: var(--bg-2); border: 1px solid var(--edge-2); border-radius: 12px; padding: 10px 12px; display: none; flex-direction: column; gap: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); max-width: 270px; font-size: 13px; }
@@ -413,6 +448,8 @@ p.fine { margin-top: 18px; }
   .hf-more > summary { padding: 8px 0; }
   .hf-day h3 a, .d-sec .by a { display: inline-block; padding: 8px 0; }
   .pages a { padding: 6px 0; }
+  .sgrid tbody th a, .sp-roles a { display: inline-block; padding: 8px 0; }
+  .specpages > summary { padding: 10px 0; }
   .toolbtn, .ov-close, .cmp-go { min-height: 40px; }
   .cmp-item button, .cmp-clear { min-width: 40px; min-height: 40px; }
   .sortsel { min-height: 40px; }
@@ -451,8 +488,10 @@ p.fine { margin-top: 18px; }
   <p class="note" id="scorenote"></p>
   <p class="note" id="freshnote"></p>
   <div class="strips"><div id="changes"></div><div id="hotfixes"></div></div>
-  <div id="tables"></div>
+  <!-- Until the script draws the grid, this holds the build's plain table of every spec. -->
+  <div id="tables">__STATIC_GRID__</div>
   <footer id="sources" role="contentinfo"></footer>
+  <nav class="specnav" aria-label="Spec pages">__SPEC_PAGE_LINKS__</nav>
 </main>
 <div class="cmp-tray" id="cmptray" role="region" aria-label="Specs picked to compare"></div>
 <div class="ov" id="ov"><div class="ov-panel" role="dialog" aria-modal="true" aria-labelledby="ov-title"><div class="ov-top"><h2 id="ov-title"></h2><button type="button" class="ov-close" id="ov-close">Close</button></div><div id="ov-body"></div></div></div>
@@ -460,6 +499,10 @@ p.fine { margin-top: 18px; }
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
 (() => {
+  /* The page-start hold (see the style rule): lifted by the last line here, once the page
+     is drawn, and by any error on the way, so a failed start still shows the build's table. */
+  const booted = () => document.documentElement.classList.add("booted");
+  window.addEventListener("error", booted);
   /* Fonts first, so the swap happens as early as it can. */
   { const l = document.createElement("link"); l.rel = "stylesheet";
     l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap";
@@ -964,8 +1007,27 @@ p.fine { margin-top: 18px; }
   /* #dps / #tank / #healer pick a role, on load and on a same-page link or Back.
      replaceState does not fire hashchange, so the page's own writes cannot loop. */
   const roleFromHash = () => P.roles.find(r => "#" + r.toLowerCase() === location.hash.toLowerCase()) ?? "All";
-  window.addEventListener("hashchange", () => { state.role = roleFromHash(); render(); });
-  state.role = roleFromHash();
+  /* #spec=<id> is the link each spec's own page (under specs/, written by the build) sends
+     its reader back on: it shows every role, opens that spec's row when the row has
+     something to open, and brings it into view. Any other spec hash is ignored. */
+  const specFromHash = () => { const id = /^#spec=([a-z0-9-]+)$/.exec(location.hash)?.[1]; return id && specById.has(id) ? id : null; };
+  const applyHash = () => {
+    state.role = roleFromHash();
+    const id = specFromHash();
+    if (!id) return null;
+    const r = specById.get(id);
+    state.starOnly = false;
+    if (r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length) state.open.add(id);
+    return id;
+  };
+  const revealSpec = id => {
+    const row = id && tables.querySelector(`.row[data-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "start" });
+    (row.querySelector("button[data-open]") ?? row.querySelector("button[data-star]"))?.focus({ preventScroll: true });
+  };
+  window.addEventListener("hashchange", () => { const id = applyHash(); render(); revealSpec(id); });
+  const arrived = applyHash();
   render();
   renderTray();
 
@@ -1014,6 +1076,10 @@ p.fine { margin-top: 18px; }
        ${outlets}</div>
      <div>${notListed}${hotfixNote}${discordNote}${creatorNote}</div></div>
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning.</p>`;
+  /* Last, once the page is drawn and has its full height: the hold lifts, and a spec named
+     in the address comes into view (its row takes focus, which a held row cannot). */
+  booted();
+  revealSpec(arrived);
 })();
 </script>
 </body>

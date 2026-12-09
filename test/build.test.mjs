@@ -179,12 +179,15 @@ test("the template holds no Forever data of its own", () => {
 });
 
 /* 2026-12-08: robots.txt and sitemap.xml returned 404 on the live site. */
-test("robots.txt points at the sitemap, and the sitemap is this one page dated by its newest read", () => {
+test("robots.txt points at the sitemap, and the sitemap gives the tracker its own address, dated by its newest read", () => {
   assert.equal(robotsTxt(), "User-agent: *\nAllow: /\n\nSitemap: https://forever.wowspectracker.com/sitemap.xml\n");
   const payload = buildPayload(loadData());
   assert.match(payload.latestSnapshot, /^\d{4}-\d{2}-\d{2}$/);
-  const xml = sitemapXml(payload.latestSnapshot);
-  assert.deepEqual([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]), ["https://forever.wowspectracker.com/"]);
-  assert.ok(xml.includes(`<lastmod>${payload.latestSnapshot}</lastmod>`));
-  assert.ok(!sitemapXml(null).includes("lastmod") && !sitemapXml("yesterday").includes("lastmod"), "no date is better than a made-up one");
+  const xml = sitemapXml(["index.html", "specs/a-b.html"], payload.latestSnapshot);
+  assert.deepEqual([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]),
+    ["https://forever.wowspectracker.com/", "https://forever.wowspectracker.com/specs/a-b.html"]);
+  assert.equal(xml.split(`<lastmod>${payload.latestSnapshot}</lastmod>`).length - 1, 2, "every page is drawn from the same lists, so each carries the date");
+  const undated = [sitemapXml(["index.html"], null), sitemapXml(["index.html"], "yesterday")];
+  assert.ok(undated.every(x => !x.includes("lastmod")), "no date is better than a made-up one");
+  /* test/spec-pages.test.mjs holds the sitemap to the pages a build really wrote. */
 });

@@ -1,7 +1,9 @@
 /* data/ + src/template.html -> dist/index.html, one self-contained page, plus the icon
-   files, the link-preview card, robots.txt and sitemap.xml beside it. The build refuses to run on validation errors. Nothing here reads the
-   clock, so the same data always builds the same page. */
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
+   files, the link-preview card, robots.txt and sitemap.xml beside it, and one static page
+   per spec under dist/specs/ (src/render-spec-page.mjs). The build refuses to run on
+   validation errors. Nothing here reads the clock, so the same data always builds the
+   same pages. */
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -10,6 +12,7 @@ import { ROLES, consensusFor } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
 import { movementFor } from "./changes.mjs";
 import { hotfixFeed } from "./hotfixes.mjs";
+import { esc, dayText, specPagePlan, specPageLinksHtml, renderSpecPages, SPEC_PAGE_DIR } from "./render-spec-page.mjs";
 
 /* Copied from src/assets/ into dist/ beside the page: the sized icons that shortcut and
    touch launchers fetch. The tab icon itself is an inline SVG in the template. */
@@ -20,16 +23,60 @@ export const PREVIEW_CARD = "og-card.png";
 export const STATIC_ASSETS = [...ICON_ASSETS, PREVIEW_CARD];
 export const SITE_URL = "https://forever.wowspectracker.com/";
 
-/* What a crawler is told (2026-12-08): both files returned 404 until then. The site is
-   one page, so the sitemap is one address; its lastmod is the newest date a list was
+/* What a crawler is told (2026-12-08): both files returned 404 until then. The sitemap
+   lists exactly the pages this build wrote, by the names it wrote them under: the tracker
+   ("index.html", listed as the site's own address) and one page per spec. Every one is
+   drawn from the same lists, so each carries the same lastmod, the newest date a list was
    read, the one date the data owns. Reads no clock. */
 export function robotsTxt() {
   return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`;
 }
-export function sitemapXml(latestSnapshot) {
+export function sitemapXml(pages, latestSnapshot) {
   const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(latestSnapshot ?? "") ? `<lastmod>${latestSnapshot}</lastmod>` : "";
+  const urls = pages.map(name => `  <url><loc>${esc(SITE_URL + (name === "index.html" ? "" : name))}</loc>${lastmod}</url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE_URL}</loc>${lastmod}</url>\n</urlset>\n`;
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+}
+
+/* THE GRID BEFORE THE SCRIPT RUNS (2026-12-08; the retail tracker's choice the same day: a
+   plain visible table). The specs and their letters existed only in the script-drawn
+   payload, so the HTML a crawler or a no-script reader received named no spec. This writes
+   one table into the grid's mount (#tables): spec, class, role and the consensus letter
+   with its score, in the page's default order. render() in the template overwrites #tables
+   on startup, so with scripts on nothing is drawn twice.
+   It takes the PAYLOAD, the same object renderHtml serialises for the page's script, so a
+   letter here cannot differ from the one the script draws. The order restates the
+   template's default view: every role in payload.roles order, and within a role the
+   consensus mean, highest first, then "Spec Class" by name. A browser test compares it
+   with the drawn grid row for row, so a change to the template's default sort reds until
+   this follows. It uses none of the classes the drawn grid uses (.row, .tier, .spec-txt),
+   so no test can count a static row as a drawn one.
+   Each spec name links to that spec's own page. Those are the links a crawler and a
+   no-script reader get; the "Spec pages" list under the footer carries the same ones once
+   the script has replaced this table. */
+export function staticGridRows(payload) {
+  const pageOf = new Map(specPagePlan(payload).map(p => [p.spec, p]));
+  const name = s => `${s.spec} ${s.class}`, mean = s => s.consensus?.mean ?? -1;
+  return (payload.roles ?? []).flatMap(role => payload.specs.filter(s => s.role === role)
+    .sort((a, b) => mean(b) - mean(a) || name(a).localeCompare(name(b), "en"))
+    .map(s => ({
+      id: s.id, spec: s.spec, class: s.class, role: s.role,
+      tier: s.consensus?.tier ?? null, score: s.consensus?.score ?? null,
+      page: pageOf.get(s).name, label: pageOf.get(s).label
+    })));
+}
+export function staticGridHtml(payload) {
+  const rows = staticGridRows(payload).map(r =>
+    `<tr><th scope="row"><a href="${esc(r.page)}" aria-label="${esc(r.label)}">${esc(r.spec)}</a></th><td>${esc(r.class)}</td><td>${esc(r.role)}</td>` +
+    `<td><b class="sg-t">${esc(r.tier ?? "—")}</b>${r.score == null ? "" : ` <span class="sg-n">${esc(r.score)}</span>`}</td></tr>`);
+  const outlets = (payload.sources ?? []).map(s => s.name);
+  const read = dayText(payload.latestSnapshot);
+  return `<table class="sgrid">\n` +
+    `<caption>WoW: Forever PvE tier list consensus, patch ${esc(payload.patch?.label ?? "")}: every spec's consensus letter and its 0 to 100 score` +
+    `${outlets.length ? `, the average of ${esc(outlets.join(", "))}` : ""}. Ranks compare within a role.` +
+    `${read ? ` Lists last read <time datetime="${esc(payload.latestSnapshot)}">${read}</time>.` : ""}</caption>\n` +
+    `<thead><tr><th scope="col">Spec</th><th scope="col">Class</th><th scope="col">Role</th><th scope="col">Consensus</th></tr></thead>\n` +
+    `<tbody>\n${rows.join("\n")}\n</tbody>\n</table>`;
 }
 
 /* Competition ranking within a role on the consensus mean: equal means share a rank
@@ -169,11 +216,21 @@ export function embedJson(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(LINE_SEPS, c => c === LS ? "\\u2028" : "\\u2029");
 }
 
+/* The template's three slots, all filled from the one payload object: the JSON the page's
+   script reads, the static table in the grid's mount, and the list of spec pages. One pass
+   over the TEMPLATE, so an inserted value is never scanned again and data that happens to
+   spell a slot's name stays data. */
+export const PAYLOAD_TOKEN = "__PAYLOAD__", STATIC_GRID_TOKEN = "__STATIC_GRID__", SPEC_PAGE_LINKS_TOKEN = "__SPEC_PAGE_LINKS__";
 export function renderHtml(template, payload) {
-  const marker = "__PAYLOAD__";
-  const at = template.indexOf(marker);
-  if (at === -1 || template.indexOf(marker, at + 1) !== -1) throw new Error("template.html must contain __PAYLOAD__ exactly once");
-  return template.slice(0, at) + embedJson(payload) + template.slice(at + marker.length);
+  const slots = {
+    [PAYLOAD_TOKEN]: () => embedJson(payload),
+    [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),
+    [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload)
+  };
+  for (const token of Object.keys(slots)) {
+    if (template.split(token).length !== 2) throw new Error(`template.html must contain ${token} exactly once`);
+  }
+  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS)__/g, token => slots[token]());
 }
 
 /* The page's one executable script: the last bare <script> block. The payload sits in a
@@ -207,6 +264,28 @@ export function finishHtml(html, template) {
   return out.replace(charset, `${charset}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
 }
 
+/* Write the whole site into `outDir` from one payload: the tracker page, the images, one
+   static page per spec, robots.txt, and a sitemap that lists the pages just written.
+   Returns what it wrote. The spec folder is emptied first, so a spec that left the roster
+   leaves no page behind. A test builds into a temporary folder through this. */
+export function writeSite(data, outDir = join(ROOT, "dist")) {
+  const payload = buildPayload(data);
+  const template = readFileSync(join(ROOT, "src", "template.html"), "utf8");
+  const html = finishHtml(renderHtml(template, payload), template);
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "index.html"), html);
+  for (const name of STATIC_ASSETS) copyFileSync(join(ROOT, "src", "assets", name), join(outDir, name));
+  const specPages = renderSpecPages(payload, { siteUrl: SITE_URL });
+  const specDir = join(outDir, SPEC_PAGE_DIR);
+  rmSync(specDir, { recursive: true, force: true });
+  mkdirSync(specDir, { recursive: true });
+  for (const page of specPages) writeFileSync(join(outDir, ...page.name.split("/")), page.html);
+  const pages = ["index.html", ...specPages.map(p => p.name)];
+  writeFileSync(join(outDir, "robots.txt"), robotsTxt());
+  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, payload.latestSnapshot));
+  return { payload, pages, specPages: specPages.map(p => p.name) };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const data = loadData();
   const errors = validateData(data);
@@ -214,14 +293,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     console.error(`build refused, ${errors.length} validation error(s):\n` + errors.map(e => "  - " + e).join("\n"));
     process.exit(1);
   }
-  const payload = buildPayload(data);
-  const template = readFileSync(join(ROOT, "src", "template.html"), "utf8");
-  const html = finishHtml(renderHtml(template, payload), template);
-  mkdirSync(join(ROOT, "dist"), { recursive: true });
-  writeFileSync(join(ROOT, "dist", "index.html"), html);
-  for (const name of STATIC_ASSETS) copyFileSync(join(ROOT, "src", "assets", name), join(ROOT, "dist", name));
-  writeFileSync(join(ROOT, "dist", "robots.txt"), robotsTxt());
-  writeFileSync(join(ROOT, "dist", "sitemap.xml"), sitemapXml(payload.latestSnapshot));
+  const { payload, specPages } = writeSite(data);
   const rated = payload.specs.filter(s => s.consensus).length;
-  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, lists read ${payload.latestSnapshot ?? "never"}`);
+  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, lists read ${payload.latestSnapshot ?? "never"}; ${specPages.length} spec pages in dist/${SPEC_PAGE_DIR}/`);
 }
+
