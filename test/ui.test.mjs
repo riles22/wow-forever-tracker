@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE_URL } from "../src/build.mjs";
 import { specPagePlan, renderSpecPages } from "../src/render-spec-page.mjs";
+import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, withoutVisitCounting } from "../src/analytics.mjs";
 import { creatorFixture } from "./fixtures/creators.mjs";
 
 async function findPlaywright() {
@@ -112,18 +113,25 @@ before(async () => {
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   origin = `http://127.0.0.1:${server.address().port}/`;
-  browser = await pw.chromium.launch();
+  /* No page this file opens may reach the visit counter: a spec page's pixel fires
+     wherever the page is opened, so every context refuses the counter's two hosts
+     (src/analytics.mjs; the "visit counter" test below proves the block). */
+  browser = withoutVisitCounting(await pw.chromium.launch());
 });
 after(async () => { await browser?.close(); server?.close(); });
 
 /* A fresh context per test: its own localStorage, its own viewport. `problems` collects
-   console errors, page errors and anything the Content-Security-Policy blocked. */
+   console errors, page errors and anything the Content-Security-Policy blocked. The one
+   error left out is the browser's note that a request to the visit counter failed, which
+   is this file's own block at work; a policy refusal is worded differently and is kept. */
+const toCounter = address => { try { return VISIT_COUNTER_HOSTS.includes(new URL(address).hostname); } catch { return false; } };
+const counterRefusedHere = m => m.text().startsWith("Failed to load resource") && toCounter(m.location().url);
 async function open({ viewport = DESKTOP, touch = false, hash = "", path = "", js = true } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, javaScriptEnabled: js });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
   const page = await ctx.newPage();
   const problems = [];
-  page.on("console", m => { if (m.type() === "error") problems.push(m.text()); });
+  page.on("console", m => { if (m.type() === "error" && !counterRefusedHere(m)) problems.push(m.text()); });
   page.on("pageerror", e => problems.push(String(e)));
   await page.goto(origin + path + hash);
   return { ctx, page, problems };
@@ -635,4 +643,75 @@ test("#spec= on arrival: a row with nothing to open comes into view unopened, an
     await b.page.click('#roles button[data-role="DPS"]');
     assert.equal(await b.page.evaluate(() => location.hash), "#dps", "a role button takes the address over, as before");
   } finally { await a.ctx.close(); await b.ctx.close(); await c.ctx.close(); }
+});
+
+/* 2026-12-08 (owner choice: GoatCounter, on this tracker's own site there). Two things only
+   a browser can show: each kind of page asks the counter in its own way and nothing else
+   leaves for it, and a test run never reaches the counter, so opening every spec page here
+   records no visit. */
+test("visit counter: the tracker injects the pinned script, a spec page asks for one pixel, and a test run reaches neither", { skip }, async () => {
+  const watch = page => {
+    const seen = { asked: [], failed: [], finished: [], errors: [] };
+    page.on("request", r => { if (toCounter(r.url())) seen.asked.push(r.url()); });
+    page.on("requestfailed", r => { if (toCounter(r.url())) seen.failed.push(r.url()); });
+    page.on("requestfinished", r => { if (toCounter(r.url())) seen.finished.push(r.url()); });
+    page.on("pageerror", e => seen.errors.push(String(e)));
+    page.on("console", m => { if (m.type() === "error" && !counterRefusedHere(m)) seen.errors.push(m.text()); });
+    return seen;
+  };
+  const fonts = ctx => ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
+
+  /* The tracker: one injected script element, pinned, and its request refused here. */
+  const on = await browser.newContext({ viewport: DESKTOP });
+  try {
+    await fonts(on);
+    const page = await on.newPage(), seen = watch(page);
+    await page.goto(origin, { waitUntil: "load" });
+    await page.waitForTimeout(300);
+    const tag = await page.evaluate(() => {
+      const all = [...document.querySelectorAll("script[data-goatcounter]")], g = all[0];
+      return { count: all.length, endpoint: g?.getAttribute("data-goatcounter"), src: g?.src, integrity: g?.integrity, cross: g?.crossOrigin, isAsync: g?.async,
+        inHead: g?.parentElement === document.head, counted: typeof window.goatcounter?.count === "function" };
+    });
+    assert.deepEqual(tag, { count: 1, endpoint: VISIT_COUNTER.endpoint, src: VISIT_COUNTER.script, integrity: VISIT_COUNTER.integrity, cross: "anonymous", isAsync: true, inHead: true, counted: false },
+      "one pinned, async counter script; it never ran in a test");
+    assert.deepEqual(seen.asked, [VISIT_COUNTER.script], "the page asked for the counter's script and nothing else of the counter's");
+    assert.deepEqual(seen.failed, seen.asked, "and this test browser refused it");
+    assert.deepEqual(seen.finished, [], "no request to the counter completes in a test run");
+    assert.deepEqual(seen.errors, [], "the page runs the same without it");
+    assert.equal(await page.locator(".row").count(), P.specs.length);
+    assert.equal(await page.locator('#sources a[href="https://www.goatcounter.com/"]').count(), 1, "the footer says visits are counted");
+    assert.match(await page.locator("#sources").innerText(), /Page visits are counted with GoatCounter, which sets no cookies\./);
+  } finally { await on.close(); }
+
+  /* Spec pages, scripts off: exactly one request for the counter, for this page's own path
+     and name, refused here; and the pixel takes no room. One ordinary page and one of the
+     two that carry a role in their name. */
+  const two = SPEC_PLAN.find(e => e.label.includes("(")) ?? SPEC_PLAN.at(-1);
+  for (const entry of new Set([SPEC_PLAN[0], two])) {
+    const off = await browser.newContext({ viewport: PHONE, javaScriptEnabled: false });
+    try {
+      await fonts(off);
+      const page = await off.newPage(), seen = watch(page);
+      await page.goto(origin + entry.name, { waitUntil: "load" });
+      await page.waitForTimeout(300);
+      assert.equal(seen.asked.length, 1, `${entry.name}: one request for the counter`);
+      const asks = new URL(seen.asked[0]);
+      assert.equal(asks.origin + asks.pathname, VISIT_COUNTER.endpoint, "to the counter's endpoint");
+      assert.equal(asks.searchParams.get("p"), "/" + entry.name, "naming this page's own path");
+      assert.equal(asks.searchParams.get("t"), entry.label, "and the name its links show");
+      assert.deepEqual([...asks.searchParams.keys()].sort(), ["p", "t"], "path and title, nothing else");
+      assert.deepEqual(seen.finished, [], "no counter request completes in a test run");
+      assert.deepEqual(seen.failed, seen.asked, "the test browser refused it");
+      assert.deepEqual(seen.errors, []);
+      const pixel = page.locator(`img[src^="${VISIT_COUNTER.endpoint}"]`);
+      const box = await pixel.boundingBox();
+      assert.ok(box && box.width <= 1 && box.height <= 1, "the pixel takes no room");
+      const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+      const withPixel = await height();
+      await pixel.evaluate(img => img.remove());
+      assert.equal(await height(), withPixel, "and the page is the same height without it");
+      assert.equal(await page.locator('footer a[href="https://www.goatcounter.com/"]').count(), 1, "the footer says visits are counted");
+    } finally { await off.close(); }
+  }
 });

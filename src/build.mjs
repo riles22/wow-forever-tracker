@@ -13,6 +13,7 @@ import { validateData } from "./validate.mjs";
 import { movementFor } from "./changes.mjs";
 import { hotfixFeed } from "./hotfixes.mjs";
 import { esc, dayText, specPagePlan, specPageLinksHtml, renderSpecPages, SPEC_PAGE_DIR } from "./render-spec-page.mjs";
+import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 
 /* Copied from src/assets/ into dist/ beside the page: the sized icons that shortcut and
    touch launchers fetch. The tab icon itself is an inline SVG in the template. */
@@ -216,21 +217,24 @@ export function embedJson(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(LINE_SEPS, c => c === LS ? "\\u2028" : "\\u2029");
 }
 
-/* The template's three slots, all filled from the one payload object: the JSON the page's
-   script reads, the static table in the grid's mount, and the list of spec pages. One pass
-   over the TEMPLATE, so an inserted value is never scanned again and data that happens to
-   spell a slot's name stays data. */
+/* The template's slots. Three are filled from the one payload object: the JSON the page's
+   script reads, the static table in the grid's mount, and the list of spec pages. Three
+   are the visit counter's values (src/analytics.mjs), written into the page's script. One
+   pass over the TEMPLATE, so an inserted value is never scanned again and data that
+   happens to spell a slot's name stays data. */
 export const PAYLOAD_TOKEN = "__PAYLOAD__", STATIC_GRID_TOKEN = "__STATIC_GRID__", SPEC_PAGE_LINKS_TOKEN = "__SPEC_PAGE_LINKS__";
+export const VISIT_COUNTER_TOKENS = Object.freeze({ __GC_ENDPOINT__: VISIT_COUNTER.endpoint, __GC_SCRIPT__: VISIT_COUNTER.script, __GC_INTEGRITY__: VISIT_COUNTER.integrity });
 export function renderHtml(template, payload) {
   const slots = {
     [PAYLOAD_TOKEN]: () => embedJson(payload),
     [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),
-    [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload)
+    [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
+    ...Object.fromEntries(Object.entries(VISIT_COUNTER_TOKENS).map(([token, value]) => [token, () => value]))
   };
   for (const token of Object.keys(slots)) {
     if (template.split(token).length !== 2) throw new Error(`template.html must contain ${token} exactly once`);
   }
-  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS)__/g, token => slots[token]());
+  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
 }
 
 /* The page's one executable script: the last bare <script> block. The payload sits in a
@@ -247,18 +251,21 @@ const scriptTagCount = html => html.toLowerCase().split("<script").length - 1;
 /* Finish the page: LF line ends (a CRLF checkout on Windows would otherwise hash
    differently from what a browser hashes, and from the Linux build that deploys), then a
    Content-Security-Policy that allows exactly the script this template authored. Nothing
-   else may load but the two font origins and same-origin icons. The build refuses a page
-   with more script tags than the template has, so a value that slipped past embedJson
-   could not be blessed. Modeled on the retail tracker's build. */
+   else may load but the two font origins, same-origin icons and the visit counter. The
+   counter (src/analytics.mjs) adds exactly three sources: its one pinned script file, the
+   endpoint that script reports to, and the same endpoint as an image, which is the
+   script's own fallback when the report is refused. The build refuses a page with more
+   script tags than the template has, so a value that slipped past embedJson could not be
+   blessed. Modeled on the retail tracker's build. */
 export function finishHtml(html, template) {
   const out = html.replace(/\r\n?/g, "\n");
   if (scriptTagCount(out) !== scriptTagCount(template)) {
     throw new Error(`the page has ${scriptTagCount(out)} script tag(s) but template.html authors ${scriptTagCount(template)}; refusing to build`);
   }
   const hash = createHash("sha256").update(executableScript(out), "utf8").digest("base64");
-  const csp = `default-src 'none'; script-src 'sha256-${hash}'; ` +
+  const csp = `default-src 'none'; script-src 'sha256-${hash}' ${VISIT_COUNTER.script}; ` +
     "style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; " +
-    "img-src 'self' data:; base-uri 'none'; form-action 'none'";
+    `img-src 'self' data: ${VISIT_PIXEL_IMG_SRC}; connect-src ${VISIT_COUNTER.endpoint}; base-uri 'none'; form-action 'none'`;
   const charset = '<meta charset="utf-8">';
   if (!out.includes(charset)) throw new Error(`template.html must contain ${charset}`);
   return out.replace(charset, `${charset}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);

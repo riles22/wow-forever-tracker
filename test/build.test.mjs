@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml } from "../src/build.mjs";
+import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
+import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, visitPixelHTML } from "../src/analytics.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
@@ -97,18 +98,57 @@ test("the masthead links the retail tracker once, and shows this page as plain t
 
 const finished = () => finishHtml(renderHtml(template, buildPayload(loadData())), template);
 const lastScript = html => { const a = html.lastIndexOf("<script>"); return html.slice(a + 8, html.indexOf("</script>", a)); };
+const csp = html => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? "";
 
-test("the finished page allows exactly its own script, and nothing but fonts and same-origin icons", () => {
+test("the finished page allows exactly its own script, and nothing but fonts, same-origin icons and the visit counter", () => {
   const html = finished();
   const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? "";
   const hash = createHash("sha256").update(lastScript(html), "utf8").digest("base64");
-  assert.ok(csp.includes(`script-src 'sha256-${hash}'`), "the CSP hash is the hash of the page's one script");
+  const directive = name => csp.split("; ").find(d => d.startsWith(name + " "))?.split(" ").slice(1) ?? null;
   assert.ok(csp.startsWith("default-src 'none'"));
-  assert.ok(!/script-src[^;]*(unsafe-inline|unsafe-eval|https?:)/.test(csp), "no script may load from anywhere else");
-  assert.match(csp, /img-src 'self' data:/);
+  /* The visit counter (src/analytics.mjs) is the policy's only outside script, its only
+     connection and its only outside image, each named in full: no host on its own, no
+     wildcard, no unsafe-inline. */
+  assert.deepEqual(directive("script-src"), [`'sha256-${hash}'`, VISIT_COUNTER.script], "the page's one script by its hash, and the counter's pinned file");
+  assert.deepEqual(directive("img-src"), ["'self'", "data:", VISIT_COUNTER.endpoint], "same-origin and inline icons, and the counter's pixel");
+  assert.deepEqual(directive("connect-src"), [VISIT_COUNTER.endpoint], "the only connection is the counter's endpoint");
+  assert.deepEqual(csp.split("; ").map(d => d.split(" ")[0]), ["default-src", "script-src", "style-src", "font-src", "img-src", "connect-src", "base-uri", "form-action"], "and no other directive");
+  assert.ok(!/unsafe-eval|\*/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp));
   assert.match(csp, /base-uri 'none'; form-action 'none'/);
   assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<title>"), "the policy comes before anything it governs");
   assert.ok(!html.includes("\r"), "the page is LF, so the hash is the same on every checkout");
+});
+
+/* Visit counting (2026-12-08, owner choice: GoatCounter, on this tracker's own site there).
+   What the browser cannot be asked without reaching the counter is pinned here. */
+test("the visit counter: a versioned script with its hash, this tracker's own site, and each value written once by the build", () => {
+  assert.equal(VISIT_COUNTER.endpoint, "https://wowspectracker-forever.goatcounter.com/count", "the Forever tracker's own GoatCounter site, never the retail one");
+  assert.equal(VISIT_COUNTER.script, "https://gc.zgo.at/count.v5.js");
+  assert.match(VISIT_COUNTER.script, /^https:\/\/gc\.zgo\.at\/count\.v\d+\.js$/, "a versioned file, so its bytes cannot change under the hash");
+  assert.equal(VISIT_COUNTER.integrity, "sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ");
+  assert.match(VISIT_COUNTER.integrity, /^sha384-[A-Za-z0-9+/]{64}$/);
+  assert.deepEqual([...VISIT_COUNTER_HOSTS].sort(), ["gc.zgo.at", "wowspectracker-forever.goatcounter.com"]);
+  assert.deepEqual(Object.values(VISIT_COUNTER_TOKENS), [VISIT_COUNTER.endpoint, VISIT_COUNTER.script, VISIT_COUNTER.integrity]);
+  /* The template names no counter value: each is a slot the build fills, once. */
+  for (const [token, value] of Object.entries(VISIT_COUNTER_TOKENS)) {
+    assert.equal(template.split(token).length, 2, `template.html holds ${token} once`);
+    assert.ok(!template.includes(value), `template.html does not write ${value} itself`);
+    assert.throws(() => renderHtml(template.replace(token, ""), buildPayload(loadData())), new RegExp(`must contain ${token} exactly once`));
+  }
+  assert.ok(!/goatcounter\.com\/count|gc\.zgo\.at|sha384-/.test(template));
+  const html = finished(), script = lastScript(html);
+  for (const value of Object.values(VISIT_COUNTER)) assert.equal(html.split(value).length - 1 - (csp(html).split(value).length - 1), 1, `${value} is written once outside the policy`);
+  assert.ok(script.includes(`g.integrity = "${VISIT_COUNTER.integrity}"; g.crossOrigin = "anonymous";`), "pinned, and fetched without credentials");
+  assert.ok(script.includes(`g.setAttribute("data-goatcounter", "${VISIT_COUNTER.endpoint}");`));
+  assert.ok(script.includes(`g.src = "${VISIT_COUNTER.script}";`));
+  assert.ok(script.includes("g.async = true;"), "async, so nothing waits for it");
+  assert.equal(html.toLowerCase().split("<script").length, template.toLowerCase().split("<script").length, "injected by the page's own script, not written as a tag");
+  /* The page says so, where its other notes are. */
+  assert.ok(script.includes('Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.'));
+  /* The pixel a script-free page carries: path and title, percent-encoded, out of the flow. */
+  assert.equal(visitPixelHTML("/specs/a-b.html", `A "B" <c> & d`),
+    `<img src="${VISIT_COUNTER.endpoint}?p=%2Fspecs%2Fa-b.html&amp;t=A%20%22B%22%20%3Cc%3E%20%26%20d" alt="" width="1" height="1" style="position:absolute;top:0;left:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none">`);
+  assert.throws(() => visitPixelHTML("specs/a-b.html", "x"), /must start with/);
 });
 
 test("a CRLF checkout builds the same page as an LF one", () => {

@@ -13,6 +13,7 @@ import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, static
   PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN } from "../src/build.mjs";
 import { specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, esc, dayText,
   SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
+import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const pageTemplate = readSpecPageTemplate();
@@ -193,8 +194,16 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.equal(html.match(/<link rel="canonical"/g).length, 1);
 
     const csp = tag(html, /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/);
-    assert.equal(csp, "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'");
+    assert.equal(csp, `default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: ${VISIT_COUNTER.endpoint}; base-uri 'none'; form-action 'none'`,
+      `${name}: the policy admits the visit pixel's endpoint and no other outside image, script or connection`);
     assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<title>"), "the policy comes before anything it governs");
+    /* Its one image is its own visit pixel (src/analytics.mjs): this page's path and the
+       name its links show, the last thing in the body, and the footer says it is counted. */
+    const pixel = visitPixelHTML(`/${name}`, plan[i].label);
+    assert.equal(html.split("<img").length - 1, 1, `${name} has one image`);
+    assert.ok(html.includes(`</main>\n${pixel}\n</body>`), `${name}: the image is the pixel for /${name}`);
+    assert.ok(pixel.includes(`?p=${encodeURIComponent(`/${name}`)}&amp;t=`) && pixel.includes("position:absolute"), "its own path, and out of the flow");
+    assert.ok(html.includes('Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.'), `${name} says its visits are counted`);
     assert.ok(!/<script/i.test(html), `${name} has no script`);
     assert.ok(!/\son[a-z]+=/i.test(html.replace(/<style>[\s\S]*?<\/style>/, "")), `${name} has no inline handler`);
     assert.ok(!html.includes("\r"));
@@ -310,7 +319,14 @@ test("a hostile spec, class, outlet, list or raid name prints as text on the tab
   const html = finishHtml(renderHtml(template, p), template);
   const pages = renderSpecPages(p, { siteUrl: SITE_URL });
   assert.equal(pages.length, p.specs.length);
-  for (const [what, text] of [["the tracker page", html], ...pages.map(x => [x.name, x.html])]) {
+  /* A spec page's one image is its own visit pixel (src/analytics.mjs). It is taken out by
+     its exact text, for this page's path and name, so any other image still fails. */
+  const hostilePlan = specPagePlan(p);
+  const ownPixel = name => { const e = hostilePlan.find(x => x.name === name); return e ? visitPixelHTML(`/${e.name}`, e.label) : null; };
+  for (const [what, full] of [["the tracker page", html], ...pages.map(x => [x.name, x.html])]) {
+    const pixel = ownPixel(what);
+    if (pixel) assert.equal(full.split(pixel).length, 2, `${what} carries its own pixel once`);
+    const text = pixel ? full.replace(pixel, "") : full;
     assert.ok(!/<img/i.test(text), `${what}: an image tag got through`);
     assert.ok(!text.includes("</td></table><script>"), `${what}: markup got through`);
   }

@@ -517,6 +517,15 @@ p.fine { margin-top: 18px; }
   { const l = document.createElement("link"); l.rel = "stylesheet";
     l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap";
     document.head.appendChild(l); }
+  /* Visit counter (GoatCounter; src/analytics.mjs holds the three values and the reasons).
+     Injected here, not written as a tag, so the build's count of authored script tags is
+     unchanged; async, so nothing waits for it, and pinned by its integrity hash. The
+     script itself declines to count localhost, private addresses and file: pages. */
+  { const g = document.createElement("script"); g.async = true;
+    g.integrity = "__GC_INTEGRITY__"; g.crossOrigin = "anonymous";
+    g.setAttribute("data-goatcounter", "__GC_ENDPOINT__");
+    g.src = "__GC_SCRIPT__";
+    document.head.appendChild(g); }
 
   const P = JSON.parse(document.getElementById("payload").textContent);
   const $ = id => document.getElementById(id);
@@ -1085,7 +1094,7 @@ p.fine { margin-top: 18px; }
        (RAID ? ` <span class="pretag">pre-raid</span> marks a list whose letters last changed before the raid unlock on ${esc(fmtDate(RAID.unlock))}, a date read from <a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a> on ${esc(fmtDate(RAID.asOf))}.` : "") + `</p>
        ${outlets}</div>
      <div>${notListed}${hotfixNote}${discordNote}${creatorNote}</div></div>
-     <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning.</p>`;
+     <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning. Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>`;
   /* Last, once the page is drawn and has its full height: the hold lifts, and a spec named
      in the address comes into view (its row takes focus, which a held row cannot). */
   booted();
