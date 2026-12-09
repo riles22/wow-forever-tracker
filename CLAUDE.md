@@ -435,6 +435,14 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   browser test proves the block. A spec page previewed locally in an ordinary browser
   does record a visit (the script on the tracker page declines localhost; a pixel does
   not). Not verified until the site is live: a visit appearing on the dashboard.
+- **Fan-site notice** (2026-12-08, owner go-ahead). Both footers already said the site is
+  a personal project, not affiliated with Blizzard or any outlet listed. Each now ends
+  with one more paragraph: World of Warcraft and Blizzard Entertainment are Blizzard's
+  trademarks, and a correction or removal request goes to this repository's public issues
+  page. The paragraph is written out in `src/template.html` and in
+  `src/spec-page-template.html`; a build test holds the two to the same words, once each.
+  Left out on purpose: terms of use (no accounts, nothing sold), a cookie notice (no
+  cookies) and a privacy page (the visit-counting line is the whole of it).
 - **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
   same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
   `?` (opens "How to read it"). On a phone it is two lines.
