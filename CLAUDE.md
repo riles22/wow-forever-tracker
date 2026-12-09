@@ -351,7 +351,11 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   (the same bars, opaque and full-bleed) at 180px. The template carries two inline copies,
   the tab icon and the masthead mark, and a build test holds their colours to the SVG. To
   redraw the PNGs, render the two SVGs in a browser at those sizes (transparent background
-  for the favicon only). The head also carries a description, canonical link, and Open
+  for the favicon only). `favicon.ico` (2026-12-08) is `brandmark.svg` again, at 16, 32 and
+  48px, packed as 32-bit BMP entries: no page links it, and it is there for the crawlers
+  and link-preview tools that ask the site's root for `/favicon.ico` without reading the
+  page, which got a 404. Redraw it with the PNGs if the mark changes; a build test pins
+  its three sizes. The head also carries a description, canonical link, and Open
   Graph and Twitter tags, patch-agnostic so nothing there goes stale.
 - **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
   site; the build now writes both (`robotsTxt`, `sitemapXml` in build.mjs). The sitemap is
@@ -559,7 +563,7 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           counter's values, the pixel, and the tests' block) · serve.mjs (the page, its images,
           robots.txt and sitemap.xml by name, and a spec page only when its name is in
           dist/specs/'s own listing) ·
-          assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them;
+          assets/ (brandmark.svg, apple-touch.svg, the two PNGs and favicon.ico drawn from them;
           og-card.html and the og-card.png drawn from it)
 test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes ·
           workflows (action pins, the deploy check's shape, README and LICENSE) ·
@@ -580,6 +584,6 @@ README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test
           Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
           when it changed, start the deploy; the one workflow that pushes to main)
-dist/     index.html + favicon-192.png + apple-touch-icon.png + og-card.png + robots.txt +
+dist/     index.html + favicon-192.png + apple-touch-icon.png + favicon.ico + og-card.png + robots.txt +
           sitemap.xml + specs/<spec>-<class>.html (generated, gitignored)
 ```

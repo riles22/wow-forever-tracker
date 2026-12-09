@@ -14,7 +14,7 @@ const HTML = "text/html; charset=utf-8";
 const FILES = {
   "/": ["index.html", HTML],
   "/index.html": ["index.html", HTML],
-  ...Object.fromEntries(STATIC_ASSETS.map(f => ["/" + f, [f, "image/png"]])),
+  ...Object.fromEntries(STATIC_ASSETS.map(f => ["/" + f, [f, f.endsWith(".ico") ? "image/x-icon" : "image/png"]])),
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
 };

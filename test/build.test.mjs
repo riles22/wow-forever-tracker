@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
+import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, visitPixelHTML } from "../src/analytics.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
@@ -172,6 +172,20 @@ test("every icon the head names is one the build copies, and each is a real PNG"
   }
   const relative = [...template.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"':]+)"/g)].map(m => m[1]);
   assert.deepEqual(relative.sort(), [...ICON_ASSETS].sort(), "no icon link points at a file the build does not ship");
+});
+
+test("the build ships /favicon.ico: the mark at 16, 32 and 48px, linked by no page", () => {
+  assert.equal(ROOT_ICON, "favicon.ico", "the name crawlers and link-preview tools ask the root for");
+  assert.ok(STATIC_ASSETS.includes(ROOT_ICON) && !ICON_ASSETS.includes(ROOT_ICON));
+  const ico = readFileSync(new URL(`../src/assets/${ROOT_ICON}`, import.meta.url));
+  assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1], "an ICO file");
+  const images = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => {
+    const at = 6 + 16 * i;
+    assert.ok(ico.readUInt32LE(at + 12) + ico.readUInt32LE(at + 8) <= ico.length, "every image the directory names is inside the file");
+    return `${ico[at]}x${ico[at + 1]}@${ico.readUInt16LE(at + 6)}`;
+  });
+  assert.deepEqual(images, ["16x16@32", "32x32@32", "48x48@32"]);
+  assert.ok(!template.includes(ROOT_ICON), "the head's icon links stay the inline SVG and the PNGs");
 });
 
 test("the inline brand marks carry the colours of src/assets/brandmark.svg", () => {
