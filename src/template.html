@@ -287,6 +287,16 @@ span.bugbadge { cursor: default; min-height: 0; }
 .sgrid .sg-t { font-weight: 700; color: var(--ink); }
 .sgrid tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 759px) { .sgrid th, .sgrid td { padding-left: 8px; padding-right: 8px; } }
+/* The narrowest phones. The table must fit whatever font the reader's device falls back to
+   (a Linux fallback face is wider than a Windows one, and at 320px the table was wider than
+   the page with it): tighter cells first, and a word may break as the last resort, which
+   also lets the table's own least width shrink to the page. */
+.sgrid th, .sgrid td { overflow-wrap: anywhere; }
+@media (max-width: 419px) {
+  .sgrid { font-size: 11.5px; }
+  .sgrid th, .sgrid td { padding-left: 5px; padding-right: 5px; }
+  .sgrid thead th { letter-spacing: .04em; }
+}
 /* The page-start hold. With scripts on, the grid's mount and the list under the footer are
    laid out but not shown until the script has drawn the page and set html.booted: shown,
    the table was painted and then pushed down by the lines the script fills in above it

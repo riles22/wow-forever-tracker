@@ -94,6 +94,10 @@ for (const { name, html: body } of renderSpecPages(BARE, { siteUrl: SITE_URL }))
 PAGES["/held"] = html.replace("  booted();\n  revealSpec(arrived);\n})();", "  revealSpec(arrived);\n})();");
 if (PAGES["/held"] === html) throw new Error("the /held fixture no longer finds the script's last lines");
 PAGES["/broken"] = html.replace('<script id="payload" type="application/json">{', '<script id="payload" type="application/json">{{');
+/* /widefonts is the tracker on wide fallback faces with every letter spaced out as well,
+   which no font file is needed for: wider than any face a phone is likely to fall back to. */
+PAGES["/widefonts"] = html.replace("</head>", "<style>:root { --body: Verdana, 'DejaVu Sans', sans-serif !important; --mono: 'Lucida Console', 'DejaVu Sans Mono', monospace !important; } body { letter-spacing: .04em; }</style></head>");
+if (PAGES["/widefonts"] === html) throw new Error("the /widefonts fixture found no </head>");
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812 };
 
 let server, browser, origin;
@@ -483,11 +487,23 @@ test("static table, scripts off: it is the grid, shown, in the drawn grid's defa
     assert.ok(box.height > 28 * P.specs.length * 0.6, "the table is laid out, not collapsed");
     assert.equal(await off.page.locator(".row").count(), 0, "no script ran");
     assert.equal(await off.page.locator(".specnav a").count(), P.specs.length);
-    for (const viewport of [PHONE, NARROW]) {
-      await off.page.setViewportSize(viewport);
-      const m = await off.page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, table: document.querySelector(".sgrid").getBoundingClientRect().right - innerWidth }));
-      assert.ok(m.over <= 0 && m.table <= 0, `at ${viewport.width}px the page is ${m.over}px too wide`);
+    /* Fits, on this machine's fallback fonts and on much wider ones (/widefonts): the first
+       version passed on Windows and was wider than a 320px phone on the Linux runner, whose
+       fallback faces are wider. A phone's page that is too wide does not scroll sideways
+       here, it grows the viewport, so the viewport's own width is checked too. */
+    for (const path of ["", "widefonts"]) {
+      await off.page.goto(origin + path);
+      for (const viewport of [PHONE, NARROW]) {
+        await off.page.setViewportSize(viewport);
+        const m = await off.page.evaluate(() => {
+          const t = document.querySelector(".sgrid").getBoundingClientRect();
+          return { inner: innerWidth, over: document.documentElement.scrollWidth - innerWidth, pastPage: t.right - innerWidth, pastMount: t.right - document.getElementById("tables").getBoundingClientRect().right };
+        });
+        assert.equal(m.inner, viewport.width, `/${path} at ${viewport.width}px: the page made the viewport ${m.inner}px wide`);
+        assert.ok(m.over <= 0 && m.pastPage <= 0 && m.pastMount <= 0.5, `/${path} at ${viewport.width}px: the page is ${m.over}px too wide and the table ${m.pastMount}px wider than its mount`);
+      }
     }
+    await off.page.goto(origin);
     /* Opened, the list of spec pages fits a phone too, and each link is a real target. */
     await off.page.setViewportSize(PHONE);
     await off.page.click(".specpages > summary");

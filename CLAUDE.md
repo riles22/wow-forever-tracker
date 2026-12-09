@@ -368,7 +368,11 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   spec, class, role, and the consensus letter and score. Each spec name links its spec
   page. The script's first `render()` replaces the table, so with scripts on the page is
   the one it was; with scripts off the table is the grid, and it fits a 375px and a 320px
-  phone with no sideways scroll. `renderHtml` fills three slots in one pass
+  phone with no sideways scroll. **It must fit on any fallback font**: the first version
+  fit at 320px on Windows and was wider than the page on the Linux CI runner, whose
+  fallback faces are wider. Under 420px the cells are tighter, and a word may break as the
+  last resort; the browser test checks the table on deliberately wide fonts too
+  (`/widefonts`). `renderHtml` fills three slots in one pass
   (`__PAYLOAD__`, `__STATIC_GRID__`, `__SPEC_PAGE_LINKS__`), each of which the template
   must hold exactly once, so data that happens to spell a slot's name stays data. The
   template still holds no data. The controls row and "How to read it" are script-drawn and
