@@ -31,9 +31,15 @@ or repost it, please keep the credit.
   sit beside the letters and never change one.
 - **Starred specs and Compare**: star specs (kept in your browser) and put up to three
   side by side.
+- **A page per spec** under `specs/`, plain HTML with no script: the consensus and each
+  outlet's letter and dates, and a button that opens the spec in the tracker. The tracker
+  itself also carries a plain table of every spec, so it reads with scripts off.
 
 The page footer lists every outlet, each page read, and the lists that exist but are not
 counted, with the reason.
+
+Page visits are counted with [GoatCounter](https://www.goatcounter.com/), which sets no
+cookies. `src/analytics.mjs` is the one place it is configured.
 
 ## Ground rules
 
@@ -53,7 +59,7 @@ Node 22 or newer. No dependencies.
 ```sh
 npm test            # validation, engine and build tests
 npm run validate    # data checks only
-npm run build       # data/ + src/template.html -> dist/index.html
+npm run build       # data/ + src/template.html -> dist/index.html and dist/specs/
 npm run serve       # preview dist/
 ```
 
@@ -64,7 +70,8 @@ it; `CLAUDE.md` says how to run them.
 ## How it publishes
 
 A push to `main` runs `.github/workflows/deploy.yml`: test, build, deploy to GitHub Pages,
-then read the live address back and fail unless it serves the page that run built. One
+then read the live address back and fail unless it serves the page that run built, and
+every spec page with it. One
 workflow commits by itself, `.github/workflows/hotfixes.yml`, which reads Blizzard's
 hotfix thread once a day and commits `data/hotfixes.json` and nothing else. Letters only
 change when a refresh is reviewed and committed.
@@ -73,7 +80,7 @@ change when a refresh is reviewed and committed.
 
 ```
 data/      specs, sources, scales, hotfixes, Discord and creator lanes, reads/ (one file per refresh)
-src/       build, validation, the apply step, the hotfix reader, template.html
+src/       build, validation, the apply step, the hotfix reader, template.html, the spec-page template
 test/      node --test suites; ui.test.mjs runs the built page in a browser
 dist/      generated, not committed
 ```

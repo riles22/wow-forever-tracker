@@ -1,0 +1,354 @@
+/* The static table in the grid's mount and the page per spec (both 2026-12-08). Each is
+   made from the payload the build serialises for the page's script, and these tests hold
+   them to it: one row and one page per spec, every letter and date the payload's, the
+   sitemap exactly the pages a build wrote, and a hostile name printed as text. No test
+   here asserts a particular letter or count of letters: those belong to the data. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadData } from "../src/load.mjs";
+import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, staticGridHtml, sitemapXml, SITE_URL,
+  PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN } from "../src/build.mjs";
+import { specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, esc, dayText,
+  SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
+import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
+
+const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
+const pageTemplate = readSpecPageTemplate();
+const data = loadData();
+const P = buildPayload(data);
+const page = finishHtml(renderHtml(template, P), template);
+const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+const unesc = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
+/* The table as it sits in the finished page: the rows of the one table inside #tables. */
+const tableIn = html => html.match(/<div id="tables">(<table class="sgrid">[\s\S]*?<\/table>)<\/div>/)?.[1] ?? "";
+const tableRows = html => [...tableIn(html).matchAll(
+  /<tr><th scope="row"><a href="([^"]*)" aria-label="([^"]*)">([^<]*)<\/a><\/th><td>([^<]*)<\/td><td>([^<]*)<\/td><td><b class="sg-t">([^<]*)<\/b>(?: <span class="sg-n">([^<]*)<\/span>)?<\/td><\/tr>/g
+)].map(m => ({ href: unesc(m[1]), label: unesc(m[2]), spec: unesc(m[3]), class: unesc(m[4]), role: unesc(m[5]), tier: unesc(m[6]), score: m[7] === undefined ? null : Number(m[7]) }));
+
+/* The letters a spec page prints, by what each one is: "lede", "cons", or an outlet's id.
+   A dash (not rated) reads as null. */
+const lettersOn = html => {
+  const out = {};
+  for (const m of html.matchAll(/<span class="tier[^"]*" data-letter="([^"]*)">([^<]*)<\/span>/g)) out[m[1]] = unesc(m[2]);
+  for (const m of html.matchAll(/<span class="none" data-letter="([^"]*)">/g)) out[m[1]] = null;
+  return out;
+};
+const listRow = (html, id) => html.match(new RegExp(`<tr data-list="${id}">[\\s\\S]*?</tr>`))?.[0] ?? "";
+
+/* ---------- the static table ---------- */
+
+test("static table: one row per spec in the page's default order, and every letter and score is the payload's", () => {
+  const rows = tableRows(page);
+  assert.equal(rows.length, P.specs.length, "one row per spec");
+  const embedded = payloadOf(page);
+  const plan = new Map(specPagePlan(P).map(p => [p.spec.id, p]));
+  /* The default view: every role in order, consensus mean highest first, then by name. */
+  const name = s => `${s.spec} ${s.class}`;
+  const expected = P.roles.flatMap(role => embedded.specs.filter(s => s.role === role)
+    .sort((a, b) => (b.consensus?.mean ?? -1) - (a.consensus?.mean ?? -1) || name(a).localeCompare(name(b), "en")));
+  assert.deepEqual(staticGridRows(P).map(r => r.id), expected.map(s => s.id));
+  rows.forEach((row, i) => {
+    const s = expected[i];
+    assert.deepEqual({ spec: row.spec, class: row.class, role: row.role }, { spec: s.spec, class: s.class, role: s.role }, `row ${i + 1}`);
+    assert.equal(row.tier, s.consensus?.tier ?? "—", `${s.id}: the letter in the table is the letter the script draws`);
+    assert.equal(row.score, s.consensus?.score ?? null, `${s.id}: the score`);
+    assert.equal(row.href, plan.get(s.id).name, `${s.id}: the name links to its own page`);
+    assert.equal(row.label, plan.get(s.id).label);
+  });
+});
+
+test("static table: the caption carries the patch, the outlets and the read date from the payload, and the template holds only the slot", () => {
+  const table = tableIn(page);
+  const caption = table.match(/<caption>([\s\S]*?)<\/caption>/)[1];
+  assert.ok(caption.includes(`patch ${esc(P.patch.label)}`));
+  for (const s of P.sources) assert.ok(caption.includes(esc(s.name)), `the caption names ${s.name}`);
+  assert.ok(caption.includes(`<time datetime="${P.latestSnapshot}">${dayText(P.latestSnapshot)}</time>`));
+  assert.ok(!template.includes("sgrid\">"), "the template writes no table of its own");
+  assert.match(template, /<div id="tables">__STATIC_GRID__<\/div>/, "the table goes in the grid's mount, which render() overwrites");
+  assert.equal(tableIn(renderHtml(template, P)), staticGridHtml(P));
+});
+
+test("the template's three slots are each filled once, from the one payload, and data that spells a slot stays data", () => {
+  for (const token of [PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN]) {
+    assert.equal(template.split(token).length, 2, `${token} appears once in the template`);
+    assert.throws(() => renderHtml(template.replace(token, ""), P), /exactly once/);
+    assert.throws(() => renderHtml(template + token, P), /exactly once/);
+  }
+  const d = structuredClone(data);
+  d.specs[0].spec = "__PAYLOAD__ __STATIC_GRID__";
+  const p = buildPayload(d);
+  const html = finishHtml(renderHtml(template, p), template);
+  assert.equal(payloadOf(html).specs[0].spec, "__PAYLOAD__ __STATIC_GRID__");
+  assert.equal(tableRows(html).length, p.specs.length);
+  assert.equal(html.split("<table class=\"sgrid\">").length, 2, "the table is written once");
+});
+
+test("the page-start hold covers the grid's mount and the list only while scripts are on, and the script lifts it last and on any error", () => {
+  const rule = template.match(/@media \(scripting: enabled\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.match(rule, /html:not\(\.booted\) #tables, html:not\(\.booted\) \.specnav \{ visibility: hidden; \}/);
+  const script = template.slice(template.lastIndexOf("<script>"));
+  assert.match(script, /window\.addEventListener\("error", booted\);/);
+  assert.match(script.replace(/\r\n/g, "\n"), /\n {2}booted\(\);\n {2}revealSpec\(arrived\);\n\}\)\(\);\n<\/script>/, "the hold lifts once everything is drawn, just before a spec named in the address takes focus");
+  assert.ok(script.indexOf('addEventListener("error", booted)') < script.indexOf("JSON.parse"), "the error path is in place before anything can fail");
+});
+
+/* ---------- a page per spec ---------- */
+
+test("spec pages: exactly one per spec, each name spec first and unique, and a spec listed in two roles gets one per role", () => {
+  const plan = specPagePlan(P);
+  assert.equal(plan.length, P.specs.length);
+  assert.deepEqual(plan.map(p => p.spec.id), P.specs.map(s => s.id), "every spec, in roster order");
+  assert.equal(new Set(plan.map(p => p.name)).size, plan.length, "no two specs share a page");
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  for (const p of plan) {
+    assert.match(p.slug, SPEC_PAGE_SLUG);
+    assert.equal(p.name, `${SPEC_PAGE_DIR}/${p.slug}.html`);
+    const twins = P.specs.filter(s => s.spec === p.spec.spec && s.class === p.spec.class);
+    const base = slug(`${p.spec.spec} ${p.spec.class}`);
+    assert.equal(p.slug, twins.length > 1 ? `${base}-${slug(p.spec.role)}` : base, `${p.spec.id}: spec first, the role only where two rows share a name`);
+    assert.equal(p.label, `${p.spec.spec} ${p.spec.class}${twins.length > 1 ? ` (${p.spec.role})` : ""}`);
+    assert.equal(p.hash, `#spec=${p.spec.id}`);
+  }
+  const pages = renderSpecPages(P, { siteUrl: SITE_URL });
+  assert.deepEqual(pages.map(x => x.name), plan.map(p => p.name));
+});
+
+test("spec pages: a name two specs would share, or one that is no file name, stops the build", () => {
+  const twin = structuredClone(P);
+  twin.specs.push({ ...twin.specs[0], id: "another-id" });
+  twin.specs.push({ ...twin.specs[0], id: "a-third-id" });
+  assert.throws(() => specPagePlan(twin), /would share/);
+  const blank = structuredClone(P);
+  blank.specs[0].spec = "!!!"; blank.specs[0].class = "???";
+  assert.throws(() => specPagePlan(blank), /no usable page name/);
+});
+
+test("spec pages: every letter on a page is the payload's, the consensus and each outlet's own", () => {
+  const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
+  const grid = new Map(tableRows(page).map(r => [r.href, r]));
+  for (const { spec, name } of specPagePlan(P)) {
+    const html = pages.get(name), letters = lettersOn(html);
+    const lists = P.sources.filter(s => s.pages.some(pg => pg.role === spec.role));
+    const want = { cons: spec.consensus?.tier ?? null, ...Object.fromEntries(lists.map(s => [s.id, spec.ratings[s.id] ?? null])) };
+    if (spec.consensus) want.lede = spec.consensus.tier;
+    assert.deepEqual(letters, want, `${spec.id}: the page's letters`);
+    assert.equal(grid.get(name).tier, spec.consensus?.tier ?? "—", `${spec.id}: the page and the static table agree`);
+    if (spec.consensus) {
+      assert.ok(html.includes(`data-letter="cons">${esc(spec.consensus.tier)}</span><span class="score">${spec.consensus.score}</span>`), `${spec.id}: the score beside the consensus`);
+      assert.equal(html.includes('<span class="vh">outlets split</span>'), spec.consensus.split, `${spec.id}: the split mark`);
+      assert.ok(html.includes(`the mean of ${spec.consensus.count} list`));
+    }
+  }
+});
+
+test("spec pages: each outlet's row carries that list's own dates and link, and says so when the list does not state one", () => {
+  const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
+  const stamp = d => `<time datetime="${d}">${dayText(d)}</time>`;
+  for (const { spec, name } of specPagePlan(P)) {
+    const html = pages.get(name);
+    const rows = [...html.matchAll(/<tr data-list="([^"]*)">/g)].map(m => m[1]);
+    const lists = P.sources.filter(s => s.pages.some(pg => pg.role === spec.role));
+    assert.deepEqual(rows, lists.map(s => s.id), `${spec.id}: one row per outlet with a list for the role, in the grid's order`);
+    for (const src of lists) {
+      const pg = src.pages.find(x => x.role === spec.role), row = listRow(html, src.id);
+      assert.ok(row.includes(esc(src.name)), `${spec.id}: names ${src.name}`);
+      assert.ok(row.includes(`<a href="${esc(pg.url)}" rel="noopener noreferrer">`), `${spec.id}: links ${src.name}'s ${spec.role} list`);
+      assert.ok(row.includes(pg.listChanged ? `letters changed ${stamp(pg.listChanged)}` : "letters changed: not stated"), `${spec.id} ${src.id}: letters changed`);
+      assert.ok(row.includes(`page dated ${stamp(pg.pageDate)}`), `${spec.id} ${src.id}: page date`);
+      assert.ok(row.includes(`read ${stamp(pg.snapshot)}`), `${spec.id} ${src.id}: read date`);
+      assert.equal(row.includes("pre-raid"), Boolean(P.raids && P.raids.before > 0 && pg.raid === "before"), `${spec.id} ${src.id}: the pre-raid tag follows the payload`);
+      if (spec.ratings[src.id] == null) assert.ok(row.includes("not on this list"));
+    }
+    assert.equal(html.includes("data-raid"), Boolean(P.raids && P.raids.before > 0));
+    assert.equal(html.includes("data-hotfix"), Boolean(spec.hotfixNewer?.sources?.length), `${spec.id}: the hotfix line follows the payload`);
+    assert.ok(html.includes(`Lists last read ${stamp(P.latestSnapshot)}`));
+  }
+});
+
+test("spec pages: own title, description, canonical address and Open Graph tags, a script-free policy, and a way back to the spec's row", () => {
+  const plan = specPagePlan(P);
+  const pages = renderSpecPages(P, { siteUrl: SITE_URL });
+  const tag = (html, re) => html.match(re)?.[1];
+  const titles = new Set(), descriptions = new Set();
+  pages.forEach(({ name, html }, i) => {
+    const { spec } = plan[i], meta = specPageMeta(plan[i], P, { siteUrl: SITE_URL });
+    const title = tag(html, /<title>([^<]*)<\/title>/), description = tag(html, /<meta name="description" content="([^"]*)">/);
+    assert.equal(unesc(title), meta.title);
+    assert.ok(unesc(title).startsWith(`${spec.spec} ${spec.class} ${spec.role} Tier List`), `${name}: the title leads with the spec`);
+    assert.ok(unesc(title).endsWith("— Forever Spec Tracker"));
+    assert.ok(!title.includes(P.patch.label), "the title names no patch, so it cannot go stale");
+    if (spec.consensus) assert.ok(unesc(description).includes(`consensus ${spec.consensus.tier}, ${spec.consensus.score} of 100`), `${name}: the description states the letter`);
+    assert.ok(description.length <= 320, `${name}: the description is ${description.length} characters`);
+    titles.add(title); descriptions.add(description);
+    const url = SITE_URL + name;
+    assert.equal(tag(html, /<link rel="canonical" href="([^"]*)">/), url);
+    assert.equal(tag(html, /<meta property="og:url" content="([^"]*)">/), url);
+    assert.equal(tag(html, /<meta property="og:title" content="([^"]*)">/), title);
+    assert.equal(tag(html, /<meta property="og:description" content="([^"]*)">/), description);
+    assert.equal(tag(html, /<meta property="og:image" content="([^"]*)">/), SITE_URL + "og-card.png");
+    assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'));
+    assert.equal(html.match(/<link rel="canonical"/g).length, 1);
+
+    const csp = tag(html, /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/);
+    assert.equal(csp, `default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: ${VISIT_COUNTER.endpoint}; base-uri 'none'; form-action 'none'`,
+      `${name}: the policy admits the visit pixel's endpoint and no other outside image, script or connection`);
+    assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<title>"), "the policy comes before anything it governs");
+    /* Its one image is its own visit pixel (src/analytics.mjs): this page's path and the
+       name its links show, the last thing in the body, and the footer says it is counted. */
+    const pixel = visitPixelHTML(`/${name}`, plan[i].label);
+    assert.equal(html.split("<img").length - 1, 1, `${name} has one image`);
+    assert.ok(html.includes(`</main>\n${pixel}\n</body>`), `${name}: the image is the pixel for /${name}`);
+    assert.ok(pixel.includes(`?p=${encodeURIComponent(`/${name}`)}&amp;t=`) && pixel.includes("position:absolute"), "its own path, and out of the flow");
+    assert.ok(html.includes('Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.'), `${name} says its visits are counted`);
+    assert.ok(!/<script/i.test(html), `${name} has no script`);
+    assert.ok(!/\son[a-z]+=/i.test(html.replace(/<style>[\s\S]*?<\/style>/, "")), `${name} has no inline handler`);
+    assert.ok(!html.includes("\r"));
+    assert.ok(!/__[A-Z_]+__/.test(html.replace(/<style>[\s\S]*?<\/style>/, "")), `${name}: no placeholder is left`);
+
+    const back = `../index.html#spec=${spec.id}`;
+    assert.ok(html.includes(`<a class="open" href="${back}">Open ${esc(`${spec.spec} ${spec.class}`)} in the tracker</a>`), `${name}: the button opens the spec's row`);
+    assert.match(spec.id, /^[a-z0-9-]+$/, "an id the tracker's hash reader accepts");
+    /* Every other page it links is one the build writes, by a name relative to specs/. */
+    const local = [...html.matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1]).filter(h => !/^https:\/\//.test(h) && !h.startsWith("#"));
+    const known = new Set(["../index.html", back, ...plan.map(p => `${p.slug}.html`)]);
+    for (const href of local) assert.ok(known.has(href), `${name} links ${href}, which no build writes`);
+    assert.ok(!local.includes(`${plan[i].slug}.html`), "a page does not list itself");
+  });
+  assert.equal(titles.size, pages.length, "every title is its own");
+  assert.equal(descriptions.size, pages.length, "every description is its own");
+  /* The tracker reads the same address shape the pages write. */
+  assert.ok(template.includes("/^#spec=([a-z0-9-]+)$/.exec(location.hash)"), "template.html reads #spec=<id>");
+});
+
+test("spec pages: what a page leaves on the tracker is counted from the payload, never described", () => {
+  const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
+  for (const { spec, name } of specPagePlan(P)) {
+    const cta = pages.get(name).match(/<p class="cta">[\s\S]*?<\/p>/)[0];
+    const open = spec.bugs.filter(b => b.status === "open").length;
+    assert.equal(/\d+ Blizzard hotfix/.test(cta), spec.hotfixes.length > 0, `${spec.id}: hotfixes`);
+    assert.equal(/\d+ open bug/.test(cta), open > 0, `${spec.id}: open bugs`);
+    assert.equal(/\d+ expert note/.test(cta), spec.notes.length > 0, `${spec.id}: notes`);
+    assert.equal(/\d+ creator take/.test(cta), spec.takes.length > 0, `${spec.id}: takes`);
+    /* No sentence from a note, a bug, a take or a hotfix summary reaches a spec page. */
+    for (const text of [...spec.notes.map(n => n.text), ...spec.bugs.map(b => b.title), ...spec.takes.map(t => t.text), ...spec.hotfixes.map(h => h.summary).filter(Boolean)]) {
+      assert.ok(!pages.get(name).includes(esc(text)), `${spec.id}: a lane's own words are on its page`);
+    }
+  }
+});
+
+test("spec pages: the page template is presentation only, with the tracker's brand mark", () => {
+  for (const s of data.specs) {
+    for (const word of [s.spec, s.class]) assert.ok(!new RegExp(`\\b${word}\\b`).test(pageTemplate), `spec-page-template.html mentions "${word}"; data belongs in data/`);
+  }
+  for (const word of [data.sources.patch.label, "2026-", ...data.sources.sources.map(s => s.name)]) {
+    assert.ok(!pageTemplate.includes(word), `spec-page-template.html mentions "${word}"`);
+  }
+  assert.ok(!/<script/i.test(pageTemplate));
+  assert.ok(!pageTemplate.includes("prefers-color-scheme"), "dark only, like the tracker");
+  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const colours = [...svg.matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map(m => m[1]);
+  const mark = pageTemplate.match(/<svg class="brandmark"[\s\S]*?<\/svg>/)?.[0] ?? "";
+  const tab = pageTemplate.match(/<link rel="icon" href='data:image\/svg\+xml,[^']*'>/)?.[0] ?? "";
+  for (const c of colours) {
+    assert.ok(mark.includes(`"${c}"`), `the page's mark uses ${c}`);
+    assert.ok(tab.includes("%23" + c.slice(1)), `the page's tab icon uses ${c}`);
+  }
+  /* The letter colours are the tracker's own. */
+  for (const m of template.matchAll(/(--t-[A-Z]p?): (#[0-9A-F]{6})/g)) assert.ok(pageTemplate.includes(`${m[1]}: ${m[2]}`), `${m[1]} is ${m[2]} on both`);
+  assert.throws(() => renderSpecPage(specPagePlan(P)[0], P, { template: pageTemplate.replace("__BODY__", ""), siteUrl: SITE_URL }), /missing the __BODY__/);
+  assert.throws(() => renderSpecPage(specPagePlan(P)[0], P, { template: pageTemplate + "__NOT_A_SLOT__", siteUrl: SITE_URL }), /unknown placeholder/);
+});
+
+/* ---------- how the pages are reached ---------- */
+
+test("the tracker links every spec page twice: from the static table, and from a list the script does not redraw", () => {
+  const names = specPagePlan(P).map(p => p.name);
+  assert.deepEqual(tableRows(page).map(r => r.href).sort(), [...names].sort());
+  const nav = page.match(/<nav class="specnav" aria-label="Spec pages">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.equal(nav, specPageLinksHtml(P));
+  const listed = [...nav.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(m => ({ href: m[1], text: unesc(m[2]) }));
+  assert.deepEqual(listed.map(l => l.href).sort(), [...names].sort(), "the list holds every page once");
+  for (const p of specPagePlan(P)) assert.ok(listed.some(l => l.href === p.name && l.text === p.label), `${p.label} is listed by name`);
+  assert.match(nav, /^<details class="specpages"><summary>/, "folded, so it costs the page one line");
+  /* It sits outside both elements the script overwrites. */
+  const mount = page.indexOf('<div id="tables">'), footer = page.indexOf('<footer id="sources"'), at = page.indexOf('<nav class="specnav"');
+  assert.ok(mount < footer && footer < at);
+  assert.ok(page.includes('<footer id="sources" role="contentinfo"></footer>'), "the footer is still the script's alone");
+});
+
+test("a build writes one file per spec page, and the sitemap lists exactly the pages written", () => {
+  const out = mkdtempSync(join(tmpdir(), "forever-site-"));
+  try {
+    mkdirSync(join(out, SPEC_PAGE_DIR), { recursive: true });
+    writeFileSync(join(out, SPEC_PAGE_DIR, "a-spec-that-left.html"), "stale");
+    const built = writeSite(data, out);
+    const onDisk = readdirSync(join(out, SPEC_PAGE_DIR)).sort();
+    assert.deepEqual(onDisk, specPagePlan(P).map(p => `${p.slug}.html`).sort(), "one file per spec, and a page from an earlier roster is gone");
+    assert.equal(onDisk.length, data.specs.length);
+    const xml = readFileSync(join(out, "sitemap.xml"), "utf8");
+    const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
+    assert.deepEqual(locs.sort(), [SITE_URL, ...onDisk.map(f => `${SITE_URL}${SPEC_PAGE_DIR}/${f}`)].sort());
+    assert.equal(xml.split("<lastmod>").length - 1, locs.length);
+    assert.deepEqual(built.pages, ["index.html", ...built.specPages]);
+    for (const name of built.pages) assert.ok(existsSync(join(out, ...name.split("/"))), `${name} is on disk`);
+    /* What is on disk is what the renderers return, and the tracker page is the same build. */
+    for (const { name, html } of renderSpecPages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
+    assert.equal(readFileSync(join(out, "index.html"), "utf8"), page);
+    assert.equal(xml, sitemapXml(built.pages, P.latestSnapshot));
+  } finally { rmSync(out, { recursive: true, force: true }); }
+});
+
+/* ---------- hostile data ---------- */
+
+test("a hostile spec, class, outlet, list or raid name prints as text on the table, the list and every spec page", () => {
+  const BAD = `<img src=x onerror=alert(1)>"'&</td></table><script>alert(2)</script>`;
+  const d = structuredClone(data);
+  d.specs[0].spec = `Spec ${BAD}`;
+  d.specs[0].class = `Class ${BAD}`;
+  d.sources.sources[0].name = `Outlet ${BAD}`;
+  for (const pg of d.sources.sources[0].pages) pg.label = `List ${BAD}`;
+  d.sources.sources[1].pages[0].url = "javascript:alert(3)";
+  d.sources.patch.label = `1.0 ${BAD}`;
+  d.sources.raids = { unlock: "2026-12-09", name: `Raid ${BAD}`, url: "https://news.blizzard.com/x", asOf: "2026-12-08" };
+  for (const pg of d.sources.sources.flatMap(s => s.pages)) pg.listChanged = "2026-12-01";
+  const p = buildPayload(d);
+  const html = finishHtml(renderHtml(template, p), template);
+  const pages = renderSpecPages(p, { siteUrl: SITE_URL });
+  assert.equal(pages.length, p.specs.length);
+  /* A spec page's one image is its own visit pixel (src/analytics.mjs). It is taken out by
+     its exact text, for this page's path and name, so any other image still fails. */
+  const hostilePlan = specPagePlan(p);
+  const ownPixel = name => { const e = hostilePlan.find(x => x.name === name); return e ? visitPixelHTML(`/${e.name}`, e.label) : null; };
+  for (const [what, full] of [["the tracker page", html], ...pages.map(x => [x.name, x.html])]) {
+    const pixel = ownPixel(what);
+    if (pixel) assert.equal(full.split(pixel).length, 2, `${what} carries its own pixel once`);
+    const text = pixel ? full.replace(pixel, "") : full;
+    assert.ok(!/<img/i.test(text), `${what}: an image tag got through`);
+    assert.ok(!text.includes("</td></table><script>"), `${what}: markup got through`);
+  }
+  /* The tracker page still carries the address as data, in the payload its script reads.
+     No markup the build writes links it. */
+  for (const [what, text] of [["the static table", tableIn(html)], ["the spec-page list", specPageLinksHtml(p)], ...pages.map(x => [x.name, x.html])]) {
+    assert.ok(!text.includes("javascript:"), `${what}: a link that is not https got through`);
+  }
+  assert.equal(html.toLowerCase().split("<script").length, template.toLowerCase().split("<script").length, "the tracker page gained no script tag");
+  assert.equal(html.split("<table").length, template.split("<table").length + 1, "one table more than the template writes for itself: the static one");
+  for (const x of pages) assert.ok(!/<script/i.test(x.html), `${x.name} has no script`);
+  /* The text is all there, escaped. */
+  const rows = tableRows(html);
+  assert.equal(rows.length, p.specs.length);
+  assert.ok(rows.some(r => r.spec === `Spec ${BAD}` && r.class === `Class ${BAD}`), "the table shows the name as written");
+  assert.ok(tableIn(html).includes(esc(`Outlet ${BAD}`)) && tableIn(html).includes(esc(`1.0 ${BAD}`)));
+  const own = pages[0].html;
+  for (const text of [`Spec ${BAD}`, `Class ${BAD}`, `Outlet ${BAD}`, `List ${BAD}`, `Raid ${BAD}`, `1.0 ${BAD}`]) assert.ok(own.includes(esc(text)), `the spec's page shows "${text.slice(0, 12)}…" as text`);
+  assert.match(specPagePlan(p)[0].slug, SPEC_PAGE_SLUG, "its file name is still a plain one");
+  assert.ok(specPageLinksHtml(p).includes(esc(`Spec ${BAD} Class ${BAD}`)));
+  /* The outlet whose address is not https keeps its row and its letter, with no link. */
+  const second = p.sources[1], victim = specPagePlan(p).find(x => x.spec.role === second.pages[0].role);
+  const row = listRow(pages.find(x => x.name === victim.name).html, second.id);
+  assert.ok(row.includes(esc(second.name)) && !row.includes("<a "));
+});

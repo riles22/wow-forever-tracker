@@ -1,0 +1,246 @@
+/* One static page per spec, dist/specs/<spec>-<class>.html (2026-12-08; modeled on the
+   retail tracker's render-spec-page.mjs).
+
+   Why: the tracker is one address, so a search for one spec had no page to land on. Each
+   of these is a plain document a crawler reads whole: no script, so its
+   Content-Security-Policy is default-src 'none' plus styles, fonts and same-origin icons.
+
+   Where the content comes from: the payload, the same object build.mjs serialises into the
+   tracker page and makes the static table from. A letter here is read off
+   spec.consensus.tier or spec.ratings[outlet], which is what the grid draws, so the two
+   cannot disagree. Nothing is recomputed, and nothing reads a clock.
+
+   What a page leaves on the tracker: hotfix summaries, known bugs, expert notes, creator
+   takes and what moved. They change daily and each has its own citation rules; the page
+   counts them and links to the spec's row.
+
+   src/spec-page-template.html is presentation only (hard rule 4): every name, letter and
+   date on a page is injected here, and everything data-driven passes through esc(). */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { ROOT } from "./load.mjs";
+import { VISIT_PIXEL_IMG_SRC, visitPixelHTML } from "./analytics.mjs";
+
+export const SPEC_PAGE_DIR = "specs";
+/* The only shape a spec page's file name may take. serve.mjs and the deploy check restate
+   it, because neither may trust a name taken from a request or a job output. */
+export const SPEC_PAGE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const slugify = text => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const scriptTagCount = html => html.toLowerCase().split("<script").length - 1;
+
+/* A spec the roster lists in two roles (Feral Druid, as DPS and as Tank) is two rows on the
+   tracker and two pages here, so its name and its address carry the role. */
+const nameKey = s => `${s.spec}\n${s.class}`;
+const twoRoles = specs => {
+  const seen = new Map();
+  for (const s of specs) seen.set(nameKey(s), (seen.get(nameKey(s)) ?? 0) + 1);
+  return s => seen.get(nameKey(s)) > 1;
+};
+
+/** Every spec with its page, in roster order: { spec, slug, name, label, hash }.
+    `slug` is spec first, the way a spec is searched for ("frost-mage"), with the role added
+    only where two rows would otherwise share it ("feral-druid-tank"). `label` is the name a
+    link shows. `hash` opens the spec's row on the tracker. Throws on a slug two specs would
+    share or one that is not a plain file name, so a page can never overwrite another's. */
+export function specPagePlan(payload) {
+  const specs = payload.specs ?? [];
+  const shared = twoRoles(specs), taken = new Map();
+  return specs.map(spec => {
+    const dual = shared(spec);
+    const label = `${spec.spec} ${spec.class}${dual ? ` (${spec.role})` : ""}`;
+    const slug = slugify(`${spec.spec} ${spec.class}${dual ? ` ${spec.role}` : ""}`);
+    if (!SPEC_PAGE_SLUG.test(slug)) throw new Error(`spec page: "${label}" has no usable page name`);
+    if (taken.has(slug)) throw new Error(`spec page: ${label} and ${taken.get(slug)} would share ${slug}.html`);
+    taken.set(slug, label);
+    return { spec, slug, name: `${SPEC_PAGE_DIR}/${slug}.html`, label, hash: `#spec=${spec.id}` };
+  });
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const validDay = d => ISO_DAY.test(String(d ?? "")) && MONTHS[Number(d.slice(5, 7)) - 1] !== undefined;
+/* "Dec 7, 2026", as the tracker prints a date. Written out by hand, so the build needs no
+   locale data and gives the same page on every machine. */
+export const dayText = d => validDay(d) ? `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}` : null;
+const time = d => validDay(d) ? `<time datetime="${d}">${dayText(d)}</time>` : "";
+const safeHref = url => /^https:\/\//i.test(String(url ?? "")) ? String(url) : null;
+const link = (url, html) => { const href = safeHref(url); return href ? `<a href="${esc(href)}" rel="noopener noreferrer">${html}</a>` : html; };
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const joinWords = list => list.length < 3 ? list.join(" and ") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
+const ROLE_GROUP = { DPS: "DPS specs", Tank: "tanks", Healer: "healers" };
+const roleGroup = role => ROLE_GROUP[role] ?? `${role} specs`;
+
+/* "A+" -> t-Ap: the template's letter colours, the same ones the tracker uses. An unknown
+   letter gets the plain chip rather than another letter's colour. */
+const tierClass = tier => { const s = String(tier), key = s[0] + (s.endsWith("+") ? "p" : ""); return /^[A-Z]p?$/.test(key) ? ` t-${key}` : ""; };
+/* data-letter is what the tests read a letter by: "lede", "cons", or an outlet's id. It
+   carries the letter's identity, never the letter. */
+const letterChip = (tier, key) => tier == null
+  ? `<span class="none" data-letter="${esc(key)}"><span aria-hidden="true">—</span><span class="vh">not rated</span></span>`
+  : `<span class="tier${tierClass(tier)}" data-letter="${esc(key)}">${esc(tier)}</span>`;
+
+/* The outlets that publish a list for this spec's role, each with that list's page. */
+const listsFor = (spec, payload) => (payload.sources ?? [])
+  .map(source => ({ source, page: (source.pages ?? []).find(p => p.role === spec.role) }))
+  .filter(x => x.page);
+const rankedIn = (payload, role) => (payload.specs ?? []).filter(s => s.role === role && s.rank != null).length;
+const raidNote = payload => payload.raids && payload.raids.before > 0 ? payload.raids : null;
+
+function ratingsSection(spec, payload) {
+  const c = spec.consensus, raid = raidNote(payload);
+  const consRow = `<tr class="consrow"><th scope="row">Consensus</th><td>${letterChip(c?.tier, "cons")}` +
+    (c ? `<span class="score">${esc(c.score)}</span>${c.split ? `<span class="flag"><span aria-hidden="true">⚑</span><span class="vh">outlets split</span></span>` : ""}` : "") +
+    `</td><td class="when">${c ? `the mean of ${plural(c.count, "list")}` : "no list rates this spec"}</td></tr>`;
+  const rows = listsFor(spec, payload).map(({ source, page }) => {
+    const tier = spec.ratings?.[source.id] ?? null;
+    const dates = [
+      page.listChanged ? `letters changed ${time(page.listChanged)}` : "letters changed: not stated",
+      page.pageDate ? `page dated ${time(page.pageDate)}` : "",
+      page.snapshot ? `read ${time(page.snapshot)}` : ""
+    ].filter(Boolean).join("<br>");
+    return `<tr data-list="${esc(source.id)}"><th scope="row">${esc(source.name)}` +
+      (safeHref(page.url) ? `<span class="when">${link(page.url, esc(page.label ?? "the list"))}</span>` : "") + `</th>` +
+      `<td>${letterChip(tier, source.id)}${tier == null ? `<span class="when">not on this list</span>` : ""}` +
+      (raid && page.raid === "before" ? `<span class="pretag">pre-raid</span>` : "") + `</td>` +
+      `<td class="when">${dates}</td></tr>`;
+  }).join("\n");
+
+  const scale = {};
+  for (const s of payload.sources ?? []) for (const t of s.tiers ?? []) scale[t] = s.values[t];
+  const scaleLine = Object.entries(scale).sort((a, b) => b[1] - a[1]).map(([t, v]) => `${esc(t)} ${esc(v)}`).join(" · ");
+  const hn = spec.hotfixNewer;
+  const dated = id => {
+    const hit = listsFor(spec, payload).find(x => x.source.id === id);
+    return `${esc(hit?.source.name ?? id)}${hit?.page.pageDate ? ` (${time(hit.page.pageDate)})` : ""}`;
+  };
+  return `<section aria-labelledby="h-ratings">
+<h2 id="h-ratings">Consensus and each list's letter</h2>
+<p class="note">Letters compare ${esc(spec.spec)} ${esc(spec.class)} with other ${esc(roleGroup(spec.role))}, not with every spec in the game. Each outlet's letter sits on one scale (${scaleLine}); the consensus is the mean, shown as the nearest half letter with the mean beside it.</p>
+<table class="ratings">
+<thead><tr><th scope="col">List</th><th scope="col">Letter</th><th scope="col">Dates</th></tr></thead>
+<tbody>
+${consRow}
+${rows}
+</tbody>
+</table>
+<p class="note">A plus is a consensus half step: the outlets split between that letter and the one above. No outlet prints a plus.${payload.spreadThreshold != null ? ` <span class="flag">⚑</span> marks outlets ${esc(payload.spreadThreshold)} or more points apart.` : ""} "Letters changed" is the newest entry in the outlet's own changelog that moved a letter; an outlet with no changelog does not state it.</p>` +
+    (raid ? `\n<p class="note" data-raid><b>Raid unlock: ${time(raid.unlock)}</b> (${link(raid.url, esc(raid.name))}). A list whose letters last changed before that day was written before anyone had raided, so its letters are predictions. <span class="pretag">pre-raid</span> marks each one.</p>` : "") +
+    (hn && hn.sources?.length ? `\n<p class="note" data-hotfix><b>Changed by a Blizzard hotfix ${time(hn.date)}</b>, after these lists were dated: ${joinWords(hn.sources.map(dated))}. Their letters may not reflect it yet.</p>` : "") + `
+</section>`;
+}
+
+function relatedSection(spec, plan) {
+  const others = plan.filter(p => p.spec !== spec);
+  const list = items => items.map(p => `<li><a href="${esc(p.slug)}.html">${esc(p.label)}</a></li>`).join("");
+  const sameClass = others.filter(p => p.spec.class === spec.class);
+  const sameRole = others.filter(p => p.spec.role === spec.role && p.spec.class !== spec.class);
+  if (!sameClass.length && !sameRole.length) return "";
+  return `<section aria-labelledby="h-related">
+<h2 id="h-related">Other specs</h2>
+${sameClass.length ? `<h3>${esc(spec.class)}</h3>\n<ul class="speclinks">${list(sameClass)}</ul>` : ""}
+${sameRole.length ? `<h3>Other ${esc(roleGroup(spec.role))}</h3>\n<ul class="speclinks">${list(sameRole)}</ul>` : ""}
+</section>`;
+}
+
+/* What the spec's row on the tracker holds that this page does not, as counts. */
+function onTheTracker(spec) {
+  const openBugs = (spec.bugs ?? []).filter(b => b.status === "open").length;
+  return [
+    spec.hotfixes?.length ? plural(spec.hotfixes.length, "Blizzard hotfix", "Blizzard hotfixes") : "",
+    openBugs ? plural(openBugs, "open bug") : "",
+    spec.notes?.length ? plural(spec.notes.length, "expert note") : "",
+    spec.takes?.length ? plural(spec.takes.length, "creator take") : ""
+  ].filter(Boolean);
+}
+
+/** Title, description and address of one spec's page. Like the tracker's own, the title
+    names no patch, so nothing in it goes stale; the description states the letter. */
+export function specPageMeta(entry, payload, { siteUrl }) {
+  const { spec } = entry, c = spec.consensus;
+  const name = `${spec.spec} ${spec.class}`;
+  const lists = listsFor(spec, payload).filter(x => spec.ratings?.[x.source.id] != null);
+  const read = dayText(payload.latestSnapshot);
+  return {
+    name,
+    title: `${name} ${spec.role} Tier List: WoW: Forever PvE — Forever Spec Tracker`,
+    description: `${name} (${spec.role}) in WoW: Forever PvE: ` +
+      (c ? `consensus ${c.tier}, ${c.score} of 100` + (spec.rank != null ? `, ranked ${spec.rank} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "") : "no tier list rates it yet") +
+      (lists.length ? `. ${lists.map(x => `${x.source.name} ${spec.ratings[x.source.id]}`).join(", ")}` : "") +
+      `${read ? `. Lists read ${read}` : ""}.`,
+    url: `${siteUrl}${entry.name}`,
+    trackerHref: `../index.html${entry.hash}`
+  };
+}
+
+export function renderSpecPage(entry, payload, { template, siteUrl, plan = specPagePlan(payload) }) {
+  if (!siteUrl) throw new Error("render-spec-page: siteUrl is required");
+  const { spec } = entry, c = spec.consensus;
+  const meta = specPageMeta(entry, payload, { siteUrl });
+  const more = onTheTracker(spec);
+  const lede = `<p class="lede">${esc(meta.name)} is ` +
+    (c ? `${letterChip(c.tier, "lede")} on the WoW: Forever PvE consensus, ${esc(c.score)} of 100` +
+         (spec.rank != null ? `, ranked ${esc(spec.rank)} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
+       : `not rated by any tier list yet`) +
+    `.${validDay(payload.latestSnapshot) ? ` Lists last read ${time(payload.latestSnapshot)}.` : ""}</p>
+<p class="cta"><a class="open" href="${esc(meta.trackerHref)}">Open ${esc(meta.name)} in the tracker</a>` +
+    `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>`;
+
+  const tokens = {
+    __TITLE__: esc(meta.title),
+    __DESCRIPTION__: esc(meta.description),
+    __URL__: esc(meta.url),
+    __SITE__: esc(siteUrl),
+    __SPEC__: esc(meta.name),
+    __ROLE__: esc(spec.role),
+    __PATCH__: esc(payload.patch?.label ?? ""),
+    __PATCH_READ__: validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated",
+    __TRACKER_HREF__: esc(meta.trackerHref),
+    /* The page has no script, so its visit is counted by a 1x1 image (src/analytics.mjs):
+       this page's own path on the site, and for the dashboard the name its links show,
+       which carries the role where a spec has two pages. */
+    __VISIT_PIXEL__: visitPixelHTML(new URL(meta.url).pathname, entry.label),
+    __BODY__: [lede, ratingsSection(spec, payload), relatedSection(spec, plan)].filter(Boolean).join("\n\n")
+  };
+  for (const token of Object.keys(tokens)) {
+    if (!template.includes(token)) throw new Error(`spec-page-template.html is missing the ${token} placeholder`);
+  }
+  /* One pass over the TEMPLATE: an inserted value is never scanned again, so page text that
+     happens to spell a token stays text. */
+  let html = template.replace(/__[A-Z_]+__/g, token => {
+    if (!(token in tokens)) throw new Error(`spec-page-template.html holds an unknown placeholder ${token}`);
+    return tokens[token];
+  }).replace(/\r\n?/g, "\n");
+  /* Script-free, so there is no hash to compute: default-src 'none' refuses script outright.
+     The one outside image is the visit counter's pixel. */
+  const csp = "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
+    `font-src https://fonts.gstatic.com; img-src 'self' data: ${VISIT_PIXEL_IMG_SRC}; base-uri 'none'; form-action 'none'`;
+  const charset = '<meta charset="utf-8">';
+  if (!html.includes(charset)) throw new Error(`spec-page-template.html must contain ${charset}`);
+  html = html.replace(charset, `${charset}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+  if (scriptTagCount(html) !== 0) throw new Error(`render-spec-page: a script tag reached ${meta.name}'s page; these pages are script-free`);
+  return html;
+}
+
+export const readSpecPageTemplate = (root = ROOT) => readFileSync(join(root, "src", "spec-page-template.html"), "utf8");
+
+/** Every spec's page: [{ name: "specs/frost-mage.html", html }]. */
+export function renderSpecPages(payload, { siteUrl, template = readSpecPageTemplate() } = {}) {
+  const plan = specPagePlan(payload);
+  return plan.map(entry => ({ name: entry.name, html: renderSpecPage(entry, payload, { template, siteUrl, plan }) }));
+}
+
+/** The tracker's folded list of every spec page, by role in roster order. Unlike the static
+    table's links, it is still in the page once the script has drawn the grid. */
+export function specPageLinksHtml(payload) {
+  const plan = specPagePlan(payload);
+  if (!plan.length) return "";
+  const group = role => {
+    const items = plan.filter(p => p.spec.role === role);
+    return items.length ? `<li><b>${esc(role)}</b><ul>${items.map(p => `<li><a href="${esc(p.name)}">${esc(p.label)}</a></li>`).join("")}</ul></li>` : "";
+  };
+  const roles = [...new Set([...(payload.roles ?? []), ...plan.map(p => p.spec.role)])];
+  return `<details class="specpages"><summary>Spec pages <span>one page per spec: its consensus and each list's letter</span></summary>` +
+    `<ul class="sp-roles">${roles.map(group).join("")}</ul></details>`;
+}

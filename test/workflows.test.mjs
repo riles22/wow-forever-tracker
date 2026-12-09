@@ -47,6 +47,29 @@ test("the deploy workflow ends by checking the served page against the page it b
   assert.match(v, /grep -Eq '\^\[0-9a-f\]\{64\}\$'/, "an empty or malformed hash fails instead of matching nothing");
   assert.ok(v.trimEnd().endsWith("exit 1"), "falling out of the loop is a failure");
 
+  /* The spec pages (2026-12-08) are checked the same way, in a step of their own after the
+     tracker page's: the build hashes every page under dist/specs/, and the verify job
+     fetches each one and compares. The list reaches that job as text, so each line must
+     have the exact shape of a hash and a spec page's name before any of it is requested. */
+  assert.match(jobs.build, /spec_pages: \$\{\{ steps\.spec-hashes\.outputs\.manifest \}\}/);
+  assert.match(jobs.build, /id: spec-hashes\n\s+run: \|\n\s+cd dist\n[\s\S]*?for page in specs\/\*\.html; do\n\s+echo "\$\(sha256sum "\$page" \| cut -d' ' -f1\)  \$\{page\}"\n\s+done[\s\S]*?>> "\$GITHUB_OUTPUT"/,
+    "one line per page, written here: sha256sum's own separator differs between platforms");
+  const hashAt = jobs.build.indexOf("for page in specs/*.html");
+  assert.ok(jobs.build.indexOf("npm run build") < hashAt && hashAt < jobs.build.indexOf("upload-pages-artifact"), "hashed after the build, before the upload");
+  const [first, second] = v.split(/\n      - name: /).slice(1);
+  assert.ok(first && second, "two steps: the tracker page, then the spec pages");
+  assert.ok(first.trimEnd().endsWith("exit 1") && !first.includes("PAGES"), "the tracker page's step is unchanged and still fails by falling out of its loop");
+  assert.match(second, /PAGES: \$\{\{ needs\.build\.outputs\.spec_pages \}\}/);
+  assert.equal(second.match(/SITE: (\S+)/)?.[1], site, "the same address");
+  assert.ok(second.includes("grep -Ec '^[0-9a-f]{64}  specs/[a-z0-9]+(-[a-z0-9]+)*\\.html$' pages.txt"), "every line is a hash and a spec page's name");
+  assert.match(second, /if \[ "\$total" -eq 0 \] \|\| \[ "\$shaped" != "\$total" \]; then\n[\s\S]*?exit 1\n\s+fi/, "no page, or any other line, fails before a request is made");
+  assert.ok(second.indexOf('"$shaped" != "$total"') < second.indexOf("curl "), "the shape check comes first");
+  assert.match(second, /for try in( \d+)+; do/, "a bounded number of tries");
+  assert.doesNotMatch(second, /while true|until /);
+  assert.match(second, /curl -fsSL --max-time \d+ -o served\.html "\$\{SITE\}\$\{page\}\?deploy-check=\$\{GITHUB_RUN_ID\}-\$\{try\}"/, "each page is asked for fresh, and a failed fetch is not hashed");
+  assert.match(second, /if \[ "\$got" != "\$want" \]; then\n[\s\S]*?wrong=\$\(\(wrong \+ 1\)\)/, "one wrong page is enough");
+  assert.match(second, /if \[ "\$wrong" -eq 0 \]; then\n[\s\S]*?exit 0/);
+
   /* Only the deploy job may publish, and nothing in the file writes to the repository. */
   assert.match(body, /^permissions:\n  contents: read$/m);
   assert.doesNotMatch(body, /contents: write/);

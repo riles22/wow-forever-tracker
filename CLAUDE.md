@@ -32,7 +32,14 @@ seconds apart, and fails unless the bytes it gets hash to the page that run buil
 build is LF on every checkout, and the served page was byte-identical to a local build
 when this was added). A red `verify` after a green `deploy` means the site did not change:
 look at the Pages custom-domain setting and the DNS record before anything else.
-`test/workflows.test.mjs` pins the job's shape.
+Since the spec pages (2026-12-08) the job has a second step that does the same for every
+page under `specs/`: the build job passes one line per page, a hash and a name, the step
+refuses the list unless every line has exactly that shape (and refuses an empty list), and
+it tries up to 6 times, 20 seconds apart. The build job writes each line itself, because
+`sha256sum` prints a different separator on Windows. `test/workflows.test.mjs` pins the
+job's shape; the two shell steps were also run by hand against a local server on
+2026-12-08 (all pages right passes; one changed page, an empty list, a line of the wrong
+shape and a page that does not exist each fail).
 
 **Repository settings** (set 2026-12-08, read back that day; they live on GitHub, not in
 this tree). A ruleset, "Protect main history", blocks deleting `main` and force-pushing
@@ -49,7 +56,9 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   or set `PLAYWRIGHT_PATH` to a `package.json` whose `node_modules` holds Playwright (the
   retail checkout's works). `REQUIRE_UI=1` turns a missing browser into a failure.
 - `npm run build`: data and template are built into `dist/index.html`, with the two icon
-  files, the link-preview card, `robots.txt` and `sitemap.xml` written beside it; the build refuses to run on any validation error.
+  files, the link-preview card, `robots.txt` and `sitemap.xml` written beside it and one
+  page per spec in `dist/specs/` (that folder is emptied first, so a renamed spec leaves no
+  old page); the build refuses to run on any validation error.
 - `npm run validate`: data checks only.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
 - `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and update
@@ -314,7 +323,8 @@ is published unattended), and never change a letter.
   shows no movement.
 - `finishHtml` (`src/build.mjs`): the built page is LF, and carries a Content-Security-Policy
   that allows exactly the template's one script by hash, styles inline and from Google Fonts,
-  fonts from gstatic, and same-origin or `data:` images. The build refuses a page with more
+  fonts from gstatic, same-origin or `data:` images, and the visit counter's three sources
+  (**Visit counting**, below). The build refuses a page with more
   script tags than the template has. Any new outside request (an image host, an analytics
   script) is blocked until the policy in `finishHtml` names it, which is a reviewed edit.
 
@@ -324,7 +334,9 @@ Owner decisions of 2026-12-07, after an audit against the retail page: **the sam
 and type as Retail, in Forever's own colours** ("sibling skin"); the name stays "Forever
 Spec Tracker"; letters keep the item-quality colours; and the page gained starring, Compare
 and "What changed". Offered and not picked: every row opening, and search with full deep
-links. Do not add those unasked.
+links. Do not add those unasked. (One link into the page was added on 2026-12-08 with the
+spec pages, because each of those needs a way back to its row: `#spec=<id>`, under
+**Links** below. Search, and sort, stars or compare picks in the URL, are still not built.)
 
 - **Skin.** Retail's bar, mark, fonts (Cinzel wordmark, Inter, JetBrains Mono, loaded from
   Google Fonts by the page script) and "Console" row, on a warm brown-black palette with a
@@ -343,14 +355,82 @@ links. Do not add those unasked.
   Graph and Twitter tags, patch-agnostic so nothing there goes stale.
 - **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
   site; the build now writes both (`robotsTxt`, `sitemapXml` in build.mjs). The sitemap is
-  the one page, and its `lastmod` is `payload.latestSnapshot`, the newest date a list was
-  read. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
+  the tracker page and every spec page the build wrote, each with `lastmod` set to
+  `payload.latestSnapshot`, the newest date a list was read. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
   where the 192px icon drew a thumbnail. Its source is `src/assets/og-card.html`, which is
   not published: edit it, screenshot it at 1200x630 with web fonts loaded, and save over
   `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever PvE Tier
-  List Consensus — Forever Spec Tracker". Build tests pin all of it. Not done: the specs
-  and letters exist only in the script-drawn payload, so the HTML before the script runs
-  names no spec.
+  List Consensus — Forever Spec Tracker". Build tests pin all of it. Until the static grid
+  and the spec pages (the next three items) the HTML before the script ran named no spec.
+- **Static grid** (2026-12-08; `staticGridRows` and `staticGridHtml` in build.mjs). The
+  build writes a plain table into the grid's mount, `<div id="tables">`, from the same
+  payload object it serialises for the script: one row per spec in the page's default
+  order (roles in `payload.roles` order, consensus mean high to low, then name), with
+  spec, class, role, and the consensus letter and score. Each spec name links its spec
+  page. The script's first `render()` replaces the table, so with scripts on the page is
+  the one it was; with scripts off the table is the grid, and it fits a 375px and a 320px
+  phone with no sideways scroll. **It must fit on any fallback font**: the first version
+  fit at 320px on Windows and was wider than the page on the Linux CI runner, whose
+  fallback faces are wider. Under 420px the cells are tighter, and a word may break as the
+  last resort; the browser test checks the table on deliberately wide fonts too
+  (`/widefonts`). `renderHtml` fills three slots in one pass
+  (`__PAYLOAD__`, `__STATIC_GRID__`, `__SPEC_PAGE_LINKS__`), each of which the template
+  must hold exactly once, so data that happens to spell a slot's name stays data. The
+  template still holds no data. The controls row and "How to read it" are script-drawn and
+  stay empty with scripts off (not fixed; a follow-up if Riley wants it).
+- **Page-start hold** (2026-12-08). The static table is a different height from the grid
+  the script draws, so showing it first moved the page: measured in Chromium on the
+  gzipped page, layout shift went from 0.0079 to 0.1249 at 1440x900 and from 0.0043 to
+  0.681 on a 1440x1600 window (a slow-4G phone at 4x CPU stayed 0.0682, a fast-4G phone 0).
+  So one CSS rule, inside `@media (scripting: enabled)`, keeps `#tables` and the spec-page
+  list `visibility: hidden` until the script adds `booted` to `<html>`, which it does
+  after its first render and also on any script error, so a failed start shows the static
+  table instead of a blank page. With the hold every figure is back to the one before
+  (0.0682 / 0 / 0.0079 / 0.0043, five runs each). No head script and no change to the
+  Content-Security-Policy. **Hold the mount, not the table**: a visible box around a
+  hidden table still counted as a shift. `booted()` runs before `revealSpec()`, because
+  focus cannot land on a hidden row. A browser that does not know the `scripting` media
+  feature shows the table for a moment, as it would without the hold.
+- **A page per spec** (2026-12-08; `src/render-spec-page.mjs`,
+  `src/spec-page-template.html`). One static, script-free page per spec in `dist/specs/`,
+  28 today, named spec first: `frost-mage.html`. Feral Druid is two rows, so those two
+  carry their role, `feral-druid-dps.html` and `feral-druid-tank.html`; a role is added
+  only where two rows share a spec and class, and `specPagePlan` throws if two pages would
+  still share a name. Each page has its own title ("Frost Mage DPS Tier List: WoW: Forever
+  PvE — Forever Spec Tracker"), description, canonical link and Open Graph tags, and a
+  policy that allows no script at all (`default-src 'none'`, inline and Google Fonts
+  styles, gstatic fonts, same-origin and `data:` images, and the visit counter's endpoint
+  as an image). Everything on it is read off the
+  payload: the consensus letter, score and rank, then one row per outlet that has a list
+  for the role, with its letter (or "not on this list"), the day its letters last changed,
+  the page's own date, the day it was read, the **pre-raid** tag and a link to the list.
+  The raid-unlock and newer-hotfix paragraphs appear on the same conditions as on the
+  tracker. **The hotfix, bug, note and creator lanes appear as counts only**, beside a
+  button that opens the spec in the tracker (`../index.html#spec=<id>`); none of their
+  text is copied onto a spec page. The tracker links every page twice: from the static
+  table, and from a folded "Spec pages" list in a `<nav>` under the footer, which the
+  script does not redraw. `writeSite` in build.mjs writes the whole of `dist/`, and the
+  sitemap is built from the list of pages it wrote. The spec-page template is presentation
+  only, like `template.html`, and a test holds its mark and letter colours to the
+  tracker's. Each page is about 16 KB; the tracker page grew from 185,280 to 198,226 bytes
+  (38,624 to 41,099 gzipped) and is 26px taller on a desktop and 41px on a phone, all of
+  it under the footer.
+- **Visit counting** (2026-12-08, owner choice: GoatCounter, which sets no cookie). This
+  tracker has its own GoatCounter site, `wowspectracker-forever`, separate from the retail
+  tracker's, because GoatCounter records only a page's path; never use the retail code
+  here. `src/analytics.mjs` is the only place the site code, the script's address and its
+  hash are written, and it holds the reasons. The tracker page loads the pinned
+  `count.v5.js` with its `sha384` hash, injected by its own script so the count of
+  authored script tags is unchanged; its policy gains exactly that script file in
+  `script-src` and the endpoint in `connect-src` and `img-src`. Each spec page stays
+  script-free and carries a 1x1 image for its own path and link name (`visitPixelHTML`),
+  pinned to the page's top-left corner so it adds no height; its `img-src` gains the
+  endpoint and nothing else. Every counted page says so in its footer. **Every browser
+  test wraps its browser in `withoutVisitCounting`, and a new browser test file must do
+  the same**, because a pixel fires wherever its page is opened; the "visit counter"
+  browser test proves the block. A spec page previewed locally in an ordinary browser
+  does record a visit (the script on the tracker page declines localhost; a pixel does
+  not). Not verified until the site is live: a visit appearing on the dashboard.
 - **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
   same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
   `?` (opens "How to read it"). On a phone it is two lines.
@@ -386,8 +466,11 @@ links. Do not add those unasked.
   **Compare**: ＋ picks up to three specs (a fourth replaces the oldest); the sheet is a
   focus-trapped dialog with role, rank, consensus, each outlet, spread, what moved, open
   bugs and note count. Mixed roles get a line saying ranks are within a role.
-- **Links.** `#dps`, `#tank` and `#healer` pick a role, on arrival and on Back. Sort,
-  stars and compare picks are not in the URL.
+- **Links.** `#dps`, `#tank` and `#healer` pick a role, on arrival and on Back.
+  `#spec=<id>` (2026-12-08, the link each spec page uses) shows every role, clears the
+  Starred filter, opens that spec's row when it has something to open, scrolls it to just
+  under the sticky column header and puts focus on its ▸ or ☆ button; an id that is not
+  in the roster is ignored. Sort, stars and compare picks are not in the URL.
 - **Touch.** Under `pointer: coarse` every control is at least 24px both ways and the main
   ones 40px. Motion follows the OS reduced-motion setting.
 
@@ -471,24 +554,32 @@ data/     specs.json · sources.json · scales.json · reads/<date>.json ·
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
           merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
-          icon copy) · template.html · serve.mjs (the page, its images, robots.txt and sitemap.xml, by name) ·
+          the static table, writeSite) · template.html · render-spec-page.mjs and
+          spec-page-template.html (the page per spec) · analytics.mjs (the visit
+          counter's values, the pixel, and the tests' block) · serve.mjs (the page, its images,
+          robots.txt and sitemap.xml by name, and a spec page only when its name is in
+          dist/specs/'s own listing) ·
           assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them;
           og-card.html and the og-card.png drawn from it)
 test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes ·
           workflows (action pins, the deploy check's shape, README and LICENSE) ·
           creators (+ fixtures/creators.mjs, made-up creators for the tests) ·
-          ui (browser tests of the page's script; skip without Playwright)
+          spec-pages (one table row and one page per spec, every letter against the
+          payload, the sitemap against the files written, hostile names as text) · serve ·
+          ui (browser tests of the page's script, the static table and the spec pages
+          with scripts off; 27 tests that skip without Playwright)
 .claude/  skills/refresh-tiers/, skills/discord-scan/ and skills/watch-creators/ (each
           SKILL.md + log.md) ·
           launch.json (serve on 8318)
 README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test holds the
           README to the live address and the commands)
 .github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages, then
-          read the live address back and fail unless it serves the page that run built) ·
+          read the live address back and fail unless it serves the page that run built,
+          and every spec page with it) ·
           workflows/ci.yml (every pull request: the suite, then the suite again with
           Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
           when it changed, start the deploy; the one workflow that pushes to main)
 dist/     index.html + favicon-192.png + apple-touch-icon.png + og-card.png + robots.txt +
-          sitemap.xml (generated, gitignored)
+          sitemap.xml + specs/<spec>-<class>.html (generated, gitignored)
 ```

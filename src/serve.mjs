@@ -1,8 +1,11 @@
 /* Preview dist/ at http://localhost:8318 (the retail tracker uses 8317). Serves only
-   the built page, its images, robots.txt and sitemap.xml, each by name; run `npm run build` first. */
+   the built page, its images, robots.txt and sitemap.xml, each by name, and the spec pages
+   under /specs/; run `npm run build` first. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { ROOT } from "./load.mjs";
 import { STATIC_ASSETS } from "./build.mjs";
 
@@ -16,14 +19,37 @@ const FILES = {
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
 };
 
-createServer(async (req, res) => {
-  const path = new URL(req.url, "http://localhost").pathname;
-  const hit = FILES[path];
-  if (!hit) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
-  try {
-    const body = await readFile(join(ROOT, "dist", hit[0]));
-    res.writeHead(200, { "content-type": hit[1], "cache-control": "no-store" }).end(body);
-  } catch {
-    res.writeHead(500, { "content-type": "text/plain" }).end(`dist/${hit[0]} missing: run npm run build`);
-  }
-}).listen(PORT, "127.0.0.1", () => console.log(`serving dist/ at http://localhost:${PORT}`));
+/* The spec pages (dist/specs/<spec>-<class>.html) are too many to list by hand, so the
+   same rule is applied another way: a request names one only by matching the page-name
+   shape, and the file then read is the entry of that name in the folder's own listing,
+   never the request's text. */
+const SPEC_PAGE = /^\/specs\/([a-z0-9]+(?:-[a-z0-9]+)*\.html)$/;
+function specPage(pathname, root) {
+  const wanted = SPEC_PAGE.exec(pathname)?.[1];
+  if (!wanted) return null;
+  let names = [];
+  try { names = readdirSync(join(root, "dist", "specs")); } catch { /* no folder: not built yet */ }
+  const listed = names.find(name => name === wanted);
+  return listed ? [`specs/${listed}`, HTML] : null;
+}
+
+/** The file a request path is answered with, as [name under dist/, content type], or null
+    for a 404. Nothing falls back to the tracker page. */
+export function fileFor(pathname, root = ROOT) {
+  return (Object.hasOwn(FILES, pathname) ? FILES[pathname] : null) ?? specPage(pathname, root);
+}
+
+/* Listens only when run directly (`npm run serve`), so a test can import fileFor. */
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  createServer(async (req, res) => {
+    const path = new URL(req.url, "http://localhost").pathname;
+    const hit = fileFor(path);
+    if (!hit) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
+    try {
+      const body = await readFile(join(ROOT, "dist", ...hit[0].split("/")));
+      res.writeHead(200, { "content-type": hit[1], "cache-control": "no-store" }).end(body);
+    } catch {
+      res.writeHead(500, { "content-type": "text/plain" }).end(`dist/${hit[0]} missing: run npm run build`);
+    }
+  }).listen(PORT, "127.0.0.1", () => console.log(`serving dist/ at http://localhost:${PORT}`));
+}
