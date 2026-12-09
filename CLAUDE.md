@@ -443,6 +443,30 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   `src/spec-page-template.html`; a build test holds the two to the same words, once each.
   Left out on purpose: terms of use (no accounts, nothing sold), a cookie notice (no
   cookies) and a privacy page (the visit-counting line is the whole of it).
+- **Getting found** (2026-12-09, owner go-ahead). On that day this site's visit counter
+  read 0 while the retail tracker's read 11; the counter itself worked (one test load of
+  a spec page showed on the dashboard two minutes later). One link on the web pointed
+  here, the retail masthead switch. Two changes:
+  - **The retail tracker's spec pages link here.** Each of its 40 spec pages carries a
+    footer line linking to the page of the same name on this site (25 of them), else to
+    the home page. The list of names lives in that repository (`src/sister-site.mjs`).
+    `RETAIL_LINKED_PAGES` in `test/spec-pages.test.mjs` restates it, and the site-write
+    test builds every page it names, so renaming or dropping one of those pages fails
+    here before it is a dead link there. Change both lists together.
+  - **IndexNow.** `src/indexnow.mjs`. After the served-page check, `deploy.yml`'s last
+    job, `announce`, reads the live sitemap and posts every address in it to
+    `api.indexnow.org`, which Bing takes (and through Bing's index DuckDuckGo and ChatGPT
+    search). Google does not take IndexNow; it reads the sitemap. The build writes the
+    key file to the site root: the key and nothing else. The key is public on purpose
+    (it only proves the sender can put a file on this host), so it is a constant in the
+    module and not a repository secret. The job checks the live key file before it
+    sends, sends only this site's own addresses, refuses a sitemap past
+    `INDEXNOW_MAX_URLS`, makes one attempt, may read the repository and nothing more,
+    and is `continue-on-error`: a refusal or an outage shows as a failed `announce` job
+    in a run that still passes. Its one log line says what happened. The `verify` job
+    is unchanged and still holds no permission. `test/indexnow.test.mjs` runs the
+    submission against stand-in fetches, and `test/workflows.test.mjs` pins the job's
+    shape; no test talks to the network.
 - **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
   same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
   `?` (opens "How to read it"). On a phone it is two lines.
@@ -571,9 +595,11 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           counter's values, the pixel, and the tests' block) · serve.mjs (the page, its images,
           robots.txt and sitemap.xml by name, and a spec page only when its name is in
           dist/specs/'s own listing) ·
+          indexnow.mjs (the IndexNow key, its key file's name, and the deploy's last job:
+          post the live sitemap's addresses to api.indexnow.org, never failing a deploy) ·
           assets/ (brandmark.svg, apple-touch.svg, the two PNGs and favicon.ico drawn from them;
           og-card.html and the og-card.png drawn from it)
-test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes ·
+test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes · indexnow ·
           workflows (action pins, the deploy check's shape, README and LICENSE) ·
           creators (+ fixtures/creators.mjs, made-up creators for the tests) ·
           spec-pages (one table row and one page per spec, every letter against the
@@ -592,6 +618,6 @@ README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test
           Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
           when it changed, start the deploy; the one workflow that pushes to main)
-dist/     index.html + favicon-192.png + apple-touch-icon.png + favicon.ico + og-card.png + robots.txt +
+dist/     index.html + favicon-192.png + apple-touch-icon.png + favicon.ico + og-card.png + robots.txt + the IndexNow key file +
           sitemap.xml + specs/<spec>-<class>.html (generated, gitignored)
 ```

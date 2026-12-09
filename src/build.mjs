@@ -14,6 +14,7 @@ import { movementFor } from "./changes.mjs";
 import { hotfixFeed } from "./hotfixes.mjs";
 import { esc, dayText, specPagePlan, specPageLinksHtml, renderSpecPages, SPEC_PAGE_DIR } from "./render-spec-page.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
+import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 
 /* Copied from src/assets/ into dist/ beside the page: the sized icons that shortcut and
    touch launchers fetch. The tab icon itself is an inline SVG in the template. */
@@ -293,6 +294,8 @@ export function writeSite(data, outDir = join(ROOT, "dist")) {
   for (const page of specPages) writeFileSync(join(outDir, ...page.name.split("/")), page.html);
   const pages = ["index.html", ...specPages.map(p => p.name)];
   writeFileSync(join(outDir, "robots.txt"), robotsTxt());
+  // The IndexNow key file (src/indexnow.mjs): public on purpose, it is how a submission is tied to this host.
+  writeFileSync(join(outDir, INDEXNOW_KEY_FILE), INDEXNOW_KEY);
   writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, payload.latestSnapshot));
   return { payload, pages, specPages: specPages.map(p => p.name) };
 }

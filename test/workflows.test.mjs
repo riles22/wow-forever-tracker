@@ -25,7 +25,7 @@ test("every workflow pins its actions by commit and runs on one named image", ()
 test("the deploy workflow ends by checking the served page against the page it built", () => {
   const body = code(read("deploy.yml"));
   const jobs = Object.fromEntries(body.slice(body.indexOf("\njobs:\n")).split(/\n  (?=[a-z-]+:\n)/).slice(1).map(j => [j.slice(0, j.indexOf(":")), j]));
-  assert.deepEqual(Object.keys(jobs), ["build", "deploy", "verify"]);
+  assert.deepEqual(Object.keys(jobs), ["build", "deploy", "verify", "announce"]);
 
   assert.match(jobs.build, /outputs:\n\s+page_sha256: \$\{\{ steps\.hash\.outputs\.sha256 \}\}/);
   const steps = ["npm test", "npm run build", "sha256sum dist/index.html", "upload-pages-artifact"].map(s => jobs.build.indexOf(s));
@@ -75,6 +75,19 @@ test("the deploy workflow ends by checking the served page against the page it b
   assert.doesNotMatch(body, /contents: write/);
   assert.equal([...body.matchAll(/pages: write/g)].length, 1);
   assert.ok(jobs.deploy.includes("pages: write"));
+
+  /* IndexNow (2026-12-09): one more job tells Bing which pages to read again. It runs only
+     after the served pages were checked, may read the repository and nothing more, holds
+     no secret, and a failure in it does not fail the run. */
+  const a = jobs.announce;
+  assert.match(a, /needs: verify\n/, "only a verified deploy is announced");
+  assert.match(a, /continue-on-error: true\n/, "a refusal or an outage does not fail the run");
+  assert.match(a, /permissions:\n\s+contents: read\n/);
+  assert.doesNotMatch(a, /secrets\.|pages: write|id-token|contents: write/);
+  assert.match(a, /persist-credentials: false/);
+  assert.match(a, /timeout-minutes: \d+/);
+  assert.ok(a.trimEnd().endsWith("run: node src/indexnow.mjs"), "its last step is the submission");
+  assert.equal(body.split("node src/indexnow.mjs").length - 1, 1, "one submission a deploy");
 });
 
 test("the repository says what it is and under what terms", () => {

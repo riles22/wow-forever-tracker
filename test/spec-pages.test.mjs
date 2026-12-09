@@ -19,6 +19,17 @@ const template = readFileSync(new URL("../src/template.html", import.meta.url), 
 const pageTemplate = readSpecPageTemplate();
 const data = loadData();
 const P = buildPayload(data);
+/* The retail tracker's spec pages link to these pages by name (its src/sister-site.mjs,
+   2026-12-09). Renaming or dropping one here would leave a dead link there, so change that
+   list in the same breath. */
+const RETAIL_LINKED_PAGES = [
+  "affliction-warlock", "arcane-mage", "arms-warrior", "assassination-rogue", "balance-druid",
+  "beast-mastery-hunter", "demonology-warlock", "destruction-warlock", "discipline-priest",
+  "elemental-shaman", "enhancement-shaman", "fire-mage", "frost-mage", "fury-warrior",
+  "holy-paladin", "holy-priest", "marksmanship-hunter", "protection-paladin",
+  "protection-warrior", "restoration-druid", "restoration-shaman", "retribution-paladin",
+  "shadow-priest", "subtlety-rogue", "survival-hunter",
+];
 const page = finishHtml(renderHtml(template, P), template);
 const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 const unesc = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
@@ -291,6 +302,7 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
     const onDisk = readdirSync(join(out, SPEC_PAGE_DIR)).sort();
     assert.deepEqual(onDisk, specPagePlan(P).map(p => `${p.slug}.html`).sort(), "one file per spec, and a page from an earlier roster is gone");
     assert.equal(onDisk.length, data.specs.length);
+    for (const slug of RETAIL_LINKED_PAGES) assert.ok(onDisk.includes(`${slug}.html`), `${slug}: the retail tracker links to this page`);
     const xml = readFileSync(join(out, "sitemap.xml"), "utf8");
     const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
     assert.deepEqual(locs.sort(), [SITE_URL, ...onDisk.map(f => `${SITE_URL}${SPEC_PAGE_DIR}/${f}`)].sort());

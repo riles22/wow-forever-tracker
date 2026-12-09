@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "./load.mjs";
 import { STATIC_ASSETS } from "./build.mjs";
+import { INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 
 const PORT = Number(process.env.PORT) || 8318;
 const HTML = "text/html; charset=utf-8";
@@ -17,6 +18,7 @@ const FILES = {
   ...Object.fromEntries(STATIC_ASSETS.map(f => ["/" + f, [f, f.endsWith(".ico") ? "image/x-icon" : "image/png"]])),
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
+  ["/" + INDEXNOW_KEY_FILE]: [INDEXNOW_KEY_FILE, "text/plain; charset=utf-8"],
 };
 
 /* The spec pages (dist/specs/<spec>-<class>.html) are too many to list by hand, so the

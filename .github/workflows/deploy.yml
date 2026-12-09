@@ -5,7 +5,7 @@ name: Deploy to GitHub Pages
 # is served is always the one this run built from the pushed commit. Nothing here reads
 # an outlet: the letters only change when a refresh is committed.
 #
-# The last job reads the public address back and fails unless it serves the page this run
+# The verify job reads the public address back and fails unless it serves the page this run
 # built, byte for byte, and then every spec page under specs/ the same way. An upload that
 # succeeded is not proof the site changed: a stale cache, a wrong custom domain or a Pages
 # setting can each leave the old page up.
@@ -147,3 +147,25 @@ jobs:
           done
           echo "::error::${wrong} of ${total} spec pages under ${SITE}specs/ are not the ones this run built."
           exit 1
+
+  # IndexNow (src/indexnow.mjs): tell Bing, and the engines that share its index, which
+  # pages to read again. It runs only after the served pages were checked, reads the live
+  # sitemap and key file, and sends public page addresses and nothing else. It may read
+  # the repository and holds no secret. A refusal or an outage fails this job only: the
+  # run still passes, because the site is already deployed and verified.
+  announce:
+    needs: verify
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Tell IndexNow which pages to read again
+        run: node src/indexnow.mjs
