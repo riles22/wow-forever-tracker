@@ -323,7 +323,8 @@ is published unattended), and never change a letter.
   shows no movement.
 - `finishHtml` (`src/build.mjs`): the built page is LF, and carries a Content-Security-Policy
   that allows exactly the template's one script by hash, styles inline and from Google Fonts,
-  fonts from gstatic, and same-origin or `data:` images. The build refuses a page with more
+  fonts from gstatic, same-origin or `data:` images, and the visit counter's three sources
+  (**Visit counting**, below). The build refuses a page with more
   script tags than the template has. Any new outside request (an image host, an analytics
   script) is blocked until the policy in `finishHtml` names it, which is a reviewed edit.
 
@@ -398,7 +399,8 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   still share a name. Each page has its own title ("Frost Mage DPS Tier List: WoW: Forever
   PvE — Forever Spec Tracker"), description, canonical link and Open Graph tags, and a
   policy that allows no script at all (`default-src 'none'`, inline and Google Fonts
-  styles, gstatic fonts, same-origin and `data:` images). Everything on it is read off the
+  styles, gstatic fonts, same-origin and `data:` images, and the visit counter's endpoint
+  as an image). Everything on it is read off the
   payload: the consensus letter, score and rank, then one row per outlet that has a list
   for the role, with its letter (or "not on this list"), the day its letters last changed,
   the page's own date, the day it was read, the **pre-raid** tag and a link to the list.
@@ -413,6 +415,22 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   tracker's. Each page is about 16 KB; the tracker page grew from 185,280 to 198,226 bytes
   (38,624 to 41,099 gzipped) and is 26px taller on a desktop and 41px on a phone, all of
   it under the footer.
+- **Visit counting** (2026-12-08, owner choice: GoatCounter, which sets no cookie). This
+  tracker has its own GoatCounter site, `wowspectracker-forever`, separate from the retail
+  tracker's, because GoatCounter records only a page's path; never use the retail code
+  here. `src/analytics.mjs` is the only place the site code, the script's address and its
+  hash are written, and it holds the reasons. The tracker page loads the pinned
+  `count.v5.js` with its `sha384` hash, injected by its own script so the count of
+  authored script tags is unchanged; its policy gains exactly that script file in
+  `script-src` and the endpoint in `connect-src` and `img-src`. Each spec page stays
+  script-free and carries a 1x1 image for its own path and link name (`visitPixelHTML`),
+  pinned to the page's top-left corner so it adds no height; its `img-src` gains the
+  endpoint and nothing else. Every counted page says so in its footer. **Every browser
+  test wraps its browser in `withoutVisitCounting`, and a new browser test file must do
+  the same**, because a pixel fires wherever its page is opened; the "visit counter"
+  browser test proves the block. A spec page previewed locally in an ordinary browser
+  does record a visit (the script on the tracker page declines localhost; a pixel does
+  not). Not verified until the site is live: a visit appearing on the dashboard.
 - **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
   same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
   `?` (opens "How to read it"). On a phone it is two lines.
@@ -537,7 +555,8 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
           merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
           the static table, writeSite) · template.html · render-spec-page.mjs and
-          spec-page-template.html (the page per spec) · serve.mjs (the page, its images,
+          spec-page-template.html (the page per spec) · analytics.mjs (the visit
+          counter's values, the pixel, and the tests' block) · serve.mjs (the page, its images,
           robots.txt and sitemap.xml by name, and a spec page only when its name is in
           dist/specs/'s own listing) ·
           assets/ (brandmark.svg, apple-touch.svg and the two PNGs drawn from them;
