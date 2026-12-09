@@ -3,6 +3,21 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-09: hotfix day Dec 8 summarised, reach written, bugs walked back (by hand)
+
+Not a scheduled run; done in an interactive session alongside the `reach` and
+`hotfixesChecked` change. No creator feed was polled.
+
+- **Hotfix scopes summarised (3):** 2026-12-08 (post 21): Hunter mixed, Paladin fix,
+  Warlock mixed, plus a day note on the stamina change. `npm run hotfixes` added the day.
+- **`reach` written on 15 older scopes**, from the lines' own words and the Forever talent
+  trees read live, Nov 6 to Dec 7: Priest's Shadow Focus, Vampiric Embrace and Shadowform
+  lines to Shadow; the bear lines under Druid to Feral Tank; Protection's lines under
+  Paladin; and others. Left class-wide: Mind Vision, Divine Spirit, the Hunter pet lines,
+  the Shaman imbues, Hurricane and other abilities every spec or hybrid builds use.
+- **Open bugs:** all seven held against every day from their own report through Dec 8;
+  none fixed (details in the discord-scan log, same date).
+
 ## 2026-12-08: first run, 5 takes from one video pair, captions rate-limited
 
 Scheduled run. Seven creators polled, all seven feeds answered. 19 videos were new (on or

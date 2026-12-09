@@ -96,8 +96,9 @@ function rankWithin(rows) {
 }
 
 /* The Discord lane, per spec: an author's newest note per spec (a superseded one is kept in
-   the data and left off the page), and the bugs filed on the spec or on its whole class,
-   open ones first. Display only: nothing here is read by consensusFor or the ranking. */
+   the data and left off the page), and the bugs filed on the spec, on some specs of its
+   class (`specs`), or on its whole class, open ones first. Display only: nothing here is
+   read by consensusFor or the ranking. */
 function discordFor(discord, hotfixes) {
   const d = discord ?? {};
   /* The open bugs were last compared with Blizzard's hotfix days through `hotfixesThrough`;
@@ -115,12 +116,12 @@ function discordFor(discord, hotfixes) {
       const e = experts.get(n.expert);
       return { date: n.date, text: n.text, who: e.name, role: e.mark.role, server: e.mark.server, channel: n.channel, classWide: n.spec === undefined };
     }),
-    bugs: s => (d.bugs ?? []).filter(b => (b.spec !== undefined ? b.spec === s.id : b.class === s.class))
+    bugs: s => (d.bugs ?? []).filter(b => (b.spec !== undefined ? b.spec === s.id : Array.isArray(b.specs) ? b.specs.includes(s.id) : b.class === s.class))
       .sort((a, b) => (a.status === b.status ? newestFirst(a.reported, b.reported) : a.status === "open" ? -1 : 1))
       .map(b => ({
         title: b.title, detail: b.detail ?? null, reported: b.reported,
         where: `${b.expert ? experts.get(b.expert).name + ", " : ""}${b.server} ${b.channel}`,
-        status: b.status, fixed: b.fixed ?? null, fixedNote: b.fixedNote ?? null, classWide: b.spec === undefined
+        status: b.status, fixed: b.fixed ?? null, fixedNote: b.fixedNote ?? null, classWide: b.class !== undefined
       })),
     summary: (() => {
       /* A server "landed" something when a live note's author is marked there or a bug cites

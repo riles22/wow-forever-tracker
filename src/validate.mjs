@@ -165,8 +165,8 @@ function validateDiscord(discord, specs, hotfixes, errors, today) {
      run ahead of the days on file: a day that arrives later would then read as already
      checked, and the page's "not yet checked" note would never show for it. */
   const hfThrough = discord.scan?.hotfixesThrough ?? null;
+  const newestDay = (hotfixes?.days ?? []).map(d => d?.date).filter(isIsoDate).sort().at(-1) ?? null;
   if (hfThrough !== null && dateOk(hfThrough, `${where}: scan.hotfixesThrough`)) {
-    const newestDay = (hotfixes?.days ?? []).map(d => d?.date).filter(isIsoDate).sort().at(-1) ?? null;
     if (newestDay === null) errors.push(`${where}: scan.hotfixesThrough is set but hotfixes.json holds no day to have checked`);
     else if (hfThrough > newestDay) errors.push(`${where}: scan.hotfixesThrough ${hfThrough} is after the newest hotfix day on file (${newestDay}); it names the newest day the open bugs were compared with`);
   }
@@ -242,11 +242,22 @@ function validateDiscord(discord, specs, hotfixes, errors, today) {
     const w = `${where}: bug "${b.id}"`;
     if (bugs.has(b.id)) errors.push(`${w} is listed twice`);
     bugs.add(b.id);
-    const hasSpec = b.spec !== undefined, hasClass = b.class !== undefined;
-    if (hasSpec === hasClass) errors.push(`${w} needs exactly one of spec (one spec) or class (every spec of the class)`);
-    const cls = hasSpec ? specById.get(b.spec)?.class : b.class;
+    /* A bug is filed on one spec, on some specs of one class (a power-shift macro bug is a
+       Feral bug, not a Balance one), or on every spec of a class. */
+    const hasSpec = b.spec !== undefined, hasSpecs = b.specs !== undefined, hasClass = b.class !== undefined;
+    if ([hasSpec, hasSpecs, hasClass].filter(Boolean).length !== 1) errors.push(`${w} needs exactly one of spec (one spec), specs (some specs of one class) or class (every spec of the class)`);
+    let cls = hasSpec ? specById.get(b.spec)?.class : hasClass ? b.class : null;
     if (hasSpec && !specById.has(b.spec)) errors.push(`${w}: spec "${b.spec}" is not in the roster`);
     if (hasClass && !classes.has(b.class)) errors.push(`${w}: class "${b.class}" is not in the roster`);
+    if (hasSpecs) {
+      const rows = Array.isArray(b.specs) ? b.specs.map(id => specById.get(id)) : [];
+      const own = new Set(rows.map(r => r?.class));
+      if (rows.length < 2 || rows.some(r => !r) || own.size !== 1 || new Set(b.specs).size !== b.specs.length) errors.push(`${w}: specs must list two or more different spec ids of one class from the roster (one spec is spec, all of them is class)`);
+      else {
+        cls = rows[0].class;
+        if (rows.length === (specs ?? []).filter(s => s.class === cls).length) errors.push(`${w}: specs names every ${cls} spec; file it on class instead`);
+      }
+    }
     const srv = servers.get(b.server);
     if (!srv) errors.push(`${w}: server "${b.server}" is not a registered server`);
     else if (cls && !srv.classes?.includes(cls)) errors.push(`${w}: ${srv.name} is not a ${cls} server`);
@@ -264,6 +275,17 @@ function validateDiscord(discord, specs, hotfixes, errors, today) {
       if (dateOk(b.fixed, `${w}: fixed`) && reportedOk && b.fixed < b.reported) errors.push(`${w}: fixed ${b.fixed} is before reported ${b.reported}`);
       if (typeof b.fixedNote !== "string" || !b.fixedNote.trim()) errors.push(`${w}: a fixed bug needs fixedNote (who said so and where)`);
     } else if (b.fixed !== undefined || b.fixedNote !== undefined) errors.push(`${w}: only a fixed bug carries fixed and fixedNote`);
+    /* hotfixesChecked: this bug has been held against every hotfix day dated on or after its
+       own `reported` date, through this day (owner request 2026-12-09). scan.hotfixesThrough
+       alone could not say that: a bug filed later with an older report date was only ever
+       compared with the days after the cursor, never the ones between its report and it.
+       So every open bug must have caught up with the cursor, and a new bug cannot land
+       until it has been walked back to its report. */
+    if (b.hotfixesChecked !== undefined && dateOk(b.hotfixesChecked, `${w}: hotfixesChecked`) && newestDay !== null && b.hotfixesChecked > newestDay) errors.push(`${w}: hotfixesChecked ${b.hotfixesChecked} is after the newest hotfix day on file (${newestDay})`);
+    if (b.status === "open" && hfThrough !== null && b.hotfixesChecked !== hfThrough) {
+      errors.push(`${w}: hotfixesChecked must equal scan.hotfixesThrough (${hfThrough}). Compare this bug with every hotfix day dated on or after its reported date (${b.reported}) through ${hfThrough}, then set it` +
+        (b.hotfixesChecked === undefined ? " (it has never been compared)" : ` (it reads ${b.hotfixesChecked})`));
+    }
   }
 }
 
@@ -287,6 +309,7 @@ function validateHotfixes(hotfixes, specs, errors, today) {
   else if (!url.pathname.endsWith(`/t/${t.topic}`) || url.search || url.hash) errors.push(`${where}: thread.url must end with /t/${t.topic}`);
   if (!Array.isArray(hotfixes.days)) { errors.push(`${where}: days must be a list`); return; }
   const trees = new Map();
+  const specById = new Map((specs ?? []).map(s => [s.id, s]));
   for (const s of specs ?? []) {
     if (!trees.has(s.class)) trees.set(s.class, new Set());
     trees.get(s.class).add(s.spec);
@@ -318,8 +341,25 @@ function validateHotfixes(hotfixes, specs, errors, today) {
       seen.add(key);
       if (!isCount(s.lines, 1)) errors.push(`${label}: lines must be a count, 1 or more`);
       const written = ["summary", "direction", "summaryVersion"].filter(k => s[k] !== undefined);
-      if (written.length === 0) continue;
+      if (written.length === 0) {
+        if (s.reach !== undefined) errors.push(`${label}: reach is written with the summary, by whoever read the post`);
+        continue;
+      }
       if (written.length !== 3) { errors.push(`${label}: summary, direction and summaryVersion are written together`); continue; }
+      /* reach: which rows the lines really change, each with its own direction (a Shadow
+         Focus line under "Priest" reaches Shadow, not Holy or Discipline). Spec ids of the
+         scope's class; the scope's own direction is what those rows add up to. */
+      if (s.reach !== undefined) {
+        const entries = s.reach && typeof s.reach === "object" && !Array.isArray(s.reach) ? Object.entries(s.reach) : [];
+        if (entries.length === 0) errors.push(`${label}: reach must map one or more spec ids to a direction`);
+        for (const [id, dir] of entries) {
+          if (specById.get(id)?.class !== s.class) errors.push(`${label}: reach names "${id}", which is not a ${s.class} spec id in the roster`);
+          if (!HOTFIX_DIRECTIONS.includes(dir)) errors.push(`${label}: reach gives ${id} "${dir}"; a direction is one of ${HOTFIX_DIRECTIONS.join(", ")}`);
+        }
+        const tuning = new Set(entries.map(([, dir]) => dir).filter(dir => dir !== "fix"));
+        const together = tuning.size === 0 ? "fix" : tuning.size === 1 ? [...tuning][0] : "mixed";
+        if (entries.length && HOTFIX_DIRECTIONS.includes(s.direction) && s.direction !== together) errors.push(`${label}: direction is ${s.direction} but its reach adds up to ${together}`);
+      }
       if (typeof s.summary !== "string" || s.summary.trim().length < 10) errors.push(`${label}: summary needs a sentence of text`);
       else if (s.summary.length > HOTFIX_SUMMARY_MAX) errors.push(`${label}: summary is ${s.summary.length} characters; keep it to ${HOTFIX_SUMMARY_MAX} or fewer, in our own words`);
       if (!HOTFIX_DIRECTIONS.includes(s.direction)) errors.push(`${label}: direction must be one of ${HOTFIX_DIRECTIONS.join(", ")}`);

@@ -1,5 +1,33 @@
 # discord-scan log (newest first)
 
+## 2026-12-09: the seven open bugs re-checked on their servers and back to their reports
+
+- **Not a full scan.** Only the three servers holding open bugs were opened (Classic Hunter
+  Lodge, Druid Classic, Fight Club), read only, in Brave; `scan.through` stays 2026-12-07.
+  Owner request 2026-12-09: check whether the servers report the bugs fixed, and hold each
+  bug against every hotfix day since its own report.
+- **Classic Hunter Lodge, bug forum:** the threads of all five Hunter bugs were opened and
+  their replies read. None is marked or reported fixed; threads that link a GitHub issue
+  show it still open. A player posted a workaround for the Lone Wolf re-summon bug, which
+  is not a fix.
+- **Druid Classic:** the bear compendium (last edited Dec 3) still says the power-shift
+  macro bugs the action bars.
+- **Fight Club:** server search for "vanguard" from Dec 6 (search box focus checked before
+  typing). Players were still asking for a fix late on Dec 8; only workaround macros were
+  posted.
+- **Blizzard's hotfixes:** each bug against every day from its own `reported` date through
+  2026-12-08 (post 21, read whole). None names any of the seven as fixed. Dec 8's Hunter
+  pet repairs (pet hit, Summon Hawk) do not touch Claw autocast or the trap and Feign Death
+  faults.
+- **Result, all seven still open.** `scan.hotfixesThrough` 2026-12-08, and every open bug
+  carries `hotfixesChecked` 2026-12-08, the new per-bug field.
+- **Re-filed on the rows they hit:** druid-powershift-action-bars from `class` to `specs`
+  Feral DPS and Feral Tank; warrior-vanguard-charge-macro from `class` to `specs` Fury and
+  Protection (Vanguard is a Protection talent that Fury takes).
+- **Seen, not landed** (new Hunter Lodge threads, no marked reporter and no confirmation
+  yet; worth a look next scan): Sonic Blast cannot be learned; a corpse disappears when the
+  hunter dies in Feign Death; extra talents exposed through addon code.
+
 ## 2026-12-08: open bugs held against Blizzard's hotfixes (no Discord read)
 
 - **Not a scan.** No server was opened; `scan.through` stays 2026-12-07. This is the first

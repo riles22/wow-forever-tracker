@@ -108,6 +108,11 @@ hidden need Riley to opt in through their Channels & Roles; this skill never cha
    step 3 describes (every day in `data/hotfixes.json` after `scan.hotfixesThrough`, the
    whole post), and move `scan.hotfixesThrough` to the newest day read. A server that could
    not be read this scan leaves its bugs unchecked: name them in the log and the report.
+   **A bug this scan adds is held against every hotfix day from its own `reported` date**
+   before it lands (owner request 2026-12-09), not only the days after the cursor: a bug
+   reported Nov 20 and filed Dec 9 may have been fixed on Dec 1. Read those posts whole;
+   if one plainly fixes it, file it as fixed. Then every open bug, old and new, gets
+   `hotfixesChecked` = the new `scan.hotfixesThrough` (validation refuses one that differs).
 5. **Role check, for every author who might be named.** Click the author in the search result
    (it jumps to the message), click their name in the chat for the profile popout, expand
    "View N more", and read the roles from the last `[role="dialog"]`. A Counts role: they
@@ -119,12 +124,17 @@ hidden need Riley to opt in through their Channels & Roles; this skill never cha
    - **Note**: `id`, exactly one of `spec` or `class`, `expert`, `date`, `channel`, `text`.
      When the same author replaces an older read of the same spec, the old note gains
      `supersededBy` and stays in the file.
-   - **Bug**: `id`, exactly one of `spec` or `class`, `title`, optional `detail`, `reported`,
-     `server`, `channel`, `expert` only when the reporter is marked, `status: "open"`. Check
-     for a duplicate first. A bug becomes `fixed` (with `fixed` and `fixedNote`) only when a
-     Blizzard post or the same server says so (step 4); it is never deleted.
+   - **Bug**: `id`, exactly one of `spec`, `specs` or `class`, `title`, optional `detail`,
+     `reported`, `server`, `channel`, `expert` only when the reporter is marked,
+     `status: "open"`, `hotfixesChecked` (step 4). Check for a duplicate first. File it on
+     the rows it really hits (owner request 2026-12-09): a bug in a class ability that only
+     some specs play is `specs`, not `class` (power-shifting is Feral DPS and Feral Tank; a
+     Protection talent Fury also takes is Fury and Protection). `class` is for an ability
+     every spec of the class uses. A bug becomes `fixed` (with `fixed` and `fixedNote`) only
+     when a Blizzard post or the same server says so (step 4); it is never deleted.
    - `scan.through` = today. `scan.hotfixesThrough` = the newest hotfix day step 4 read,
-     never later than the newest day in `data/hotfixes.json` (validation refuses that).
+     never later than the newest day in `data/hotfixes.json` (validation refuses that), and
+     every open bug's `hotfixesChecked` the same day.
 7. **Verify**: `npm test && npm run build`, then open a row on the built page.
 8. **Show Riley the diff before committing** (hard rule: plan-first), as a clickable choice.
 9. **Log** (prepend to `log.md`): date, servers read and skipped, what landed by id, every

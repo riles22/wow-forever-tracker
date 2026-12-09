@@ -318,6 +318,8 @@ test("the hotfix strip: folded, names the newest day, and opens to every day and
   await box.locator("summary").click();
   assert.equal(await box.locator(".hf-day").count(), HF.days.length);
   assert.equal(await box.locator(".hf-scopes > li").count(), HF.days.reduce((n, d) => n + d.scopes.length, 0));
+  assert.deepEqual(await box.locator(".hf-scopes .hf-who").allTextContents(), HF.days.flatMap(d => d.scopes).map(s => s.who + (s.everySpec ? " every spec" : "")),
+    "each scope names whose play it changes, and only a class line with no reach says every spec");
   assert.deepEqual(await box.locator(".hf-day .hf-note").allTextContents(), HF.days.filter(d => d.note).map(d => d.note), "a day's note is shown where one was written");
   const hrefs = await box.locator("a").evaluateAll(as => as.map(a => a.href));
   assert.ok(hrefs.length > HF.days.length - 1 && hrefs.every(h => h.startsWith(HF.url)), "every link goes to Blizzard's thread");

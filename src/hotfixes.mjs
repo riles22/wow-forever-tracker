@@ -170,12 +170,12 @@ export function daysFromPosts(posts, roster) {
 
 const scopeKey = s => `${s.class}|${s.spec ?? ""}`;
 export const scopeLabel = s => s.spec ? `${s.spec} ${s.class}` : s.class;
-const WRITTEN = ["summary", "direction", "summaryVersion"];
+const WRITTEN = ["summary", "direction", "summaryVersion", "reach"];
 const byNewest = (a, b) => b.date.localeCompare(a.date) || b.post - a.post;
 
 /* Fold freshly read days into the file. The counted fields are replaced; what was written
-   by hand is carried across: a day's note, and a scope's summary, direction and
-   summaryVersion, matched by class and tree. A day the thread no longer returns is kept.
+   by hand is carried across: a day's note, and a scope's summary, direction,
+   summaryVersion and reach, matched by class and tree. A day the thread no longer returns is kept.
    Returns the new file and what changed, in words. */
 export function mergeHotfixes(existing, readDays) {
   const changes = [];
@@ -223,8 +223,20 @@ export function formatHotfixes(file) {
 const DIRECTIONS = ["up", "down", "mixed", "fix"];
 export const HOTFIX_DIRECTIONS = DIRECTIONS;
 
+/* The rows a reach map names, as the page words them: the spec's name, with its role when
+   two rows of the class share that name (Feral DPS and Feral Tank). */
+function reachWords(reach, specs) {
+  const rows = (specs ?? []).filter(s => Object.hasOwn(reach, s.id));
+  const shared = name => (specs ?? []).filter(s => s.class === rows[0]?.class && s.spec === name).length > 1;
+  return rows.map(s => shared(s.spec) ? `${s.spec} ${s.role}` : s.spec);
+}
+
 /* The feed for the page, and each spec's share of it. A scope reaches a spec when it names
-   the spec's class and either no tree or the spec's own. `newer` answers one question per
+   the spec's class and either no tree or the spec's own, unless the scope carries a hand-
+   written `reach` (spec id -> direction): then it reaches exactly those rows, each with its
+   own direction. Blizzard files a line under a class or a talent tree; `reach` says whose
+   play it actually changes (owner request 2026-12-09: a Shadow Focus or Vampiric Embrace
+   line sits under "Priest" but is about Shadow priests). `newer` answers one question per
    spec: which outlets dated their list before the newest hotfix that changed how the spec
    plays (a "fix" is a bug or tooltip repair and is not counted; a line nobody has
    summarised yet is). Display only: nothing here reaches a letter. */
@@ -233,16 +245,28 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
   const url = h.thread?.url ?? null;
   const days = [...(h.days ?? [])].sort(byNewest).map(d => ({
     date: d.date, url: url ? `${url}/${d.post}` : null, general: d.general ?? 0, note: d.note ?? null,
-    scopes: d.scopes.map(s => ({
-      class: s.class, spec: s.spec ?? null, lines: s.lines,
-      summary: s.summary ?? null, direction: s.direction ?? null,
-      edited: s.summary !== undefined && Number.isInteger(s.summaryVersion) && s.summaryVersion < d.version
-    }))
+    scopes: d.scopes.map(s => {
+      const reach = s.reach && typeof s.reach === "object" ? s.reach : null;
+      /* A tree scope whose reach leaves its own tree names the tree it was filed under, so
+         Twilight Focus (a Holy talent, about Shadowform) does not read as a Shadow line. */
+      const offTree = reach && s.spec !== undefined && (specs ?? []).some(r => Object.hasOwn(reach, r.id) && r.spec !== s.spec);
+      const named = reach ? reachWords(reach, specs) : null;
+      return {
+        class: s.class, spec: s.spec ?? null, lines: s.lines,
+        summary: s.summary ?? null, direction: s.direction ?? null,
+        edited: s.summary !== undefined && Number.isInteger(s.summaryVersion) && s.summaryVersion < d.version,
+        reach,
+        who: named ? `${named.join(", ")} ${s.class}${offTree ? ` (${s.spec} tree)` : ""}` : scopeLabel(s),
+        everySpec: !reach && s.spec === undefined
+      };
+    })
   }));
+  const reaches = (s, spec) => s.class === spec.class &&
+    (s.reach ? Object.hasOwn(s.reach, spec.id) : (s.spec === null || s.spec === spec.spec));
   const forSpec = spec => {
     const list = days.flatMap(d => d.scopes
-      .filter(s => s.class === spec.class && (s.spec === null || s.spec === spec.spec))
-      .map(s => ({ date: d.date, url: d.url, classWide: s.spec === null, lines: s.lines, summary: s.summary, direction: s.direction, edited: s.edited })));
+      .filter(s => reaches(s, spec))
+      .map(s => ({ date: d.date, url: d.url, classWide: s.everySpec, lines: s.lines, summary: s.summary, direction: s.reach ? s.reach[spec.id] : s.direction, edited: s.edited })));
     const tuning = list.find(e => e.direction !== "fix");
     let newer = null;
     if (tuning) {
