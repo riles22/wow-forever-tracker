@@ -12,6 +12,7 @@ import { ROLES, consensusFor } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
 import { movementFor } from "./changes.mjs";
 import { hotfixFeed } from "./hotfixes.mjs";
+import { logsFor } from "./warcraftlogs.mjs";
 import { esc, dayText, specPagePlan, specPageLinksHtml, renderSpecPages, SPEC_PAGE_DIR } from "./render-spec-page.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
@@ -169,10 +170,13 @@ function creatorsFor(creators) {
   };
 }
 
-export function buildPayload({ specs, sources, scales, discord, hotfixes, creators, reads }) {
+export function buildPayload({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
   const lane = discordFor(discord, hotfixes);
   const watch = creatorsFor(creators);
+  /* Warcraft Logs medians, per spec and raid (src/warcraftlogs.mjs). Numbers, never letters:
+     nothing below reads them for the consensus or the ranking. */
+  const logs = logsFor(warcraftlogs, specs);
   /* Blizzard's hotfixes, per spec (src/hotfixes.mjs). Display only. */
   const feed = hotfixFeed(hotfixes, specs, tierSources);
   /* What moved since the last refresh that changed a letter (src/changes.mjs). Display only. */
@@ -186,7 +190,8 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       consensus: c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count },
       moved: movement.bySpec.get(s.id) ?? null,
       notes: lane.notes(s), bugs: lane.bugs(s), takes: watch.takes(s),
-      hotfixes: hf.list, hotfixNewer: hf.newer
+      hotfixes: hf.list, hotfixNewer: hf.newer,
+      logs: logs.forSpec(s)
     };
   });
   for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));
@@ -208,6 +213,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     notListed: sources.notListed ?? [],
     discord: lane.summary,
     creators: watch.summary,
+    logs: logs.summary,
     hotfixes: feed.summary,
     changes: movement.summary,
     specs: rows

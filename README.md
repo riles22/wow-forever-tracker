@@ -29,6 +29,10 @@ or repost it, please keep the credit.
 - **Known bugs and expert notes** distilled from class Discords, naming only people a
   server itself marks as experts, and **creator takes** from a short approved list. These
   sit beside the letters and never change one.
+- **Warcraft Logs medians**: for each DPS and healer spec, its median score in each raid
+  from Warcraft Logs, with the parse count and the date it was read. A number beside the
+  letters, never turned into one. Tanks have none, because Warcraft Logs ranks tanks on
+  damage.
 - **Starred specs and Compare**: star specs (kept in your browser) and put up to three
   side by side.
 - **A page per spec** under `specs/`, plain HTML with no script: the consensus and each
@@ -45,8 +49,8 @@ cookies. `src/analytics.mjs` is the one place it is configured.
 
 - **Game data is read live, never recalled.** A letter is on the page because someone read
   it off the outlet's page on the date shown. What could not be read is left empty.
-- **Only tier lists make letters.** Hotfixes, bugs, notes and creator takes are display
-  only.
+- **Only tier lists make letters.** Hotfixes, bugs, notes, creator takes and log numbers
+  are display only.
 - **The template holds no data.** Everything on the page comes from `data/`.
 
 `CLAUDE.md` is the full operating manual: the data model, the refresh procedure and the

@@ -91,9 +91,9 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
    (ordinary page loads; stop at any challenge, never try to get past one). Ask Riley before
    using the local WCL API client, and never print or copy its credentials (they live in the
    retail project's local config; refer to them by location only).
-7. **Numbers are never letters.** If WCL numbers are added, they show as numbers with their
-   own label, sample and date, and never feed the consensus or get turned into a tier letter
-   (the retail tracker's honest-source-typing rule).
+7. **Numbers are never letters.** WCL numbers (`data/warcraftlogs.json`, since 2026-12-10)
+   show as numbers with their own label, sample and date, and never feed the consensus or
+   get turned into a tier letter (the retail tracker's honest-source-typing rule).
 8. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
    or restore them.
 9. **Discord is read only through the `discord-scan` skill** (owner decision 2026-12-07,
@@ -352,6 +352,35 @@ is published unattended), and never change a letter.
   `test/creators.test.mjs` compares every letter, score and rank with and without the file.
   The tests use made-up creators (`test/fixtures/creators.mjs`), never a real person's words.
 
+### `data/warcraftlogs.json`: median log scores per raid (display only)
+`{ read: { on, by }, raids: [{ id, zone, name }], medians: [{ raid, spec, score, parses }] }`.
+Owner decision 2026-12-10, "Median per raid", the day after the raids unlocked: for each
+raid, WCL's normalized score at the 50th percentile and its parse count, **damage for DPS
+specs and healing for healers**, read with each tier refresh. **Tanks carry none**: WCL ranks
+tanks on the damage they deal, which says little about tanking. `src/warcraftlogs.mjs` holds
+the reasons, the statistics address per raid and role, and the validator.
+
+- One read per file: a new read replaces it and git keeps the old ones. `read.on` is the day
+  the pages were read and `read.by` says who read them and how (hard rule 6).
+- `raids[]`: WCL's zone number and the raid's name as WCL prints it. `medians[]` holds a row
+  for **every DPS and healer spec in every raid**; a spec WCL does not list gets `parses: 0`
+  and `score: null`, so a missing row is a misread and fails validation. A score is WCL's
+  number as printed (two decimals), at most 200 (a sanity bound; a median sits far under it).
+- What the number is: the default view of `zone/statistics/<zone>` aggregates normalized
+  scores over WCL's two-week window, counting a boss only after 50 public kills of it are
+  logged (the page says so). `dataset=50` picks the median; **the default "All Percentiles"
+  score is not the median** (Subtlety Rogue in Hyjal read 87.31 by default and 78.59 at the
+  median on 12-10). Healers are `?metric=hps&class=Healers`.
+- On the page: a "Warcraft Logs" section in a DPS or healer spec's drawer and on its spec
+  page (raid, median, parses, rank among the role in that raid, each raid linked to the page
+  it was read from); a tank's spec page says why it has none. "How to read it" and a footer
+  paragraph explain it and link every raid's two statistics pages. All of it appears only
+  when the file is on record. Not built: a Compare row or a column in the grid.
+- `buildPayload` hangs `logs` on each spec and a `logs` summary on the payload, and reads
+  nothing from them for a letter; `test/build.test.mjs` compares every letter, score, rank
+  and change with and without the file. The tests use made-up numbers
+  (`test/fixtures/warcraftlogs.mjs`), never a day's real read.
+
 ### Computed at build time (never hand-written)
 
 - **Movement** (`src/changes.mjs`, added 2026-12-07): the build replays `data/reads/*.json`
@@ -574,8 +603,9 @@ hotfix Action. Names Riley was shown and did not pick stay out until Riley says 
 | Mobalytics | DPS, Tanking, Healing | S-C | "Updated on" only, no changelog | client-rendered; read in Chrome |
 
 Left out (recorded in `notListed`): Mobalytics "by Progress" lists (one vote per outlet),
-wow.gg (no Forever list found), Warcraft Logs numbers (none until the raids unlock; see below), PvP lists (out of v1
-scope, owner decision), and boosting or gold-selling sites.
+wow.gg (no Forever list found), PvP lists (out of v1 scope, owner decision), and boosting or
+gold-selling sites. (Warcraft Logs numbers sat on this list until they were added on
+2026-12-10; see below.)
 
 **Warcraft Logs, as read 2026-11-30.**
 - *Website (read in Brave, no challenge).* WCL runs a Forever site at
@@ -599,6 +629,16 @@ scope, owner decision), and boosting or gold-selling sites.
   Forever pages in Brave and proposes which numbers to show, plan-first, under hard rule 7.
   The local API client is used only if Riley OKs it at that point.
 
+**Warcraft Logs, as read 2026-12-10** (the day after the unlock, Riley's go-ahead that day).
+- All six statistics pages (three raids, damage and healing) loaded in Brave with no
+  challenge, and each listed every DPS and healer spec. The API was not used.
+- Defaults on `zone/statistics/<zone>`: "All Percentiles", "Over a Range of 2 Weeks",
+  "Current Standings", "Aggregate Using Normalized Scores". The median is `dataset=50`.
+- Tanks appear only under damage, so the tracker shows them nothing (the data model section).
+  The DPS bear is "Feral"; "Guardian" is the tank.
+- **Owner decision 2026-12-10: "Median per raid"**, read with each tier refresh. The
+  procedure is step 7 of the `refresh-tiers` skill.
+
 ## Refresh
 
 Manual, in Claude in Chrome, when Riley asks: `.claude/skills/refresh-tiers/SKILL.md` is the
@@ -616,7 +656,8 @@ for Riley. It never pushes to `main`.
 
 ## Left out of v1 on purpose
 
-PTR tracking, forecasts, WCL metrics, and a nightly refresh of the letters with its gates.
+PTR tracking, forecasts, WCL numbers beyond the per-raid medians (per boss, per bracket, tank
+damage, the API), and a nightly refresh of the letters with its gates.
 Add any of them only when Riley asks. (A GitHub remote and hosting were on this list until
 Riley asked for them on 2026-12-07; the Discord lane, the hotfix feed, whose daily Action
 reads no outlet and moves no letter, and the creator-take lane were added the same day.
@@ -630,8 +671,10 @@ a source; adding it is an owner decision.
 data/     specs.json · sources.json · scales.json · reads/<date>.json ·
           discord.json (expert notes and known bugs from the class Discords, display only) ·
           hotfixes.json (Blizzard's class hotfixes by day, display only) ·
-          creators.json (approved creators and their takes, display only)
+          creators.json (approved creators and their takes, display only) ·
+          warcraftlogs.json (median log score per raid for DPS and healers, display only)
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
+          warcraftlogs.mjs (the log lane's addresses, validator and per-spec view) ·
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
           merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
           the static table, writeSite) · template.html · render-spec-page.mjs and
@@ -646,10 +689,12 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
 test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes · indexnow ·
           workflows (action pins, the deploy check's shape, README and LICENSE) ·
           creators (+ fixtures/creators.mjs, made-up creators for the tests) ·
+          fixtures/warcraftlogs.mjs (made-up log medians for the validate, build, spec-page
+          and browser tests) ·
           spec-pages (one table row and one page per spec, every letter against the
           payload, the sitemap against the files written, hostile names as text) · serve ·
           ui (browser tests of the page's script, the static table and the spec pages
-          with scripts off; 27 tests that skip without Playwright)
+          with scripts off; 29 tests that skip without Playwright as of 2026-12-10)
 .claude/  skills/refresh-tiers/, skills/discord-scan/ and skills/watch-creators/ (each
           SKILL.md + log.md) ·
           launch.json (serve on 8318)

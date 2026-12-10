@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, visitPixelHTML } from "../src/analytics.mjs";
+import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
@@ -66,6 +67,47 @@ test("raids: without the entry the payload says nothing, and with it no letter, 
   assert.ok(b.sources.every(s => s.pages.every(pg => pg.raid === null)));
   assert.deepEqual(a.specs, b.specs);
   assert.deepEqual(a.changes, b.changes);
+});
+
+/* ---------- Warcraft Logs (made-up numbers: test/fixtures/warcraftlogs.mjs) ---------- */
+
+test("log numbers: with or without them, no letter, score, rank or change moves", () => {
+  const withLogs = structuredClone(loadData());
+  withLogs.warcraftlogs = logsFixture(withLogs.specs);
+  const without = structuredClone(loadData());
+  without.warcraftlogs = null;
+  const a = buildPayload(withLogs), b = buildPayload(without);
+  assert.equal(b.logs, null);
+  assert.ok(b.specs.every(s => s.logs.length === 0));
+  const strip = specs => specs.map(({ logs, ...rest }) => rest);
+  assert.deepEqual(strip(a.specs), strip(b.specs));
+  assert.deepEqual(a.changes, b.changes);
+  assert.deepEqual(a.sources, b.sources);
+});
+
+test("log numbers: one entry per raid in the file's order, ranked within the role, and none for a tank", () => {
+  const data = structuredClone(loadData());
+  const wcl = data.warcraftlogs = logsFixture(data.specs);
+  const p = buildPayload(data);
+  const role = new Map(data.specs.map(s => [s.id, s.role]));
+  for (const s of p.specs) {
+    if (s.role === "Tank") { assert.deepEqual(s.logs, [], `${s.id}: a tank has no log numbers`); continue; }
+    assert.deepEqual(s.logs.map(e => e.raid), wcl.raids.map(r => r.name), `${s.id}: a raid per entry`);
+    for (const [i, e] of s.logs.entries()) {
+      const raid = wcl.raids[i];
+      const row = wcl.medians.find(m => m.raid === raid.id && m.spec === s.id);
+      assert.equal(e.score, row.score);
+      assert.equal(e.parses, row.parses);
+      const peers = wcl.medians.filter(m => m.raid === raid.id && role.get(m.spec) === s.role && m.score !== null);
+      assert.equal(e.of, peers.length, `${s.id} ${raid.id}: ranked among its role's scored specs`);
+      assert.equal(e.rank, row.score === null ? null : 1 + peers.filter(m => m.score > row.score).length, `${s.id} ${raid.id}: competition rank`);
+      assert.equal(e.url, `https://forever.warcraftlogs.com/zone/statistics/${raid.zone}?${s.role === "Healer" ? "metric=hps&class=Healers&" : ""}dataset=50`);
+    }
+  }
+  assert.ok(p.specs.some(s => s.logs.some(e => e.rank === null)), "the fixture's no-parse spec has no rank");
+  assert.deepEqual(p.logs.raids.map(r => r.name), wcl.raids.map(r => r.name));
+  assert.equal(p.logs.readOn, wcl.read.on);
+  assert.deepEqual(p.logs.measures, { DPS: "damage", Healer: "healing" });
 });
 
 test("the rendered page embeds the payload once and round-trips it", () => {

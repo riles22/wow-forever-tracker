@@ -127,11 +127,6 @@
       "asOf": "2026-11-30"
     },
     {
-      "name": "Warcraft Logs numbers",
-      "reason": "Warcraft Logs has a Forever site with raid zones (Onyxia, Hyjal Summit, Barrow Deeps), but its rankings are empty until the raids unlock on 2026-12-09 (Blizzard). If added later, the numbers show as numbers beside the letters and never feed the consensus.",
-      "asOf": "2026-11-30"
-    },
-    {
       "name": "PvP lists",
       "reason": "Out of scope for v1 (owner decision); v1 covers PvE DPS, tank and healer lists.",
       "asOf": "2026-11-30"

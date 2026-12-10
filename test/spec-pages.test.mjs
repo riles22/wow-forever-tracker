@@ -14,6 +14,7 @@ import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, static
 import { specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, esc, dayText,
   SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
 import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
+import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const pageTemplate = readSpecPageTemplate();
@@ -177,6 +178,30 @@ test("spec pages: each outlet's row carries that list's own dates and link, and 
     assert.equal(html.includes("data-raid"), Boolean(P.raids && P.raids.before > 0));
     assert.equal(html.includes("data-hotfix"), Boolean(spec.hotfixNewer?.sources?.length), `${spec.id}: the hotfix line follows the payload`);
     assert.ok(html.includes(`Lists last read ${stamp(P.latestSnapshot)}`));
+  }
+});
+
+test("spec pages: every log row is the payload's, a tank page says why it has none, and with no log file the section is left out", () => {
+  const d = structuredClone(data);
+  d.warcraftlogs = logsFixture(d.specs);
+  const LP = buildPayload(d);
+  const pages = new Map(renderSpecPages(LP, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
+  for (const { spec, name } of specPagePlan(LP)) {
+    const html = pages.get(name);
+    assert.equal((html.match(/<h2 id="h-logs">/g) ?? []).length, 1, `${spec.id}: one log section`);
+    const rows = [...html.matchAll(/<tr data-wcl-raid="([^"]*)">[\s\S]*?<\/tr>/g)].map(m => {
+      const cell = k => unesc(m[0].match(new RegExp(`data-log="${k}">([^<]*)<`))[1]);
+      return { raid: unesc(m[1]), score: cell("score"), parses: cell("parses"), rank: cell("rank"), href: unesc(m[0].match(/<a href="([^"]*)"/)[1]) };
+    });
+    const want = spec.logs.map(e => ({
+      raid: e.raid, score: e.score === null ? "—" : e.score.toFixed(2), parses: e.parses.toLocaleString("en-US"),
+      rank: e.rank === null ? "—" : `${e.rank} of ${e.of}`, href: e.url
+    }));
+    assert.deepEqual(rows, want, `${spec.id}: the log rows`);
+    assert.equal(html.includes('data-logs="none"'), spec.role === "Tank", `${spec.id}: only a tank page explains an empty section`);
+  }
+  for (const { html } of renderSpecPages({ ...LP, logs: null, specs: LP.specs.map(s => ({ ...s, logs: [] })) }, { siteUrl: SITE_URL })) {
+    assert.ok(!html.includes('id="h-logs"'), "no log file: no section");
   }
 });
 

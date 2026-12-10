@@ -98,6 +98,9 @@ tbody th { font-weight: 600; color: var(--ink); }
 .ratings thead th:first-child { width: 34%; }
 .ratings thead th:nth-child(2) { width: 26%; }
 .consrow > * { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.logs { font-family: var(--mono); font-size: 12.5px; }
+.logs .n { text-align: right; }
+.logs thead th:first-child { width: 34%; }
 
 .tier {
   display: inline-block; min-width: 30px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 12.5px;
@@ -123,7 +126,7 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
 @media (pointer: coarse) {
   .open { min-height: 44px; }
   .brand { min-height: 40px; }
-  .crumbs a, .speclinks a, .when a, .note a, .fine a { display: inline-block; padding: 6px 0; }
+  .crumbs a, .speclinks a, .when a, .note a, .fine a, .logs a { display: inline-block; padding: 6px 0; }
 }
 @media (max-width: 560px) {
   table { font-size: 12.5px; }

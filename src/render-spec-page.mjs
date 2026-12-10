@@ -131,6 +131,36 @@ ${rows}
 </section>`;
 }
 
+/* Warcraft Logs medians for this spec, a raid per row, read off the payload exactly as the
+   tracker's drawer draws them. Numbers, never letters (hard rule 7). A tank page says why it
+   has none; with no log file on record the section is left out. */
+const LOG_ROLE = { DPS: "DPS specs", Healer: "healers" };
+const logScore = v => v == null ? "—" : Number(v).toFixed(2);
+function logsSection(spec, payload) {
+  const lg = payload.logs;
+  if (!lg) return "";
+  const head = `<section aria-labelledby="h-logs">\n<h2 id="h-logs">Warcraft Logs</h2>\n`;
+  if (!spec.logs?.length) {
+    const why = spec.role === "Tank"
+      ? `Warcraft Logs ranks tanks on the damage they deal, which says little about how they tank, so this page shows no log numbers for ${esc(spec.spec)} ${esc(spec.class)}.`
+      : `No Warcraft Logs numbers are on file for ${esc(spec.spec)} ${esc(spec.class)}.`;
+    return head + `<p class="note" data-logs="none">${why}</p>\n</section>`;
+  }
+  const rows = spec.logs.map(e => `<tr data-wcl-raid="${esc(e.raid)}"><th scope="row">${link(e.url, esc(e.raid))}</th>` +
+    `<td class="n" data-log="score">${esc(logScore(e.score))}</td><td class="n" data-log="parses">${esc(Number(e.parses).toLocaleString("en-US"))}</td>` +
+    `<td class="n" data-log="rank">${e.rank == null ? "—" : `${esc(e.rank)} of ${esc(e.of)}`}</td></tr>`).join("\n");
+  return head +
+    `<p class="note">The median ${esc(lg.measures?.[spec.role] ?? "")} score of ${esc(spec.spec)} ${esc(spec.class)} in each raid: Warcraft Logs' normalized score at the ${esc(lg.percentile)}th percentile of the parses logged over its last two weeks, counting each boss once 50 public kills of it are logged. Read ${time(lg.readOn)}.</p>
+<table class="logs">
+<thead><tr><th scope="col">Raid</th><th scope="col" class="n">Median score</th><th scope="col" class="n">Parses</th><th scope="col" class="n">Rank</th></tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+<p class="note">Rank compares ${esc(LOG_ROLE[spec.role] ?? roleGroup(spec.role))} in the same raid. A log number sits beside the letters above and never changes one.</p>
+</section>`;
+}
+
 function relatedSection(spec, plan) {
   const others = plan.filter(p => p.spec !== spec);
   const list = items => items.map(p => `<li><a href="${esc(p.slug)}.html">${esc(p.label)}</a></li>`).join("");
@@ -201,7 +231,7 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
        this page's own path on the site, and for the dashboard the name its links show,
        which carries the role where a spec has two pages. */
     __VISIT_PIXEL__: visitPixelHTML(new URL(meta.url).pathname, entry.label),
-    __BODY__: [lede, ratingsSection(spec, payload), relatedSection(spec, plan)].filter(Boolean).join("\n\n")
+    __BODY__: [lede, ratingsSection(spec, payload), logsSection(spec, payload), relatedSection(spec, plan)].filter(Boolean).join("\n\n")
   };
   for (const token of Object.keys(tokens)) {
     if (!template.includes(token)) throw new Error(`spec-page-template.html is missing the ${token} placeholder`);
