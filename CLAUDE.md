@@ -198,8 +198,9 @@ can always be traced to the read it came from.
   `spec` (one row), `specs` (two or more rows of one class, not all of them) or `class`
   (every row of the class). A bug in a class ability is not a class bug when only some
   specs play it: the power-shift macro bug is Feral DPS and Feral Tank, not Balance or
-  Restoration; the Vanguard charge-macro bug is Fury and Protection, the two that take that
-  Protection talent. Only `class` puts "(every … spec)" beside the bug in a drawer.
+  Restoration. A talent tree does not settle it the other way either: the Vanguard
+  charge-macro bug is filed on `class`, because Vanguard is a Protection talent that Arms
+  and Fury builds take too (owner, 2026-12-09). Only `class` puts "(every … spec)" beside the bug in a drawer.
   Validation refuses a `specs` list of one row, of two classes, with an id not in the
   roster, or naming every row of the class.
 - **Open bugs are watched, not left standing** (owner request 2026-12-08; until then
@@ -290,7 +291,7 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
   (read live, from timesaver.gg's Forever calculator or another that shows the Forever
   trees, never from memory: Forever's trees are not retail's or Classic's); then who plays
   it. A talent's tree is evidence, not the answer: Vanguard sits in the Protection tree and
-  Fury takes it. Baseline abilities every spec uses, and talents that hybrid builds take
+  Arms and Fury builds take it too. Baseline abilities every spec uses, and talents that hybrid builds take
   across specs, stay class-wide with no `reach`. First written 2026-12-09 on 15 scopes from
   Nov 6 to Dec 7 (Priest's Shadow Focus, Vampiric Embrace and Shadowform lines, the bear
   lines under Druid, Protection's lines under Paladin, and others); Mind Vision, Divine

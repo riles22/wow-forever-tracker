@@ -24,6 +24,9 @@
 - **Re-filed on the rows they hit:** druid-powershift-action-bars from `class` to `specs`
   Feral DPS and Feral Tank; warrior-vanguard-charge-macro from `class` to `specs` Fury and
   Protection (Vanguard is a Protection talent that Fury takes).
+- **Owner correction, same day:** Arms builds take Vanguard too, so
+  warrior-vanguard-charge-macro went back to `class` Warrior, every spec (a `specs` list
+  naming all three Warrior rows is refused by validation).
 - **Seen, not landed** (new Hunter Lodge threads, no marked reporter and no confirmation
   yet; worth a look next scan): Sonic Blast cannot be learned; a corpse disappears when the
   hunter dies in Feign Death; extra talents exposed through addon code.

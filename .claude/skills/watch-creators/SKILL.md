@@ -52,8 +52,8 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    up to. Evidence, in this order: the line's own words ("in Shadowform", "in Bear Form");
    the ability's tree in the Forever talent calculator, read live (timesaver.gg's Forever
    calculator; never from memory, Forever's trees are its own); then who plays it. A
-   talent's tree is evidence, not the answer (Vanguard is a Protection talent that Fury
-   takes). Baseline abilities every spec uses, and talents hybrid builds take across specs,
+   talent's tree is evidence, not the answer (Vanguard is a Protection talent that Arms
+   and Fury builds take too). Baseline abilities every spec uses, and talents hybrid builds take across specs,
    stay class-wide with no `reach`; so does anything you cannot back with one of those
    three. The pull request lists each `reach` written and the evidence for it.
 3. **Open bugs against the new hotfix days** (owner request 2026-12-08). `data/discord.json`
