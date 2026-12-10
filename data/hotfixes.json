@@ -5,6 +5,11 @@
     "url": "https://us.forums.blizzard.com/en/wow/t/2403040"
   },
   "days": [
+    { "date": "2026-12-08", "post": 21, "version": 1, "general": 0, "scopes": [
+      { "class": "Hunter", "lines": 6 },
+      { "class": "Paladin", "lines": 1 },
+      { "class": "Warlock", "lines": 5 }
+    ] },
     { "date": "2026-12-07", "post": 20, "version": 1, "general": 1, "note": "Blizzard calls this a tuning round for classes that were over- or under-performing at 60, and says more will follow. Also refunds some Priest and Hunter talents that should not have been reachable.", "scopes": [
       { "class": "Druid", "lines": 7, "summary": "Natural Reaction's dodge and Thick Hide's armor go up, Lacerate does more weapon damage per stack, and the threat multipliers on Maul, Lacerate and Primal Bite come down.", "direction": "mixed", "summaryVersion": 1 },
       { "class": "Paladin", "lines": 4, "summary": "Righteous Fury gives far more threat (80%, was 33%) and its improved talent cuts more damage taken. Seal of Fury, Judgement of Fury and Holy Shield do about 18% less damage, and Seal of Fury turns all of its damage into an absorb (was half).", "direction": "mixed", "summaryVersion": 1 },
