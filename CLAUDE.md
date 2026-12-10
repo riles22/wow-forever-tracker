@@ -191,9 +191,18 @@ can always be traced to the read it came from.
   of `spec` (one row) or `class` (every row of the class). `text` is a distillation in the
   tracker's words, 500 characters at most. A superseded note stays in the file and leaves
   the page.
-- `bugs[]`: `{ id, spec | class, title, detail?, reported, server, channel, expert?,
-  status: "open" | "fixed", fixed?, fixedNote? }`. `expert` only when the reporter is
-  marked. A fixed bug needs both fix fields and is never deleted.
+- `bugs[]`: `{ id, spec | specs | class, title, detail?, reported, server, channel, expert?,
+  status: "open" | "fixed", fixed?, fixedNote?, hotfixesChecked? }`. `expert` only when the
+  reporter is marked. A fixed bug needs both fix fields and is never deleted.
+- **File a bug on the rows it really hits** (owner request 2026-12-09). Exactly one of
+  `spec` (one row), `specs` (two or more rows of one class, not all of them) or `class`
+  (every row of the class). A bug in a class ability is not a class bug when only some
+  specs play it: the power-shift macro bug is Feral DPS and Feral Tank, not Balance or
+  Restoration. A talent tree does not settle it the other way either: the Vanguard
+  charge-macro bug is filed on `class`, because Vanguard is a Protection talent that Arms
+  and Fury builds take too (owner, 2026-12-09). Only `class` puts "(every … spec)" beside the bug in a drawer.
+  Validation refuses a `specs` list of one row, of two classes, with an id not in the
+  roster, or naming every row of the class.
 - **Open bugs are watched, not left standing** (owner request 2026-12-08; until then
   nothing looked at a bug again after it was filed). Two checks, and a bug is marked fixed
   only when Blizzard's hotfix notes or its own server say so:
@@ -203,6 +212,17 @@ can always be traced to the read it came from.
     post, proposes `fixed` in its pull request when the post plainly says so, and moves the
     date (its step 3). The no-AI hotfix Action never touches it, so a day it adds reads as
     unchecked until that pull request is merged.
+  - *Back to the report, per bug* (owner request 2026-12-09). The cursor alone said the
+    newest days had been read, not that each bug had been held against every day since it
+    was reported: a bug filed after the cursor moved, with an older report date, was never
+    compared with the days in between. Each bug now carries `hotfixesChecked`, the day it
+    was compared through, and that comparison covers every hotfix day dated on or after its
+    own `reported` date. While `scan.hotfixesThrough` is set, validation requires every open
+    bug's `hotfixesChecked` to equal it, so a new bug cannot land, and the cursor cannot
+    move, until each open bug has been walked back to its report. The error names the
+    bug's report date and the day to reach. A fixed bug keeps the date it last had. First
+    per-bug check 2026-12-09: each of the seven open bugs against every day from its own
+    report (the oldest 2026-11-18) through 2026-12-08, none fixed.
   - *In the Discord.* Every `discord-scan` goes back to where each open bug was reported
     (its step 4) and logs what came of it.
   `payload.discord` carries `hotfixesThrough` and `hotfixesPending` (the days on file after
@@ -231,8 +251,8 @@ can always be traced to the read it came from.
 
 ### `data/hotfixes.json`: Blizzard's class hotfixes (display only)
 `{ thread: { topic, url }, days: [{ date, post, version, dateFrom?, general, note?,
-scopes: [{ class, spec?, lines, summary?, direction?, summaryVersion? }] }] }`, newest day
-first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
+scopes: [{ class, spec?, lines, summary?, direction?, summaryVersion?, reach? }] }] }`,
+newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
 
 - **Source.** Blizzard's WoW: Forever hotfix thread on the US forums (`thread.url`, a public
   Discourse topic read as JSON with a plain request). Post 1 is a rolling copy and is
@@ -252,6 +272,30 @@ first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
   file; a scope the post dropped is reported and removed. When Blizzard edits a post its
   `version` rises above `summaryVersion` and the page says "Blizzard edited the post after
   this was written" beside that summary: re-read the post, fix the summary, and set `summaryVersion` to the new version.
+- **`reach`: whose play a line really changes** (owner request 2026-12-09: "while
+  technically the Shadow Focus and Vampiric Embrace updates impact the whole class, they are
+  really impacting shadow priests"). Blizzard files a line under a class or a talent tree,
+  and without `reach` a class scope reaches every row of the class and a tree scope every
+  row with that tree's name. `reach` maps spec ids to a direction (`{ "priest-shadow-dps":
+  "up", "priest-holy-healer": "fix" }`): the scope then reaches those rows only, each with
+  its own direction, and the strip names them ("Shadow Priest", "Feral Tank Druid" when two
+  rows share a name) where it said "Priest *every spec*". It is hand-written with the
+  summary (validation refuses it on an unsummarised scope), carried across re-reads like
+  the summary, holds ids of the scope's class only, and the scope's `direction` must be
+  what its reach adds up to (all `fix` is `fix`, one tuning direction is that direction,
+  two are `mixed`). A tree scope may reach a row of another tree: Twilight Focus is a Holy
+  talent whose line is about Shadowform, so it reaches Shadow, and the strip names the tree it
+  was filed under ("Shadow Priest (Holy tree)").
+  **What counts as evidence**, in this order: Blizzard's own words in the line (a talent
+  "in Shadowform", a "bear form" ability); the ability's place in the Forever talent trees
+  (read live, from timesaver.gg's Forever calculator or another that shows the Forever
+  trees, never from memory: Forever's trees are not retail's or Classic's); then who plays
+  it. A talent's tree is evidence, not the answer: Vanguard sits in the Protection tree and
+  Arms and Fury builds take it too. Baseline abilities every spec uses, and talents that hybrid builds take
+  across specs, stay class-wide with no `reach`. First written 2026-12-09 on 15 scopes from
+  Nov 6 to Dec 7 (Priest's Shadow Focus, Vampiric Embrace and Shadowform lines, the bear
+  lines under Druid, Protection's lines under Paladin, and others); Mind Vision, Divine
+  Spirit, the Hunter pet lines, the Shaman imbues and Hurricane stay class-wide.
 - **The Action** (`.github/workflows/hotfixes.yml`, daily at 09:17 UTC and by dispatch): no
   AI, no secret. It runs the script; if the file changed it runs validate, the tests and a
   build, commits `data/hotfixes.json` alone as github-actions[bot], pushes to `main` and

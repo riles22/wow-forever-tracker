@@ -45,6 +45,17 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    `direction` and `summaryVersion` as `CLAUDE.md` describes, plus a day `note` when the
    post frames the day. Also re-read any scope whose `summaryVersion` is below the day's
    `version`. Our own words; Blizzard's text is never pasted.
+   **Then decide whose play each scope changes** (owner request 2026-12-09). A line filed
+   under "Priest" about Shadow Focus or Vampiric Embrace changes Shadow priests, not every
+   priest. When the lines of a scope reach only some rows, write `reach` with the summary:
+   spec id to direction, for those rows only, and the scope's `direction` is what they add
+   up to. Evidence, in this order: the line's own words ("in Shadowform", "in Bear Form");
+   the ability's tree in the Forever talent calculator, read live (timesaver.gg's Forever
+   calculator; never from memory, Forever's trees are its own); then who plays it. A
+   talent's tree is evidence, not the answer (Vanguard is a Protection talent that Arms
+   and Fury builds take too). Baseline abilities every spec uses, and talents hybrid builds take across specs,
+   stay class-wide with no `reach`; so does anything you cannot back with one of those
+   three. The pull request lists each `reach` written and the evidence for it.
 3. **Open bugs against the new hotfix days** (owner request 2026-12-08). `data/discord.json`
    lists known bugs; `scan.hotfixesThrough` is the newest hotfix day they were compared
    with, and the page tells readers when a newer day has not been checked. For every day in
@@ -58,11 +69,18 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
      is a guess: leave the bug open and name it in the pull request as "worth a look in the
      next Discord scan". A tuning change is not a fix.
    - **Nothing about it**: leave it open.
-   Then set `scan.hotfixesThrough` to the newest day read. Never touch `scan.through`, a
+   **Each open bug is held against every day from its own `reported` date, not only the
+   new ones** (owner request 2026-12-09). A bug whose `hotfixesChecked` is missing or older
+   than `scan.hotfixesThrough` (one a Discord scan added since the last run, say) has never
+   been compared with the days between its report and the cursor: read those posts too,
+   then the new ones. Then set `scan.hotfixesThrough` to the newest day read and every open
+   bug's `hotfixesChecked` to the same day; validation refuses an open bug whose date does
+   not match, and its error names the report date to start from. A bug marked fixed keeps
+   the `hotfixesChecked` it had. Never touch `scan.through`, a
    note, an expert or a server here: this step reads Blizzard's post, not Discord. The pull
-   request says which days were read and, per open bug, the result (fixed, worth a look, or
-   nothing), so a morning with no fix still leaves a record. No open bug on file: move the
-   date and say so.
+   request says which days were read and, per open bug, the days it was held against and
+   the result (fixed, worth a look, or nothing), so a morning with no fix still leaves a
+   record. No open bug on file: move the date and say so.
 4. **Feeds.** For each creator with a `channelId`, fetch
    `https://www.youtube.com/feeds/videos.xml?channel_id=<channelId>` (a plain request). A
    video is new when its id is not in `seen` and it was published on or after `watch.since`.

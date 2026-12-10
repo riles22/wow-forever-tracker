@@ -168,30 +168,91 @@ test("hotfix days that arrived after the open bugs were last checked are pending
   assert.deepEqual(buildPayload(d).discord.hotfixesPending, []);
 });
 
+/* Move the scan's cursor and say every open bug was compared through the same day. */
+const checkedThrough = (d, date) => {
+  d.discord.scan.hotfixesThrough = date;
+  for (const b of d.discord.bugs) if (b.status === "open") b.hotfixesChecked = date;
+};
+
 test("the checked-through date is a real day and never ahead of the hotfix days on file", () => {
   let d = fresh();
   d.hotfixes = hotfixDays("2026-12-04", "2026-12-01");
-  d.discord.scan.hotfixesThrough = "2026-12-04";
+  checkedThrough(d, "2026-12-04");
   assert.deepEqual(errorsOf(d), []);
-  d.discord.scan.hotfixesThrough = "2026-12-02";
+  checkedThrough(d, "2026-12-02");
   assert.deepEqual(errorsOf(d), [], "a date between two days is allowed: every day through it was compared");
-  d.discord.scan.hotfixesThrough = "2026-12-05";
-  has(errorsOf(d), /after the newest hotfix day on file \(2026-12-04\)/);
-  d.discord.scan.hotfixesThrough = "December 4";
+  checkedThrough(d, "2026-12-05");
+  has(errorsOf(d), /scan\.hotfixesThrough 2026-12-05 is after the newest hotfix day on file \(2026-12-04\)/);
+  has(errorsOf(d), /bug "war-charge": hotfixesChecked 2026-12-05 is after the newest hotfix day on file/);
+  checkedThrough(d, "December 4");
   has(errorsOf(d), /scan\.hotfixesThrough must be a real YYYY-MM-DD date/);
+  has(errorsOf(d), /bug "war-charge": hotfixesChecked must be a real YYYY-MM-DD date/);
   d = fresh();
   d.hotfixes = hotfixDays();
-  d.discord.scan.hotfixesThrough = "2026-12-04";
+  checkedThrough(d, "2026-12-04");
   has(errorsOf(d), /holds no day to have checked/);
 });
 
-test("the committed file: its open bugs are checked through a hotfix day that is on file", () => {
+/* The cursor alone could not say a bug was compared with the days between its report and
+   the cursor: a bug filed after the cursor had moved, with an older report date, never was.
+   Owner request 2026-12-09: look back through every hotfix to the bug's reported date. */
+test("each open bug is compared back to its own reported date, through the scan's day", () => {
+  let d = fresh();
+  assert.deepEqual(errorsOf(d), [], "no cursor on file: nothing is asked of a bug");
+  d.hotfixes = hotfixDays("2026-12-06", "2026-12-04", "2026-12-01");
+  d.discord.scan.hotfixesThrough = "2026-12-04";
+  const errors = errorsOf(d);
+  has(errors, /bug "war-charge": hotfixesChecked must equal scan\.hotfixesThrough \(2026-12-04\)\. Compare this bug with every hotfix day dated on or after its reported date \(2026-12-02\) through 2026-12-04, then set it \(it has never been compared\)/);
+  has(errors, /bug "arms-ms": hotfixesChecked must equal/);
+  assert.ok(!errors.some(e => e.includes('"arms-old"')), "a fixed bug is not held to the cursor");
+  checkedThrough(d, "2026-12-04");
+  assert.deepEqual(errorsOf(d), []);
+  d.discord.scan.hotfixesThrough = "2026-12-06";
+  has(errorsOf(d), /bug "arms-ms": hotfixesChecked must equal scan\.hotfixesThrough \(2026-12-06\).*\(it reads 2026-12-04\)/);
+  checkedThrough(d, "2026-12-06");
+  d.discord.bugs.push({ id: "war-late", class: "Warrior", title: "A bug that lands after the cursor moved", reported: "2026-12-01", server: "Test Warriors", channel: "#forever-mechanics", status: "open" });
+  has(errorsOf(d), /bug "war-late": .*its reported date \(2026-12-01\) through 2026-12-06, then set it \(it has never been compared\)/);
+  d.discord.bugs.at(-1).hotfixesChecked = "2026-12-06";
+  assert.deepEqual(errorsOf(d), []);
+});
+
+test("the committed file: every open bug was compared through the same hotfix day, and that day is on file", () => {
   const data = loadData();
   const open = data.discord.bugs.filter(b => b.status === "open");
   if (open.length === 0) return;
   const through = data.discord.scan.hotfixesThrough;
   assert.ok(through, "open bugs are on file, so scan.hotfixesThrough says how far they were checked");
   assert.ok(data.hotfixes.days.some(day => day.date <= through), "at least one hotfix day is covered by the check");
+  for (const b of open) assert.equal(b.hotfixesChecked, through, b.id);
+});
+
+test("a bug filed on some specs of a class reaches those rows only", () => {
+  let d = fresh();
+  delete d.discord.bugs[0].class;
+  d.discord.bugs[0].specs = ["warrior-fury-dps", "warrior-protection-tank"];
+  assert.deepEqual(errorsOf(d), []);
+  const p = buildPayload(d);
+  const bugsOf = id => p.specs.find(s => s.id === id).bugs.map(b => [b.title, b.classWide]);
+  for (const id of ["warrior-fury-dps", "warrior-protection-tank"]) assert.deepEqual(bugsOf(id), [["Charge sometimes fails to generate rage", false]], id);
+  assert.ok(!bugsOf("warrior-arms-dps").some(([t]) => t.startsWith("Charge")), "Arms is left out");
+  const cases = [
+    [["warrior-fury-dps"], /specs must list two or more different spec ids of one class/],
+    [["warrior-fury-dps", "warrior-fury-dps"], /specs must list two or more different/],
+    [["warrior-fury-dps", "warrior-nope-dps"], /specs must list two or more different/],
+    [["warrior-fury-dps", "druid-feral-dps"], /specs must list two or more different spec ids of one class/],
+    ["warrior-fury-dps", /specs must list two or more/],
+    [["warrior-arms-dps", "warrior-fury-dps", "warrior-protection-tank"], /specs names every Warrior spec; file it on class instead/],
+    [["druid-feral-dps", "druid-feral-tank"], /Test Warriors is not a Druid server/]
+  ];
+  for (const [specs, want] of cases) {
+    d = fresh();
+    delete d.discord.bugs[0].class;
+    d.discord.bugs[0].specs = specs;
+    has(errorsOf(d), want);
+  }
+  d = fresh();
+  d.discord.bugs[0].specs = ["warrior-fury-dps", "warrior-protection-tank"];
+  has(errorsOf(d), /needs exactly one of spec \(one spec\), specs \(some specs of one class\) or class/);
 });
 
 test("a server lands on a bug alone, or on a live note alone, and not on a superseded note", () => {

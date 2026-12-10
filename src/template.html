@@ -654,7 +654,7 @@ p.fine { margin-top: 18px; }
   if (HF) {
     const newest = HF.days[0];
     const behind = P.sources.map(s => [s, P.specs.filter(r => r.hotfixNewer?.sources.includes(s.id)).length]);
-    const scopeRow = s => `<li><span class="hf-who">${esc(s.spec ? `${s.spec} ${s.class}` : s.class)}${s.spec ? "" : ` <i>every spec</i>`}</span>${dirHtml(s.direction)}<span class="hf-sum">${hfBody(s)}</span></li>`;
+    const scopeRow = s => `<li><span class="hf-who">${esc(s.who)}${s.everySpec ? ` <i>every spec</i>` : ""}</span>${dirHtml(s.direction)}<span class="hf-sum">${hfBody(s)}</span></li>`;
     const dayHtml = d => `<li class="hf-day"><h3>${esc(fmtDate(d.date))}${d.url ? `<a href="${esc(d.url)}" rel="noopener noreferrer">Blizzard's post</a>` : ""}</h3>` +
       (d.note ? `<p class="hf-note">${esc(d.note)}</p>` : "") +
       (d.scopes.length ? `<ul class="hf-scopes">${d.scopes.map(scopeRow).join("")}</ul>` : "") + `</li>`;

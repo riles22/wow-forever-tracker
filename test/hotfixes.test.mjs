@@ -181,7 +181,14 @@ test("validation: the committed file passes, and each rule catches its own mista
     [f => { f.days[1].post = 19; }, /the post is listed twice/],
     [f => { f.days.reverse(); }, /newest first/],
     [f => { f.days[1].scopes = []; f.days[1].general = 0; }, /needs a scope or a general line/],
-    [f => { f.days[0].date = "2026-13-01"; }, /real YYYY-MM-DD/]
+    [f => { f.days[0].date = "2026-13-01"; }, /real YYYY-MM-DD/],
+    [f => { f.days[0].scopes[0].reach = { "mage-frost-dps": "down" }; }, /reach names "mage-frost-dps", which is not a Hunter spec id/],
+    [f => { f.days[0].scopes[0].reach = { "hunter-survival-dps": "sideways" }; }, /reach gives hunter-survival-dps "sideways"/],
+    [f => { f.days[0].scopes[0].reach = {}; }, /reach must map one or more spec ids/],
+    [f => { f.days[0].scopes[0].reach = ["hunter-survival-dps"]; }, /reach must map one or more spec ids/],
+    [f => { f.days[0].scopes[0].reach = { "hunter-survival-dps": "up" }; }, /direction is down but its reach adds up to up/],
+    [f => { f.days[0].scopes[0].reach = { "hunter-survival-dps": "up", "hunter-marksmanship-dps": "down" }; }, /its reach adds up to mixed/],
+    [f => { f.days[1].scopes[0].reach = { "mage-frost-dps": "up" }; }, /reach is written with the summary/]
   ];
   for (const [mutate, want] of cases) {
     const f = clone(FILE);
@@ -207,6 +214,45 @@ test("both Feral rows take a Feral tree change", () => {
   f.days = [{ ...f.days[0], scopes: [{ class: "Druid", spec: "Feral", lines: 1 }] }];
   const P = buildPayload(withHotfixes(f));
   assert.deepEqual(P.specs.filter(s => s.hotfixes.length).map(s => s.id).sort(), ["druid-feral-dps", "druid-feral-tank"]);
+});
+
+/* Blizzard files a line under a class or a talent tree; `reach` says whose play it changes
+   (owner request 2026-12-09: a Shadow Focus line sits under "Priest" and is about Shadow). */
+test("a reach sends a class line to the rows it really changes, each with its own direction", () => {
+  const f = clone(FILE);
+  f.days[0].scopes[0].reach = { "hunter-survival-dps": "down", "hunter-marksmanship-dps": "fix" };
+  assert.deepEqual(errorsFor(f), [], "fix and down add up to down, the scope's own direction");
+  const P = buildPayload(withHotfixes(f));
+  const of = id => P.specs.find(s => s.id === id).hotfixes.map(e => [e.date, e.classWide, e.direction]);
+  assert.deepEqual(of("hunter-survival-dps"), [["2026-12-04", false, "down"], ["2026-12-04", false, "fix"]]);
+  assert.deepEqual(of("hunter-marksmanship-dps"), [["2026-12-04", false, "fix"]], "each row takes its own direction, not the scope's");
+  assert.deepEqual(of("hunter-beast-mastery-dps"), [], "a row the reach leaves out gets nothing, though Blizzard filed the line under its class");
+  const [scope, tree] = P.hotfixes.days[0].scopes;
+  assert.deepEqual([scope.who, scope.everySpec], ["Marksmanship, Survival Hunter", false], "the strip names the rows, in roster order");
+  assert.deepEqual([tree.who, tree.everySpec], ["Survival Hunter", false]);
+  assert.deepEqual([P.hotfixes.days[1].scopes[0].who, P.hotfixes.days[1].scopes[0].everySpec], ["Mage", true], "a class line with no reach still reaches every spec");
+
+  const g = clone(FILE);
+  g.days = [{ ...g.days[0], scopes: [{ class: "Druid", lines: 1, summary: "A bear-only change.", direction: "up", summaryVersion: 1, reach: { "druid-feral-tank": "up" } }] }];
+  assert.deepEqual(errorsFor(g), []);
+  const G = buildPayload(withHotfixes(g));
+  assert.equal(G.hotfixes.days[0].scopes[0].who, "Feral Tank Druid", "a name two rows share takes its role");
+  assert.deepEqual(G.specs.filter(s => s.hotfixes.length).map(s => s.id), ["druid-feral-tank"]);
+
+  const t = clone(FILE);
+  t.days[0].scopes[1].reach = { "hunter-marksmanship-dps": "fix" };
+  assert.deepEqual(errorsFor(t), []);
+  const T = buildPayload(withHotfixes(t));
+  assert.equal(T.hotfixes.days[0].scopes[1].who, "Marksmanship Hunter (Survival tree)", "a tree line reaching another tree's row names the tree it was filed under");
+  assert.deepEqual(T.specs.find(s => s.id === "hunter-survival-dps").hotfixes.map(e => e.direction), ["down"], "and leaves its own tree's row");
+});
+
+test("a re-read carries a scope's reach across with its summary", () => {
+  const f = clone(FILE);
+  f.days[0].scopes[0].reach = { "hunter-survival-dps": "down" };
+  const { file } = mergeHotfixes(f, [{ date: "2026-12-04", post: 19, version: 1, general: 0, scopes: [{ class: "Hunter", lines: 9 }, { class: "Hunter", spec: "Survival", lines: 1 }] }]);
+  assert.deepEqual(file.days[0].scopes[0], { class: "Hunter", lines: 9, summary: "A summary in our own words.", direction: "down", summaryVersion: 1, reach: { "hunter-survival-dps": "down" } });
+  assert.deepEqual(JSON.parse(formatHotfixes(file)), file);
 });
 
 test("newer: the outlets whose page is dated before a spec's newest change; a fix does not count", () => {
