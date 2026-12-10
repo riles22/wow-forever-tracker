@@ -18,3 +18,16 @@
   First read to carry a `patch` entry; before it the label's date had stayed at 11-30 because
   nothing wrote it. Same day, `sources.json` gained `raids` (unlock 12-09, from Blizzard's
   raid overview post): 6 of 9 lists last changed before it, Mobalytics' three do not say.
+- 2026-12-10: third full read, the day after the raids unlocked (`data/reads/2026-12-10.json`),
+  all nine pages, 11 of 84 letters changed. Wowhead DPS 12-09 "pre-raid update following class
+  tuning" (8 letters: Sub C to S, Enh A to S, Assn and Combat B to A, MM S to A, BM S to B, Ele
+  C to B, Frost B to C), Healer 12-10 (Holy Priest A to S, Resto Shaman S to A; its two newest
+  changelog rows print 2026-11-09, a typo again, so the Updated line was used), Tank reviewed
+  12-09 with no change. Icy Veins DPS 12-08 "updated standings before raid launch" (Sub B to S);
+  tank and healer pages had a 12-08 "format update" only. **Since Icy Veins' 12-05 format change
+  the list no longer stops at "S-Tier"**: it runs on into the per-spec write-ups, which open
+  with a bare class line ("Druid", then "Balance Druid"), so cut after the last spec of the
+  lowest row and check the count. Mobalytics unchanged and still "Updated on Dec 7" when read on
+  12-10, so that date is an edit date after all. Consensus: Subtlety Rogue B+ to S (#1),
+  Enhancement A to A+, Beast Mastery A+ to A (split). Raid note: 4 of 9 lists now changed before
+  the unlock. Patch still 1.60.1.
