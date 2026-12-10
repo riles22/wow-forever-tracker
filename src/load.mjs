@@ -23,6 +23,7 @@ export function loadData(dir = DATA) {
     discord: readJson(join(dir, "discord.json")),
     hotfixes: existsSync(join(dir, "hotfixes.json")) ? readJson(join(dir, "hotfixes.json")) : null,
     creators: existsSync(join(dir, "creators.json")) ? readJson(join(dir, "creators.json")) : null,
+    warcraftlogs: existsSync(join(dir, "warcraftlogs.json")) ? readJson(join(dir, "warcraftlogs.json")) : null,
     reads: loadReads(dir)
   };
 }

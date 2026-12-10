@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
 import { validateData, specId } from "../src/validate.mjs";
+import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
 const fresh = () => structuredClone(loadData());
 const errorsOf = (data, opts) => validateData(data, opts);
@@ -126,6 +127,67 @@ test("raids is optional; when present it needs real dates, a name, and a Blizzar
   has(errorsOf(d), /raids\.url must be https/);
   d.sources.raids = null;
   has(errorsOf(d), /raids\.unlock must be a real/);
+});
+
+/* ---------- Warcraft Logs (made-up numbers: test/fixtures/warcraftlogs.mjs) ---------- */
+
+const withLogs = () => { const d = fresh(); d.warcraftlogs = logsFixture(d.specs); return d; };
+const logErrors = (d, opts) => errorsOf(d, opts).filter(e => e.startsWith("warcraftlogs.json"));
+
+test("warcraftlogs is optional, and a complete read with a spec that has no parses validates clean", () => {
+  const without = fresh();
+  without.warcraftlogs = null;
+  assert.deepEqual(errorsOf(without), []);
+  assert.deepEqual(errorsOf(withLogs(), { today: "2026-12-10" }), []);
+});
+
+test("warcraftlogs: a tank row, an unknown spec or raid, a duplicate and a missing row are each refused", () => {
+  const d = withLogs();
+  const tank = d.specs.find(s => s.role === "Tank");
+  d.warcraftlogs.medians.push({ raid: "test-hall", spec: tank.id, score: 50, parses: 10 });
+  d.warcraftlogs.medians.push({ raid: "test-hall", spec: "druid-moonkin-dps", score: 50, parses: 10 });
+  d.warcraftlogs.medians.push({ raid: "test-attic", spec: d.warcraftlogs.medians[0].spec, score: 50, parses: 10 });
+  d.warcraftlogs.medians.push(structuredClone(d.warcraftlogs.medians[1]));
+  const gone = d.warcraftlogs.medians.splice(2, 1)[0];
+  const errors = logErrors(d);
+  has(errors, new RegExp(`${tank.id}: Tank specs carry no log numbers`));
+  has(errors, /druid-moonkin-dps: spec is not in the roster/);
+  has(errors, /raid "test-attic" is not in raids/);
+  has(errors, new RegExp(`test-hall ${d.warcraftlogs.medians[1].spec} is listed twice`));
+  has(errors, new RegExp(`test-hall has no row for ${gone.spec}`));
+});
+
+test("warcraftlogs: scores and parse counts are WCL's numbers as printed, and no parses means no score", () => {
+  const d = withLogs();
+  const [a, b, c, e] = d.warcraftlogs.medians;
+  a.score = 250;
+  b.score = "61.2";
+  c.parses = 12.5;
+  e.parses = 0;
+  const errors = logErrors(d);
+  has(errors, new RegExp(`${a.spec}: score must be WCL's number as printed`));
+  has(errors, new RegExp(`${b.spec}: score must be WCL's number as printed`));
+  has(errors, new RegExp(`${c.spec}: parses must be WCL's parse count`));
+  has(errors, new RegExp(`${e.spec}: a spec with no parses has score null`));
+  const d2 = withLogs();
+  d2.warcraftlogs.medians[0].score = null;
+  has(logErrors(d2), /score must be WCL's number as printed/);
+});
+
+test("warcraftlogs: the read date is real and not in the future, the reader is named, and raids are unique", () => {
+  const d = withLogs();
+  has(logErrors(d, { today: "2026-11-30" }), /read\.on 2026-12-01 is in the future/);
+  assert.deepEqual(logErrors(d), [], "without a clock nothing reads one");
+  d.warcraftlogs.read = { on: "2026-02-30", by: " " };
+  d.warcraftlogs.raids.push({ id: "test-hall", zone: 9002, name: "" });
+  d.warcraftlogs.raids.push({ id: "Bad Id", zone: 1, name: "x" });
+  const errors = logErrors(d);
+  has(errors, /read\.on must be a real/);
+  has(errors, /read\.by must say who read/);
+  has(errors, /raid "test-hall" is listed twice/);
+  has(errors, /zone 9002 is listed twice/);
+  has(errors, /needs its name/);
+  has(errors, /raid id "Bad Id" must be lowercase/);
 });
 
 test("every notListed entry carries a reason and a date", () => {

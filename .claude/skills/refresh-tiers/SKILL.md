@@ -6,7 +6,8 @@ description: Re-read the WoW Forever PvE tier lists (Wowhead, Icy Veins, Mobalyt
 # Refresh the Forever tier lists
 
 Nine pages: three outlets times DPS, Tank and Healer. URLs are in `data/sources.json`. Read
-all nine in one pass so the snapshot dates agree.
+all nine in one pass so the snapshot dates agree. Since 2026-12-10 the same pass also reads
+six Warcraft Logs statistics pages for the median log scores (step 7).
 
 ## Rules
 
@@ -40,7 +41,16 @@ all nine in one pass so the snapshot dates agree.
    reads file, never the check.
 5. Show Riley the printed diff (letter changes, page dates) and ask before applying.
 6. `npm run apply -- data/reads/<date>.json`, then `npm test && npm run build`.
-7. Append a dated line to `log.md` (pages read, letter changes, anything new about the
+7. **Warcraft Logs medians** (owner decision 2026-12-10, "Median per raid"; read in the same
+   pass). Six pages: for each raid in `data/warcraftlogs.json`, `zone/statistics/<zone>?dataset=50`
+   (damage, DPS specs) and `?metric=hps&class=Healers&dataset=50` (healing, healers). The
+   addresses are in the footer of the built page and in `src/warcraftlogs.mjs`. Navigate the
+   tab to each and run the script under "Warcraft Logs" below. Rewrite the file whole: `read`
+   with today's date, and a row for every DPS and healer spec in every raid (a spec the page
+   does not list gets `parses: 0, score: null`). Never tanks. `npm run validate` refuses a
+   missing, extra or misread row. Show Riley the numbers that moved with the tier diff in
+   step 5. They are display only and move no letter.
+8. Append a dated line to `log.md` (pages read, letter changes, anything new about the
    pages), then commit `data/` and `log.md`. Pushing `main` publishes the page (public since
    2026-12-07), so push only what Riley approved in step 5, then check the deploy run and
    the live page's "lists last read" date.
@@ -86,6 +96,10 @@ JSON.stringify({updated:t.slice(a,a+60), list:t.slice(i+k.length,j), changelog:c
 - The changelog does not record every move. On 2026-12-07 Arms Warrior had gone from C to a
   new D row while the changelog and "Last Updated" still said Nov 15. Compare the letters
   themselves every read; keep the page's stated dates and say so in the note.
+- **Since the page's 2026-12-05 format change the list no longer stops at "S-Tier".** It runs
+  on into the per-spec write-ups, which open with a bare class line ("Druid", then "Balance
+  Druid"). Cut after the last spec of the lowest row and check the count against the roster
+  (found 2026-12-10).
 
 ### Mobalytics (`mobalytics.gg/wow-forever/tier-lists/{dps,tanking,healing}`)
 
@@ -110,3 +124,22 @@ JSON.stringify({title:document.title,u,blk:blk.replace(/ - Talents, Rotations(, 
   guide for Feral on the tank page. Strip to class + spec.
 - `pageDate` is the "Updated on" date. There is no changelog, so `listChanged` is `null`.
 - Skip `dps-tier-list-progress` and the other "by Progress" lists: one vote per outlet.
+
+### Warcraft Logs (`forever.warcraftlogs.com/zone/statistics/<zone>`, step 7)
+
+```js
+await new Promise(r=>setTimeout(r,1500)); const t=[...document.querySelectorAll('table')].pop();
+[document.title, /50th Percentile/.test(document.body.innerText), ...[...t.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.innerText.trim()).join(' | '))].join('\n')
+```
+
+- Returns the page title (raid and damage or healing), `true` when the page is showing the
+  50th percentile, then `Class | Spec | Score | Max | Parses` rows. Take Score and Parses;
+  Max is the best parse and is not used. A `false` means the `dataset=50` was dropped: the
+  default "All Percentiles" score is a different, higher number.
+- Hard rule 6: ordinary page loads in Riley's Brave. Stop at any challenge. No API without
+  Riley's OK.
+- The DPS bear is "Feral"; "Guardian" is the tank, and tanks are not read.
+- **Do not print the page's address in the script's output.** On 2026-12-10 an output that
+  echoed `location.href` with its query string came back as "[BLOCKED: Cookie/query string
+  data]"; the same read without the address went through. The title says which page it is.
+- Player names are on these pages. Never copy one into the repo or the log.

@@ -322,6 +322,13 @@ span.bugbadge { cursor: default; min-height: 0; }
 .d-sec li p { margin: 0; }
 .d-sec .by { display: block; margin-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
 .d-sec .aside { font-size: 12px; color: var(--ink-faint); }
+/* Warcraft Logs medians: numbers in a small table, never letters. */
+.d-sec table.logs { border-collapse: collapse; width: 100%; max-width: 440px; margin: 0 0 4px; font-family: var(--mono); font-size: 12px; color: var(--ink); }
+.d-sec table.logs th, .d-sec table.logs td { padding: 4px 12px 4px 0; text-align: left; border-bottom: 1px solid var(--hair); font-weight: 400; }
+.d-sec table.logs thead th { font-size: 10.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint); }
+.d-sec table.logs .n { text-align: right; font-variant-numeric: tabular-nums; }
+.d-sec table.logs a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.d-sec .logs-note { margin: 4px 0 10px; font-size: 12px; color: var(--ink-faint); }
 
 /* ---------- phone and narrow tablet: rows become cards ---------- */
 @media (max-width: 859px) {
@@ -456,7 +463,7 @@ p.fine { margin-top: 18px; }
   .howto > summary { padding: 6px 0; }
   .changes > summary { padding: 6px 0; }
   .hf-more > summary { padding: 8px 0; }
-  .hf-day h3 a, .d-sec .by a { display: inline-block; padding: 8px 0; }
+  .hf-day h3 a, .d-sec .by a, .d-sec table.logs a { display: inline-block; padding: 8px 0; }
   .pages a { padding: 6px 0; }
   .sgrid tbody th a, .sp-roles a { display: inline-block; padding: 8px 0; }
   .specpages > summary { padding: 10px 0; }
@@ -589,6 +596,9 @@ p.fine { margin-top: 18px; }
   const splitPhrase = splitLetters ? `${splitLetters} or more letters apart` : "far apart";
   const hasLane = P.specs.some(s => s.notes.length || s.bugs.length);
   const hasTakes = P.specs.some(s => s.takes.length);
+  /* Warcraft Logs medians per raid, for DPS specs and healers. Numbers, never letters. */
+  const LG = P.logs && P.specs.some(s => s.logs.length) ? P.logs : null;
+  const MEASURE_ROLE = { DPS: "DPS specs", Healer: "healers" };
   /* Blizzard's hotfixes. The labels are this tracker's reading of the change lines. */
   const HF = P.hotfixes && P.hotfixes.days.length ? P.hotfixes : null;
   const DIR = { up: ["▲", "buff"], down: ["▼", "nerf"], mixed: ["◆", "mixed"], fix: ["", "fix"] };
@@ -648,6 +658,10 @@ p.fine { margin-top: 18px; }
     (hasTakes
       ? `<p><b>Creator takes</b> are short summaries, in this tracker's words, of what a tracked creator said about a spec, each with a link to the video or page and its date. ` +
         `The footer lists who is tracked and why. A take is one person's read and never changes a letter.</p>`
+      : "") +
+    (LG
+      ? `<p><b>Warcraft Logs</b>: a DPS or healer row's ▸ opens its median score in each raid from Warcraft Logs, with the number of parses behind it and its rank among its role. ` +
+        `It is a number from logged raids, shown beside the letters, and it never changes one. Tanks have none: Warcraft Logs ranks tanks on the damage they deal.</p>`
       : "");
 
   /* ---------- hotfixes ---------- */
@@ -767,10 +781,12 @@ p.fine { margin-top: 18px; }
     }
     return parts;
   };
+  /* A row opens when its drawer would hold something. */
+  const hasDrawer = r => !!(r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length || r.logs.length);
   const rowHtml = r => {
     const c = r.consensus, id = esc(r.id), name = esc(fullName(r));
-    const hasDetail = r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length, isOpen = hasDetail && state.open.has(r.id);
-    const sections = (r.bugs.length ? 1 : 0) + (r.notes.length ? 1 : 0) + (r.hotfixes.length ? 1 : 0) + (r.takes.length ? 1 : 0);
+    const hasDetail = hasDrawer(r), isOpen = hasDetail && state.open.has(r.id);
+    const sections = (r.bugs.length ? 1 : 0) + (r.notes.length ? 1 : 0) + (r.hotfixes.length ? 1 : 0) + (r.takes.length ? 1 : 0) + (r.logs.length ? 1 : 0);
     const openBugs = r.bugs.filter(b => b.status === "open").length;
     const star = starred.has(r.id), pinned = state.cmp.includes(r.id);
     const marks =
@@ -833,7 +849,22 @@ p.fine { margin-top: 18px; }
     return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3>${bugCheck}<ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
       hotfixSection(r) +
       (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "") +
-      (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><ul>${r.takes.map(take).join("")}</ul></div>` : "");
+      (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><ul>${r.takes.map(take).join("")}</ul></div>` : "") +
+      logsSection(r);
+  };
+  /* One spec's Warcraft Logs medians, a raid per line, each linked to the WCL page it was
+     read from. A spec with no parses in a raid shows a dash, never a guess. */
+  const logsSection = r => {
+    if (!LG || !r.logs.length) return "";
+    const n = v => v == null ? "—" : esc(Number(v).toFixed(2));
+    const line = e => `<tr data-wcl-raid="${esc(e.raid)}"><th scope="row"><a href="${esc(e.url)}" rel="noopener noreferrer">${esc(e.raid)}</a></th>` +
+      `<td class="n" data-log="score">${n(e.score)}</td><td class="n" data-log="parses">${esc(Number(e.parses).toLocaleString("en-US"))}</td>` +
+      `<td class="n" data-log="rank">${e.rank == null ? "—" : `${esc(e.rank)} of ${esc(e.of)}`}</td></tr>`;
+    return `<div class="d-sec"><h3 class="d-h logs-h">Warcraft Logs</h3>` +
+      `<table class="logs"><thead><tr><th scope="col">Raid</th><th scope="col" class="n">Median</th><th scope="col" class="n">Parses</th><th scope="col" class="n">Rank</th></tr></thead>` +
+      `<tbody>${r.logs.map(line).join("")}</tbody></table>` +
+      `<p class="logs-note">WCL's ${esc(LG.measures[r.role] ?? "")} score at the ${esc(LG.percentile)}th percentile of logged parses, read ${esc(fmtShort(LG.readOn))}. ` +
+      `Rank is among ${esc(MEASURE_ROLE[r.role] ?? r.role)}. A number, not a letter: it never changes one.</p></div>`;
   };
   /* One creator's read of the spec: our summary, who said it and why they are tracked, the
      date, and a link to the video or page it came from. */
@@ -1036,7 +1067,7 @@ p.fine { margin-top: 18px; }
     if (!id) return null;
     const r = specById.get(id);
     state.starOnly = false;
-    if (r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length) state.open.add(id);
+    if (hasDrawer(r)) state.open.add(id);
     return id;
   };
   const revealSpec = id => {
@@ -1084,6 +1115,13 @@ p.fine { margin-top: 18px; }
     ? `<h2>Creators</h2><p>Creator takes are short summaries, in this tracker's words, of what these people said about a spec, each linked to its video or page. A take is one person's read: it sits beside the letters and never changes one.${P.specs.some(s => s.takes.length) ? "" : " No take is on file yet."}</p>` +
       `<ul class="notlisted">${tracked.map(c => `<li><b>${c.url ? `<a href="${esc(c.url)}" rel="noopener noreferrer">${esc(c.name)}</a>` : esc(c.name)}</b>${c.class ? ` (${esc(c.class)})` : ""}: ${esc(c.credential)}</li>`).join("")}</ul>`
     : "";
+  /* Where the log numbers come from and what they are, with each raid's statistics pages. */
+  const logsNote = LG
+    ? `<h2>Warcraft Logs</h2><p>Median scores from Warcraft Logs' Forever statistics, read ${esc(fmtDate(LG.readOn))}. For each raid it is WCL's normalized score at the ${esc(LG.percentile)}th percentile of the parses logged over its last two weeks: ` +
+      `damage for DPS specs, healing for healers, counting each boss once 50 public kills of it are logged. Rank compares within a role. ` +
+      `Tanks are left out because WCL ranks them on the damage they deal. The numbers sit beside the letters and never change one.</p>` +
+      `<ul class="notlisted">${LG.raids.map(r => `<li><b>${esc(r.name)}</b>: ${r.links.map(l => `<a href="${esc(l.url)}" rel="noopener noreferrer">${esc(LG.measures[l.role] ?? l.role)}</a>`).join(", ")}</li>`).join("")}</ul>`
+    : "";
   const hotfixNote = HF
     ? `<h2>Hotfixes</h2><p>From Blizzard's ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">WoW: Forever hotfix thread</a>` : "WoW: Forever hotfix thread"}, checked automatically each night; the newest day on file is ${esc(fmtDate(HF.newest))}. ` +
       `Which classes a day names, and how many change lines each has, are read from the post. The summaries and the buff, nerf, mixed and fix labels are this tracker's own. They sit beside the letters and never change one.</p>`
@@ -1093,7 +1131,7 @@ p.fine { margin-top: 18px; }
        <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote. The patch label is ${esc(P.patch.label)}, as read ${esc(fmtDate(P.patch.asOf))}.` +
        (RAID ? ` <span class="pretag">pre-raid</span> marks a list whose letters last changed before the raid unlock on ${esc(fmtDate(RAID.unlock))}, a date read from <a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a> on ${esc(fmtDate(RAID.asOf))}.` : "") + `</p>
        ${outlets}</div>
-     <div>${notListed}${hotfixNote}${discordNote}${creatorNote}</div></div>
+     <div>${notListed}${logsNote}${hotfixNote}${discordNote}${creatorNote}</div></div>
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning. Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>
      <p class="fine">World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>`;
   /* Last, once the page is drawn and has its full height: the hold lifts, and a spec named

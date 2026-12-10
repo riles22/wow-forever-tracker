@@ -21,6 +21,7 @@ import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE
 import { specPagePlan, renderSpecPages } from "../src/render-spec-page.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, withoutVisitCounting } from "../src/analytics.mjs";
 import { creatorFixture } from "./fixtures/creators.mjs";
+import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
 async function findPlaywright() {
   try { return await import("playwright"); } catch { /* not installed here */ }
@@ -38,17 +39,19 @@ const template = readFileSync(new URL("../src/template.html", import.meta.url), 
 const data = loadData();
 const P = JSON.parse(JSON.stringify(buildPayload(data)));
 const html = finishHtml(renderHtml(template, P), template);
-/* The same page with no hotfix day and no creator on file, served at /bare: the committed
-   data gives every spec a hotfix, so only this page still has rows with nothing to open,
-   and only this page shows what the footer says when nobody is tracked. */
+/* The same page with no hotfix day, no creator and no log numbers on file, served at /bare:
+   the committed data gives every spec a hotfix, so only this page still has rows with
+   nothing to open, and only this page shows what the footer says when nobody is tracked. */
 const BARE = JSON.parse(JSON.stringify(buildPayload({
-  ...data, hotfixes: { ...data.hotfixes, days: [] }, creators: { ...data.creators, creators: [], takes: [], seen: [] }
+  ...data, hotfixes: { ...data.hotfixes, days: [] }, creators: { ...data.creators, creators: [], takes: [], seen: [] }, warcraftlogs: null
 })));
 const bareHtml = finishHtml(renderHtml(template, BARE), template);
 /* The page with made-up creator takes on file, served at /takes: the committed file may
    hold none, and no test may depend on what a real creator said. */
 const TAKES = JSON.parse(JSON.stringify(buildPayload({ ...data, creators: creatorFixture(data.specs) })));
 const takesHtml = finishHtml(renderHtml(template, TAKES), template);
+/* The page with made-up Warcraft Logs medians, served at /logs, for the same reason. */
+const LOGS = JSON.parse(JSON.stringify(buildPayload({ ...data, warcraftlogs: logsFixture(data.specs) })));
 /* The raid unlock, on made-up dates so no test here depends on when a list last changed:
    /raid has one list changed on the unlock day, one that does not say, and the rest before
    it; /postraid has every list changed on or after it; /noraid has no raid date on file.
@@ -79,7 +82,7 @@ const withBugCheck = through => {
 };
 const BUGCHECK = withBugCheck("2026-12-01"), BUGCHECKED = withBugCheck("2026-12-06"), NOBUGCHECK = withBugCheck(null);
 const PAGES = {
-  "/": html, "/bare": bareHtml, "/takes": takesHtml, "/raid": pageOf(RAID), "/postraid": pageOf(POSTRAID), "/noraid": pageOf(NORAID), "/quiet": pageOf(QUIET),
+  "/": html, "/bare": bareHtml, "/takes": takesHtml, "/logs": pageOf(LOGS), "/raid": pageOf(RAID), "/postraid": pageOf(POSTRAID), "/noraid": pageOf(NORAID), "/quiet": pageOf(QUIET),
   "/bugcheck": pageOf(BUGCHECK), "/bugchecked": pageOf(BUGCHECKED), "/nobugcheck": pageOf(NOBUGCHECK)
 };
 /* The spec pages, at the addresses the build writes them to, and the tracker under the name
@@ -363,6 +366,42 @@ test("creator takes: a count in the row, a cited list in the drawer, the creator
   } finally { await c.ctx.close(); }
 });
 
+test("log numbers: a DPS or healer drawer shows the payload's rows, a tank's shows none, and the footer links each raid's pages", { skip }, async () => {
+  const a = await open({ path: "logs" });
+  try {
+    const { page, problems } = a;
+    for (const role of ["DPS", "Healer"]) {
+      const r = LOGS.specs.find(s => s.role === role && s.logs.length);
+      await page.click(`button[data-open="${r.id}"]`);
+      const drawer = page.locator(`#d-${r.id}`);
+      assert.equal(await drawer.locator(".logs-h").textContent(), "Warcraft Logs");
+      const rows = await drawer.locator("table.logs tbody tr").evaluateAll(trs => trs.map(tr => ({
+        raid: tr.dataset.wclRaid, href: tr.querySelector("a").getAttribute("href"),
+        score: tr.querySelector('[data-log="score"]').textContent, parses: tr.querySelector('[data-log="parses"]').textContent,
+        rank: tr.querySelector('[data-log="rank"]').textContent
+      })));
+      assert.deepEqual(rows, r.logs.map(e => ({
+        raid: e.raid, href: e.url, score: e.score === null ? "—" : e.score.toFixed(2),
+        parses: e.parses.toLocaleString("en-US"), rank: e.rank === null ? "—" : `${e.rank} of ${e.of}`
+      })), `${r.id}: the drawer's log rows`);
+      assert.ok((await drawer.locator(".logs-note").textContent()).includes(`${LOGS.logs.measures[role]} score`), `${r.id}: says what it is scored on`);
+    }
+    const tank = LOGS.specs.find(s => s.role === "Tank" && s.hotfixes.length);
+    if (tank) {
+      await page.click(`button[data-open="${tank.id}"]`);
+      assert.equal(await page.locator(`#d-${tank.id} .logs-h`).count(), 0, "a tank's drawer has no log numbers");
+    }
+    const links = await page.locator("#sources ul.notlisted a").evaluateAll(as => as.map(x => x.getAttribute("href")));
+    for (const raid of LOGS.logs.raids) for (const l of raid.links) assert.ok(links.includes(l.url), `the footer links ${raid.name}'s ${l.role} page`);
+    assert.deepEqual(problems, []);
+  } finally { await a.ctx.close(); }
+  const b = await open({ path: "bare" });
+  try {
+    assert.equal(await b.page.locator(".logs-h, table.logs").count(), 0);
+    assert.ok(!(await b.page.locator("#sources h2").allTextContents()).includes("Warcraft Logs"), "no log file: the footer says nothing about it");
+  } finally { await b.ctx.close(); }
+});
+
 const tuned = P.specs.find(s => s.hotfixNewer);
 test("a spec changed after a list was dated says so in its row, and its drawer lists its hotfixes", { skip: skip || (tuned ? false : "no hotfix is newer than a list") }, using({}, async ({ page }) => {
   const row = page.locator(`.row[data-id="${tuned.id}"]`);
@@ -604,7 +643,7 @@ test("a spec page's button opens that spec's row in the tracker, and the static 
     await on.page.waitForSelector("html.booted");
     assert.equal(new URL(on.page.url()).pathname, "/index.html");
     assert.equal(await on.page.evaluate(() => location.hash), `#spec=${target.spec.id}`);
-    const hasDetail = target.spec.notes.length || target.spec.bugs.length || target.spec.hotfixes.length || target.spec.takes.length;
+    const hasDetail = target.spec.notes.length || target.spec.bugs.length || target.spec.hotfixes.length || target.spec.takes.length || target.spec.logs.length;
     assert.ok(hasDetail, "the committed data gives this spec something to open");
     assert.deepEqual(await on.page.evaluate(() => [...document.querySelectorAll(".row.open")].map(r => r.dataset.id)), [target.spec.id], "its row is open, and no other");
     assert.equal(await on.page.locator(`#d-${target.spec.id}`).count(), 1);

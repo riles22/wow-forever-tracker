@@ -2,6 +2,7 @@
    file directly to check data/ (exit 1 on any error). The build refuses to run on errors. */
 import { ROLES } from "./normalize.mjs";
 import { loadData } from "./load.mjs";
+import { validateWarcraftLogs } from "./warcraftlogs.mjs";
 import { pathToFileURL } from "node:url";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -462,9 +463,10 @@ function validateCreators(creators, specs, errors, today) {
   }
 }
 
-export function validateData({ specs, sources, scales, discord, hotfixes, creators }, { today = null } = {}) {
+export function validateData({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs }, { today = null } = {}) {
   const errors = [];
   validateCreators(creators, specs, errors, today);
+  validateWarcraftLogs(warcraftlogs, specs, errors, today);
   validateScales(scales, errors);
   validateSources(sources, scales, errors, today);
   validateSpecs(specs, sources, scales, errors);
