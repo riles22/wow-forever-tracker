@@ -161,6 +161,17 @@ ${rows}
 </section>`;
 }
 
+/* The spec's build page on Archon (src/archon.mjs), read off the payload as the drawer draws
+   it. A link, never a letter: Archon publishes no Forever tier list. With no address on
+   file the section is left out. */
+function buildsSection(spec) {
+  if (!safeHref(spec.archon)) return "";
+  return `<section aria-labelledby="h-builds">
+<h2 id="h-builds">Builds</h2>
+<p class="note" data-archon>${link(spec.archon, "Archon's dungeon build page")} for ${esc(spec.spec)} ${esc(spec.class)}: the most-played talents, gear and consumables in Forever dungeons, from Warcraft Logs data. It is not a tier list, so it changes no letter here.</p>
+</section>`;
+}
+
 function relatedSection(spec, plan) {
   const others = plan.filter(p => p.spec !== spec);
   const list = items => items.map(p => `<li><a href="${esc(p.slug)}.html">${esc(p.label)}</a></li>`).join("");
@@ -231,7 +242,7 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
        this page's own path on the site, and for the dashboard the name its links show,
        which carries the role where a spec has two pages. */
     __VISIT_PIXEL__: visitPixelHTML(new URL(meta.url).pathname, entry.label),
-    __BODY__: [lede, ratingsSection(spec, payload), logsSection(spec, payload), relatedSection(spec, plan)].filter(Boolean).join("\n\n")
+    __BODY__: [lede, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n")
   };
   for (const token of Object.keys(tokens)) {
     if (!template.includes(token)) throw new Error(`spec-page-template.html is missing the ${token} placeholder`);

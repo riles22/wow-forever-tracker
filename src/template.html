@@ -329,6 +329,10 @@ span.bugbadge { cursor: default; min-height: 0; }
 .d-sec table.logs .n { text-align: right; font-variant-numeric: tabular-nums; }
 .d-sec table.logs a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .d-sec .logs-note { margin: 4px 0 10px; font-size: 12px; color: var(--ink-faint); }
+/* The drawer's last line, across both columns: the spec's build page on Archon. */
+.d-ext { grid-column: 1 / -1; margin: 2px 0 10px; font-size: 12.5px; color: var(--ink-dim); }
+.d-ext a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.d-ext .aside { font-size: 12px; color: var(--ink-faint); }
 
 /* ---------- phone and narrow tablet: rows become cards ---------- */
 @media (max-width: 859px) {
@@ -463,7 +467,7 @@ p.fine { margin-top: 18px; }
   .howto > summary { padding: 6px 0; }
   .changes > summary { padding: 6px 0; }
   .hf-more > summary { padding: 8px 0; }
-  .hf-day h3 a, .d-sec .by a, .d-sec table.logs a { display: inline-block; padding: 8px 0; }
+  .hf-day h3 a, .d-sec .by a, .d-sec table.logs a, .d-ext a { display: inline-block; padding: 8px 0; }
   .pages a { padding: 6px 0; }
   .sgrid tbody th a, .sp-roles a { display: inline-block; padding: 8px 0; }
   .specpages > summary { padding: 10px 0; }
@@ -850,8 +854,13 @@ p.fine { margin-top: 18px; }
       hotfixSection(r) +
       (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "") +
       (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><ul>${r.takes.map(take).join("")}</ul></div>` : "") +
-      logsSection(r);
+      logsSection(r) + buildsLine(r);
   };
+  /* The spec's build page on Archon, last and across both columns. A link only: it is not a
+     tier list, it counts as no section, and it opens no row by itself. */
+  const buildsLine = r => !r.archon ? "" :
+    `<p class="d-ext" data-archon>Builds: <a href="${esc(r.archon)}" rel="noopener noreferrer" aria-label="${esc(`Archon's dungeon build page for ${fullName(r)}`)}">Archon's dungeon build page</a> ` +
+    `<span class="aside">(the most-played talents and gear, from logs; not a tier list, so it changes no letter)</span></p>`;
   /* One spec's Warcraft Logs medians, a raid per line, each linked to the WCL page it was
      read from. A spec with no parses in a raid shows a dash, never a guess. */
   const logsSection = r => {

@@ -13,6 +13,7 @@ import { validateData } from "./validate.mjs";
 import { movementFor } from "./changes.mjs";
 import { hotfixFeed } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
+import { archonBuildUrl } from "./archon.mjs";
 import { esc, dayText, specPagePlan, specPageLinksHtml, renderSpecPages, SPEC_PAGE_DIR } from "./render-spec-page.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
@@ -191,7 +192,9 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       moved: movement.bySpec.get(s.id) ?? null,
       notes: lane.notes(s), bugs: lane.bugs(s), takes: watch.takes(s),
       hotfixes: hf.list, hotfixNewer: hf.newer,
-      logs: logs.forSpec(s)
+      logs: logs.forSpec(s),
+      /* Archon's dungeon build page for the spec (src/archon.mjs): a link, never a letter. */
+      archon: archonBuildUrl(s.id)
     };
   });
   for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));

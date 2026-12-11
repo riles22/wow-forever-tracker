@@ -403,6 +403,21 @@ test("log numbers: a DPS or healer drawer shows the payload's rows, a tank's sho
 });
 
 const tuned = P.specs.find(s => s.hotfixNewer);
+test("Archon: an opened drawer ends with the spec's own build page, across both columns, labelled as no tier list", { skip }, using({}, async ({ page, problems }) => {
+  const opens = s => !!(s.notes.length || s.bugs.length || s.hotfixes.length || s.takes.length || s.logs.length);
+  const picks = [P.specs.find(s => s.role === "DPS" && opens(s)), P.specs.find(s => s.id === "druid-feral-tank" && opens(s))].filter(Boolean);
+  assert.ok(picks.length, "a row on file opens");
+  for (const r of picks) {
+    await page.click(`button[data-open="${r.id}"]`);
+    const line = page.locator(`#d-${r.id} .d-ext[data-archon]`);
+    assert.equal(await line.count(), 1, `${r.id}: one Archon line`);
+    assert.deepEqual(await line.locator("a").evaluate(a => [a.getAttribute("href"), a.rel]), [r.archon, "noopener noreferrer"], `${r.id}: its own page`);
+    assert.ok((await line.textContent()).includes("not a tier list"), `${r.id}: says it is no tier list`);
+    assert.equal(await page.locator(`#d-${r.id} .drawer-in > :last-child`).getAttribute("data-archon"), "", `${r.id}: last in the drawer`);
+  }
+  assert.deepEqual(problems, []);
+}));
+
 test("a spec changed after a list was dated says so in its row, and its drawer lists its hotfixes", { skip: skip || (tuned ? false : "no hotfix is newer than a list") }, using({}, async ({ page }) => {
   const row = page.locator(`.row[data-id="${tuned.id}"]`);
   assert.equal(await row.locator(".notecell .nhot").count(), 1);

@@ -6,6 +6,7 @@ import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, visitPixelHTML } from "../src/analytics.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
+import { ARCHON_SITE, ARCHON_VIEW, ARCHON_SLUGS, archonBuildUrl } from "../src/archon.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
@@ -108,6 +109,28 @@ test("log numbers: one entry per raid in the file's order, ranked within the rol
   assert.deepEqual(p.logs.raids.map(r => r.name), wcl.raids.map(r => r.name));
   assert.equal(p.logs.readOn, wcl.read.on);
   assert.deepEqual(p.logs.measures, { DPS: "damage", Healer: "healing" });
+});
+
+/* The 28 build pages Archon's Classes & Specs page linked when it was read on 2026-12-11, in
+   its order: one per talent tree, plus Guardian. A second copy, so a typo in src/archon.mjs
+   cannot pass for Archon's own name. */
+const ARCHON_PAGES_READ = [
+  "feral/druid", "balance/druid", "guardian/druid", "restoration/druid", "retribution/paladin", "protection/paladin",
+  "holy/paladin", "assassination/rogue", "combat/rogue", "subtlety/rogue", "enhancement/shaman", "elemental/shaman",
+  "restoration/shaman", "arms/warrior", "fury/warrior", "protection/warrior", "beast-mastery/hunter", "marksmanship/hunter",
+  "survival/hunter", "arcane/mage", "fire/mage", "frost/mage", "shadow/priest", "discipline/priest", "holy/priest",
+  "affliction/warlock", "demonology/warlock", "destruction/warlock"
+];
+test("Archon: every roster spec links Archon's own build page for it, the Feral tank goes to Guardian, and a spec with no slug gets none", () => {
+  const p = buildPayload(loadData());
+  assert.deepEqual(Object.keys(ARCHON_SLUGS).sort(), p.specs.map(s => s.id).sort(), "one slug per roster spec, and none for a spec the roster lacks");
+  assert.deepEqual(Object.values(ARCHON_SLUGS).sort(), [...ARCHON_PAGES_READ].sort(), "Archon's 28 pages, each used once");
+  assert.equal(ARCHON_SITE, "https://www.archon.gg/wow-forever/");
+  for (const s of p.specs) assert.equal(s.archon, `${ARCHON_SITE}builds/${ARCHON_SLUGS[s.id]}/${ARCHON_VIEW}`, s.id);
+  assert.match(p.specs.find(s => s.id === "druid-feral-tank").archon, /\/builds\/guardian\/druid\//, "the bear tank is Archon's Guardian");
+  assert.match(p.specs.find(s => s.id === "druid-feral-dps").archon, /\/builds\/feral\/druid\//, "the cat is Archon's Feral");
+  assert.equal(archonBuildUrl("not-a-spec"), null);
+  assert.equal(archonBuildUrl("constructor"), null, "an inherited name is not a slug");
 });
 
 test("the rendered page embeds the payload once and round-trips it", () => {

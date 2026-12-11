@@ -609,9 +609,29 @@ Warcraft Logs medians** (step 4 of the skill, through the `refresh-tiers` skill'
 | Mobalytics | DPS, Tanking, Healing | S-C | "Updated on" only, no changelog | client-rendered; read in Chrome |
 
 Left out (recorded in `notListed`): Mobalytics "by Progress" lists (one vote per outlet),
-wow.gg (no Forever list found), PvP lists (out of v1 scope, owner decision), and boosting or
-gold-selling sites. (Warcraft Logs numbers sat on this list until they were added on
-2026-12-10; see below.)
+wow.gg (no Forever list found), PvP lists (out of v1 scope, owner decision), boosting or
+gold-selling sites, and Archon (no Forever tier list; below). (Warcraft Logs numbers sat on
+this list until they were added on 2026-12-10; see below.)
+
+**Archon, as read 2026-12-11** (in Brave, after Riley pointed at
+`https://www.archon.gg/wow-forever`).
+- No tier list: `/wow-forever/tier-list` answered 404, and its 12-09 news post on the
+  raids announced none. Its Forever section is "Meta builds for every spec": one dungeon
+  page per spec, the most popular talents, gear and consumables from Warcraft Logs data over
+  the last 14 days (the top 50% of parses). There is no raid build mode. Its "Class & Spec
+  Balance" and "Raid Rankings" links go to Warcraft Logs' Forever statistics and rankings
+  pages, which the WCL lane already reads.
+- 28 build pages, one per talent tree plus **Guardian** (the bear tank; "feral" is the cat).
+  The short address `/builds/<spec>/<class>` answered 404, so a link names the full view
+  the class page links: `/builds/<spec>/<class>/leveling-dungeons/overview/dungeon/endgame-dungeons`.
+- **Owner decision 2026-12-11, "Link per spec + watch".** Each spec's drawer (its last
+  line) and spec page (a "Builds" section) link that spec's Archon page. `src/archon.mjs`
+  holds the slugs, read off Archon's Classes & Specs page that day, and the reasons; the
+  payload carries the address as `spec.archon`, which nothing reads for a letter or a
+  number. Archon is in `notListed`. The morning run checks whether Archon has published a
+  Forever tier list and whether its 28 build addresses still match (refresh-tiers,
+  "Scheduled run"); a list it finds is named in the pull request as a candidate outlet, and
+  adding it is a reviewed edit (hard rule 3).
 
 **Warcraft Logs, as read 2026-11-30.**
 - *Website (read in Brave, no challenge).* WCL runs a Forever site at
@@ -686,6 +706,7 @@ data/     specs.json · sources.json · scales.json · reads/<date>.json ·
           warcraftlogs.json (median log score per raid for DPS and healers, display only)
 src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
           warcraftlogs.mjs (the log lane's addresses, validator and per-spec view) ·
+          archon.mjs (each spec's Archon build page: the slugs and the address) ·
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
           merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
           the static table, writeSite) · template.html · render-spec-page.mjs and
