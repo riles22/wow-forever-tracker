@@ -85,8 +85,8 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 4. **Tier lists and Warcraft Logs** (owner decision 2026-12-11). Follow the "Scheduled run"
    section of `.claude/skills/refresh-tiers/SKILL.md`: the nine lists and the six Warcraft
    Logs pages, read in Riley's Brave, applied on this branch, with the dry run's diff in the
-   pull request. A browser that is not there skips this step only; the rest of the run goes
-   on.
+   pull request, and the two Archon pages its "Archon watch" checks. A browser that is not
+   there skips this step only; the rest of the run goes on.
 5. **Feeds.** For each creator with a `channelId`, fetch
    `https://www.youtube.com/feeds/videos.xml?channel_id=<channelId>` (a plain request). A
    video is new when its id is not in `seen` and it was published on or after `watch.since`.
@@ -133,8 +133,8 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
   caption file, no title, no description. The repo holds the take, the link and the date.
 - **Plain requests only**, with a generic user agent; no account, no cookie, no key. Stop at
   any sign-in wall, CAPTCHA or bot check and record the gap. The one exception is step 4:
-  the tier-list and Warcraft Logs pages are read as ordinary page loads in Riley's Brave, as
-  the `refresh-tiers` skill always has, with no sign-in, stopping at any challenge.
+  the tier-list, Warcraft Logs and Archon pages are read as ordinary page loads in Riley's
+  Brave, as the `refresh-tiers` skill always has, with no sign-in, stopping at any challenge.
 - **Twitch has no captions**, so a creator with only a Twitch link is listed and linked but
   not polled. The same goes for a creator with only a `guide` link: their pages are read
   when Riley asks, in the browser.

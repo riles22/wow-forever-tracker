@@ -205,6 +205,20 @@ test("spec pages: every log row is the payload's, a tank page says why it has no
   }
 });
 
+test("spec pages: one Archon link per page, the payload's own address, and no section when none is on file", () => {
+  const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
+  for (const { spec, name } of specPagePlan(P)) {
+    const html = pages.get(name);
+    const hrefs = [...html.matchAll(/href="(https:\/\/www\.archon\.gg\/[^"]*)"/g)].map(m => unesc(m[1]));
+    assert.deepEqual(hrefs, spec.archon ? [spec.archon] : [], `${spec.id}: its own build page, once`);
+    assert.equal((html.match(/<h2 id="h-builds">/g) ?? []).length, spec.archon ? 1 : 0, `${spec.id}: one builds section`);
+    if (spec.archon) assert.ok(html.includes("It is not a tier list, so it changes no letter here."), `${spec.id}: says it is no tier list`);
+  }
+  for (const { html } of renderSpecPages({ ...P, specs: P.specs.map(s => ({ ...s, archon: null })) }, { siteUrl: SITE_URL })) {
+    assert.ok(!html.includes('id="h-builds"') && !html.includes("archon.gg"), "no address on file: no section, no link");
+  }
+});
+
 test("spec pages: own title, description, canonical address and Open Graph tags, a script-free policy, and a way back to the spec's row", () => {
   const plan = specPagePlan(P);
   const pages = renderSpecPages(P, { siteUrl: SITE_URL });

@@ -93,6 +93,17 @@ approval. Nothing is pushed to `main`. What changes from the steps above:
   branch and opens or updates the pull request. Add a line to this skill's `log.md` only when
   a letter, a page date or the patch label moved, or something new was learned about a page;
   the `watch-creators` log records every morning's read either way.
+- **Archon watch** (owner decision 2026-12-11; a manual refresh may run it too). Archon has
+  no Forever tier list yet; each spec links its dungeon build page (`src/archon.mjs`). In the
+  same tab, load https://www.archon.gg/wow-forever and
+  https://www.archon.gg/wow-forever/builds/classes-and-specs and print each page's link
+  **pathnames only**, never whole addresses (an output holding a query string comes back
+  blocked). (a) A path or link text naming a tier list, on either page: name it first in
+  the pull request as a candidate outlet, with the pages it covers. Adding it is a reviewed
+  edit (hard rule 3), never this run's. (b) The class page's build paths must be exactly
+  `builds/<slug>/<ARCHON_VIEW>` for every slug in `ARCHON_SLUGS`. Any difference (a renamed
+  spec, a new view, a missing page) goes in the pull request; the module is left as it is.
+  Nothing from Archon is written to `data/`.
 - **A morning where no letter moved still commits its reads file.** The page's "lists last
   read" date is that read, and the page's movement keys on the newest read that changed a
   letter (`src/changes.mjs`), so an unchanged read leaves the last real move showing.
