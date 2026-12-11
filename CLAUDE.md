@@ -86,7 +86,10 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
    applies only after that. The apply step refuses the whole file on any problem. The one
    unattended write is the hotfix feed (owner decision 2026-12-07), and it can write only
    dates, post numbers, roster names and counts; the words on the page about a hotfix are
-   still written in a session.
+   still written in a session. The morning scheduled run reads the lists every day (owner
+   decision 2026-12-11) and applies the read on its own branch, never `main`: the dry run's
+   diff goes in its pull request, and Riley's merge is the approval, so this rule holds
+   and nothing is published unattended.
 6. **Warcraft Logs**: read-only. Pages are read in Riley's Brave through Claude in Chrome
    (ordinary page loads; stop at any challenge, never try to get past one). Ask Riley before
    using the local WCL API client, and never print or copy its credentials (they live in the
@@ -593,6 +596,9 @@ anyone is tracked. **Riley approved seven on 2026-12-08** (three guide authors a
 general channels; the list is `data/creators.json`, each with its `approved` date), and the
 scheduled task `forever-creator-watch` on Riley's PC runs the skill each morning after the
 hotfix Action. Names Riley was shown and did not pick stay out until Riley says otherwise.
+**Since 2026-12-11 (owner decision) the same morning run reads the tier lists and the
+Warcraft Logs medians** (step 4 of the skill, through the `refresh-tiers` skill's
+"Scheduled run" section) and puts the read in the same pull request.
 
 ## Sources (as of 2026-11-30)
 
@@ -636,13 +642,16 @@ gold-selling sites. (Warcraft Logs numbers sat on this list until they were adde
   "Current Standings", "Aggregate Using Normalized Scores". The median is `dataset=50`.
 - Tanks appear only under damage, so the tracker shows them nothing (the data model section).
   The DPS bear is "Feral"; "Guardian" is the tank.
-- **Owner decision 2026-12-10: "Median per raid"**, read with each tier refresh. The
-  procedure is step 7 of the `refresh-tiers` skill.
+- **Owner decision 2026-12-10: "Median per raid"**, read with each tier refresh (every
+  morning since 2026-12-11). The procedure is step 7 of the `refresh-tiers` skill.
 
 ## Refresh
 
-Manual, in Claude in Chrome, when Riley asks: `.claude/skills/refresh-tiers/SKILL.md` is the
-procedure, with the per-outlet extraction scripts and their traps.
+Every morning in the scheduled run, since 2026-12-11 (owner decision), and in Claude in
+Chrome whenever Riley asks: `.claude/skills/refresh-tiers/SKILL.md` is the procedure, with
+the per-outlet extraction scripts and their traps. Its "Scheduled run" section says what the
+morning run does differently: Brave picked by device id, the diff in the pull request
+instead of the chat, the apply on the branch, and Warcraft Logs all or nothing.
 
 The class Discords are a separate pass, `.claude/skills/discord-scan/SKILL.md`: the server
 table (guild ids, Forever channels, which roles count, which servers open on a ban-trap
@@ -651,13 +660,15 @@ notes, seven bugs.
 
 Creators are a third pass, `.claude/skills/watch-creators/SKILL.md`: approved creators'
 YouTube feeds, captions through yt-dlp, takes into `data/creators.json`, any unsummarised
-hotfix day filled in, the open bugs held against each new hotfix day, and a pull request
-for Riley. It never pushes to `main`.
+hotfix day filled in, the open bugs held against each new hotfix day, the morning tier read
+(since 2026-12-11), and a pull request for Riley. It never pushes to `main`.
 
 ## Left out of v1 on purpose
 
 PTR tracking, forecasts, WCL numbers beyond the per-raid medians (per boss, per bracket, tank
-damage, the API), and a nightly refresh of the letters with its gates.
+damage, the API), and a refresh that publishes letters without review, with the retail
+tracker's gates. (The morning read since 2026-12-11 is not one: it lands in a pull request,
+and Riley's merge is the review.)
 Add any of them only when Riley asks. (A GitHub remote and hosting were on this list until
 Riley asked for them on 2026-12-07; the Discord lane, the hotfix feed, whose daily Action
 reads no outlet and moves no letter, and the creator-take lane were added the same day.

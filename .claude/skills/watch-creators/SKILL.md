@@ -1,6 +1,6 @@
 ---
 name: watch-creators
-description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the nightly scheduled run.
+description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, read the tier lists and Warcraft Logs medians (the refresh-tiers skill's scheduled run), and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the nightly scheduled run.
 ---
 
 # Creator watch: approved creators, short cited takes, a pull request
@@ -38,7 +38,8 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 1. **State.** `git fetch origin`. `gh pr list --state open` first: if a pull request from the
    branch `claude/creator-watch` is still open, check that branch out and add to it (merge
    `origin/main` into it if `main` moved). Otherwise start `claude/creator-watch` fresh from
-   `origin/main`. Never commit on `main`.
+   `origin/main`. Never commit on `main`. If that merge conflicts, abort it, stop the run and
+   report the files; never settle a data conflict by picking a side.
 2. **Hotfix summaries.** The daily Action adds new hotfix days to `data/hotfixes.json` with
    counts only. For every scope with no `summary`, read that post
    (`<thread.url>/<post>.json`, the `cooked` field of that post) and write `summary`,
@@ -81,37 +82,47 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    request says which days were read and, per open bug, the days it was held against and
    the result (fixed, worth a look, or nothing), so a morning with no fix still leaves a
    record. No open bug on file: move the date and say so.
-4. **Feeds.** For each creator with a `channelId`, fetch
+4. **Tier lists and Warcraft Logs** (owner decision 2026-12-11). Follow the "Scheduled run"
+   section of `.claude/skills/refresh-tiers/SKILL.md`: the nine lists and the six Warcraft
+   Logs pages, read in Riley's Brave, applied on this branch, with the dry run's diff in the
+   pull request. A browser that is not there skips this step only; the rest of the run goes
+   on.
+5. **Feeds.** For each creator with a `channelId`, fetch
    `https://www.youtube.com/feeds/videos.xml?channel_id=<channelId>` (a plain request). A
    video is new when its id is not in `seen` and it was published on or after `watch.since`.
    Do not filter by title: a title is a poor guide to what a video says, and the date bound
    keeps the sweep small. More than 12 new videos in one run: take the newest 12 and say so.
-5. **Streams first.** `yt-dlp --skip-download --print "%(live_status)s %(duration)s" "<video
+6. **Streams first.** `yt-dlp --skip-download --print "%(live_status)s %(duration)s" "<video
    url>"`. A live-stream recording (`was_live`) longer than 60 minutes is not read: hours of
    chat for almost no stated view. Record it in `seen` as `stream`. Several tracked channels
    upload these almost daily.
-6. **Captions.** `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*"
+7. **Captions.** `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*"
    --sub-format vtt -o "<scratchpad>/%(id)s" "<video url>"`. Captions only; never the video.
    No captions on a video under two days old: leave it unseen, it may get them. Older:
    record it in `seen` as `no-captions`. A blocked or rate-limited request is not an outcome:
    leave the video unseen and report it.
-7. **Read and decide**, per video:
+8. **Read and decide**, per video:
    - not about WoW: Forever (retail, another classic version, off-topic): `not-forever`;
    - about Forever but with no view of a spec's PvE standing: `none`;
    - otherwise write the takes and record `takes`.
    Every video read gets one `seen` entry (`video`, `creator`, `date`, `outcome`), so no run
    reads it twice.
-8. **Check.** `npm run validate && npm test && npm run build`. Read the test counts.
-9. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
-   (only when step 3 changed it) and this skill's `log.md` (nothing else), with the repo's
-   noreply address. Push `claude/creator-watch` by name. Open the pull request, or leave a
-   comment on the open one saying what this run added. Wait for its `test` and `ui` checks.
-   **Never merge it.** A run that found nothing new commits nothing and opens nothing; a
-   new hotfix day is always something new, because step 3 moves `scan.hotfixesThrough`.
-10. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
+9. **Check.** `npm run validate && npm test && npm run build`. Read the test counts.
+10. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
+    (only when step 3 changed it), what step 4 wrote (`data/reads/<today>.json`,
+    `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`, and
+    `.claude/skills/refresh-tiers/log.md` when it gained a line) and this skill's `log.md`
+    (nothing else), with the repo's noreply address. Push `claude/creator-watch` by name.
+    Open the pull request, or leave a comment on the open one saying what this run added.
+    Wait for its `test` and `ui` checks. **Never merge it.** A run that found nothing new
+    commits nothing and opens nothing; a new hotfix day is always something new, because
+    step 3 moves `scan.hotfixesThrough`, and so is a tier read, because it moves the lists'
+    read date.
+11. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
     hotfix scopes summarised, the hotfix days the open bugs were held against and what came
-    of each bug, anything blocked). The report to Riley leads with the pull request link,
-    or "nothing new", and names any bug it proposes as fixed.
+    of each bug, the tier read: pages read, letters moved, Warcraft Logs rows changed, pages
+    skipped and why, anything blocked). The report to Riley leads with the pull request
+    link, or "nothing new", names any bug it proposes as fixed and any letter that moved.
 
 ## Rules that do not bend
 
@@ -121,7 +132,9 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 - **Raw text stays in the session scratchpad** and is never committed: no transcript, no
   caption file, no title, no description. The repo holds the take, the link and the date.
 - **Plain requests only**, with a generic user agent; no account, no cookie, no key. Stop at
-  any sign-in wall, CAPTCHA or bot check and record the gap.
+  any sign-in wall, CAPTCHA or bot check and record the gap. The one exception is step 4:
+  the tier-list and Warcraft Logs pages are read as ordinary page loads in Riley's Brave, as
+  the `refresh-tiers` skill always has, with no sign-in, stopping at any challenge.
 - **Twitch has no captions**, so a creator with only a Twitch link is listed and linked but
   not polled. The same goes for a creator with only a `guide` link: their pages are read
   when Riley asks, in the browser.

@@ -1,13 +1,15 @@
 ---
 name: refresh-tiers
-description: Re-read the WoW Forever PvE tier lists (Wowhead, Icy Veins, Mobalytics) live in Claude in Chrome and merge the letters into data/specs.json plan-first. Use when Riley says "refresh tiers", "update the Forever lists", "re-read the tier lists", or the page's read dates look old.
+description: Re-read the WoW Forever PvE tier lists (Wowhead, Icy Veins, Mobalytics) live in Claude in Chrome and merge the letters into data/specs.json plan-first, with the Warcraft Logs median scores. Use when Riley says "refresh tiers", "update the Forever lists", "re-read the tier lists", or the page's read dates look old. The morning scheduled run also uses it, through the "Scheduled run" section.
 ---
 
 # Refresh the Forever tier lists
 
 Nine pages: three outlets times DPS, Tank and Healer. URLs are in `data/sources.json`. Read
 all nine in one pass so the snapshot dates agree. Since 2026-12-10 the same pass also reads
-six Warcraft Logs statistics pages for the median log scores (step 7).
+six Warcraft Logs statistics pages for the median log scores (step 7). Since 2026-12-11 the
+morning scheduled run does this every day and leaves the diff in a pull request ("Scheduled
+run", below); a session can still run it whenever Riley asks.
 
 ## Rules
 
@@ -54,6 +56,46 @@ six Warcraft Logs statistics pages for the median log scores (step 7).
    pages), then commit `data/` and `log.md`. Pushing `main` publishes the page (public since
    2026-12-07), so push only what Riley approved in step 5, then check the deploy run and
    the live page's "lists last read" date.
+
+## Scheduled run (every morning since 2026-12-11)
+
+Owner decision 2026-12-11: the `forever-creator-watch` task on Riley's PC reads the nine
+lists and the six Warcraft Logs pages every morning, as a step of the `watch-creators` skill,
+on that skill's branch (`claude/creator-watch`) and in its pull request. Plan-first still
+holds (hard rule 5): the pull request is where Riley sees the diff, and merging it is the
+approval. Nothing is pushed to `main`. What changes from the steps above:
+
+- **Today already read?** If `data/reads/<today>.json` exists on the branch or on `main` (a
+  manual read earlier today, or a rerun), skip this step and say so.
+- **Browser first.** Load `list_connected_browsers` and `select_browser` in step 1's
+  ToolSearch call. `list_connected_browsers`, then pick Brave by its device id, never by its
+  "Browser N" label (those labels move between listings): open a tab on
+  https://forever.wowspectracker.com/, read `typeof navigator.brave`, close the tab;
+  `"object"` is Brave. No Chrome tools, no Brave, or a site-permission prompt that nobody
+  answers: skip this whole step, write no reads file, and put the reason at the top of the
+  pull request (or of the report when there is no pull request). Never read the lists in
+  another browser.
+- **Steps 1 to 4 and 7 as written.** A page that does not load, stops at a challenge, or fails
+  its roster check is left out of the reads file (the rule above), and the pull request names
+  it. **Warcraft Logs is all or nothing**: if any of the six pages fails, leave
+  `data/warcraftlogs.json` exactly as committed and say which page failed.
+- **Step 5 goes in the pull request, not the chat.** Paste the dry run's printed diff (letter
+  changes and page dates). For Warcraft Logs give, per raid, how many rows changed and the
+  five largest score moves with their parse counts. A page with more than five letters
+  changed is named first in the pull request, so a misread cannot hide in a long diff.
+- **Step 6 runs on the branch** once the dry run is clean. When the dry run refuses because
+  of a misread, fix the reads file (never the check). When it refuses for a reason that
+  needs a reviewed edit (a spec the roster does not have, an outlet renamed a spec, a letter
+  off the scale), drop that page from the reads file, apply the rest, and say why in the pull
+  request.
+- **Step 8: commit, never push `main`.** Commit the reads file, `data/specs.json`,
+  `data/sources.json` and `data/warcraftlogs.json` on the branch; `watch-creators` pushes the
+  branch and opens or updates the pull request. Add a line to this skill's `log.md` only when
+  a letter, a page date or the patch label moved, or something new was learned about a page;
+  the `watch-creators` log records every morning's read either way.
+- **A morning where no letter moved still commits its reads file.** The page's "lists last
+  read" date is that read, and the page's movement keys on the newest read that changed a
+  letter (`src/changes.mjs`), so an unchanged read leaves the last real move showing.
 
 ## Per-outlet scripts and traps
 
