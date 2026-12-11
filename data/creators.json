@@ -77,6 +77,247 @@
   ],
   "takes": [
     {
+      "id": "pgw-rogue-subtlety-2026-12-11",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-11",
+      "url": "https://www.youtube.com/watch?v=eHYrdpcYgTA&t=713s",
+      "text": "Their Dec 11 sims of every published rogue build, run after the Dec 8 rogue buffs: Subtlety with Death Mark does the most rogue damage on a long single boss, about 1,140 to 1,195 DPS in their gear set. Death Mark pays off most on enemies that live long. Sims of a stand-still boss, not raid logs."
+    },
+    {
+      "id": "pgw-rogue-combat-2026-12-11",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-combat-dps",
+      "date": "2026-12-11",
+      "url": "https://www.youtube.com/watch?v=eHYrdpcYgTA&t=341s",
+      "text": "Their Dec 11 rogue build sims put Combat's Venom builds on top of every rogue build on three targets, with Blade Flurry adding about 11 to 12%, so they call Combat the safe pick for dungeons. On a single boss its builds land about 1,020 to 1,105 DPS, behind Subtlety and the best Assassination builds."
+    },
+    {
+      "id": "pgw-rogue-assassination-2026-12-11",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-assassination-dps",
+      "date": "2026-12-11",
+      "url": "https://www.youtube.com/watch?v=eHYrdpcYgTA&t=527s",
+      "text": "Their Dec 11 rogue build sims: Assassination's best builds, the ones with Aggression, reach about 1,155 DPS on a single boss, close behind Subtlety, but gain only about 5% on three targets because none of its attacks hit more than one enemy. They call it a raid-boss spec, not a dungeon spec."
+    },
+    {
+      "id": "pgw-hunter-survival-2026-12-11",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-survival-dps",
+      "date": "2026-12-11",
+      "url": "https://www.youtube.com/watch?v=bTauJbayNVk&t=943s",
+      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs: Survival's weaving builds do the most hunter damage on a single boss, about 1,010 to 1,175 DPS, and pure melee Survival is a strong, simpler choice. They stress it assumes perfect positioning and enough mana, and that how you play matters more than the spec."
+    },
+    {
+      "id": "pgw-hunter-beast-mastery-2026-12-11",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-beast-mastery-dps",
+      "date": "2026-12-11",
+      "url": "https://www.youtube.com/watch?v=bTauJbayNVk&t=943s",
+      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs, put Beast Mastery builds at about 890 to 975 DPS on a single boss, level with Marksmanship and below Survival in melee or weaving. Builds with three points in Efficiency last a five-minute fight on mana. How you play matters more than the spec, they say."
+    },
+    {
+      "id": "pgw-hunter-marksmanship-2026-12-11",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-marksmanship-dps",
+      "date": "2026-12-11",
+      "url": "https://www.youtube.com/watch?v=bTauJbayNVk&t=943s",
+      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs, put Marksmanship builds at about 890 to 975 DPS on a single boss, level with Beast Mastery and below Survival in melee or weaving. The Lone Wolf builds and those with three points in Efficiency last a five-minute fight on mana."
+    },
+    {
+      "id": "pgw-mage-arcane-2026-12-10",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-arcane-dps",
+      "date": "2026-12-10",
+      "url": "https://www.youtube.com/watch?v=-8YdMMzZWHo&t=561s",
+      "text": "Their Dec 9 mage build sims: Arcane with 16 points in Fire does about 945 DPS on a short boss fight, the most of any mage build, but Arcane Blast's rising mana cost drops it to about 855 over five minutes, where Deep Fire leads. Pure Arcane does about 770. They call Arcane and Fire almost tied."
+    },
+    {
+      "id": "pgw-mage-fire-2026-12-10",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-fire-dps",
+      "date": "2026-12-10",
+      "url": "https://www.youtube.com/watch?v=-8YdMMzZWHo&t=561s",
+      "text": "Their Dec 9 mage build sims: Deep Fire does about 935 DPS on a short boss fight, within 1% of Arcane with Fire, and the most of any mage build on long fights; on three targets it is close behind Frost. Deep Fire beats the Frostfire Bolt builds. They call Arcane and Fire almost tied."
+    },
+    {
+      "id": "pgw-mage-frost-2026-12-10",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-frost-dps",
+      "date": "2026-12-10",
+      "url": "https://www.youtube.com/watch?v=-8YdMMzZWHo&t=592s",
+      "text": "Their Dec 9 mage build sims put Frost builds at about 600 to 840 DPS on a single boss, below Arcane and Fire, and some deep Frost builds run low on mana over five minutes. On three targets the Mobalytics Frost build does the most of any mage build, with Deep Fire close behind."
+    },
+    {
+      "id": "pgw-mage-frost-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-frost-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=95s",
+      "text": "In their Dec 8 sim tier list (3,000 runs per fight, short and long, one and three targets) Frost scores 10 points, the only B-tier spec and the lowest of the 20 DPS specs: B on boss fights, A on three-target fights, where it gains about 27% over a single target.",
+      "supersededBy": "pgw-mage-frost-2026-12-10"
+    },
+    {
+      "id": "pgw-shaman-elemental-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "shaman-elemental-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=157s",
+      "text": "Their Dec 8 sim tier list puts Elemental at 13 points, right on the A-tier line and one down from Dec 5: A on boss fights, S on three-target fights. Their separate level-60 forecast letter for it is a C."
+    },
+    {
+      "id": "pgw-druid-balance-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "druid-balance-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=190s",
+      "text": "Balance scores 14 in their Dec 8 sim tier list, low A tier and up three points from Dec 5: A on boss fights, B on three-target fights. They put it about 150 to 180 DPS behind Feral in every fight."
+    },
+    {
+      "id": "pgw-warlock-destruction-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-destruction-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=254s",
+      "text": "Destruction scores 14 in their Dec 8 sim tier list, low A tier and one down from Dec 5, rating A in three of four fights. Affliction does 5 to 7% more damage than it in every fight."
+    },
+    {
+      "id": "pgw-mage-fire-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-fire-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=284s",
+      "text": "Fire scores 15 in their Dec 8 sim tier list, mid A tier, three short of S and one down from Dec 5, rating A in all four fights.",
+      "supersededBy": "pgw-mage-fire-2026-12-10"
+    },
+    {
+      "id": "pgw-mage-arcane-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-arcane-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=345s",
+      "text": "Arcane scores 16 in their Dec 8 sim tier list, two short of S and the highest of the three mage specs: S on a short boss fight and A on the other three.",
+      "supersededBy": "pgw-mage-arcane-2026-12-10"
+    },
+    {
+      "id": "pgw-druid-feral-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "druid-feral-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=378s",
+      "text": "Feral scores 16 in their Dec 8 sim tier list, two short of S and unchanged from Dec 5: S on both boss fights, weaker on three targets (B short, A long), and 150 to 180 DPS ahead of Balance in every fight."
+    },
+    {
+      "id": "pgw-warlock-affliction-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-affliction-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=410s",
+      "text": "Affliction scores 17 in their Dec 8 sim tier list, one short of S: S on both boss fights and the long group fight, and 5 to 7% above Destruction everywhere. Their separate forecast letter for it is a B."
+    },
+    {
+      "id": "pgw-rogue-assassination-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-assassination-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=442s",
+      "text": "Assassination scores 17 in their Dec 8 sim tier list, up from 15 and one short of S: third in damage on a short boss fight and second on a long one.",
+      "supersededBy": "pgw-rogue-assassination-2026-12-11"
+    },
+    {
+      "id": "pgw-priest-shadow-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "priest-shadow-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=504s",
+      "text": "Shadow scores 17 in their Dec 8 sim tier list, up four points from Dec 5 with 62 to 81 more DPS after the Shadow Weaving buff, the biggest climb in the list. A on the short fights, S on the long ones; their separate forecast letter is a C."
+    },
+    {
+      "id": "pgw-hunter-beast-mastery-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-beast-mastery-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=536s",
+      "text": "Beast Mastery scores 18 in their Dec 8 sim tier list, on the S-tier line but one down from Dec 5, because its long three-target fight fell from S to A.",
+      "supersededBy": "pgw-hunter-beast-mastery-2026-12-11"
+    },
+    {
+      "id": "pgw-rogue-combat-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-combat-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=567s",
+      "text": "Combat scores 18 in their Dec 8 sim tier list, on the S-tier line and unchanged from Dec 5, with S in all four fights and about 100 DPS more than Assassination on three targets.",
+      "supersededBy": "pgw-rogue-combat-2026-12-11"
+    },
+    {
+      "id": "pgw-shaman-enhancement-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "shaman-enhancement-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=631s",
+      "text": "Enhancement scores 18 in their Dec 8 sim tier list, on the S-tier line and unchanged from Dec 5, with S in all four fights and more damage than Combat Rogue in both three-target fights."
+    },
+    {
+      "id": "pgw-hunter-marksmanship-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-marksmanship-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=662s",
+      "text": "Marksmanship scores 18 in their Dec 8 sim tier list, on the S-tier line but one down from Dec 5; it lost more DPS since Dec 5 than any other spec, about 95 to 180.",
+      "supersededBy": "pgw-hunter-marksmanship-2026-12-11"
+    },
+    {
+      "id": "pgw-rogue-subtlety-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=693s",
+      "text": "Subtlety scores 18 in their Dec 8 sim tier list, up from 14, with S in all four fights and the most damage of all 20 specs on a long boss fight.",
+      "supersededBy": "pgw-rogue-subtlety-2026-12-11"
+    },
+    {
+      "id": "pgw-warrior-arms-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-arms-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=725s",
+      "text": "Arms scores 19 in their Dec 8 sim tier list, past the S-tier line and up one from Dec 5, with S in all four fights. It beats Retribution on long fights and Beast Mastery on three targets, while Fury does 4 to 8% more everywhere."
+    },
+    {
+      "id": "pgw-paladin-retribution-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "paladin-retribution-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=757s",
+      "text": "Retribution scores 19 in their Dec 8 sim tier list, S tier and unchanged from Dec 5, with S in all four fights; it does more than Arms on short fights and less on long ones."
+    },
+    {
+      "id": "pgw-warlock-demonology-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-demonology-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=818s",
+      "text": "Demonology scores 20 in their Dec 8 sim tier list, tied for the top and up three from Dec 5, although it does less damage than Affliction in every fight. Their separate forecast letter for it is also S."
+    },
+    {
+      "id": "pgw-warrior-fury-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-fury-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=849s",
+      "text": "Fury scores 20 in their Dec 8 sim tier list, tied for the top and unchanged from Dec 5, with S in all four fights and 4 to 8% more damage than Arms."
+    },
+    {
+      "id": "pgw-hunter-survival-2026-12-09",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-survival-dps",
+      "date": "2026-12-09",
+      "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=881s",
+      "text": "Survival scores 20 in their Dec 8 sim tier list, tied for the top and unchanged from Dec 5, and the only hunter spec without an A in any fight.",
+      "supersededBy": "pgw-hunter-survival-2026-12-11"
+    },
+    {
       "id": "gga-rogue-subtlety-2026-12-07",
       "creator": "good-game-azeroth",
       "spec": "rogue-subtlety-dps",
@@ -119,6 +360,17 @@
     }
   ],
   "seen": [
+    { "video": "bTauJbayNVk", "creator": "perfect-gaming-weather", "date": "2026-12-11", "outcome": "takes" },
+    { "video": "eHYrdpcYgTA", "creator": "perfect-gaming-weather", "date": "2026-12-11", "outcome": "takes" },
+    { "video": "Isud8g1YFf4", "creator": "good-game-azeroth", "date": "2026-12-10", "outcome": "none" },
+    { "video": "-8YdMMzZWHo", "creator": "perfect-gaming-weather", "date": "2026-12-10", "outcome": "takes" },
+    { "video": "RHKEF6T1i0Y", "creator": "riyani", "date": "2026-12-10", "outcome": "stream" },
+    { "video": "nBbPvfUTx3U", "creator": "good-game-azeroth", "date": "2026-12-10", "outcome": "none" },
+    { "video": "ehh7NUdSG4Y", "creator": "doublezug", "date": "2026-12-10", "outcome": "none" },
+    { "video": "LAQKljwPiOM", "creator": "doublezug", "date": "2026-12-09", "outcome": "none" },
+    { "video": "wZYs3wXjp7w", "creator": "madskillzztv", "date": "2026-12-09", "outcome": "none" },
+    { "video": "JUKOd3LED88", "creator": "perfect-gaming-weather", "date": "2026-12-09", "outcome": "takes" },
+    { "video": "ebqHhFnunw4", "creator": "doublezug", "date": "2026-12-08", "outcome": "none" },
     { "video": "YgFxnIFiodc", "creator": "madskillzztv", "date": "2026-12-08", "outcome": "stream" },
     { "video": "qGcOCS8wai4", "creator": "good-game-azeroth", "date": "2026-12-07", "outcome": "takes" },
     { "video": "8wEXdO7ihgo", "creator": "good-game-azeroth", "date": "2026-12-05", "outcome": "takes" },

@@ -31,3 +31,10 @@
   12-10, so that date is an edit date after all. Consensus: Subtlety Rogue B+ to S (#1),
   Enhancement A to A+, Beast Mastery A+ to A (split). Raid note: 4 of 9 lists now changed before
   the unlock. Patch still 1.60.1.
+- 2026-12-11: morning scheduled run, all nine pages in Brave, 24 of 84 letters changed
+  (`data/reads/2026-12-11.json`). Icy Veins rewrote all three lists on Dec 10 ("Updated with
+  Raid Launch data"): 15 DPS, 3 Tank, 3 Healer letters, and its Healer A and B rows are now
+  empty with three healers in C. Mobalytics DPS now says "Updated on Dec 10" (3 letters);
+  its Tank and Healer still say Dec 7. Wowhead unchanged. 19 consensus letters moved (Survival
+  Hunter S to A, Feral Tank A+ to S, Resto Shaman A+ to B+, Frost Mage C+ to D+ among them).
+  Patch still 1.60.1.
