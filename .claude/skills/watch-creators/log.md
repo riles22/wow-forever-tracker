@@ -3,6 +3,44 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-11: 29 takes from four Perfect Gaming Weather videos, two trap bugs fixed, tier read
+
+Scheduled run. Seven creators polled, all seven feeds answered. 26 videos were new (on or
+after 2026-12-01, not in `seen`): the newest 12 were taken, as the skill caps it.
+
+- **Read, by outcome (11):** `takes` 4 (Perfect Gaming Weather: `JUKOd3LED88`, the Dec 8
+  sim tier list of all 20 DPS specs; `-8YdMMzZWHo` mage builds; `eHYrdpcYgTA` rogue builds;
+  `bTauJbayNVk` hunter builds); `none` 6 (`Isud8g1YFf4` raid difficulty news and
+  `nBbPvfUTx3U` tier tokens, both Good Game Azeroth shorts; `ebqHhFnunw4` healing UI,
+  `LAQKljwPiOM` and `ehh7NUdSG4Y` Doublezug healer guides; `wZYs3wXjp7w` Resto Shaman raid
+  prep: how to play, no view of standing); `stream` 1 (`RHKEF6T1i0Y`, Riyani, 8.6 hours).
+- **Left unseen (1):** `Cb6VfIhT86Y` (Riyani) was live at read time (`is_live`), so it is
+  neither a recording nor captioned yet.
+- **Past the cap (14), left unseen:** `uGwDZ4ctu-Y`, `lG_5H4fuN5I`, `duQv42p8eGI`,
+  `I9ZUsFniPSc`, `wHq6IKwey2M`, `GztyBcWfspo`, `zsSNPOWMmDM`, `gEIyAurR9_0`, `5kpT-sdNdJ0`,
+  `VzXWeh8ohbQ`, `MtyUx1C94KY`, `9roIZpVwvMA`, `hdn8ha6-ahI`, `BmabsA63iMI`.
+- **Takes added (29), all Perfect Gaming Weather:** 20 from the Dec 9 tier list, one per DPS
+  spec; 9 from the newer build videos (rogue, hunter and mage specs), which supersede that
+  creator's tier-list take on the same 9 specs. Live: 20.
+- **Captions:** one track (`en-orig`) per video with `--sleep-subtitles 4`; all ten
+  downloaded, no 429.
+- **Hotfix scopes summarised (1):** 2026-12-10 (post 23): Hunter `fix` (Explosive Trap and
+  Frost Trap), class-wide, no `reach`; plus a day note on the raid tuning. Post 22 (Dec 9)
+  has no class lines and no day on file; it was read whole for the bugs anyway.
+- **Open bugs held against Dec 10 (and post 22):** `hunter-explosive-trap-first-hit` and
+  `hunter-explosive-trap-overwrite` marked fixed (Blizzard's notes say the trap now hits
+  consistently, triggers Entrapment, and stacks from several Hunters). The other five
+  (Feign Death threat, Lone Wolf resummon, pet Claw autocast, power-shift macros, Vanguard
+  charge macro): nothing. `scan.hotfixesThrough` and every open bug's `hotfixesChecked` to
+  2026-12-10.
+- **Tier read:** all nine lists in Brave, 24 letters moved (Icy Veins' Dec 10 "Raid Launch
+  data" update: 15 DPS, 3 Tank, 3 Healer; Mobalytics DPS, dated Dec 10: 3); 19 consensus
+  letters moved. Wowhead unchanged. Warcraft Logs: all six pages read, every row changed
+  (parse counts roughly tripled since 12-10). Archon: no tier list; 28 build paths match.
+- **Test failure, not a data fault:** `test/validate.test.mjs` line 141 validates the live
+  data with `today` pinned to 2026-12-10, so every date of 2026-12-11 reads as in the
+  future. Left for Riley (a run may not edit tests).
+
 ## 2026-12-09: hotfix day Dec 8 summarised, reach written, bugs walked back (by hand)
 
 Not a scheduled run; done in an interactive session alongside the `reach` and
