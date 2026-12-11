@@ -138,7 +138,13 @@ test("warcraftlogs is optional, and a complete read with a spec that has no pars
   const without = fresh();
   without.warcraftlogs = null;
   assert.deepEqual(errorsOf(without), []);
-  assert.deepEqual(errorsOf(withLogs(), { today: "2026-12-10" }), []);
+  /* The live data with no clock, and the clock only on the lane under test, set to the
+     fixture's own read day. Pinned to a fixed day over the live data, this failed the
+     morning any committed date passed it (2026-12-11), and deploy.yml and hotfixes.yml
+     both run the tests. */
+  const d = withLogs();
+  assert.deepEqual(errorsOf(d), []);
+  assert.deepEqual(logErrors(d, { today: d.warcraftlogs.read.on }), [], "a read dated today is not in the future");
 });
 
 test("warcraftlogs: a tank row, an unknown spec or raid, a duplicate and a missing row are each refused", () => {
