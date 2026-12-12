@@ -5,6 +5,11 @@
     "url": "https://us.forums.blizzard.com/en/wow/t/2403040"
   },
   "days": [
+    { "date": "2026-12-11", "post": 24, "version": 1, "general": 0, "scopes": [
+      { "class": "Mage", "lines": 3 },
+      { "class": "Priest", "lines": 1 },
+      { "class": "Warlock", "lines": 1 }
+    ] },
     { "date": "2026-12-10", "post": 23, "version": 1, "general": 0, "note": "Most of the post eases Barrow Deeps and Hyjal Summit: enemy melee damage down 25% and many bosses lose health or damage, which Blizzard frames as a gentler difficulty curve for groups new to the raids.", "scopes": [
       { "class": "Hunter", "lines": 4, "summary": "Bug fixes: Explosive Trap now hits its targets consistently and triggers Entrapment again, and both Explosive Trap and Frost Trap can now sit on one target from several Hunters at once.", "direction": "fix", "summaryVersion": 1 }
     ] },
