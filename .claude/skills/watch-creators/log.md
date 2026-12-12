@@ -3,6 +3,39 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-12: captions rate-limited, hotfix day Dec 11 summarised, Archon now has tier lists
+
+Scheduled run. Seven creators polled, all seven feeds answered. 15 videos were new (on or
+after 2026-12-01, not in `seen`): the newest 12 were taken, as the skill caps it.
+
+- **Read, by outcome (1):** `stream` 1 (`Cb6VfIhT86Y`, Riyani, 4.2 hours; live yesterday,
+  a recording now).
+- **Blocked (11), left unseen:** YouTube answered HTTP 429 on every caption download
+  (`en-orig` only, `--sleep-subtitles 4`, 3 s between videos), and one retry after 90 s
+  was refused too: `uGwDZ4ctu-Y`, `lG_5H4fuN5I`, `duQv42p8eGI`, `I9ZUsFniPSc`,
+  `wHq6IKwey2M`, `GztyBcWfspo`, `zsSNPOWMmDM`, `gEIyAurR9_0`, `5kpT-sdNdJ0`,
+  `VzXWeh8ohbQ`, `MtyUx1C94KY`. Their metadata reads (12 `--print` calls just before)
+  went through; none is a stream.
+- **Past the cap (3), left unseen:** `9roIZpVwvMA`, `hdn8ha6-ahI`, `BmabsA63iMI`.
+- **Takes added:** none.
+- **Hotfix scopes summarised (3):** 2026-12-11 (post 24): Mage, Priest and Warlock `up`,
+  class-wide, no `reach` (lower ranks of absorbs and Drain Life only; Blizzard says level
+  60 power is unchanged), plus a day note.
+- **Open bugs held against Dec 11:** the five open bugs (Feign Death threat, Lone Wolf
+  resummon, pet Claw autocast, power-shift macros, Vanguard charge macro): nothing in the
+  post touches them. `scan.hotfixesThrough` and every open bug's `hotfixesChecked` to
+  2026-12-11.
+- **Tier read:** all nine lists in Brave, 0 letters moved, no page date moved (Wowhead
+  12-09/12-09/12-10, Icy Veins 12-10, Mobalytics 12-10/12-07/12-07), patch 1.60.1.
+  Warcraft Logs: all six pages read, all 75 rows changed (parse counts up roughly half;
+  largest move Demonology Warlock in Hyjal Summit, 61.96 to 57.49).
+- **Archon watch:** Archon now links Forever tier lists (DPS, Tank and Healer rankings for
+  Hyjal, 20-player, plus a 10-player DPS list for Barrow), built from Warcraft Logs data
+  over 14 days. Named in the pull request as a candidate outlet; nothing written. The class
+  page's 28 build paths keep the slugs but now use the view
+  `20-player/overview/normal/all-bosses`; the module's dungeon view still loads (checked
+  on Frost Mage), so the links are not dead. Module left as it is.
+
 ## 2026-12-11: 29 takes from four Perfect Gaming Weather videos, two trap bugs fixed, tier read
 
 Scheduled run. Seven creators polled, all seven feeds answered. 26 videos were new (on or

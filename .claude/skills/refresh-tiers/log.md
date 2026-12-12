@@ -38,3 +38,9 @@
   its Tank and Healer still say Dec 7. Wowhead unchanged. 19 consensus letters moved (Survival
   Hunter S to A, Feral Tank A+ to S, Resto Shaman A+ to B+, Frost Mage C+ to D+ among them).
   Patch still 1.60.1.
+- 2026-12-12: morning read, all nine pages and six WCL pages, 0 letters moved. New about
+  Archon: its Forever home and class pages now link tier lists
+  (`/wow-forever/tier-list/{dps,tank,healer}-rankings/20-player/normal/all-bosses`, plus a
+  10-player DPS list), Warcraft Logs data over 14 days, updated daily; a candidate outlet
+  for Riley, not added. Its build links now use the view `20-player/overview/normal/all-bosses`;
+  the module's dungeon view still loads.
