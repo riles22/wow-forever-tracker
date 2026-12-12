@@ -55,11 +55,16 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   it: `npm i --no-save playwright@1.61.1 && npx playwright install chromium && npm test`,
   or set `PLAYWRIGHT_PATH` to a `package.json` whose `node_modules` holds Playwright (the
   retail checkout's works). `REQUIRE_UI=1` turns a missing browser into a failure.
+  `PLAYWRIGHT_BROWSER` selects chromium (default), firefox or webkit when installed.
 - `npm run build`: data and template are built into `dist/index.html`, with the two icon
   files, the link-preview card, `robots.txt` and `sitemap.xml` written beside it and one
   page per spec in `dist/specs/` (that folder is emptied first, so a renamed spec leaves no
   old page); the build refuses to run on any validation error.
-- `npm run validate`: data checks only.
+- `npm run validate`: data checks only. CLI builds also check for future dates.
+- `npm run status` prints read coverage, scores on file and pending reviews, using UTC
+  dates. The hotfix and pull request jobs append the report to their run summaries.
+  A partial refresh names each page left behind. The early hotfix job may run before
+  the day's tier and log reads. Creator records alone cannot confirm a scan ran.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
 - `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and update
   `data/hotfixes.json` (the daily Action runs the same script).
@@ -168,8 +173,9 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
   scale edit that day); Mobalytics and Archon stop at C.
 - Consensus is the unweighted mean of the outlets that rate the spec, mapped through
   `consensus.bands` to a half-step letter: S, A+, A, B+, B, C+, C, D+, D (owner decision
-  2026-11-30). A plus means the outlets split between that letter and the one above, for
-  example S/S/A or S/A. It is a consensus artifact; no outlet prints a plus.
+  2026-11-30). A plus marks a half step on the consensus scale and can come from
+  a wide range of letters. Grades and ranks use the unrounded mean. Only the displayed
+  score is rounded to a whole number.
 - `spreadThreshold` 50: a spec whose outlets are two or more letters apart is flagged as
   split (⚑ on the page).
 - Ranks are competition ranks within each role on the consensus mean (equal means share a
@@ -178,8 +184,10 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 ### `data/reads/<date>.json`: one refresh's input, kept as the record
 `{ readOn, readBy, patch?: { label, readFrom }, pages: [{ source, role, pageDate,
 listChanged, note }], ratings: [{ source, role, class, spec, tier }] }`. Every (source, role) in `pages` needs its full
-block of ratings, with `tier: null` for a spec the list leaves off. Committed, so a letter
-can always be traced to the read it came from.
+block of ratings, with `tier: null` for a spec the list leaves off. Supply `pageDate`
+and `listChanged` explicitly, using null where the outlet gives no date. The importer
+rejects older snapshots and missing values as a unit. A patch-only read leaves the
+movement baseline alone. Commit each read so the letters can be traced to it.
 
 ### `data/discord.json`: expert notes and known bugs (display only)
 `{ scan: { through, hotfixesThrough? }, servers: [...], experts: [...], notes: [...], bugs: [...] }`
@@ -485,8 +493,8 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   28 today, named spec first: `frost-mage.html`. Feral Druid is two rows, so those two
   carry their role, `feral-druid-dps.html` and `feral-druid-tank.html`; a role is added
   only where two rows share a spec and class, and `specPagePlan` throws if two pages would
-  still share a name. Each page has its own title ("Frost Mage DPS Tier List: WoW: Forever
-  PvE — Forever Spec Tracker"), description, canonical link and Open Graph tags, and a
+  still share a name. Each page has its own title ("Frost Mage DPS Tier List | WoW: Forever
+  PvE"), description, role-specific read dates, breadcrumb markup, canonical link and Open Graph tags, and a
   policy that allows no script at all (`default-src 'none'`, inline and Google Fonts
   styles, gstatic fonts, same-origin and `data:` images, and the visit counter's endpoint
   as an image). Everything on it is read off the
@@ -556,8 +564,9 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
   `?` (opens "How to read it"). On a phone it is two lines.
 - **Above the tables.** One pitch line with "How to read it" folded beside it, a one-line
-  consensus note, a "Letters last changed" line per outlet (so Icy Veins' older date is not
-  only in the footer), and two folded strips, "What changed" and "Hotfixes". Under 760px
+  consensus note, the latest letter changes per outlet (specific to the role when filtered),
+  and two folded strips, "What changed" and "Hotfixes". A partial refresh shows the
+  count of lists read on the newest date even when the raid note is visible. Under 760px
   the two strips share one line as chips ("What changed 17 moved", "Hotfixes Dec 7") and an
   opened one takes the full width; stacked, they cost the phone its third card. Measured
   2026-12-07 with web fonts loaded, hotfix strip included: first row at 411px with 13 whole
@@ -589,6 +598,8 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   **Compare**: ＋ picks up to three specs (a fourth replaces the oldest); the sheet is a
   focus-trapped dialog with role, rank, consensus, each outlet, spread, what moved, open
   bugs and note count. Mixed roles get a line saying ranks are within a role.
+  The tray distinguishes roles that share a name. The comparison table keeps its
+  row and column labels visible while scrolling. The dialog returns focus to its opener.
 - **Links.** `#dps`, `#tank` and `#healer` pick a role, on arrival and on Back.
   `#spec=<id>` (2026-12-08, the link each spec page uses) shows every role, clears the
   Starred filter, opens that spec's row when it has something to open, scrolls it to just

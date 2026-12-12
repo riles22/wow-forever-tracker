@@ -61,7 +61,7 @@ a { color: var(--accent-2); text-decoration: underline; text-underline-offset: 2
 
 .bar { border-bottom: 1px solid var(--edge); background: var(--bg-2); }
 .bar-in { max-width: 860px; margin: 0 auto; padding: 9px 16px; min-height: 60px; display: flex; align-items: center; gap: 8px 11px; flex-wrap: wrap; }
-.brand { display: inline-flex; align-items: center; gap: 11px; font-family: var(--disp); font-weight: 700; font-size: 18px; letter-spacing: .01em; color: #fff; text-decoration: none; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: 11px; font-family: var(--disp); font-weight: 700; font-size: 18px; letter-spacing: .01em; color: #fff; text-decoration: none; }
 .brand:hover { color: var(--accent-2); }
 .brandmark { width: 26px; height: 26px; flex: none; }
 .patchchip {
@@ -71,7 +71,7 @@ a { color: var(--accent-2); text-decoration: underline; text-underline-offset: 2
 }
 
 .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 64px; }
-.crumbs { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); margin: 18px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); margin: 18px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 h1 { font-family: var(--disp); font-weight: 700; font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin: 10px 0 4px; color: #fff; }
 h1 span { color: var(--ink-dim); font-weight: 600; }
 .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--ink-dim); margin: 0 0 18px; }
@@ -118,6 +118,7 @@ span.when { display: block; margin-top: 4px; }
 .pretag { display: inline-block; font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--edge-2); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
 td .pretag { margin-left: 8px; vertical-align: 2px; }
 time { white-space: nowrap; }
+.when time { white-space: normal; }
 .speclinks { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--mono); font-size: 12.5px; }
 
 footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px; color: var(--ink-dim); font-size: 12.5px; }
@@ -133,6 +134,10 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
   th, td { padding: 8px; }
   .ratings thead th:first-child { width: 31%; }
   .ratings thead th:nth-child(2) { width: 29%; }
+  .logs th, .logs td { padding-inline: 5px; }
+  .logs thead th:first-child { width: 30%; }
+  .logs thead th:last-child { width: 27%; }
+  .logs td.n { letter-spacing: 0; }
   .score { margin-left: 5px; }
   td .pretag { display: table; margin: 5px 0 0; }
   .lede { font-size: 16px; }
@@ -147,8 +152,18 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
     <span class="patchchip">Patch __PATCH__</span>
   </div>
 </header>
-<main class="wrap" id="main">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">All specs</a><span aria-hidden="true">›</span><span aria-current="page">__SPEC__</span></nav>
+<main class="wrap" id="main" tabindex="-1">
+  <nav class="crumbs" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+    <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+      <a href="../index.html"><span itemprop="name">All specs</span></a>
+      <link itemprop="item" href="__SITE__"><meta itemprop="position" content="1">
+    </span>
+    <span aria-hidden="true">›</span>
+    <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
+      <span itemprop="name">__BREADCRUMB__</span>
+      <link itemprop="item" href="__URL__"><meta itemprop="position" content="2">
+    </span>
+  </nav>
   <h1>__SPEC__ <span>__ROLE__ tier list</span></h1>
   <p class="kicker">WoW: Forever PvE · patch __PATCH__ · __PATCH_READ__</p>
 

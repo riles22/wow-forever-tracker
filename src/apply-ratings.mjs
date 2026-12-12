@@ -22,9 +22,8 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { loadData, saveData } from "./load.mjs";
-import { validateData } from "./validate.mjs";
-
-const norm = s => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+import { isIsoDate, validateData } from "./validate.mjs";
+import { matchesRating } from "./normalize.mjs";
 
 /* `today` (YYYY-MM-DD) is the caller's clock: the command line passes it, so a read dated
    after today is refused; a test or a replay leaves it out and nothing reads a clock. */
@@ -34,8 +33,16 @@ export function applyRatings(data, input, { today = null } = {}) {
   const sources = structuredClone(data.sources);
   const srcById = new Map(sources.sources.map(s => [s.id, s]));
   const readOn = input?.readOn;
-  if (typeof readOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(readOn)) errors.push("readOn must be a YYYY-MM-DD date");
+  if (!isIsoDate(readOn)) errors.push("readOn must be a real YYYY-MM-DD date");
   else if (today && readOn > today) errors.push(`readOn ${readOn} is in the future (today is ${today})`);
+  const refused = () => ({ errors, changes: [], data });
+  for (const field of ["pages", "ratings"]) {
+    if (!Array.isArray(input?.[field]) || input[field].some(r => !r || typeof r !== "object" || Array.isArray(r))) {
+      errors.push(`${field} must be an array of records`);
+    }
+  }
+  if (errors.length) return refused();
+  if (!input.pages.length && !input.ratings.length && input.patch === undefined) errors.push("a read needs pages or a patch");
 
   const patch = input?.patch;
   if (patch !== undefined) {
@@ -44,30 +51,35 @@ export function applyRatings(data, input, { today = null } = {}) {
   }
 
   const pageKeys = new Set();
-  for (const p of input?.pages ?? []) {
+  for (const p of input.pages) {
     const k = `${p.source}|${p.role}`;
     if (pageKeys.has(k)) errors.push(`pages: ${p.source} ${p.role} is listed twice`);
     pageKeys.add(k);
     const src = srcById.get(p.source);
     if (!src) { errors.push(`pages: unknown source "${p.source}"`); continue; }
-    if (!src.pages.some(pg => pg.role === p.role)) errors.push(`pages: ${p.source} has no ${p.role} page in sources.json`);
+    const page = src.pages.find(pg => pg.role === p.role);
+    if (!page) errors.push(`pages: ${p.source} has no ${p.role} page in sources.json`);
+    else if (page.snapshot > readOn) errors.push(`pages: ${p.source} ${p.role} already has a newer snapshot (${page.snapshot}) than ${readOn}`);
+    for (const field of ["pageDate", "listChanged"]) {
+      if (p[field] === undefined) errors.push(`pages: ${p.source} ${p.role} needs ${field} (send null if unstated)`);
+    }
   }
 
   const rowKeys = new Set(), seen = new Set();
   const changes = [];
-  for (const r of input?.ratings ?? []) {
+  for (const r of input.ratings) {
     const label = `${r.spec} ${r.class} (${r.role}) from ${r.source}`;
     const src = srcById.get(r.source);
     if (!src) { errors.push(`ratings: ${label}: unknown source`); continue; }
     rowKeys.add(`${r.source}|${r.role}`);
-    const matches = specs.filter(s => s.role === r.role && norm(s.class) === norm(r.class) &&
-      [s.spec, ...(s.aliases ?? [])].some(n => norm(n) === norm(r.spec)));
+    const matches = specs.filter(s => matchesRating(s, r));
     if (matches.length !== 1) { errors.push(`ratings: ${label}: ${matches.length ? "matches more than one" : "matches no"} roster spec`); continue; }
     const spec = matches[0];
     const k = `${r.source}|${spec.id}`;
     if (seen.has(k)) { errors.push(`ratings: ${label}: listed twice`); continue; }
     seen.add(k);
-    const tier = r.tier ?? null;
+    const tier = r.tier;
+    if (tier === undefined) { errors.push(`ratings: ${label}: missing tier (send null if the list leaves it out)`); continue; }
     if (tier !== null && !data.scales.scales[src.scale]?.tiers.includes(tier)) { errors.push(`ratings: ${label}: tier "${tier}" is not in scale "${src.scale}"`); continue; }
     const before = Object.hasOwn(spec.ratings, r.source) ? spec.ratings[r.source] : undefined;
     if (before !== tier) changes.push({ id: spec.id, name: `${spec.spec} ${spec.class}`, role: spec.role, source: r.source, before: before ?? null, after: tier, isNew: before === undefined });
@@ -85,15 +97,15 @@ export function applyRatings(data, input, { today = null } = {}) {
 
   if (errors.length === 0) {
     if (patch) sources.patch = { label: patch.label, readFrom: patch.readFrom, asOf: readOn };
-    for (const p of input.pages ?? []) {
+    for (const p of input.pages) {
       const pg = srcById.get(p.source).pages.find(x => x.role === p.role);
       pg.snapshot = readOn;
-      pg.pageDate = p.pageDate ?? null;
-      pg.listChanged = p.listChanged ?? null;
+      pg.pageDate = p.pageDate;
+      pg.listChanged = p.listChanged;
     }
     errors.push(...validateData({ specs, sources, scales: data.scales }, { today }));
   }
-  return { errors, changes, data: { ...data, specs, sources } };
+  return errors.length ? refused() : { errors, changes, data: { ...data, specs, sources } };
 }
 
 export function describeChanges(changes) {

@@ -1,26 +1,30 @@
 /* Data checks. validateData() is pure and returns a list of error strings; run this
    file directly to check data/ (exit 1 on any error). The build refuses to run on errors. */
-import { ROLES } from "./normalize.mjs";
+import { ROLES, rosterName } from "./normalize.mjs";
 import { loadData } from "./load.mjs";
 import { validateWarcraftLogs } from "./warcraftlogs.mjs";
 import { pathToFileURL } from "node:url";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const isIsoDate = v => typeof v === "string" && ISO.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z"))
+export const isIsoDate = v => typeof v === "string" && ISO.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z"))
   && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const specId = (cls, spec, role) => `${slug(cls)}-${slug(spec)}-${slug(role)}`;
 
 function validateScales(scales, errors) {
   const entries = Object.entries(scales?.scales ?? {});
+  const axis = new Map();
   if (entries.length === 0) errors.push("scales.json: no scales defined");
   for (const [id, scale] of entries) {
-    const tiers = scale.tiers;
+    const tiers = scale?.tiers;
     if (!Array.isArray(tiers) || tiers.length === 0) { errors.push(`scales.json: scale "${id}" has no tiers`); continue; }
     if (new Set(tiers).size !== tiers.length) errors.push(`scales.json: scale "${id}" repeats a tier`);
     for (const t of tiers) {
+      if (typeof t !== "string" || !t.trim()) errors.push(`scales.json: scale "${id}" needs nonempty tier labels`);
       const v = scale.values?.[t];
-      if (typeof v !== "number" || v < 0 || v > 100) errors.push(`scales.json: scale "${id}" tier "${t}" needs a value from 0 to 100`);
+      if (!Number.isFinite(v) || v < 0 || v > 100) errors.push(`scales.json: scale "${id}" tier "${t}" needs a value from 0 to 100`);
+      else if (axis.has(t) && axis.get(t) !== v) errors.push(`scales.json: tier "${t}" must have the same value at every outlet`);
+      else axis.set(t, v);
     }
     for (const t of Object.keys(scale.values ?? {})) {
       if (!tiers.includes(t)) errors.push(`scales.json: scale "${id}" has a value for "${t}", which is not in its tiers`);
@@ -33,13 +37,17 @@ function validateScales(scales, errors) {
   }
   const bands = scales?.consensus?.bands;
   if (!Array.isArray(bands) || bands.length === 0) { errors.push("scales.json: consensus.bands is empty"); return; }
+  if (bands.some(b => typeof b?.tier !== "string" || !b.tier.trim() || !Number.isFinite(b.min) || b.min < 0 || b.min > 100)) {
+    errors.push("scales.json: each consensus band needs a tier and a numeric min from 0 to 100");
+    return;
+  }
   for (let i = 1; i < bands.length; i++) {
     if (!(bands[i - 1].min > bands[i].min)) errors.push(`scales.json: consensus bands must be sorted by descending min ("${bands[i - 1].tier}" then "${bands[i].tier}")`);
   }
   if (bands.at(-1).min !== 0) errors.push("scales.json: the last consensus band must start at 0");
   if (new Set(bands.map(b => b.tier)).size !== bands.length) errors.push("scales.json: consensus bands repeat a tier");
   const t = scales.consensus.spreadThreshold;
-  if (typeof t !== "number" || t <= 0) errors.push("scales.json: consensus.spreadThreshold must be a positive number");
+  if (!Number.isFinite(t) || t <= 0 || t > 100) errors.push("scales.json: consensus.spreadThreshold must be a positive number up to 100");
 }
 
 const RAID_HOSTS = ["news.blizzard.com", "worldofwarcraft.blizzard.com"];
@@ -63,7 +71,7 @@ function validateSources(sources, scales, errors, today) {
   }
   const list = sources?.sources;
   if (!Array.isArray(list) || list.length === 0) { errors.push("sources.json: no sources"); return; }
-  const ids = new Set();
+  const ids = new Set(), hosts = new Set();
   for (const s of list) {
     const where = `sources.json: source "${s.id}"`;
     if (typeof s.id !== "string" || !/^[a-z0-9-]+$/.test(s.id)) errors.push(`sources.json: source id "${s.id}" must be lowercase letters, digits and dashes`);
@@ -71,8 +79,13 @@ function validateSources(sources, scales, errors, today) {
     ids.add(s.id);
     if (typeof s.name !== "string" || !s.name) errors.push(`${where} needs a name`);
     if (s.kind !== "tier-list") errors.push(`${where} has kind "${s.kind}"; only "tier-list" exists in v1`);
-    if (!scales?.scales?.[s.scale]) errors.push(`${where} uses unknown scale "${s.scale}"`);
+    if (!Object.hasOwn(scales?.scales ?? {}, s.scale)) errors.push(`${where} uses unknown scale "${s.scale}"`);
     if (typeof s.host !== "string" || !s.host) errors.push(`${where} needs a host`);
+    else {
+      const host = s.host.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+      if (hosts.has(host)) errors.push(`${where} duplicates outlet host "${host}" (one outlet, one vote)`);
+      hosts.add(host);
+    }
     if (!Array.isArray(s.pages) || s.pages.length === 0) { errors.push(`${where} has no pages`); continue; }
     const roles = new Set();
     for (const pg of s.pages) {
@@ -83,6 +96,7 @@ function validateSources(sources, scales, errors, today) {
       let url = null;
       try { url = new URL(pg.url); } catch { /* reported below */ }
       if (!url || url.protocol !== "https:") errors.push(`${pw}: url must be https`);
+      else if (url.username || url.password || url.port) errors.push(`${pw}: url must not include credentials or a custom port`);
       else if (url.hostname !== s.host) errors.push(`${pw}: url host ${url.hostname} is not the outlet's host ${s.host}`);
       for (const f of ["snapshot", "pageDate", "listChanged"]) {
         if (pg[f] !== null && pg[f] !== undefined && !isIsoDate(pg[f])) errors.push(`${pw}: ${f} must be null or a real YYYY-MM-DD date`);
@@ -93,6 +107,7 @@ function validateSources(sources, scales, errors, today) {
       if (today && isIsoDate(pg.snapshot) && pg.snapshot > today) errors.push(`${pw}: snapshot ${pg.snapshot} is in the future`);
     }
   }
+  if (p && !ids.has(p.readFrom)) errors.push("sources.json: patch.readFrom must name a registered outlet");
   const notListed = sources.notListed ?? [];
   if (!Array.isArray(notListed)) errors.push("sources.json: notListed must be a list");
   else for (const n of notListed) {
@@ -113,9 +128,10 @@ function validateSpecs(specs, sources, scales, errors) {
     if (s.id !== want) errors.push(`${where}: id must be "${want}"`);
     if (byId.has(s.id)) errors.push(`${where} is listed twice`);
     byId.add(s.id);
-    if (s.aliases !== undefined && (!Array.isArray(s.aliases) || s.aliases.some(a => typeof a !== "string" || !a))) errors.push(`${where}: aliases must be a list of names`);
-    for (const n of [s.spec, ...(s.aliases ?? [])]) {
-      const key = `${s.class}|${s.role}|${n.toLowerCase()}`;
+    const aliases = Array.isArray(s.aliases) ? s.aliases : [];
+    if (s.aliases !== undefined && (!Array.isArray(s.aliases) || aliases.some(a => !rosterName(a)))) errors.push(`${where}: aliases must be a list of names`);
+    for (const n of [s.spec, ...aliases]) {
+      const key = `${rosterName(s.class)}|${s.role}|${rosterName(n)}`;
       if (names.has(key) && names.get(key) !== s.id) errors.push(`${where}: name "${n}" also matches ${names.get(key)}`);
       names.set(key, s.id);
     }
@@ -463,8 +479,44 @@ function validateCreators(creators, specs, errors, today) {
   }
 }
 
-export function validateData({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs }, { today = null } = {}) {
+/* The current registry and roster can change. Check the receipts against their own
+   page lists so a retired outlet or renamed spec does not invalidate old history. */
+function validateReads(reads, errors, today) {
+  if (reads === undefined) return;
+  if (!Array.isArray(reads)) { errors.push("reads: expected a list of refreshes"); return; }
+  const dates = new Set();
+  for (const read of reads) {
+    const date = read?.readOn;
+    const where = `reads/${date}`;
+    if (!isIsoDate(date) || (today && date > today)) errors.push(`${where}: invalid or future readOn date`);
+    if (dates.has(date)) errors.push(`${where}: duplicate read date`);
+    dates.add(date);
+    if (!Array.isArray(read?.pages) || !Array.isArray(read?.ratings)) {
+      errors.push(`${where}: pages and ratings must be arrays`);
+      continue;
+    }
+    const pages = new Set(), rated = new Set(), entries = new Set();
+    for (const page of read.pages) {
+      const key = `${page?.source}|${page?.role}`;
+      if (!page?.source || !ROLES.includes(page.role) || pages.has(key)) errors.push(`${where}: invalid or duplicate page ${key}`);
+      pages.add(key);
+    }
+    for (const row of read.ratings) {
+      const key = `${row?.source}|${row?.role}`;
+      const name = rosterName(row?.spec), cls = rosterName(row?.class);
+      const id = `${key}|${cls}|${name}`;
+      if (!name || !cls || !pages.has(key) || entries.has(id)) errors.push(`${where}: invalid or duplicate rating ${id}`);
+      if (row?.tier !== null && !rosterName(row?.tier)) errors.push(`${where}: ${id} needs an explicit tier or null`);
+      rated.add(key);
+      entries.add(id);
+    }
+    for (const key of pages) if (!rated.has(key)) errors.push(`${where}: ${key} has no ratings`);
+  }
+}
+
+export function validateData({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs, reads }, { today = null } = {}) {
   const errors = [];
+  validateReads(reads, errors, today);
   validateCreators(creators, specs, errors, today);
   validateWarcraftLogs(warcraftlogs, specs, errors, today);
   validateScales(scales, errors);

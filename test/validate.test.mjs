@@ -12,6 +12,55 @@ test("the committed data validates clean", () => {
   assert.deepEqual(errorsOf(fresh()), []);
 });
 
+test("a second id on the same outlet cannot give it a second vote", () => {
+  const d = fresh();
+  const duplicate = structuredClone(d.sources.sources[0]);
+  duplicate.id += "-extra";
+  duplicate.host = duplicate.host.replace(/^www\./, "");
+  for (const p of duplicate.pages) p.url = p.url.replace("://www.", "://");
+  d.sources.sources.push(duplicate);
+  has(errorsOf(d), /duplicates outlet host/);
+});
+
+test("older movement receipts cannot silently erase, duplicate or misattribute a rating", () => {
+  const d = fresh();
+  const read = d.reads.find(r => r.ratings.length);
+  delete read.ratings[0].tier;
+  read.ratings.push({ ...read.ratings[1], spec: "  " + read.ratings[1].spec.toUpperCase() });
+  read.pages.pop();
+  const errors = errorsOf(d);
+  has(errors, /needs an explicit tier or null/);
+  has(errors, /invalid or duplicate rating/);
+});
+
+test("source identity checks include the patch attribution and the full origin", () => {
+  const d = fresh();
+  d.sources.patch.readFrom = "unregistered";
+  const page = d.sources.sources[0].pages[0];
+  page.url = page.url.replace("https://", "https://user@");
+  const errors = errorsOf(d);
+  has(errors, /patch\.readFrom/);
+  has(errors, /credentials or a custom port/);
+});
+
+test("validation uses the same whitespace and case rules as refreshes for aliases", () => {
+  const d = fresh();
+  const balance = d.specs.find(s => s.id === "druid-balance-dps");
+  balance.aliases = ["  feral   COMBAT  "];
+  has(errorsOf(d), /also matches/);
+  balance.aliases = [null];
+  has(errorsOf(d), /aliases must be a list of names/);
+});
+
+test("a shared letter has one value and all consensus thresholds are numeric", () => {
+  const d = fresh();
+  d.scales.scales.wowhead.values.A = 74;
+  d.scales.consensus.bands[0].min = "93.75";
+  const errors = errorsOf(d);
+  has(errors, /same value at every outlet/);
+  has(errors, /numeric min/);
+});
+
 test("specId builds the roster id from class, spec and role", () => {
   assert.equal(specId("Hunter", "Beast Mastery", "DPS"), "hunter-beast-mastery-dps");
   assert.equal(specId("Druid", "Feral", "Tank"), "druid-feral-tank");

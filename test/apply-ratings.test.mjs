@@ -24,6 +24,11 @@ const allReads = readdirSync(readsDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.t
 const committedReads = allReads.filter(r => r.ratings?.length).at(-1);
 const otherLetter = t => (t === "A" ? "B" : "A");
 
+test("each refresh filename matches its recorded read date", () => {
+  const files = readdirSync(readsDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+  assert.deepEqual(allReads.map(r => r.readOn + ".json"), files);
+});
+
 /* A full Icy Veins Tank block built from the committed data, so the tests track the roster. */
 function tankBlock(data, overrides = {}) {
   const rows = data.specs.filter(s => s.role === "Tank").map(s => ({
@@ -110,6 +115,60 @@ test("a page date after the read date fails validation and writes nothing", () =
   const input = tankBlock(d);
   input.pages[0].pageDate = "2026-12-09";
   assert.ok(applyRatings(d, input).errors.some(e => /is after the snapshot/.test(e)));
+});
+
+test("a stale page refuses the entire refresh, including a newer patch and other changed letters", () => {
+  const d = fresh();
+  const input = tankBlock(d);
+  input.patch = { label: "9.9.9", readFrom: "icyveins" };
+  input.ratings[0].tier = otherLetter(input.ratings[0].tier);
+  d.sources.sources.find(s => s.id === "icyveins").pages.find(p => p.role === "Tank").snapshot = "2026-12-08";
+  const result = applyRatings(d, input);
+  assert.match(result.errors.join("\n"), /icyveins Tank already has a newer snapshot/);
+  assert.deepEqual(result.changes, []);
+  assert.deepEqual(result.data, d);
+});
+
+test("a refresh must state omitted tiers and unstated dates explicitly", () => {
+  const d = fresh();
+  for (const [block, field] of [["ratings", "tier"], ["pages", "pageDate"], ["pages", "listChanged"]]) {
+    const input = tankBlock(d);
+    delete input[block][0][field];
+    const result = applyRatings(d, input);
+    assert.match(result.errors.join("\n"), new RegExp(field));
+    assert.deepEqual(result.data, d);
+    assert.deepEqual(result.changes, []);
+  }
+  const input = tankBlock(d);
+  Object.assign(input.pages[0], { pageDate: null, listChanged: null });
+  assert.deepEqual(applyRatings(d, input).errors, []);
+});
+
+test("invalid read dates and malformed records return errors without partial output", () => {
+  const d = fresh();
+  for (const bad of [{ readOn: "2026-11-31" }, { pages: [null] }, { ratings: {} }, { ratings: [null] }, { pages: [], ratings: [] }]) {
+    const result = applyRatings(d, { ...tankBlock(d), ...bad });
+    assert.ok(result.errors.length > 0);
+    assert.deepEqual(result.data, d);
+    assert.deepEqual(result.changes, []);
+  }
+});
+
+test("every current outlet page and rating agrees with its latest committed read, including partial refreshes", () => {
+  const d = loadData();
+  for (const source of d.sources.sources) for (const page of source.pages) {
+    const onPage = r => r.source === source.id && r.role === page.role;
+    const receipt = allReads.findLast(r => r.pages.some(onPage));
+    const key = source.id + " " + page.role;
+    assert.equal(page.snapshot, receipt?.readOn ?? null, key);
+    if (!receipt) continue;
+    const replay = applyRatings(d, {
+      readOn: receipt.readOn, pages: receipt.pages.filter(onPage), ratings: receipt.ratings.filter(onPage)
+    });
+    assert.deepEqual(replay.errors, [], key);
+    assert.deepEqual(replay.changes, [], key);
+    assert.deepEqual(replay.data.sources, d.sources, key);
+  }
 });
 
 test("a read dated after today is refused when the caller gives its clock; without one nothing reads a clock", () => {

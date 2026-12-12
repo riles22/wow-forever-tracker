@@ -4,12 +4,22 @@
 
 export const ROLES = ["DPS", "Tank", "Healer"];
 
+/* Validation, refreshes and history must agree about which roster row a name identifies. */
+export const rosterName = s => typeof s === "string" ? s.trim().replace(/\s+/g, " ").toLowerCase() : "";
+
+export function matchesRating(spec, row) {
+  return spec.role === row.role && rosterName(spec.class) === rosterName(row.class) &&
+    [spec.spec, ...(spec.aliases ?? [])].some(n => rosterName(n) === rosterName(row.spec));
+}
+
 export function scoreFor(scales, scaleId, tier) {
   if (tier === null || tier === undefined) return null;
   const scale = scales.scales[scaleId];
-  if (!scale) throw new Error(`Unknown scale "${scaleId}"`);
+  if (!Object.hasOwn(scales.scales, scaleId)) throw new Error(`Unknown scale "${scaleId}"`);
   const value = scale.values[tier];
-  if (value === undefined) throw new Error(`Tier "${tier}" is not defined in scale "${scaleId}"`);
+  if (typeof tier !== "string" || !Object.hasOwn(scale.values, tier) || !Number.isFinite(value)) {
+    throw new Error(`Tier "${tier}" is not defined in scale "${scaleId}"`);
+  }
   return value;
 }
 
@@ -26,9 +36,12 @@ export function consensusTier(score, scales) {
    counts once; the mean is unweighted. */
 export function consensusFor(ratings, sources, scales) {
   const perSource = [];
+  const seen = new Set();
   for (const source of sources) {
     if (source.kind !== "tier-list") continue;
-    const tier = ratings?.[source.id] ?? null;
+    if (seen.has(source.id)) throw new Error(`Duplicate tier-list source "${source.id}"`);
+    seen.add(source.id);
+    const tier = ratings && Object.hasOwn(ratings, source.id) ? ratings[source.id] : null;
     const score = scoreFor(scales, source.scale, tier);
     if (score === null) continue;
     perSource.push({ source: source.id, label: source.name, tier, score });

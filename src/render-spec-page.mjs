@@ -88,6 +88,14 @@ const listsFor = (spec, payload) => (payload.sources ?? [])
 const rankedIn = (payload, role) => (payload.specs ?? []).filter(s => s.role === role && s.rank != null).length;
 const raidNote = payload => payload.raids && payload.raids.before > 0 ? payload.raids : null;
 
+// A successful read for one role cannot date the other roles or a held list.
+function listCheckDates(spec, payload) {
+  const dates = listsFor(spec, payload).map(({ page }) => page.snapshot).sort();
+  if (!dates.length || !dates.every(validDay)) return "";
+  return dates[0] === dates.at(-1) ? ` Lists checked ${time(dates[0])}.`
+    : ` List checks span ${time(dates[0])} to ${time(dates.at(-1))}.`;
+}
+
 function ratingsSection(spec, payload) {
   const c = spec.consensus, raid = raidNote(payload);
   const consRow = `<tr class="consrow"><th scope="row">Consensus</th><td>${letterChip(c?.tier, "cons")}` +
@@ -117,15 +125,15 @@ function ratingsSection(spec, payload) {
   };
   return `<section aria-labelledby="h-ratings">
 <h2 id="h-ratings">Consensus and each list's letter</h2>
-<p class="note">Letters compare ${esc(spec.spec)} ${esc(spec.class)} with other ${esc(roleGroup(spec.role))}, not with every spec in the game. Each outlet's letter sits on one scale (${scaleLine}); the consensus is the mean, shown as the nearest half letter with the mean beside it.</p>
-<table class="ratings">
+<p class="note">Compare ${esc(spec.spec)} ${esc(spec.class)} with other ${esc(roleGroup(spec.role))}. Each outlet has one vote on the same scale (${scaleLine}). The consensus uses the average rounded to the nearest half letter. The score beside it rounds the same average to a whole number.</p>
+<table class="ratings" aria-labelledby="h-ratings">
 <thead><tr><th scope="col">List</th><th scope="col">Letter</th><th scope="col">Dates</th></tr></thead>
 <tbody>
 ${consRow}
 ${rows}
 </tbody>
 </table>
-<p class="note">A plus is a consensus half step: the outlets split between that letter and the one above. No outlet prints a plus.${payload.spreadThreshold != null ? ` <span class="flag">⚑</span> marks outlets ${esc(payload.spreadThreshold)} or more points apart.` : ""} "Letters changed" is the newest entry in the outlet's own changelog that moved a letter; an outlet with no changelog does not state it.</p>` +
+<p class="note">A plus marks a half step toward the next higher tier. No outlet prints a plus.${payload.spreadThreshold != null ? ` <span class="flag">⚑</span> marks outlets ${esc(payload.spreadThreshold)} or more points apart.` : ""} "Letters changed" is the newest entry in the outlet's own changelog that moved a letter. Some outlets publish no changelog.</p>` +
     (raid ? `\n<p class="note" data-raid><b>Raid unlock: ${time(raid.unlock)}</b> (${link(raid.url, esc(raid.name))}). A list whose letters last changed before that day was written before anyone had raided, so its letters are predictions. <span class="pretag">pre-raid</span> marks each one.</p>` : "") +
     (hn && hn.sources?.length ? `\n<p class="note" data-hotfix><b>Changed by a Blizzard hotfix ${time(hn.date)}</b>, after these lists were dated: ${joinWords(hn.sources.map(dated))}. Their letters may not reflect it yet.</p>` : "") + `
 </section>`;
@@ -151,7 +159,7 @@ function logsSection(spec, payload) {
     `<td class="n" data-log="rank">${e.rank == null ? "—" : `${esc(e.rank)} of ${esc(e.of)}`}</td></tr>`).join("\n");
   return head +
     `<p class="note">The median ${esc(lg.measures?.[spec.role] ?? "")} score of ${esc(spec.spec)} ${esc(spec.class)} in each raid: Warcraft Logs' normalized score at the ${esc(lg.percentile)}th percentile of the parses logged over its last two weeks, counting each boss once 50 public kills of it are logged. Read ${time(lg.readOn)}.</p>
-<table class="logs">
+<table class="logs" aria-labelledby="h-logs">
 <thead><tr><th scope="col">Raid</th><th scope="col" class="n">Median score</th><th scope="col" class="n">Parses</th><th scope="col" class="n">Rank</th></tr></thead>
 <tbody>
 ${rows}
@@ -202,15 +210,13 @@ function onTheTracker(spec) {
 export function specPageMeta(entry, payload, { siteUrl }) {
   const { spec } = entry, c = spec.consensus;
   const name = `${spec.spec} ${spec.class}`;
-  const lists = listsFor(spec, payload).filter(x => spec.ratings?.[x.source.id] != null);
-  const read = dayText(payload.latestSnapshot);
+  const rank = spec.rank != null ? `, ranked ${spec.rank} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "";
   return {
     name,
-    title: `${name} ${spec.role} Tier List: WoW: Forever PvE — Forever Spec Tracker`,
-    description: `${name} (${spec.role}) in WoW: Forever PvE: ` +
-      (c ? `consensus ${c.tier}, ${c.score} of 100` + (spec.rank != null ? `, ranked ${spec.rank} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "") : "no tier list rates it yet") +
-      (lists.length ? `. ${lists.map(x => `${x.source.name} ${spec.ratings[x.source.id]}`).join(", ")}` : "") +
-      `${read ? `. Lists read ${read}` : ""}.`,
+    title: `${name} ${spec.role} Tier List | WoW: Forever PvE`,
+    description: `${name} (${spec.role}) in WoW: Forever PvE — ` +
+      (c ? `consensus ${c.tier}, ${c.score} of 100${rank}. Based on ${plural(c.count, "tier list")}.`
+        : "no tracked tier list rates this spec yet. See the lists checked for this role."),
     url: `${siteUrl}${entry.name}`,
     trackerHref: `../index.html${entry.hash}`
   };
@@ -225,7 +231,7 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
     (c ? `${letterChip(c.tier, "lede")} on the WoW: Forever PvE consensus, ${esc(c.score)} of 100` +
          (spec.rank != null ? `, ranked ${esc(spec.rank)} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
        : `not rated by any tier list yet`) +
-    `.${validDay(payload.latestSnapshot) ? ` Lists last read ${time(payload.latestSnapshot)}.` : ""}</p>
+    `.${listCheckDates(spec, payload)}</p>
 <p class="cta"><a class="open" href="${esc(meta.trackerHref)}">Open ${esc(meta.name)} in the tracker</a>` +
     `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>`;
 
@@ -235,6 +241,7 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
     __URL__: esc(meta.url),
     __SITE__: esc(siteUrl),
     __SPEC__: esc(meta.name),
+    __BREADCRUMB__: esc(entry.label),
     __ROLE__: esc(spec.role),
     __PATCH__: esc(payload.patch?.label ?? ""),
     __PATCH_READ__: validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated",

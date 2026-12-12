@@ -33,6 +33,8 @@ async function findPlaywright() {
 const pw = await findPlaywright();
 const required = process.env.REQUIRE_UI === "1";
 if (!pw && required) throw new Error("REQUIRE_UI=1 but playwright is not installed");
+const engine = process.env.PLAYWRIGHT_BROWSER || "chromium";
+if (!["chromium", "firefox", "webkit"].includes(engine)) throw new Error("Unsupported Playwright browser");
 const skip = pw ? false : "playwright is not installed (see the note at the top of this file)";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
@@ -97,6 +99,12 @@ PAGES["/bare/index.html"] = bareHtml;
 for (const { name, html: body } of renderSpecPages(BARE, { siteUrl: SITE_URL })) PAGES["/bare/" + name] = body;
 PAGES["/held"] = html.replace("  booted();\n  revealSpec(arrived);\n})();", "  revealSpec(arrived);\n})();");
 if (PAGES["/held"] === html) throw new Error("the /held fixture no longer finds the script's last lines");
+const partial = structuredClone(data);
+partial.sources.sources[0].pages[0].snapshot = null;
+PAGES["/partial"] = pageOf(buildPayload(partial));
+const edited = structuredClone(BUGCHECKED);
+edited.hotfixes.days[0].scopes = [{ class: "Warrior", who: "Warrior", lines: 1, edited: true, summary: "Earlier version" }];
+PAGES["/edited"] = pageOf(edited);
 PAGES["/broken"] = html.replace('<script id="payload" type="application/json">{', '<script id="payload" type="application/json">{{');
 /* /widefonts is the tracker on wide fallback faces with every letter spaced out as well,
    which no font file is needed for: wider than any face a phone is likely to fall back to. */
@@ -119,7 +127,7 @@ before(async () => {
   /* No page this file opens may reach the visit counter: a spec page's pixel fires
      wherever the page is opened, so every context refuses the counter's two hosts
      (src/analytics.mjs; the "visit counter" test below proves the block). */
-  browser = withoutVisitCounting(await pw.chromium.launch());
+  browser = withoutVisitCounting(await pw[engine].launch());
 });
 after(async () => { await browser?.close(); server?.close(); });
 
@@ -128,9 +136,14 @@ after(async () => { await browser?.close(); server?.close(); });
    error left out is the browser's note that a request to the visit counter failed, which
    is this file's own block at work; a policy refusal is worded differently and is kept. */
 const toCounter = address => { try { return VISIT_COUNTER_HOSTS.includes(new URL(address).hostname); } catch { return false; } };
-const counterRefusedHere = m => m.text().startsWith("Failed to load resource") && toCounter(m.location().url);
+const counterRefusedHere = m =>
+  (m.text().startsWith("Failed to load resource") && toCounter(m.location().url)) ||
+  // Firefox reports both CORS and integrity errors for the exact script that the
+  // test has deliberately aborted. A CSP refusal must still fail on every engine.
+  (engine === "firefox" && m.text().includes(VISIT_COUNTER.script) &&
+    /Cross-Origin Request Blocked:|None of the .*sha384.* hashes in the integrity attribute match/.test(m.text()));
 async function open({ viewport = DESKTOP, touch = false, hash = "", path = "", js = true } = {}) {
-  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, javaScriptEnabled: js });
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch && engine !== "firefox", javaScriptEnabled: js });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
   const page = await ctx.newPage();
   const problems = [];
@@ -298,6 +311,9 @@ test("open bugs say how far they were checked against Blizzard's hotfixes, and n
   assert.match(late.text, /Not yet checked against Blizzard's Dec 4 to Dec 6 hotfixes\./);
   assert.match(late.text, /through Dec 1,/);
   assert.match(late.footer, /Open bugs were last compared with Blizzard's hotfix notes through Dec 1, 2026/);
+  const revised = await noteOn("edited");
+  assert.equal(revised.pending, true);
+  assert.match(revised.text, /Dec 6 need review/);
   const done = await noteOn("bugchecked");
   assert.equal(done.pending, false);
   assert.match(done.text, /^Compared with Blizzard's hotfix notes through Dec 6: /);
@@ -557,6 +573,7 @@ test("static table, scripts off: it is the grid, shown, in the drawn grid's defa
     const box = await off.page.locator("#tables .sgrid").boundingBox();
     assert.ok(box.height > 28 * P.specs.length * 0.6, "the table is laid out, not collapsed");
     assert.equal(await off.page.locator(".row").count(), 0, "no script ran");
+    assert.equal(await off.page.locator(".controls:visible, #cmpopen:visible, #helpbtn:visible, .howto:visible").count(), 0);
     assert.equal(await off.page.locator(".specnav a").count(), P.specs.length);
     /* Fits, on this machine's fallback fonts and on much wider ones (/widefonts): the first
        version passed on Windows and was wider than a 320px phone on the Linux runner, whose
@@ -624,6 +641,11 @@ test("page start: with scripts on, the grid's mount and the list are held until 
 test("spec pages, scripts off: every page shows the payload's letters and fits a phone at 375 and 320px", { skip }, async () => {
   const o = await open({ viewport: PHONE, touch: true, js: false, path: SPEC_PLAN[0].name });
   try {
+    // Touch WebKit leaves links out of the default Tab order.
+    if (engine === "webkit") await o.page.locator(".skiplink").focus();
+    else await o.page.keyboard.press("Tab");
+    await o.page.keyboard.press("Enter");
+    assert.equal(await o.page.evaluate(() => document.activeElement.id), "main", "skip link moves keyboard focus into the page");
     for (const { spec, name } of SPEC_PLAN) {
       await o.page.setViewportSize(PHONE);
       await o.page.goto(origin + name);
@@ -644,8 +666,19 @@ test("spec pages, scripts off: every page shows the payload's letters and fits a
       assert.ok(m.over <= 0, `${name} is ${m.over}px wider than a 375px phone`);
       assert.deepEqual(m.small, [], `${name}: links under 24px tall on touch`);
       await o.page.setViewportSize(NARROW);
-      const narrow = await o.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const { narrow, brokenRanks } = await o.page.evaluate(() => {
+        const ranks = [...document.querySelectorAll('.logs [data-log="rank"]')];
+        return {
+          narrow: document.documentElement.scrollWidth - innerWidth,
+          brokenRanks: ranks.filter(cell => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            return range.getClientRects().length > 1 || cell.scrollWidth > cell.clientWidth;
+          }).map(cell => cell.textContent)
+        };
+      });
       assert.ok(narrow <= 0, `${name} is ${narrow}px wider than 320px`);
+      assert.deepEqual(brokenRanks, [], `${name}: ranks fit each cell on one line at 320px`);
     }
     assert.deepEqual(o.problems, [], "no page asked for anything its policy refuses");
   } finally { await o.ctx.close(); }
@@ -778,3 +811,82 @@ test("visit counter: the tracker injects the pinned script, a spec page asks for
     } finally { await off.close(); }
   }
 });
+
+test("narrow devices keep names, source changes and the visible count readable", { skip },
+  using({ viewport: PHONE, touch: true }, async ({ page }) => {
+    if (P.changes) await page.locator("#changes details > summary").first().click();
+    for (const width of [320, 375, 860, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      const clipped = await page.evaluate(() => [...document.querySelectorAll(
+        ".spec-txt, .notemark, .mvr-n, #toolstatus, .row, .idcell, .actcell"
+      )].filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map(el => el.className));
+      assert.deepEqual(clipped, [], `visible at ${width}px`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+  }));
+
+test("skipping the intro preserves the role, then unstar and clear restore keyboard focus", { skip },
+  using({ hash: "#tank" }, async ({ page }) => {
+    await page.locator(".skiplink").press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tables");
+    assert.ok(page.url().endsWith("#tank"));
+    const star = page.locator("section:not([hidden]) [data-star]").first();
+    await star.press("Space");
+    await page.locator("#staronly").press("Space");
+    await star.press("Space");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "clearfilters");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.role), "All");
+    assert.equal(await page.locator(".row:visible").count(), P.specs.length);
+  }));
+
+test("a role filter shows its actual dates and drops a sort for a list the role lacks", { skip },
+  using({}, async ({ page }) => {
+    const missing = P.sources.find(s => !s.pages.some(p => p.role === "Tank"));
+    if (missing) await page.selectOption("#sortsel", missing.id);
+    await page.locator('[data-role="Tank"]').click();
+    if (missing) {
+      assert.equal(await page.locator("#sortsel").inputValue(), "consensus");
+      assert.ok(await page.locator(`#sortsel option[value="${missing.id}"]`).isDisabled());
+      assert.ok(!(await page.locator("#freshnote").textContent()).includes(missing.name));
+    }
+    const note = await page.locator("#freshnote").textContent();
+    for (const s of P.sources) {
+      const changed = s.pages.find(p => p.role === "Tank")?.listChanged;
+      if (changed) assert.ok(note.includes(s.name + " " + new Date(changed).toLocaleDateString("en-US",
+        { month: "short", day: "numeric", timeZone: "UTC" })));
+    }
+  }));
+
+test("phone comparisons distinguish the two Feral roles and keep labels, close and focus in view", { skip },
+  using({ viewport: { width: 320, height: 620 }, touch: true }, async ({ page }) => {
+    for (const id of ["druid-feral-dps", "druid-feral-tank", "hunter-marksmanship-dps"]) {
+      await page.locator(`[data-cmp="${id}"]`).press("Enter");
+    }
+    const picks = await page.locator(".cmp-item").allTextContents();
+    assert.match(picks[0], /DPS/);
+    assert.match(picks[1], /Tank/);
+    await page.locator("#cmpgo").press("Enter");
+    const scroll = page.locator(".cmp-scroll");
+    await scroll.focus();
+    await scroll.evaluate(s => s.scrollTo(s.scrollWidth, s.scrollHeight));
+    const m = await scroll.evaluate(s => {
+      const pos = s.getBoundingClientRect();
+      return [s.scrollLeft, s.scrollTop, s.querySelector("thead th").getBoundingClientRect().top - pos.top,
+        s.querySelector("tbody th").getBoundingClientRect().left - pos.left];
+    });
+    assert.ok(m[0] > 0 && m[1] > 0 && Math.abs(m[2]) < 2 && Math.abs(m[3]) < 2, String(m));
+    assert.ok(await page.locator("#ov-close").evaluate(el => el.getBoundingClientRect().bottom < innerHeight));
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "cmpgo");
+    await page.locator("#cmpclear").press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.cmp), "hunter-marksmanship-dps");
+  }));
+
+test("partial refreshes disclose how many lists were read even on a phone", { skip },
+  using({ path: "partial", viewport: PHONE, touch: true }, async ({ page }) => {
+    const count = (await page.locator("#freshnote").innerText());
+    assert.match(count, /\d+ of \d+ lists read/);
+    assert.doesNotMatch(count, /Lists last read/);
+    assert.match(await page.locator("#howto-in").textContent(), /unrounded mean/);
+  }));

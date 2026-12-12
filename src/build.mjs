@@ -79,10 +79,12 @@ export function staticGridHtml(payload) {
     `<td><b class="sg-t">${esc(r.tier ?? "—")}</b>${r.score == null ? "" : ` <span class="sg-n">${esc(r.score)}</span>`}</td></tr>`);
   const outlets = (payload.sources ?? []).map(s => s.name);
   const read = dayText(payload.latestSnapshot);
+  const coverage = payload.readCoverage;
+  const readLabel = coverage?.missing.length ? `${coverage.current} of ${coverage.total} lists read` : "Lists last read";
   return `<table class="sgrid">\n` +
     `<caption>WoW: Forever PvE tier list consensus, patch ${esc(payload.patch?.label ?? "")}: every spec's consensus letter and its 0 to 100 score` +
-    `${outlets.length ? `, the average of ${esc(outlets.join(", "))}` : ""}. Ranks compare within a role.` +
-    `${read ? ` Lists last read <time datetime="${esc(payload.latestSnapshot)}">${read}</time>.` : ""}</caption>\n` +
+    `${outlets.length ? `. Each rating counts once where available from ${esc(outlets.join(", "))}` : ""}. Ranks compare within a role.` +
+    `${read ? ` ${readLabel} <time datetime="${esc(payload.latestSnapshot)}">${read}</time>.` : ""}</caption>\n` +
     `<thead><tr><th scope="col">Spec</th><th scope="col">Class</th><th scope="col">Role</th><th scope="col">Consensus</th></tr></thead>\n` +
     `<tbody>\n${rows.join("\n")}\n</tbody>\n</table>`;
 }
@@ -198,12 +200,16 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     };
   });
   for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));
-  const snapshots = tierSources.flatMap(s => s.pages.map(p => p.snapshot)).filter(Boolean).sort();
+  // A successful partial refresh must never re-date another outlet or role.
+  const lists = tierSources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role, snapshot: p.snapshot })));
+  const latestSnapshot = lists.map(p => p.snapshot).filter(Boolean).sort().at(-1) ?? null;
+  const missing = lists.filter(p => !p.snapshot || p.snapshot !== latestSnapshot);
   const raids = raidsFor(sources, tierSources);
   return {
     patch: { label: sources.patch.label, asOf: sources.patch.asOf },
     raids: raids.summary,
-    latestSnapshot: snapshots.at(-1) ?? null,
+    latestSnapshot,
+    readCoverage: { total: lists.length, current: lists.length - missing.length, missing },
     roles: ROLES,
     sources: tierSources.map(s => ({
       id: s.id, name: s.name, notes: s.notes ?? null,
@@ -312,13 +318,13 @@ export function writeSite(data, outDir = join(ROOT, "dist")) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const data = loadData();
-  const errors = validateData(data);
+  const errors = validateData(data, { today: new Date().toISOString().slice(0, 10) });
   if (errors.length) {
     console.error(`build refused, ${errors.length} validation error(s):\n` + errors.map(e => "  - " + e).join("\n"));
     process.exit(1);
   }
   const { payload, specPages } = writeSite(data);
   const rated = payload.specs.filter(s => s.consensus).length;
-  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, lists read ${payload.latestSnapshot ?? "never"}; ${specPages.length} spec pages in dist/${SPEC_PAGE_DIR}/`);
+  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, ${payload.readCoverage.current}/${payload.readCoverage.total} lists read ${payload.latestSnapshot ?? "never"}; ${specPages.length} spec pages in dist/${SPEC_PAGE_DIR}/`);
 }
 

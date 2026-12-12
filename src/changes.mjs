@@ -8,9 +8,7 @@
 
    "Now" is always data/specs.json, never the replay, so a reviewed hand edit to the roster
    still shows as it is. Display only: nothing here feeds the consensus or a rank. */
-import { ROLES, consensusFor } from "./normalize.mjs";
-
-const norm = s => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+import { ROLES, consensusFor, matchesRating } from "./normalize.mjs";
 
 /* Returns null when no read on file changed a letter (one read, or none).
 
@@ -20,9 +18,8 @@ const norm = s => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
    changes would leave the baseline on the read before it, and the page would credit those
    consensus moves to that older read. Such a read becomes the baseline, and `joined` names
    the lists ({ source, role }) it added. */
-export function baselineFrom(specs, reads) {
-  const find = r => specs.filter(s => s.role === r.role && norm(s.class) === norm(r.class) &&
-    [s.spec, ...(s.aliases ?? [])].some(n => norm(n) === norm(r.spec)));
+export function baselineFrom(specs, reads, sources) {
+  const active = sources && new Set(sources.flatMap(src => src.pages.map(pg => `${src.id}|${pg.role}`)));
   const state = new Map(specs.map(s => [s.id, {}]));
   const seen = new Set(); /* "<source>|<role>" lists read so far */
   let baseline = null, prevDate = null;
@@ -31,16 +28,21 @@ export function baselineFrom(specs, reads) {
     const before = new Map([...state].map(([id, r]) => [id, { ...r }]));
     let changed = false;
     const joined = new Map();
+    const lists = new Set();
     for (const row of read.ratings ?? []) {
       const key = `${row.source}|${row.role}`;
-      if (prevDate !== null && !seen.has(key)) joined.set(key, { source: row.source, role: row.role });
-      const matches = find(row);
+      if (active && !active.has(key)) continue;
+      const matches = specs.filter(s => matchesRating(s, row));
       if (matches.length !== 1) continue; /* a spec since renamed or removed: not comparable */
-      const cur = state.get(matches[0].id), tier = row.tier ?? null;
+      lists.add(key);
+      if (prevDate !== null && !seen.has(key)) joined.set(key, { source: row.source, role: row.role });
+      const cur = state.get(matches[0].id), tier = row.tier;
       if (Object.hasOwn(cur, row.source) && cur[row.source] !== tier) changed = true;
       cur[row.source] = tier;
     }
-    for (const row of read.ratings ?? []) seen.add(`${row.source}|${row.role}`);
+    /* A patch-label read is not a rating snapshot or evidence of any list joining. */
+    if (!lists.size) continue;
+    for (const key of lists) seen.add(key);
     if (changed || joined.size) baseline = { from: prevDate, to: read.readOn, ratings: before, joined: [...joined.values()] };
     prevDate = read.readOn;
   }
@@ -59,7 +61,7 @@ function rankWithin(rows) {
    dir: "up" | "down", or "added" / "removed" when a list started or stopped rating the spec. */
 export function movementFor({ specs, sources, scales, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
-  const base = baselineFrom(specs, reads);
+  const base = baselineFrom(specs, reads, tierSources);
   const bySpec = new Map();
   if (!base) return { summary: null, bySpec };
 

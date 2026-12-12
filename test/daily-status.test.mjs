@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadData } from "../src/load.mjs";
+import { dailyStatus } from "../src/daily-status.mjs";
+import { buildPayload, staticGridHtml } from "../src/build.mjs";
+
+test("the newest list cannot re-date another role or an unread page", () => {
+  const d = loadData();
+  const pages = d.sources.sources.flatMap(s => s.pages);
+  for (const pg of pages) pg.snapshot = "2026-12-12";
+  const initial = buildPayload(d);
+  assert.deepEqual(initial.readCoverage, { current: pages.length, total: pages.length, missing: [] });
+  pages[0].snapshot = "2026-12-11";
+  pages[1].snapshot = null;
+  const p = buildPayload(d);
+  const n = pages.length - 2;
+  assert.equal(p.readCoverage.current, n);
+  assert.deepEqual(p.readCoverage.missing.map(x => x.snapshot), ["2026-12-11", null]);
+  assert.deepEqual(p.specs, initial.specs, "coverage does not change rankings or grades");
+  assert.ok(staticGridHtml(p).includes(`${n} of ${pages.length} lists read`));
+  const summary = dailyStatus(d, "2026-12-13");
+  assert.ok(summary.includes(`${n}/${pages.length}`));
+  assert.match(summary, /last read 2026-12-11/);
+  assert.match(summary, /last read never/);
+  assert.match(summary, /No read recorded for today yet — tier lists/);
+  for (const pg of pages) pg.snapshot = null;
+  assert.equal(buildPayload(d).readCoverage.current, 0);
+  assert.doesNotMatch(staticGridHtml(buildPayload(d)), /Lists last read/);
+});
+
+test("daily checks distinguish released posts, missing summaries, edits and bug review dates", () => {
+  const d = loadData();
+  const post = { date: "2026-12-30", post: 299, version: 2, general: 0,
+    scopes: [{ class: d.specs[0].class, lines: 1, summary: "Older reviewed details", summaryVersion: 1 }] };
+  d.hotfixes.days = [{ date: "2027-01-01", post: 300, version: 1, general: 0,
+    scopes: [{ class: d.specs[0].class, lines: 1 }] }, post];
+  d.discord.scan.hotfixesThrough = post.date;
+  for (const pg of d.sources.sources.flatMap(s => s.pages)) pg.snapshot = post.date;
+  d.warcraftlogs = null;
+  const status = dailyStatus(d, "2027-01-01");
+  assert.ok(status.includes("Summaries needing review — 2027-01-01, 2026-12-30"));
+  assert.match(status, /New hotfix dates pending — 2027-01-01/);
+  assert.match(status, /No read recorded for today yet — tier lists, Warcraft Logs/);
+  assert.match(status, /does not record the last scan time/);
+  assert.ok(!status.includes(post.scopes.find(s => s.summary).summary));
+});

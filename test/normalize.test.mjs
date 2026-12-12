@@ -71,3 +71,10 @@ test("consensusTier uses the bands, inclusive at each minimum", () => {
   assert.equal(consensusTier(93.7, scales), "A+");
   assert.equal(consensusTier(0, scales), "D");
 });
+
+test("only own, numeric scale entries and one vote per registered source can count", () => {
+  assert.throws(() => scoreFor(scales, "wowhead", "constructor"), /not defined/);
+  assert.throws(() => scoreFor(scales, "toString", "A"), /Unknown scale/);
+  assert.equal(consensusFor(Object.create({ wowhead: "A" }), sources, scales), null);
+  assert.throws(() => consensusFor({ wowhead: "A" }, [...sources, sources[0]], scales), /Duplicate tier-list source/);
+});

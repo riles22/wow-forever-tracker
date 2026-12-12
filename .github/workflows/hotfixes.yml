@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   read:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -38,11 +39,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
       - name: Read the thread
         run: node src/fetch-hotfixes.mjs
+      - name: Summarize daily review items
+        run: node src/daily-status.mjs >> "$GITHUB_STEP_SUMMARY"
       - name: Did the feed change?
         id: diff
         run: |
@@ -62,13 +66,21 @@ jobs:
       - name: Build
         if: steps.diff.outputs.changed == 'true'
         run: npm run build
-      - name: Commit and push the feed
+      - name: Commit the feed
         if: steps.diff.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- data/hotfixes.json
-          git commit -m "Hotfix feed: thread read $(date -u +%F)"
+          git commit --only -m "Hotfix feed: thread read $(date -u +%F)" -- data/hotfixes.json
+      - name: Push the checked commit
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: "!gh auth git-credential"
+        run: |
           git push origin HEAD:main
       - name: Start the deploy
         if: steps.diff.outputs.changed == 'true'

@@ -19,6 +19,46 @@ test("every workflow pins its actions by commit and runs on one named image", ()
   }
 });
 
+test("CI and publishing keep checkout credentials out of scripts and bound job runtime", () => {
+  for (const name of ["ci", "deploy", "hotfixes"]) {
+    const body = code(read(name + ".yml"));
+    const jobs = body.split("\njobs:\n")[1].split(/\n  (?=[a-z-]+:\n)/);
+    for (const job of jobs) assert.match(job, /timeout-minutes: [1-9]\d*/, name);
+    const checkouts = body.split("uses: actions/checkout@").slice(1);
+    assert.ok(checkouts.length);
+    for (const c of checkouts) assert.match(c.split("\n      - ")[0], /persist-credentials: false/);
+    if (name !== "ci") assert.match(jobs[0], /if: github\.ref == 'refs\/heads\/main'/);
+  }
+  const ci = code(read("ci.yml"));
+  assert.doesNotMatch(ci, /: write|secrets\.|pull_request_target/);
+  assert.match(ci, /npm install --no-save --ignore-scripts .+playwright@\d+\.\d+\.\d+/);
+  assert.match(ci, /REQUIRE_UI: "1"/);
+});
+
+test("the hotfix push uses a path-limited commit and credentials only for push and dispatch", () => {
+  const body = code(read("hotfixes.yml"));
+  assert.match(body, /git commit --only .* -- data\/hotfixes\.json$/m);
+  const tokenSteps = body.split("\n      - ").filter(s => s.includes("github.token"));
+  assert.equal(tokenSteps.length, 2);
+  assert.match(tokenSteps[0], /GIT_CONFIG_KEY_0: credential\.https:\/\/github\.com\.helper/);
+  assert.match(tokenSteps[0], /!gh auth git-credential/);
+  assert.match(tokenSteps[0], /git push origin HEAD:main/);
+  assert.match(tokenSteps[1], /gh workflow run deploy.yml --ref main/);
+});
+
+test("the read-only daily summary runs on unchanged hotfix days and validated PRs", () => {
+  for (const [workflow, before, after] of [
+    ["hotfixes", "node src/fetch-hotfixes.mjs", "id: diff"],
+    ["ci", "npm run validate", "npm test"]
+  ]) {
+    const body = code(read(workflow + ".yml"));
+    const step = 'run: node src/daily-status.mjs >> "$GITHUB_STEP_SUMMARY"';
+    assert.equal(body.split(step).length, 2);
+    assert.ok(body.includes(before) && body.indexOf(before) < body.indexOf(step) && body.indexOf(step) < body.indexOf(after));
+    assert.doesNotMatch(body.split("\n      - ").find(s => s.includes(step)), /if:|continue-on-error:/);
+  }
+});
+
 /* A deploy that uploaded is not a deploy that changed the site. The last job reads the
    public address back and compares it with the page the run built. Its safety is its shape:
    it runs after the deploy, holds nothing, and cannot wait for ever. */
@@ -28,7 +68,7 @@ test("the deploy workflow ends by checking the served page against the page it b
   assert.deepEqual(Object.keys(jobs), ["build", "deploy", "verify", "announce"]);
 
   assert.match(jobs.build, /outputs:\n\s+page_sha256: \$\{\{ steps\.hash\.outputs\.sha256 \}\}/);
-  const steps = ["npm test", "npm run build", "sha256sum dist/index.html", "upload-pages-artifact"].map(s => jobs.build.indexOf(s));
+  const steps = ["npm run validate", "npm test", "npm run build", "sha256sum dist/index.html", "upload-pages-artifact"].map(s => jobs.build.indexOf(s));
   assert.ok(steps.every(i => i >= 0) && steps.every((i, n) => n === 0 || i > steps[n - 1]), "test, build, hash, upload, in that order");
   assert.match(jobs.build, /id: hash\n\s+run: .*sha256sum dist\/index\.html.*>> "\$GITHUB_OUTPUT"/);
 
@@ -38,11 +78,12 @@ test("the deploy workflow ends by checking the served page against the page it b
   assert.doesNotMatch(v, /secrets\.|uses:/, "no secret and no action");
   assert.match(v, /timeout-minutes: \d+/);
   assert.match(v, /WANT: \$\{\{ needs\.build\.outputs\.page_sha256 \}\}/);
+  assert.equal(v.split('[ "$status" = 200 ]').length - 1, 2, "both checks require HTTP 200 without a redirect");
   const site = v.match(/SITE: (\S+)/)?.[1];
   assert.ok(template.includes(`<link rel="canonical" href="${site}">`), "it reads the address the page calls canonical");
   assert.match(v, /for try in( \d+)+; do/, "a bounded number of tries");
   assert.doesNotMatch(v, /while true|until /, "no open-ended wait");
-  assert.match(v, /curl -fsSL --max-time \d+ -o served\.html "\$\{SITE\}\?deploy-check=\$\{GITHUB_RUN_ID\}-\$\{try\}"/, "each try asks for a fresh copy, and a failed fetch is not hashed");
+  assert.match(v, /curl -fsS --max-time \d+ -o served\.html -w '%\{http_code\}' "\$\{SITE\}\?deploy-check=\$\{GITHUB_RUN_ID\}-\$\{try\}"/, "each try asks for a fresh copy, and a failed fetch is not hashed");
   assert.match(v, /\[ "\$got" = "\$WANT" \]/);
   assert.match(v, /grep -Eq '\^\[0-9a-f\]\{64\}\$'/, "an empty or malformed hash fails instead of matching nothing");
   assert.ok(v.trimEnd().endsWith("exit 1"), "falling out of the loop is a failure");
@@ -66,7 +107,7 @@ test("the deploy workflow ends by checking the served page against the page it b
   assert.ok(second.indexOf('"$shaped" != "$total"') < second.indexOf("curl "), "the shape check comes first");
   assert.match(second, /for try in( \d+)+; do/, "a bounded number of tries");
   assert.doesNotMatch(second, /while true|until /);
-  assert.match(second, /curl -fsSL --max-time \d+ -o served\.html "\$\{SITE\}\$\{page\}\?deploy-check=\$\{GITHUB_RUN_ID\}-\$\{try\}"/, "each page is asked for fresh, and a failed fetch is not hashed");
+  assert.match(second, /curl -fsS --max-time \d+ -o served\.html -w '%\{http_code\}' "\$\{SITE\}\$\{page\}\?deploy-check=\$\{GITHUB_RUN_ID\}-\$\{try\}"/, "each page is asked for fresh, and a failed fetch is not hashed");
   assert.match(second, /if \[ "\$got" != "\$want" \]; then\n[\s\S]*?wrong=\$\(\(wrong \+ 1\)\)/, "one wrong page is enough");
   assert.match(second, /if \[ "\$wrong" -eq 0 \]; then\n[\s\S]*?exit 0/);
 

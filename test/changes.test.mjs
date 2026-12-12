@@ -84,6 +84,27 @@ test("reads are replayed by date, whatever order they arrive in", () => {
   assert.equal(baselineFrom(d.specs, reads).ratings.get(s.id)[src.id], other(s.ratings[src.id]));
 });
 
+test("patch-only dates cannot manufacture a join or become the previous ratings date", () => {
+  const d = data();
+  const s = d.specs[0], src = tierSources(d)[0];
+  const patchOnly = { readOn: "2026-12-02", ratings: [], patch: d.sources.patch };
+  const now = readOf(d, "2026-12-03");
+  assert.equal(movement(d, [patchOnly, now]).summary, null);
+  const before = readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } });
+  assert.deepEqual(movement(d, [before, patchOnly, now]), movement(d, [before, now]));
+});
+
+test("removed outlets and unmatched historical rows cannot displace a real move", () => {
+  const d = data();
+  const s = d.specs[0], src = tierSources(d)[0];
+  const before = readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } });
+  const now = readOf(d, "2026-12-03");
+  const retired = { readOn: "2026-12-05", ratings: [
+    { ...now.ratings[0], source: "retired" }, { ...now.ratings[0], spec: "Retired spec" }
+  ] };
+  assert.deepEqual(movement(d, [before, now, retired]), movement(d, [before, now]));
+});
+
 test("a list that starts or stops rating a spec reads as added or removed, never as a move up or down", () => {
   const d = data();
   const [a, b] = d.specs;

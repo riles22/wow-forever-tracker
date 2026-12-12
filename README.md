@@ -62,6 +62,7 @@ Node 22 or newer. No dependencies.
 
 ```sh
 npm test            # validation, engine and build tests
+npm run status      # saved read dates, list coverage and pending reviews
 npm run validate    # data checks only
 npm run build       # data/ + src/template.html -> dist/index.html and dist/specs/
 npm run serve       # preview dist/

@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   test:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,6 +31,8 @@ jobs:
           node-version: "22"
       - name: Validate (with today's date, so a future date fails)
         run: npm run validate
+      - name: Summarize daily review items
+        run: node src/daily-status.mjs >> "$GITHUB_STEP_SUMMARY"
       - name: Test
         run: npm test
       - name: Build
@@ -47,7 +50,7 @@ jobs:
           node-version: "22"
       - name: Install Playwright (not a dependency of the project)
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1.61.1
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.61.1
           npx playwright install --with-deps chromium
       - name: Test, browser tests included
         env:

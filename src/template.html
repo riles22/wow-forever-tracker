@@ -6,7 +6,7 @@
 <title>WoW: Forever PvE Tier List Consensus — Forever Spec Tracker</title>
 <!-- Link previews and the address a search engine should keep. Patch-agnostic on purpose:
      no label here can go stale. -->
-<meta name="description" content="Every WoW: Forever PvE tier list for every spec, distilled into one consensus: each outlet's own letter, the dates they were read, what moved since the last read, and known bugs from the class Discords.">
+<meta name="description" content="Compare WoW: Forever PvE tier lists for DPS, tanks and healers. See each spec’s consensus grade, outlet ratings, recent changes, hotfixes and known bugs.">
 <meta name="author" content="riles22">
 <meta name="theme-color" content="#19120C">
 <meta name="color-scheme" content="dark">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Forever Spec Tracker">
 <meta property="og:title" content="WoW: Forever PvE Tier List Consensus — Forever Spec Tracker">
-<meta property="og:description" content="Every WoW: Forever PvE tier list for every spec, distilled into one consensus: each outlet's own letter, the dates they were read, what moved since the last read, and known bugs from the class Discords.">
+<meta property="og:description" content="Compare WoW: Forever PvE tier lists for DPS, tanks and healers. See each spec’s consensus grade, outlet ratings, recent changes, hotfixes and known bugs.">
 <meta property="og:url" content="https://forever.wowspectracker.com/">
 <meta property="og:image" content="https://forever.wowspectracker.com/og-card.png">
 <meta property="og:image:width" content="1200">
@@ -52,7 +52,11 @@
   --body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tray-h, 0px) + 24px); }
+@media (min-width: 860px) { html { scroll-padding-top: 62px; } }
+/* No dead buttons or empty filters when the static table is the only view. */
+html:not(.interactive) :is(.controls, #cmpopen, #helpbtn, .howto, .patchchip, .strips) { display: none; }
+#tables:focus-visible { outline-offset: 2px; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: var(--body); font-size: 15px; line-height: 1.5;
@@ -170,7 +174,7 @@ button { font-family: inherit; }
 .mvr-cols h4 { margin: 8px 0 3px; font-size: 12px; color: var(--ink); font-weight: 600; }
 .mvr-cols ul { list-style: none; margin: 0; padding: 0; }
 .mvr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: baseline; padding: 2px 0; }
-.mvr-n { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mvr-n { color: var(--ink); overflow-wrap: anywhere; }
 .mvr-n i { font-style: normal; color: var(--ink-faint); font-size: 11.5px; }
 .mvr-t { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
 .mvr-d { font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; min-width: 30px; text-align: right; }
@@ -216,7 +220,7 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
   display: grid; align-items: center; gap: 8px; padding: 5px 12px;
   /* Trimmed when Archon made four outlets (2026-12-12): at the old widths the notes column
      had no room left at 1024px. The spec column keeps the room its names need. */
-  grid-template-columns: 46px minmax(180px, 1.1fr) 64px 128px repeat(var(--nsrc, 3), 82px) minmax(0, 1.5fr) 56px;
+  grid-template-columns: 50px minmax(184px, 1.35fr) 64px 128px repeat(var(--nsrc, 3), 82px) minmax(0, 1fr) 56px;
 }
 .metaline { display: contents; }
 .mtag { display: none; }
@@ -233,8 +237,7 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
 .hqual { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 9.5px; white-space: nowrap; }
 .row { border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 12px; min-height: 36px; }
 .row:last-child { border-bottom: 0; }
-/* A row brought into view by a #spec= link stops below the sticky column header. */
-.row { scroll-margin-top: 62px; }
+.row:focus-within { background: var(--bg-3); }
 .row.clickable { cursor: pointer; }
 .row.clickable:hover, .row.open { background: var(--bg-3); }
 .idcell { display: flex; align-items: center; gap: 5px; }
@@ -243,11 +246,12 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
 .starbtn:hover, .starbtn.on { color: var(--accent); }
 .speccell { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .cbar { width: 4px; height: 20px; border-radius: 3px; flex: none; }
-.spec-txt { font-family: var(--body); font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spec-txt { font-family: var(--body); font-weight: 600; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
 .bugbadge { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--on-accent); background: var(--v-neg); border: 0; border-radius: 4px; padding: 2px 4px; flex: none; cursor: pointer; min-height: 24px; white-space: nowrap; }
 span.bugbadge { cursor: default; min-height: 0; }
-/* The counts give way before the name does: a tight cell trims "1 take", not the spec. */
-.notemark { font-size: 11px; color: var(--ink-faint); white-space: nowrap; flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Keep the name and the counts readable when a bug badge is present. */
+.notemark { font-size: 11px; color: var(--ink-faint); white-space: nowrap; }
+.row .speccell { flex-wrap: wrap; row-gap: 2px; }
 .clscell { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* Fixed slots, so a mark beside one letter never shifts the letters in the rows around it
    (the split flag used to pull its row's badge 18px left of the column). */
@@ -262,7 +266,7 @@ span.bugbadge { cursor: default; min-height: 0; }
 .tier.plate { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 7px; border-radius: 6px; font-size: 12px; background: color-mix(in srgb, var(--tc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 38%, transparent); }
 .mv { font-size: 9px; line-height: 1; min-width: 11px; display: inline-block; }
 .flag { color: var(--v-mix); font-weight: 700; font-size: 12px; line-height: 1; }
-.notecell { font-size: 11px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.notecell { font-size: 11px; color: var(--ink-faint); min-width: 0; overflow-wrap: anywhere; }
 .notecell .sep { color: var(--edge-2); }
 .nsplit { color: var(--v-mix); }
 .actcell { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
@@ -275,7 +279,7 @@ span.bugbadge { cursor: default; min-height: 0; }
    row overflowed at 900px. The fixed columns are trimmed to their content instead. */
 @media (max-width: 1019px) { .fn-un { display: none; } }
 @media (min-width: 860px) and (max-width: 1019px) {
-  .head, .row { grid-template-columns: 46px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
+  .head, .row { grid-template-columns: 50px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
   .head .notecell, .row .notecell { display: none; }
 }
 .empty { margin-top: 18px; padding: 22px; text-align: center; color: var(--ink-dim); border: 1px dashed var(--edge-2); border-radius: 12px; font-size: 14px; }
@@ -317,7 +321,7 @@ span.bugbadge { cursor: default; min-height: 0; }
 /* ---------- a row's drawer: what its class Discord says ---------- */
 .drawer { border-bottom: 1px solid var(--hair); background: var(--bg-3); }
 .drawer:last-child { border-bottom: 0; }
-.drawer-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 30px; padding: 12px 16px 6px 20px; border-left: 2px solid var(--accent); margin-left: 14px; font-family: var(--body); }
+.drawer-in { overflow-wrap: anywhere; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 30px; padding: 12px 16px 6px 20px; border-left: 2px solid var(--accent); margin-left: 14px; font-family: var(--body); }
 @media (min-width: 860px) { .drawer-in.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .d-h { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); font-weight: 500; margin: 0 0 7px; }
 .d-sec ul { list-style: none; margin: 0 0 8px; padding: 0; }
@@ -376,7 +380,13 @@ span.bugbadge { cursor: default; min-height: 0; }
   .controls .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .seg button { padding-left: 11px; padding-right: 11px; }
   .ts-x, .sn-x, .chchip, .controls .grow { display: none; }
-  .toolstatus { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toolstatus { white-space: nowrap; flex: 1 0 auto; }
+  .controls-row { gap: 8px; }
+  .controls-row .toggle { min-height: 40px; gap: 5px; }
+  .seg { flex: 1 0 100%; }
+  .seg button { flex: 1; }
+  .ts-unit { display: none; }
+  .sortsel { padding-inline: 5px; }
   .changes > summary { display: block; }
   .changes > summary > * { margin-right: 8px; }
   /* Folded, the two strips share one line as chips: a label and a few words. An open one
@@ -445,8 +455,15 @@ p.fine { margin-top: 18px; }
 .ov-top h2 { font-family: var(--disp); font-size: 18px; margin: 0; color: #fff; flex: 1 1 auto; }
 .ov-close { background: none; border: 1px solid var(--edge-2); border-radius: 8px; color: var(--ink-dim); font-size: 13px; padding: 6px 11px; cursor: pointer; }
 .ov-close:hover { color: var(--ink); border-color: var(--accent); }
-.cmp-scroll { overflow-x: auto; }
-.cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ov-panel { display: flex; flex-direction: column; max-height: 88dvh; }
+#ov-body { display: flex; flex-direction: column; min-height: 0; }
+.cmp-scroll { overflow: auto; overscroll-behavior: contain; }
+.cmp-hint { margin: 0 0 6px; color: var(--ink-dim); font-size: 12px; }
+.cmp-table { width: 100%; border-spacing: 0; font-size: 13px; }
+.cmp-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bg-3); }
+.cmp-table tr > th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-2); }
+.cmp-table thead tr > th:first-child { z-index: 3; background: var(--bg-3); }
+.cmp-table td { min-width: 100px; overflow-wrap: anywhere; }
 .cmp-table th, .cmp-table td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--hair); vertical-align: top; }
 .cmp-table tr:last-child th, .cmp-table tr:last-child td { border-bottom: 0; }
 .cmp-table thead th { color: var(--ink); font-size: 14px; }
@@ -456,7 +473,7 @@ p.fine { margin-top: 18px; }
 .cmp-table td small { display: block; font-size: 11px; color: var(--ink-faint); font-family: var(--body); margin-top: 2px; }
 .ov-note { font-size: 12.5px; color: var(--ink-dim); margin: 12px 0 0; }
 @media (max-width: 759px) {
-  .ov-panel { margin: 12px; padding: 14px 12px; }
+  .ov-panel { margin: 12px; padding: 14px 12px; max-height: calc(100dvh - 24px); }
   .cmp-tray { left: 12px; right: 12px; bottom: 12px; max-width: none; }
   /* Three picks on a phone: a narrow label column, so the third spec is not off-screen. */
   .cmp-table th, .cmp-table td { padding: 6px 5px; }
@@ -464,7 +481,28 @@ p.fine { margin-top: 18px; }
   .cmp-table tbody th { white-space: normal; font-size: 9.5px; letter-spacing: .04em; width: 58px; }
 }
 
+@media (max-width: 759px), (max-height: 520px) {
+  .cmp-tray { padding: 6px 10px; gap: 3px; bottom: max(6px, env(safe-area-inset-bottom)); }
+  .cmp-tray.show { flex-flow: row wrap; }
+  .cmp-item, .cmp-acts { flex: 1 1 46%; min-width: 0; gap: 4px; }
+  .cmp-item span { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+  .cmp-acts .cmp-go, .cmp-acts .cmp-clear { padding-inline: 4px; }
+  .cmp-tray.show { max-width: none; left: 12px; right: 12px; }
+  .cmp-tray .cmp-item button { min-width: 28px; padding: 2px; }
+}
+@media (max-height: 520px) {
+  .ov-panel { margin-block: 6px; max-height: calc(100dvh - 12px); padding-block: 8px; }
+  .ov-top { margin-bottom: 4px; }
+  .ov-note { margin-top: 6px; }
+}
 /* ---------- touch targets and motion ---------- */
+@media (pointer: coarse) and (min-width: 860px) {
+  html { scroll-padding-top: 84px; }
+  .head, .row { grid-template-columns: 64px minmax(0, 1.3fr) 64px 128px repeat(var(--nsrc, 3), 82px) minmax(0, 1fr) 84px; }
+}
+@media (pointer: coarse) and (min-width: 860px) and (max-width: 1019px) {
+  .head, .row { grid-template-columns: 64px minmax(0, 1fr) 64px 124px repeat(var(--nsrc, 3), 78px) 84px; }
+}
 @media (pointer: coarse) {
   .gameswitch > a { min-height: 40px; }
   .hsort { min-height: 44px; }
@@ -486,11 +524,11 @@ p.fine { margin-top: 18px; }
 </style>
 </head>
 <body>
-<a class="skiplink" href="#main">Skip to the tables</a>
+<a class="skiplink" href="#tables">Skip to the tables</a>
 <header class="masthead">
   <div class="topbar">
     <a id="brandhome" class="brandlink" href="#" title="Back to the default view"><svg class="brandmark" viewBox="0 0 64 64" role="img" aria-label="Forever Spec Tracker: back to the default view"><rect x="3" y="3" width="58" height="58" rx="13" fill="#19120C" stroke="#E3A63C" stroke-width="4"/><rect x="13" y="14" width="38" height="9" rx="4.5" fill="#FF8C2E"/><rect x="13" y="27.5" width="28" height="9" rx="4.5" fill="#B57BF2"/><rect x="13" y="41" width="18" height="9" rx="4.5" fill="#559FEF"/></svg></a>
-    <h1 class="brandname">Forever Spec Tracker</h1>
+    <h1 class="brandname">Forever Spec Tracker<span class="vh"> — WoW: Forever PvE tier lists</span></h1>
     <span class="patchchip" id="patch"></span>
     <nav class="gameswitch" aria-label="Spec trackers"><a href="https://wowspectracker.com/" title="The retail (Midnight) spec tracker"><span class="gs-go" aria-hidden="true">‹</span>Retail</a><span aria-current="page" title="This page: WoW: Forever">Forever</span></nav>
     <span class="grow"></span>
@@ -510,7 +548,7 @@ p.fine { margin-top: 18px; }
 </div>
 <main class="wrap" id="main">
   <div class="pitch">
-    <p class="pitchline">Every WoW: Forever PvE tier list, distilled into <b>one consensus</b>.</p>
+    <p class="pitchline">Compare WoW: Forever <b>PvE rankings</b> by role.</p>
     <details class="howto" id="howto"><summary>How to read it</summary><div class="howto-in" id="howto-in"></div></details>
   </div>
   <p class="note" id="scorenote"></p>
@@ -566,6 +604,8 @@ p.fine { margin-top: 18px; }
   const listOf = a => a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
   const specById = new Map(P.specs.map(s => [s.id, s]));
   const fullName = r => `${r.spec} ${r.class}`;
+  const sharedName = r => P.specs.some(s => s.role !== r.role && s.class === r.class && s.spec === r.spec);
+  const pickName = r => fullName(r) + (sharedName(r) ? " · " + r.role : "");
 
   /* A letter's colour token: S, A, B... and a "p" for a plus half-step. An unknown letter
      falls back to plain text colour rather than borrowing another letter's. */
@@ -623,6 +663,9 @@ p.fine { margin-top: 18px; }
   const OUTLET_N = P.roles.map(outletsFor);
   const OUTLETS = Math.min(...OUTLET_N) === Math.max(...OUTLET_N)
     ? plural(OUTLET_N[0], "outlet") : `${Math.min(...OUTLET_N)}–${Math.max(...OUTLET_N)} outlets`;
+  // A date alone cannot vouch for a post that was edited after the bug review.
+  const recheckDates = (HF?.days ?? []).filter(d => P.discord.hotfixesThrough && d.date <= P.discord.hotfixesThrough &&
+    d.scopes.some(s => s.edited || !s.summary)).map(d => fmtShort(d.date));
   const hfBody = e => esc(e.summary ?? `${plural(e.lines, "change line")} in Blizzard's post, not summarised yet.`) +
     (e.edited ? ` <span class="aside">Blizzard edited the post after this was written.</span>` : "");
 
@@ -634,7 +677,9 @@ p.fine { margin-top: 18px; }
      read date here. From 760px the status line above still gives that date; on a phone it
      is in What changed and the footer, and the count is in How to read it. Measured at
      360 to 430px wide: the line is shorter than the one it replaces at every width. */
-  const readLine = RAID ? "" : `<span class="fn-read">Lists last read ${esc(fmtDate(P.latestSnapshot))}.</span>`;
+  const partial = P.readCoverage.missing.length > 0;
+  const readLabel = partial ? `${P.readCoverage.current} of ${P.readCoverage.total} lists read` : "Lists last read";
+  const readLine = RAID && !partial ? "" : `<span class="fn-read">${readLabel} ${esc(fmtDate(P.latestSnapshot))}.</span>`;
   const raidLine = RAID
     ? ` <span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b><span class="sn-x">: ${RAID.before} of ${RAID.of} lists last changed before it</span>.</span>`
     : "";
@@ -646,18 +691,26 @@ p.fine { margin-top: 18px; }
      under 1020px that clause folds away (.fn-un): from 860px each column header says "no
      changelog", and the footer gives it at every width. So a fourth outlet does not cost
      this line a wrap. */
-  const newestChange = s => s.pages.map(p => p.listChanged).filter(Boolean).sort().at(-1);
-  const dated = P.sources.filter(newestChange), unstated = P.sources.filter(s => !newestChange(s));
-  const unstatedText = unstated.length ? `${esc(listOf(unstated.map(s => s.name)))} not stated` : "";
-  $("freshnote").innerHTML = `<b>Letters last changed</b>: ` +
-    dated.map(s => `${esc(s.name)} ${esc(fmtShort(newestChange(s)))}`).join(" · ") +
-    (unstatedText ? (dated.length ? `<span class="fn-un"> · ${unstatedText}</span>` : unstatedText) : "") +
-    `.` + (readLine ? ` ${readLine}` : "") + raidLine;
+  // Show the selected role's own dates. One outlet may update its three lists weeks apart.
+  function showDates() {
+    const all = state.role === "All";
+    const dates = P.sources.flatMap(s => {
+      const pages = s.pages.filter(p => all || p.role === state.role);
+      if (!pages.length) return [];
+      return [{ name: s.name, date: pages.map(p => p.listChanged).filter(Boolean).sort().at(-1) }];
+    });
+    const dated = dates.filter(x => x.date), unknown = dates.filter(x => !x.date).map(x => x.name);
+    const extra = unknown.length ? esc(listOf(unknown)) + " not stated" : "";
+    $("freshnote").innerHTML = `<b>${all ? "Latest letter changes" : esc(state.role) + " letter changes"}</b>: ` +
+      dated.map(s => `${esc(s.name)} ${esc(fmtShort(s.date))}`).join(" · ") +
+      (extra ? (dated.length ? `<span class="fn-un"> · ${extra}</span>` : extra) : "") +
+      "." + (readLine ? " " + readLine : "") + raidLine;
+  }
 
   $("howto-in").innerHTML =
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
-    (plusBand ? `A plus means the outlets split between two letters: S on one list and A on another reads <b>A+</b>. No outlet publishes plus letters for Forever. ` : "") +
-    `The number beside it is that average, 0 to 100.</p>` +
+    (plusBand ? `A plus marks a half step in the average. For example, S and A average to <b>A+</b>. A wider mix can give the same grade. ` : "") +
+    `Only outlets that rate the spec count, once each. The letter and rank use the unrounded mean. The score shown is rounded to a whole number.</p>` +
     `<p class="swatches">${P.bands.map(b => tierHtml(b.tier, "plate")).join("")}<span>the consensus letters, best to worst, coloured like item quality.</span></p>` +
     `<p><span class="flagc">⚑</span> marks a spec whose outlets are ${splitPhrase}; its notes line names the two lists furthest apart. ` +
     `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
@@ -760,6 +813,13 @@ p.fine { margin-top: 18px; }
 
   /* ---------- tables ---------- */
   const tables = $("tables");
+  tables.tabIndex = -1;
+  // Skipping to the grid should preserve the current role and its URL.
+  document.querySelector(".skiplink").addEventListener("click", e => {
+    e.preventDefault();
+    tables.focus({ preventScroll: true });
+    tables.scrollIntoView({ block: "start" });
+  });
   tables.style.setProperty("--nsrc", P.sources.length);
   const sortVal = (row, key) => {
     if (key === "consensus") return row.consensus ? row.consensus.mean : -1;
@@ -779,6 +839,7 @@ p.fine { margin-top: 18px; }
     });
   };
   const hcol = (key, label, qual, cls) => {
+    if (qual === "no list") return `<span class="${cls}" role="columnheader">${esc(label)}<i class="hqual">no list</i></span>`;
     const active = state.sort.key === key;
     const ariaSort = active ? ` aria-sort="${state.sort.dir === "desc" ? "descending" : "ascending"}"` : "";
     return `<span class="${cls}" role="columnheader"${ariaSort}><button type="button" class="hsort${active ? " on" : ""}" data-sort="${esc(key)}">${esc(label)}` +
@@ -819,7 +880,7 @@ p.fine { margin-top: 18px; }
   /* A row opens when its drawer would hold something. */
   const hasDrawer = r => !!(r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length || r.logs.length);
   const rowHtml = r => {
-    const c = r.consensus, id = esc(r.id), name = esc(fullName(r));
+    const c = r.consensus, id = esc(r.id), name = esc(pickName(r));
     const hasDetail = hasDrawer(r), isOpen = hasDetail && state.open.has(r.id);
     const sections = (r.bugs.length ? 1 : 0) + (r.notes.length ? 1 : 0) + (r.hotfixes.length ? 1 : 0) + (r.takes.length ? 1 : 0) + (r.logs.length ? 1 : 0);
     const openBugs = r.bugs.filter(b => b.status === "open").length;
@@ -846,7 +907,7 @@ p.fine { margin-top: 18px; }
       `<span class="notecell" role="cell"${noteText ? ` title="${esc(noteText)}"` : ""}>${note}</span>` +
       `<span class="actcell" role="cell"><button type="button" class="cmpbtn${pinned ? " on" : ""}" data-cmp="${id}" aria-pressed="${pinned}" aria-label="${pinned ? `Remove ${name} from compare` : `Add ${name} to compare`}">${pinned ? "✓" : "＋"}</button>` +
       (hasDetail
-        ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}" aria-controls="d-${id}" aria-label="Details for ${name}">▸</button>`
+        ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}"${isOpen ? ` aria-controls="d-${id}"` : ""} aria-label="Details for ${name}">▸</button>`
         : `<span class="chevbtn ghost" aria-hidden="true"></span>`) +
       `</span></div>` +
       (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${sections > 1 ? " two" : ""}" role="cell">${detailHtml(r)}</div></div>` : "");
@@ -877,6 +938,8 @@ p.fine { margin-top: 18px; }
     const openN = r.bugs.filter(b => b.status === "open").length;
     const through = P.discord.hotfixesThrough, pending = P.discord.hotfixesPending ?? [];
     const bugCheck = !openN || !through ? ""
+      : recheckDates.length
+        ? `<p class="bug-check pending">Hotfix notes for ${esc(listOf(recheckDates))} need review. The bug status may have changed.</p>`
       : pending.length
         ? `<p class="bug-check pending"><b>Not yet checked against Blizzard's ${pending.length > 1 ? `${esc(fmtShort(pending.at(-1)))} to ${esc(fmtShort(pending[0]))} hotfixes` : `${esc(fmtShort(pending[0]))} hotfixes`}.</b> ` +
           `${openN > 1 ? "These open bugs were" : "This open bug was"} last compared with its hotfix notes through ${esc(fmtShort(through))}, so ${openN > 1 ? "one" : "it"} may be fixed already.</p>`
@@ -913,6 +976,12 @@ p.fine { margin-top: 18px; }
     ` · <a href="${esc(t.url)}" rel="noopener noreferrer">${/youtu\.?be/.test(t.url) ? "watch the video" : "read the page"}</a></span></li>`;
 
   function render() {
+    showDates();
+    for (const option of sortSel.options) {
+      const outlet = sourceById.get(option.value);
+      option.disabled = !!outlet && state.role !== "All" && !outlet.pages.some(pg => pg.role === state.role);
+      if (option.disabled && state.sort.key === option.value) state.sort = { ...DEFAULT_SORT };
+    }
     let shown = 0;
     const html = P.roles.map(role => {
       const all = P.specs.filter(s => s.role === role);
@@ -931,7 +1000,7 @@ p.fine { margin-top: 18px; }
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
     sortSel.value = state.sort.key;
     $("staronly").checked = state.starOnly;
-    $("toolstatus").innerHTML = `${shown} of ${esc(plural(P.specs.length, "spec"))}<span class="ts-x"> · consensus of ${esc(state.role === "All" ? OUTLETS : plural(outletsFor(state.role), "outlet"))} · lists read ${esc(fmtShort(P.latestSnapshot))}</span>`;
+    $("toolstatus").innerHTML = `${shown} of ${P.specs.length} <span class="ts-unit">specs</span><span class="ts-x"> · consensus of ${esc(state.role === "All" ? OUTLETS : plural(outletsFor(state.role), "outlet"))} · ${partial ? readLabel : "lists read"} ${esc(fmtShort(P.latestSnapshot))}</span>`;
   }
   const refocus = sel => tables.querySelector(sel)?.focus();
   const setRole = role => {
@@ -954,8 +1023,11 @@ p.fine { margin-top: 18px; }
     if ((b = hit("button[data-star]"))) {
       const id = b.dataset.star;
       if (!starred.delete(id)) starred.add(id);
+      const visibleStars = () => [...tables.querySelectorAll('section:not([hidden]) button[data-star]')];
+      const index = visibleStars().indexOf(b);
       saveStars(); render();
-      refocus(`button[data-star="${CSS.escape(id)}"]`);
+      const stars = visibleStars();
+      (stars[index] ?? stars.at(-1) ?? $("clearfilters"))?.focus();
     } else if ((b = hit("button[data-cmp]"))) {
       const id = b.dataset.cmp;
       toggleCmp(id); render();
@@ -978,6 +1050,7 @@ p.fine { margin-top: 18px; }
       refocus(`section[aria-labelledby="${CSS.escape(role)}"] button[data-sort="${CSS.escape(key)}"]`);
     } else if (hit("#clearfilters")) {
       state.starOnly = false; setRole("All"); render();
+      rolesEl.querySelector('[aria-pressed="true"]').focus();
     } else if (!hit("button, a") && (b = hit(".row.clickable"))) {
       /* A click anywhere else on a row that has something to show opens it; the ▸ button
          is the keyboard path. */
@@ -998,6 +1071,9 @@ p.fine { margin-top: 18px; }
 
   /* ---------- compare ---------- */
   const tray = $("cmptray");
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--tray-h", tray.offsetHeight + "px");
+  }).observe(tray);
   function toggleCmp(id) {
     const i = state.cmp.indexOf(id);
     if (i >= 0) state.cmp.splice(i, 1);
@@ -1008,8 +1084,8 @@ p.fine { margin-top: 18px; }
     const picks = state.cmp.map(id => specById.get(id)).filter(Boolean);
     $("cmpcount").textContent = picks.length ? `(${picks.length})` : "";
     tray.classList.toggle("show", picks.length > 0);
-    tray.innerHTML = picks.map(r => `<div class="cmp-item"><i class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></i><span>${esc(fullName(r))}</span>` +
-      `<button type="button" data-uncmp="${esc(r.id)}" aria-label="Remove ${esc(fullName(r))} from compare">✕</button></div>`).join("") +
+    tray.innerHTML = picks.map(r => `<div class="cmp-item"><i class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></i><span>${esc(pickName(r))}</span>` +
+      `<button type="button" data-uncmp="${esc(r.id)}" aria-label="Remove ${esc(pickName(r))} from compare">✕</button></div>`).join("") +
       `<div class="cmp-acts"><button type="button" class="cmp-go" id="cmpgo">Compare${picks.length > 1 ? ` ${picks.length}` : ""}</button><button type="button" class="cmp-clear" id="cmpclear">Clear</button></div>`;
   }
   function compareHtml() {
@@ -1042,8 +1118,8 @@ p.fine { margin-top: 18px; }
         (hn ? `<small>${hn.date === e.date ? "" : `${esc(fmtShort(hn.date))} `}newer than ${esc(listOf(hn.sources.map(id => sourceById.get(id)?.name ?? id)))}</small>` : "");
     };
     const mixed = new Set(picks.map(r => r.role)).size > 1;
-    return `<div class="cmp-scroll"><table class="cmp-table"><thead><tr><th scope="col"><span class="vh">Measure</span></th>` +
-      picks.map(r => `<th scope="col">${esc(r.spec)}<i style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}</i></th>`).join("") + `</tr></thead><tbody>` +
+    return `<p class="cmp-hint" hidden>Scroll sideways to see all picks →</p><div class="cmp-scroll" tabindex="0" role="region" aria-label="Selected specs by measure"><table class="cmp-table"><thead><tr><th scope="col"><span class="vh">Measure</span></th>` +
+      picks.map(r => `<th scope="col">${esc(r.spec)}<i style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}${sharedName(r) ? " · " + esc(r.role) : ""}</i></th>`).join("") + `</tr></thead><tbody>` +
       row("Role", r => esc(r.role)) +
       row("Rank in role", r => r.rank == null ? "—" : `${esc(r.rank)} of ${roleCount(r.role)}`) +
       row("Consensus", r => r.consensus ? `${tierHtml(r.consensus.tier, "plate")} ${esc(r.consensus.score)}` : tierHtml(null)) +
@@ -1059,25 +1135,38 @@ p.fine { margin-top: 18px; }
   tray.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.uncmp) { toggleCmp(b.dataset.uncmp); render(); }
-    else if (b.id === "cmpclear") { state.cmp = []; renderTray(); render(); }
-    else if (b.id === "cmpgo") openOverlay("Compare", compareHtml(), $("cmpopen"));
+    if (b.dataset.uncmp || b.id === "cmpclear") {
+      const i = state.cmp.indexOf(b.dataset.uncmp);
+      const back = state.cmp.at(-1);
+      if (i >= 0) toggleCmp(b.dataset.uncmp);
+      else { state.cmp = []; renderTray(); }
+      render();
+      const remaining = tray.querySelectorAll("[data-uncmp]");
+      (remaining[i] ?? remaining[remaining.length - 1] ??
+        tables.querySelector(`section:not([hidden]) [data-cmp="${CSS.escape(back)}"]`) ?? $("cmpopen")).focus();
+    } else if (b.id === "cmpgo") openOverlay("Compare", compareHtml(), b);
   });
   $("cmpopen").addEventListener("click", e => openOverlay("Compare", compareHtml(), e.currentTarget));
 
   /* ---------- the one dialog ---------- */
   const ov = $("ov");
   let opener = null;
+  const compareSize = new ResizeObserver(([{ target }]) => {
+    $("ov-body").querySelector(".cmp-hint").hidden = target.scrollWidth <= target.clientWidth;
+  });
   function openOverlay(title, body, from) {
     opener = from && document.contains(from) ? from : $("cmpopen");
     $("ov-title").textContent = title;
     $("ov-body").innerHTML = body;
     ov.classList.add("open");
+    const comparison = ov.querySelector(".cmp-scroll");
+    if (comparison) compareSize.observe(comparison);
     document.body.style.overflow = "hidden";
     $("ov-close").focus();
   }
   function closeOverlay() {
     if (!ov.classList.contains("open")) return;
+    compareSize.disconnect();
     ov.classList.remove("open");
     document.body.style.overflow = "";
     (opener && document.contains(opener) ? opener : $("cmpopen")).focus();
@@ -1177,6 +1266,7 @@ p.fine { margin-top: 18px; }
      <p class="fine">World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>`;
   /* Last, once the page is drawn and has its full height: the hold lifts, and a spec named
      in the address comes into view (its row takes focus, which a held row cannot). */
+  document.documentElement.classList.add("interactive");
   booted();
   revealSpec(arrived);
 })();

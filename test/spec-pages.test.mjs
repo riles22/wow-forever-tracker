@@ -177,8 +177,24 @@ test("spec pages: each outlet's row carries that list's own dates and link, and 
     }
     assert.equal(html.includes("data-raid"), Boolean(P.raids && P.raids.before > 0));
     assert.equal(html.includes("data-hotfix"), Boolean(spec.hotfixNewer?.sources?.length), `${spec.id}: the hotfix line follows the payload`);
-    assert.ok(html.includes(`Lists last read ${stamp(P.latestSnapshot)}`));
+    const dates = lists.map(src => src.pages.find(pg => pg.role === spec.role).snapshot).sort();
+    assert.ok(html.includes(dates[0] === dates.at(-1) ? `Lists checked ${stamp(dates[0])}`
+      : `List checks span ${stamp(dates[0])} to ${stamp(dates.at(-1))}`));
   }
+});
+
+test("a spec's list dates describe only its role, including partial refreshes", () => {
+  const p = structuredClone(P);
+  const entry = specPagePlan(p)[0];
+  const pages = p.sources.flatMap(s => s.pages).filter(pg => pg.role === entry.spec.role);
+  const intro = () => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).match(/<p class="lede">([^]*?)<\/p>/)[1];
+  p.latestSnapshot = "2026-12-12";
+  for (const pg of pages) pg.snapshot = "2026-12-10";
+  assert.match(intro(), /Lists checked <time datetime="2026-12-10">/);
+  pages[0].snapshot = "2026-12-06";
+  assert.match(intro(), /List checks span <time datetime="2026-12-06">[^<]+<\/time> to <time datetime="2026-12-10">/);
+  delete pages[0].snapshot;
+  assert.doesNotMatch(intro(), /<time/);
 });
 
 test("spec pages: every log row is the payload's, a tank page says why it has none, and with no log file the section is left out", () => {
@@ -231,12 +247,24 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     const title = tag(html, /<title>([^<]*)<\/title>/), description = tag(html, /<meta name="description" content="([^"]*)">/);
     assert.equal(unesc(title), meta.title);
     assert.ok(unesc(title).startsWith(`${spec.spec} ${spec.class} ${spec.role} Tier List`), `${name}: the title leads with the spec`);
-    assert.ok(unesc(title).endsWith("— Forever Spec Tracker"));
+    assert.ok(unesc(title).endsWith("| WoW: Forever PvE") && unesc(title).length <= 60);
     assert.ok(!title.includes(P.patch.label), "the title names no patch, so it cannot go stale");
     if (spec.consensus) assert.ok(unesc(description).includes(`consensus ${spec.consensus.tier}, ${spec.consensus.score} of 100`), `${name}: the description states the letter`);
-    assert.ok(description.length <= 320, `${name}: the description is ${description.length} characters`);
+    assert.ok(unesc(description).length <= 160, `${name}: the description is ${description.length} characters`);
+    assert.ok(!description.includes("Lists read"), "a site's latest check is not a date for every contributing list");
+    if (spec.consensus) assert.ok(description.includes(`Based on ${spec.consensus.count} tier list`));
     titles.add(title); descriptions.add(description);
     const url = SITE_URL + name;
+    const crumbs = tag(html, /<nav class="crumbs"([^]*?)<\/nav>/);
+    assert.ok(crumbs.includes('itemscope itemtype="https://schema.org/BreadcrumbList"'));
+    assert.equal(crumbs.split('itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem"').length, 3);
+    assert.deepEqual([...crumbs.matchAll(/<span itemprop="name">([^<]+)<\/span>/g)].map(m => unesc(m[1])), ["All specs", plan[i].label]);
+    assert.deepEqual([...crumbs.matchAll(/<link itemprop="item" href="([^"]+)"><meta itemprop="position" content="(\d+)">/g)].map(m => m.slice(1)),
+      [[SITE_URL, "1"], [url, "2"]]);
+    assert.ok(html.includes('<main class="wrap" id="main" tabindex="-1">'));
+    for (const [, kind] of html.matchAll(/<table class="(ratings|logs)"/g)) {
+      assert.ok(html.includes(`<table class="${kind}" aria-labelledby="h-${kind}">`));
+    }
     assert.equal(tag(html, /<link rel="canonical" href="([^"]*)">/), url);
     assert.equal(tag(html, /<meta property="og:url" content="([^"]*)">/), url);
     assert.equal(tag(html, /<meta property="og:title" content="([^"]*)">/), title);

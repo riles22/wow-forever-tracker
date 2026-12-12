@@ -1,0 +1,37 @@
+/* Read-only evidence for the scheduled hotfix run and morning reviews. A file's
+   newest entry does not establish that a collection ran or that every list was read. */
+import { pathToFileURL } from "node:url";
+import { loadData } from "./load.mjs";
+import { validateData } from "./validate.mjs";
+import { buildPayload } from "./build.mjs";
+
+export function dailyStatus(data, today) {
+  const p = buildPayload(data);
+  const { current, total, missing } = p.readCoverage;
+  const days = p.hotfixes?.days ?? [];
+  const review = days.filter(d => d.scopes.some(s => !s.summary || s.edited));
+  const ratings = p.specs.map(s => s.consensus?.count ?? 0);
+  const read = p.logs?.readOn;
+  const medians = p.specs.flatMap(s => s.logs);
+  const pendingReads = [p.latestSnapshot !== today && "tier lists", read !== today && "Warcraft Logs"].filter(Boolean);
+  const lines = [
+    `### Forever coverage on ${today} UTC`,
+    `- Tier lists read on ${p.latestSnapshot ?? "no recorded date"} — ${current}/${total}. ${ratings.filter(Boolean).length}/${ratings.length} specs rated with ${ratings.reduce((a, b) => a + b, 0)} votes.`,
+    ...(p.raids ? [`- Raid unlock ${p.raids.unlock} — ${p.raids.before} of ${p.raids.of} lists last changed before launch. Change date unavailable for ${p.raids.unstated}.`] : []),
+    ...missing.map(m => `- Check ${m.source} ${m.role} — last read ${m.snapshot ?? "never"}.`),
+    `- Warcraft Logs read on ${read ?? "no recorded date"} — ${medians.filter(m => m.score != null).length}/${medians.length} medians with scores.`,
+    `- Newest hotfix entry — ${days[0]?.date ?? "none"}. Summaries needing review — ${review.map(d => d.date).join(", ") || "none"}.`,
+    `- Discord scan through ${p.discord.through ?? "unknown"}. Bug review through ${p.discord.hotfixesThrough ?? "unknown"}. New hotfix dates pending — ${p.discord.hotfixesPending.join(", ") || "none"}.`,
+    `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. The log does not record the last scan time.`,
+  ];
+  if (pendingReads.length) lines.push(`- No read recorded for today yet — ${pendingReads.join(", ")}. The morning review may still be pending.`);
+  // Only validated IDs, roles, dates and counts go to the workflow summary.
+  return lines.join("\n");
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const data = loadData(), today = new Date().toISOString().slice(0, 10);
+  const errors = validateData(data, { today });
+  if (errors.length) throw new Error("Cannot report on invalid data. Run npm run validate.");
+  console.log(dailyStatus(data, today));
+}
