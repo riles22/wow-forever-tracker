@@ -112,8 +112,10 @@ test("log numbers: one entry per raid in the file's order, ranked within the rol
 });
 
 /* The 28 build pages Archon's Classes & Specs page linked when it was read on 2026-12-11, in
-   its order: one per talent tree, plus Guardian. A second copy, so a typo in src/archon.mjs
-   cannot pass for Archon's own name. */
+   its order: one per talent tree, plus Guardian (the same 28 on 2026-12-12). A second copy,
+   so a typo in src/archon.mjs cannot pass for Archon's own name. The view is the Hyjal
+   Summit one the class page linked on 2026-12-12 (owner decision that day, "Switch to raid
+   view"; it was the dungeon view until then). */
 const ARCHON_PAGES_READ = [
   "feral/druid", "balance/druid", "guardian/druid", "restoration/druid", "retribution/paladin", "protection/paladin",
   "holy/paladin", "assassination/rogue", "combat/rogue", "subtlety/rogue", "enhancement/shaman", "elemental/shaman",
@@ -126,6 +128,7 @@ test("Archon: every roster spec links Archon's own build page for it, the Feral 
   assert.deepEqual(Object.keys(ARCHON_SLUGS).sort(), p.specs.map(s => s.id).sort(), "one slug per roster spec, and none for a spec the roster lacks");
   assert.deepEqual(Object.values(ARCHON_SLUGS).sort(), [...ARCHON_PAGES_READ].sort(), "Archon's 28 pages, each used once");
   assert.equal(ARCHON_SITE, "https://www.archon.gg/wow-forever/");
+  assert.equal(ARCHON_VIEW, "20-player/overview/normal/all-bosses", "the Hyjal Summit (20-player) build view");
   for (const s of p.specs) assert.equal(s.archon, `${ARCHON_SITE}builds/${ARCHON_SLUGS[s.id]}/${ARCHON_VIEW}`, s.id);
   assert.match(p.specs.find(s => s.id === "druid-feral-tank").archon, /\/builds\/guardian\/druid\//, "the bear tank is Archon's Guardian");
   assert.match(p.specs.find(s => s.id === "druid-feral-dps").archon, /\/builds\/feral\/druid\//, "the cat is Archon's Feral");

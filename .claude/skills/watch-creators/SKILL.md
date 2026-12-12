@@ -83,7 +83,7 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    the result (fixed, worth a look, or nothing), so a morning with no fix still leaves a
    record. No open bug on file: move the date and say so.
 4. **Tier lists and Warcraft Logs** (owner decision 2026-12-11). Follow the "Scheduled run"
-   section of `.claude/skills/refresh-tiers/SKILL.md`: the nine lists and the six Warcraft
+   section of `.claude/skills/refresh-tiers/SKILL.md`: the eleven lists and the six Warcraft
    Logs pages, read in Riley's Brave, applied on this branch, with the dry run's diff in the
    pull request, and the two Archon pages its "Archon watch" checks. A browser that is not
    there skips this step only; the rest of the run goes on.

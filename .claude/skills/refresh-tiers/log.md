@@ -44,3 +44,8 @@
   10-player DPS list), Warcraft Logs data over 14 days, updated daily; a candidate outlet
   for Riley, not added. Its build links now use the view `20-player/overview/normal/all-bosses`;
   the module's dungeon view still loads.
+- 2026-12-12 (afternoon): Archon added as the fourth outlet (owner decision): its Hyjal
+  Summit Throughput lists for DPS and healers, read from `__NEXT_DATA__` in Brave, appended
+  to `data/reads/2026-12-12.json`. 25 letters, no tank page. Consensus moved on Frost Mage
+  (D+ to C) and Restoration Druid (A+ to S). Archon writes "BeastMastery" as one word (now
+  an alias). Its pages open on Popularity; the script takes the list by metric name.

@@ -1,24 +1,35 @@
 /* Archon's WoW: Forever build pages, one link per spec (owner decision 2026-12-11, "Link
    per spec + watch").
 
-   What Archon publishes for Forever, read in Riley's Brave on 2026-12-11: no tier list
+   What Archon published for Forever, read in Riley's Brave on 2026-12-11: no tier list
    (its /wow-forever/tier-list address answered 404), and one dungeon build page per spec,
    "the most popular" talents, gear and consumables, from Warcraft Logs data over the last
-   14 days. Its "Class & Spec Balance" link goes to Warcraft Logs' statistics pages, which
-   data/warcraftlogs.json already reads. So Archon is not an outlet here: it is recorded in
-   sources.json's notListed, it feeds no letter and no number, and each spec's drawer and
-   spec page link its build page. The morning run checks whether Archon has published a
-   Forever tier list and whether these addresses still match its own (the refresh-tiers
-   skill, "Scheduled run").
+   14 days. Each spec's drawer and spec page link that build page; the link feeds no letter
+   and no number.
 
-   The slugs are Archon's own, read off its Classes & Specs page that day: 28 pages, one per
-   talent tree plus Guardian, which Archon splits from Feral. The DPS bear is "feral"; the
-   tank is "guardian". The short address (/builds/guardian/druid) answered 404, so each link
-   names the full view the class page links. A spec missing here gets no link, never a
-   guessed one. */
+   Since 2026-12-12 Archon also publishes Forever tier lists, and its Hyjal Summit
+   Throughput lists for DPS and healers are an outlet (owner decision that day). That lane
+   is data/sources.json and the refresh-tiers skill, like every other outlet; nothing here
+   reads it. The build links below are a separate thing and stay links. The morning run
+   still checks that these addresses match Archon's own (the refresh-tiers skill,
+   "Scheduled run").
+
+   The view: on 2026-12-12 Archon's class page moved its links from the dungeon view
+   (leveling-dungeons/overview/dungeon/endgame-dungeons) to a 20-player raid view, and
+   Riley chose to follow it ("Switch to raid view"). Each link is now the spec's Hyjal
+   Summit build: the most popular talents, consumables, enchants, professions, race and
+   crafted gear in Hyjal over the last 14 days. All 28 answered that day with their own
+   "<Spec> <Class> Hyjal Build" title; an address Archon does not know also answers 200,
+   with a generic title, so the title is the check, not the status.
+
+   The slugs are Archon's own, read off its Classes & Specs page on 2026-12-11 and again on
+   2026-12-12: 28 pages, one per talent tree plus Guardian, which Archon splits from Feral.
+   The DPS bear is "feral"; the tank is "guardian". The short address
+   (/builds/guardian/druid) answered 404, so each link names the full view the class page
+   links. A spec missing here gets no link, never a guessed one. */
 
 export const ARCHON_SITE = "https://www.archon.gg/wow-forever/";
-export const ARCHON_VIEW = "leveling-dungeons/overview/dungeon/endgame-dungeons";
+export const ARCHON_VIEW = "20-player/overview/normal/all-bosses";
 
 /* Tracker spec id -> Archon's "<spec>/<class>". */
 export const ARCHON_SLUGS = Object.freeze({

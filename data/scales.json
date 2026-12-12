@@ -15,6 +15,11 @@
       "label": "Mobalytics",
       "tiers": ["S", "A", "B", "C"],
       "values": { "S": 100, "A": 75, "B": 50, "C": 25 }
+    },
+    "archon": {
+      "label": "Archon",
+      "tiers": ["S", "A", "B", "C"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25 }
     }
   },
   "consensus": {

@@ -165,7 +165,7 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 - Every outlet letter sits on one 0-100 axis: S 100, A 75, B 50, C 25, D 0. **The same
   letter has the same value at every outlet**; a test pins that. Wowhead and Icy Veins have a
   D row (Icy Veins gained its own on the 2026-12-07 read, holding Arms Warrior; owner-approved
-  scale edit that day); Mobalytics stops at C.
+  scale edit that day); Mobalytics and Archon stop at C.
 - Consensus is the unweighted mean of the outlets that rate the spec, mapped through
   `consensus.bands` to a half-step letter: S, A+, A, B+, B, C+, C, D+, D (owner decision
   2026-11-30). A plus means the outlets split between that letter and the one above, for
@@ -397,6 +397,15 @@ the reasons, the statistics address per raid and role, and the validator.
   compares every letter, score and rank with and without the reads. **Committing each
   refresh's reads file is what feeds this**; a refresh applied without its file on disk
   shows no movement.
+  **A list joining is a change too** (2026-12-12, when Archon was added). The first read
+  that carries an outlet's list for a role, after the first read on file, moves every
+  consensus mean of that role without changing a letter that was there before; counting
+  only letter changes left the baseline on the read before it, and "What changed" credited
+  those consensus moves to that older read. That read is now the baseline, and
+  `changes.joined` lists `{ source, role }` for each list it added (empty otherwise). The
+  strip then reads "Archon joined, moving N consensus scores" (on a phone, "+Archon"), and
+  its note names the lists. A newly read list has nothing to compare against, so it adds no
+  per-outlet move.
 - `finishHtml` (`src/build.mjs`): the built page is LF, and carries a Content-Security-Policy
   that allows exactly the template's one script by hash, styles inline and from Google Fonts,
   fonts from gstatic, same-origin or `data:` images, and the visit counter's three sources
@@ -573,7 +582,9 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   a notes line (the two lists furthest apart on a split spec, then each moved letter), and
   ＋ compare and ▸ open. The notes column drops from 860 to 1019px; under 860px rows are
   cards, the column headers are hidden and every letter carries its own label (Cons, WH,
-  IV, MB). Anything explained by a `title` also has visible text.
+  IV, MB, AR). Anything explained by a `title` also has visible text. The Consensus header
+  says how many outlets that role's table averages ("of 3 outlets" for tanks, which Archon
+  does not rate).
 - **Starred**: ☆ per row, kept in `localStorage` (`fst-starred`), and a Starred filter.
   **Compare**: ＋ picks up to three specs (a fourth replaces the oldest); the sheet is a
   focus-trapped dialog with role, rank, consensus, each outlet, spread, what moved, open
@@ -600,20 +611,56 @@ hotfix Action. Names Riley was shown and did not pick stay out until Riley says 
 Warcraft Logs medians** (step 4 of the skill, through the `refresh-tiers` skill's
 "Scheduled run" section) and puts the read in the same pull request.
 
-## Sources (as of 2026-11-30)
+## Sources (as of 2026-11-30; Archon added 2026-12-12)
 
 | Outlet | Pages | Scale | Dates | Access |
 |---|---|---|---|---|
 | Wowhead | DPS, Tank, Healer PvE rankings | S-D | "Updated" line + changelog table | plain fetch and Chrome both work |
 | Icy Veins | PvE (raid) DPS, Tank, Healer | S-D | changelog ("15 Nov. 2026: ...") | HTTP 403 to automated fetch; read in Chrome |
 | Mobalytics | DPS, Tanking, Healing | S-C | "Updated on" only, no changelog | client-rendered; read in Chrome |
+| Archon | Hyjal Summit DPS, Healer (Throughput); no tank page | S-C | daily rebuild time, no changelog | `__NEXT_DATA__` in Brave |
 
 Left out (recorded in `notListed`): Mobalytics "by Progress" lists (one vote per outlet),
 wow.gg (no Forever list found), PvP lists (out of v1 scope, owner decision), boosting or
-gold-selling sites, and Archon (no Forever tier list; below). (Warcraft Logs numbers sat on
-this list until they were added on 2026-12-10; see below.)
+gold-selling sites, and Archon's other lists (Popularity, Barrow Deeps, tanks; below).
+(Warcraft Logs numbers sat on this list until they were added on 2026-12-10; see below.)
 
-**Archon, as read 2026-12-11** (in Brave, after Riley pointed at
+**Archon as an outlet, owner decision 2026-12-12** ("Add as recommended", after a read of
+all six of its lists in Brave and a simulation of each against the consensus).
+- **What it publishes**: DPS, Tank and Healer lists for Hyjal Summit (20-player) and Barrow
+  Deeps (10-player), each by two metrics, Popularity (the view a page opens on) and
+  Throughput, built from Warcraft Logs Forever data over the last 14 days and rebuilt daily
+  at 12:00 UTC. Letters S to C. No Onyxia list and, despite a "Dungeon tier lists" heading,
+  no dungeon list. The data is in each page's `__NEXT_DATA__`; the procedure and the traps
+  are in the refresh-tiers skill, "Archon".
+- **What counts**: Hyjal's Throughput lists for DPS and healers. Throughput because
+  Popularity measures what is played, not how it performs (it matched today's consensus
+  letter on 8 of 25 specs; Throughput on 20 of 25). Hyjal because one outlet gets one vote
+  (hard rule 2) and it is Archon's default and its largest sample (218,562 DPS parses that
+  day against Barrow's 143,078). **No tank page**: Archon's tank Throughput list ranks tanks
+  by the damage they deal, which is why the Warcraft Logs lane shows tanks nothing.
+- **What it moved on landing**: 2 consensus letters (Frost Mage D+ to C, Restoration Druid
+  A+ to S) and 4 ranks; 22 consensus scores shifted within their letters.
+- **Two things to know**. It is log-derived like the Warcraft Logs lane, but that lane is
+  display only, so nothing is counted twice; it is still a data-driven vote beside three
+  hand-written lists. And it has no changelog, so "letters changed" reads "not stated"
+  and its page date is the day of its newest rebuild, which means it never reads as older
+  than a hotfix.
+- **The page with four outlets** (measured with web fonts against the three-outlet build,
+  same data otherwise): the first row sits where it did at 1440x900, 1024x768, 1020 and
+  375x812, 2px higher at 860 to 900 and 19 to 49px higher at 800 and 360. To get there:
+  the grid's fixed columns were trimmed (id 46px, class 64px, outlets 82px, actions 56px,
+  gap 8px; spec keeps a 180px floor from 1020px, where the notes column is 8px narrower
+  than before), and at 860 to 1019px every row had overflowed by about 40px until the
+  same trim; the phone card's letter line has narrower gaps and a 20px bar, so all five
+  letters stay on one line; outlets with no changelog are named together on the "Letters
+  last changed" line, and under 1020px that clause folds away (column headers say "no
+  changelog" from 860px, and the footer gives it everywhere); the Hotfixes chip leaves off
+  outlets at 0 (Archon always is); the status line gives the read date short and the
+  outlet count per role ("3–4 outlets" with every role shown). Left as it is: at 860 to
+  1019px, two more long spec names end in an ellipsis than before.
+
+**Archon's build pages, as read 2026-12-11** (in Brave, after Riley pointed at
 `https://www.archon.gg/wow-forever`).
 - No tier list: `/wow-forever/tier-list` answered 404, and its 12-09 news post on the
   raids announced none. Its Forever section is "Meta builds for every spec": one dungeon
@@ -623,15 +670,23 @@ this list until they were added on 2026-12-10; see below.)
   pages, which the WCL lane already reads.
 - 28 build pages, one per talent tree plus **Guardian** (the bear tank; "feral" is the cat).
   The short address `/builds/<spec>/<class>` answered 404, so a link names the full view
-  the class page links: `/builds/<spec>/<class>/leveling-dungeons/overview/dungeon/endgame-dungeons`.
+  the class page links: `/builds/<spec>/<class>/leveling-dungeons/overview/dungeon/endgame-dungeons`
+  until 2026-12-12 (the raid view since; below).
 - **Owner decision 2026-12-11, "Link per spec + watch".** Each spec's drawer (its last
   line) and spec page (a "Builds" section) link that spec's Archon page. `src/archon.mjs`
   holds the slugs, read off Archon's Classes & Specs page that day, and the reasons; the
   payload carries the address as `spec.archon`, which nothing reads for a letter or a
-  number. Archon is in `notListed`. The morning run checks whether Archon has published a
-  Forever tier list and whether its 28 build addresses still match (refresh-tiers,
-  "Scheduled run"); a list it finds is named in the pull request as a candidate outlet, and
-  adding it is a reviewed edit (hard rule 3).
+  number. The morning run checks whether its 28 build addresses still match (refresh-tiers,
+  "Scheduled run"). (Until 2026-12-12 Archon was in `notListed` and the watch looked for a
+  tier list; it found one that morning, and the outlet above followed.)
+- **Owner decision 2026-12-12, "Switch to raid view".** That day the class page linked a
+  Hyjal Summit (20-player) view instead of the dungeon view above, so `ARCHON_VIEW` is now
+  `20-player/overview/normal/all-bosses` and every link is the spec's "Hyjal Build" page:
+  the most popular talents, consumables, enchants, professions, race and crafted gear in
+  Hyjal over 14 days. All 28 answered with their own "<Spec> <Class> Hyjal Build" title.
+  Archon answers 200 for an address it does not know (with a generic title), so the title
+  is the check. The drawer and the spec page call it "Archon's Hyjal Summit build page" and
+  say it is "not Archon's tier list"; a build test pins the view.
 
 **Warcraft Logs, as read 2026-11-30.**
 - *Website (read in Brave, no challenge).* WCL runs a Forever site at
