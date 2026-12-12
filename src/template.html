@@ -213,8 +213,10 @@ section.role > h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .
 section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--ink-faint); }
 .matrix { border: 1px solid var(--edge); border-radius: 12px; overflow: clip; background: var(--bg-2); }
 .head, .row {
-  display: grid; align-items: center; gap: 10px; padding: 5px 14px;
-  grid-template-columns: 52px minmax(196px, 1.1fr) 88px 128px repeat(var(--nsrc, 3), 86px) minmax(0, 1.5fr) 60px;
+  display: grid; align-items: center; gap: 8px; padding: 5px 12px;
+  /* Trimmed when Archon made four outlets (2026-12-12): at the old widths the notes column
+     had no room left at 1024px. The spec column keeps the room its names need. */
+  grid-template-columns: 46px minmax(180px, 1.1fr) 64px 128px repeat(var(--nsrc, 3), 82px) minmax(0, 1.5fr) 56px;
 }
 .metaline { display: contents; }
 .mtag { display: none; }
@@ -269,8 +271,11 @@ span.bugbadge { cursor: default; min-height: 0; }
 .cmpbtn.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .chevbtn.ghost { visibility: hidden; }
 .chevbtn[aria-expanded="true"] { transform: rotate(90deg); color: var(--accent); }
+/* Four outlet columns (Archon joined 2026-12-12) did not fit here at the old widths: every
+   row overflowed at 900px. The fixed columns are trimmed to their content instead. */
+@media (max-width: 1019px) { .fn-un { display: none; } }
 @media (min-width: 860px) and (max-width: 1019px) {
-  .head, .row { grid-template-columns: 52px minmax(120px, 1fr) 88px 128px repeat(var(--nsrc, 3), 86px) 60px; }
+  .head, .row { grid-template-columns: 46px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
   .head .notecell, .row .notecell { display: none; }
 }
 .empty { margin-top: 18px; padding: 22px; text-align: center; color: var(--ink-dim); border: 1px dashed var(--edge-2); border-radius: 12px; font-size: 14px; }
@@ -348,10 +353,12 @@ span.bugbadge { cursor: default; min-height: 0; }
   .cmpbtn, .chevbtn { min-width: 36px; min-height: 36px; font-size: 15px; }
   .chevbtn.ghost { display: none; }
   .clscell { grid-column: 2; grid-row: 2; }
-  .metaline { grid-column: 2 / 4; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; padding: 2px 10px 9px 0; }
-  .conscell { display: inline-flex; gap: 5px; }
+  /* Five letters on one line (Archon joined 2026-12-12): the gaps and the bar are narrower
+     than they were with four, so a move arrow does not push the last letter to a new line. */
+  .metaline { grid-column: 2 / 4; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 2px 10px 9px 0; }
+  .conscell { display: inline-flex; gap: 4px; }
   .ovnum { min-width: 22px; }
-  .conscell .ovbar { width: 30px; }
+  .conscell .ovbar { width: 20px; }
   .conscell .mv:empty, .conscell .flag:empty, .tcol .mv:empty { display: none; }
   .mtag { display: inline; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
   .tier { min-width: 0; }
@@ -547,7 +554,7 @@ p.fine { margin-top: 18px; }
     Rogue: "#FFF468", Shaman: "#0070DD", Warlock: "#8788EE", Warrior: "#C69B6D"
   };
   const CLASS_TEXT = { ...CLASS_COLOR, Shaman: "#4C9BF0" };
-  const SHORT = { wowhead: "WH", icyveins: "IV", mobalytics: "MB" };
+  const SHORT = { wowhead: "WH", icyveins: "IV", mobalytics: "MB", archon: "AR" };
   const STAR_KEY = "fst-starred", CMP_MAX = 3;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -610,6 +617,12 @@ p.fine { margin-top: 18px; }
     ? `<span class="hfdir ${esc(d)}">${DIR[d][0] ? `<span aria-hidden="true">${DIR[d][0]}</span> ` : ""}${DIR[d][1]}</span>`
     : `<span class="hfdir none">no summary</span>`;
   const sourceById = new Map(P.sources.map(s => [s.id, s]));
+  /* How many outlets a role's consensus averages: an outlet with no list for a role (Archon
+     has no tank list) is not counted there, so a page-wide count says "up to". */
+  const outletsFor = role => P.sources.filter(s => s.pages.some(p => p.role === role)).length;
+  const OUTLET_N = P.roles.map(outletsFor);
+  const OUTLETS = Math.min(...OUTLET_N) === Math.max(...OUTLET_N)
+    ? plural(OUTLET_N[0], "outlet") : `${Math.min(...OUTLET_N)}–${Math.max(...OUTLET_N)} outlets`;
   const hfBody = e => esc(e.summary ?? `${plural(e.lines, "change line")} in Blizzard's post, not summarised yet.`) +
     (e.edited ? ` <span class="aside">Blizzard edited the post after this was written.</span>` : "");
 
@@ -627,12 +640,19 @@ p.fine { margin-top: 18px; }
     : "";
 
   $("scorenote").innerHTML =
-    `<b>Consensus 0–100</b>: the average of ${plural(P.sources.length, "outlet")}' letters<span class="sn-x"> (${scaleLine}), shown as the nearest half letter</span>. ` +
+    `<b>Consensus 0–100</b>: the mean of the outlets' letters<span class="sn-x"> (${scaleLine}), shown as the nearest half letter</span>. ` +
     `Ranks compare <b>within a role</b>. <span class="flagc">⚑</span> outlets ${splitPhrase}.`;
-  $("freshnote").innerHTML = `<b>Letters last changed</b>: ` + P.sources.map(s => {
-    const newest = s.pages.map(p => p.listChanged).filter(Boolean).sort().at(-1);
-    return `${esc(s.name)} ${newest ? esc(fmtShort(newest)) : "not stated"}`;
-  }).join(" · ") + `.` + (readLine ? ` ${readLine}` : "") + raidLine;
+  /* Outlets with no changelog are named together ("Mobalytics and Archon not stated"), and
+     under 1020px that clause folds away (.fn-un): from 860px each column header says "no
+     changelog", and the footer gives it at every width. So a fourth outlet does not cost
+     this line a wrap. */
+  const newestChange = s => s.pages.map(p => p.listChanged).filter(Boolean).sort().at(-1);
+  const dated = P.sources.filter(newestChange), unstated = P.sources.filter(s => !newestChange(s));
+  const unstatedText = unstated.length ? `${esc(listOf(unstated.map(s => s.name)))} not stated` : "";
+  $("freshnote").innerHTML = `<b>Letters last changed</b>: ` +
+    dated.map(s => `${esc(s.name)} ${esc(fmtShort(newestChange(s)))}`).join(" · ") +
+    (unstatedText ? (dated.length ? `<span class="fn-un"> · ${unstatedText}</span>` : unstatedText) : "") +
+    `.` + (readLine ? ` ${readLine}` : "") + raidLine;
 
   $("howto-in").innerHTML =
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
@@ -679,7 +699,9 @@ p.fine { margin-top: 18px; }
     $("hotfixes").innerHTML = `<details class="changes" id="hotfixbox"><summary><b>Hotfixes</b>` +
       `<span class="sum-short">${esc(fmtShort(newest.date))}</span>` +
       `<span class="sum-long">Newest ${esc(fmtDate(newest.date))}: ${esc(listOf([...new Set(newest.scopes.map(s => s.class))]) || "no class named")}.</span>` +
-      (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
+      /* Outlets at 0 are left off the chip (Archon's page is dated by its daily rebuild, so it
+         is always 0, and its "AR 0" wrapped this line at 900px); the note below names all. */
+      (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.filter(([, n]) => n).map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
       `<span class="more">show all</span></summary>` +
       `<p class="mvr-note">Blizzard's class hotfixes, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the buff, nerf, mixed and fix labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
       `Specs with a buff, nerf or mixed change newer than the date on an outlet's page: ${behind.map(([s, n]) => `${esc(s.name)} ${n} of ${P.specs.length}`).join(", ")}. A page's date does not prove its letters were reviewed that day.</p>` +
@@ -710,12 +732,21 @@ p.fine { margin-top: 18px; }
           `<span class="mvr-d ${esc(m.dir)}">${MV_GLYPH[m.dir] || ""}<span class="vh"> ${esc(mvLabel(m))}</span></span></li>`;
       }).join("") + `</ul>`;
     };
+    /* A list that joined in the baseline read moves consensus scores without moving a
+       letter, so the strip says so rather than leaving the move unexplained. */
+    const joinedBy = [...new Set((ch.joined ?? []).map(j => j.source))].map(id => ({
+      name: sourceById.get(id)?.name ?? id, roles: (ch.joined ?? []).filter(j => j.source === id).map(j => j.role) }));
+    const joinedText = listOf(joinedBy.map(j => `${j.name}'s ${listOf(j.roles)} ${j.roles.length > 1 ? "lists" : "list"}`));
     $("changes").innerHTML = `<details class="changes" id="changesbox"><summary><b>What changed</b>` +
-      `<span class="sum-short">${esc(ch.letters)} moved</span>` +
-      `<span class="sum-long">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ${esc(ch.letters)} of ${esc(ch.of)} outlet letters moved, ${plural(ch.consensus, "consensus score")}.</span>` +
+      `<span class="sum-short">${!ch.letters && joinedBy.length ? `+${esc(listOf(joinedBy.map(j => j.name)))}` : `${esc(ch.letters)} moved`}</span>` +
+      `<span class="sum-long">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ` +
+      (!ch.letters && joinedBy.length
+        ? `${esc(listOf(joinedBy.map(j => j.name)))} joined, moving ${plural(ch.consensus, "consensus score")}.`
+        : `${esc(ch.letters)} of ${esc(ch.of)} outlet letters moved, ${plural(ch.consensus, "consensus score")}${joinedBy.length ? `; ${esc(listOf(joinedBy.map(j => j.name)))} joined` : ""}.`) +
+      `</span>` +
       consMoves.slice(0, 2).map(chip).join("") +
       `<span class="more">show all</span></summary>` +
-      `<p class="mvr-note">Compared with the lists as they stood before the ${esc(fmtShort(ch.to))} read. A consensus moves when any outlet's letter does; nothing here is a forecast.</p>` +
+      `<p class="mvr-note">Compared with the lists as they stood before the ${esc(fmtShort(ch.to))} read. A consensus moves when any outlet's letter does, or when an outlet's list joins${joinedBy.length ? ` (${esc(joinedText)} joined in that read, which moved the scores below)` : ""}; nothing here is a forecast.</p>` +
       `<div class="mvr-cols"><div><h3>Consensus</h3><ul>${consMoves.map(consRow).join("") || `<li class="mvr"><span class="mvr-n">No consensus score moved.</span></li>`}</ul></div>` +
       `<div><h3>Outlet letters</h3>${P.sources.map(outletBlock).join("")}</div></div></details>`;
   }
@@ -762,7 +793,7 @@ p.fine { margin-top: 18px; }
     <span class="idcell" role="columnheader"><span aria-hidden="true">#</span><span class="vh">Star and rank</span></span>
     ${hcol("spec", "Spec", "", "speccell")}
     <span class="clscell" role="columnheader">Class</span>
-    <span class="metaline" role="none">${hcol("consensus", "Consensus", `of ${plural(P.sources.length, "outlet")}`, "conscell-h")}${P.sources.map(s => hcol(s.id, s.name, qualFor(s, role), "tcol-h")).join("")}</span>
+    <span class="metaline" role="none">${hcol("consensus", "Consensus", `of ${plural(outletsFor(role), "outlet")}`, "conscell-h")}${P.sources.map(s => hcol(s.id, s.name, qualFor(s, role), "tcol-h")).join("")}</span>
     <span class="notecell" role="columnheader">Notes</span>
     <span class="actcell" role="columnheader"><span class="vh">Compare and details</span></span>
   </div>`;
@@ -856,11 +887,12 @@ p.fine { margin-top: 18px; }
       (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><ul>${r.takes.map(take).join("")}</ul></div>` : "") +
       logsSection(r) + buildsLine(r);
   };
-  /* The spec's build page on Archon, last and across both columns. A link only: it is not a
-     tier list, it counts as no section, and it opens no row by itself. */
+  /* The spec's build page on Archon, last and across both columns. A link only: it is not
+     Archon's tier list (an outlet column since 2026-12-12), it counts as no section, and it
+     opens no row by itself. */
   const buildsLine = r => !r.archon ? "" :
     `<p class="d-ext" data-archon>Builds: <a href="${esc(r.archon)}" rel="noopener noreferrer" aria-label="${esc(`Archon's dungeon build page for ${fullName(r)}`)}">Archon's dungeon build page</a> ` +
-    `<span class="aside">(the most-played talents and gear, from logs; not a tier list, so it changes no letter)</span></p>`;
+    `<span class="aside">(the most-played talents and gear, from logs; not Archon's tier list, so it changes no letter)</span></p>`;
   /* One spec's Warcraft Logs medians, a raid per line, each linked to the WCL page it was
      read from. A spec with no parses in a raid shows a dash, never a guess. */
   const logsSection = r => {
@@ -899,7 +931,7 @@ p.fine { margin-top: 18px; }
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
     sortSel.value = state.sort.key;
     $("staronly").checked = state.starOnly;
-    $("toolstatus").innerHTML = `${shown} of ${esc(plural(P.specs.length, "spec"))}<span class="ts-x"> · consensus of ${esc(plural(P.sources.length, "outlet"))} · lists read ${esc(fmtDate(P.latestSnapshot))}</span>`;
+    $("toolstatus").innerHTML = `${shown} of ${esc(plural(P.specs.length, "spec"))}<span class="ts-x"> · consensus of ${esc(state.role === "All" ? OUTLETS : plural(outletsFor(state.role), "outlet"))} · lists read ${esc(fmtShort(P.latestSnapshot))}</span>`;
   }
   const refocus = sel => tables.querySelector(sel)?.focus();
   const setRole = role => {

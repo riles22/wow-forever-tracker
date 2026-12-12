@@ -162,13 +162,14 @@ ${rows}
 }
 
 /* The spec's build page on Archon (src/archon.mjs), read off the payload as the drawer draws
-   it. A link, never a letter: Archon publishes no Forever tier list. With no address on
-   file the section is left out. */
+   it. A link, never a letter: the build page is not Archon's tier list (since 2026-12-12
+   that list is an outlet, read through data/sources.json like the others). With no address
+   on file the section is left out. */
 function buildsSection(spec) {
   if (!safeHref(spec.archon)) return "";
   return `<section aria-labelledby="h-builds">
 <h2 id="h-builds">Builds</h2>
-<p class="note" data-archon>${link(spec.archon, "Archon's dungeon build page")} for ${esc(spec.spec)} ${esc(spec.class)}: the most-played talents, gear and consumables in Forever dungeons, from Warcraft Logs data. It is not a tier list, so it changes no letter here.</p>
+<p class="note" data-archon>${link(spec.archon, "Archon's dungeon build page")} for ${esc(spec.spec)} ${esc(spec.class)}: the most-played talents, gear and consumables in Forever dungeons, from Warcraft Logs data. It is not Archon's tier list, so it changes no letter here.</p>
 </section>`;
 }
 

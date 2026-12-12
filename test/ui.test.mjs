@@ -249,9 +249,16 @@ test("sorting by an outlet orders each table by that outlet's own letters", { sk
 
 test("what changed lists every moved letter the payload carries, and the rows mark them", { skip: skip || (P.changes ? false : "no read on file has changed a letter") }, using({}, async ({ page }) => {
   const moved = P.specs.reduce((n, s) => n + Object.keys(s.moved?.sources ?? {}).length, 0);
-  assert.match(await page.textContent("#changesbox > summary"), new RegExp(`${P.changes.letters} of ${P.changes.of} outlet letters moved`));
+  /* A change where an outlet's list joined and no letter moved (Archon, 2026-12-12) is
+     worded by the join; otherwise by the letters that moved. Either way the join is named. */
+  const joined = [...new Set((P.changes.joined ?? []).map(j => P.sources.find(s => s.id === j.source)?.name ?? j.source))];
+  const summary = await page.textContent("#changesbox > summary");
+  if (!P.changes.letters && joined.length) assert.match(summary, new RegExp(`joined, moving ${P.changes.consensus} consensus score`));
+  else assert.match(summary, new RegExp(`${P.changes.letters} of ${P.changes.of} outlet letters moved`));
+  for (const name of joined) assert.ok(summary.includes(`${name} joined`), `${name}: the join is named`);
   assert.equal(await page.evaluate(() => document.getElementById("changesbox").open), false, "folded until asked for");
   await page.click("#changesbox > summary");
+  for (const name of joined) assert.ok((await page.textContent("#changesbox .mvr-note")).includes(`${name}'s`), `${name}: the note says which lists joined`);
   assert.equal(await page.locator("#changesbox .mvr-cols > div:last-child .mvr").count(), moved);
   assert.equal(await page.locator(".row .tcol .mv:not(:empty)").count(), moved);
   const consensusMoves = P.specs.filter(s => s.moved?.consensus).length;
@@ -412,7 +419,7 @@ test("Archon: an opened drawer ends with the spec's own build page, across both 
     const line = page.locator(`#d-${r.id} .d-ext[data-archon]`);
     assert.equal(await line.count(), 1, `${r.id}: one Archon line`);
     assert.deepEqual(await line.locator("a").evaluate(a => [a.getAttribute("href"), a.rel]), [r.archon, "noopener noreferrer"], `${r.id}: its own page`);
-    assert.ok((await line.textContent()).includes("not a tier list"), `${r.id}: says it is no tier list`);
+    assert.ok((await line.textContent()).includes("not Archon's tier list"), `${r.id}: says it is not the tier list`);
     assert.equal(await page.locator(`#d-${r.id} .drawer-in > :last-child`).getAttribute("data-archon"), "", `${r.id}: last in the drawer`);
   }
   assert.deepEqual(problems, []);

@@ -9,9 +9,12 @@ import { buildPayload } from "../src/build.mjs";
    `overrides` ({ specId: { sourceId: tier } }) standing in for what that day's lists said. */
 const data = () => structuredClone(loadData());
 const tierSources = d => d.sources.sources.filter(s => s.kind === "tier-list");
+/* An outlet with no list for a role (Archon has no tank list) has no rows for it. */
+const hasList = (src, role) => src.pages.some(p => p.role === role);
 function readOf(d, readOn, overrides = {}) {
   const ratings = [];
   for (const s of d.specs) for (const src of tierSources(d)) {
+    if (!hasList(src, s.role)) continue;
     const o = overrides[s.id];
     ratings.push({ source: src.id, role: s.role, class: s.class, spec: s.spec, tier: o && Object.hasOwn(o, src.id) ? o[src.id] : s.ratings[src.id] });
   }
@@ -37,7 +40,8 @@ test("two reads that differ: each changed letter is counted once, with its direc
   const reads = [readOf(d, "2026-12-01", { [a.id]: { [src.id]: wasA }, [b.id]: { [src.id]: wasB } }), readOf(d, "2026-12-05")];
   const m = movement(d, reads);
   assert.deepEqual({ from: m.summary.from, to: m.summary.to, letters: m.summary.letters }, { from: "2026-12-01", to: "2026-12-05", letters: 2 });
-  assert.equal(m.summary.of, d.specs.length * tierSources(d).length);
+  assert.equal(m.summary.of, d.specs.reduce((n, s) => n + tierSources(d).filter(src => hasList(src, s.role) && Object.hasOwn(s.ratings, src.id)).length, 0));
+  assert.deepEqual(m.summary.joined, [], "no list joined in the later read");
   const moveA = m.bySpec.get(a.id).sources[src.id];
   assert.deepEqual(moveA, { from: wasA, to: a.ratings[src.id], dir: values[a.ratings[src.id]] > values[wasA] ? "up" : "down" });
   assert.ok(m.bySpec.get(a.id).consensus, "one outlet's letter moving moves the consensus mean");
@@ -50,6 +54,26 @@ test("a later read that changes nothing keeps the last real change on the page",
   const reads = [readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } }), readOf(d, "2026-12-05"), readOf(d, "2026-12-09")];
   const m = movement(d, reads);
   assert.deepEqual([m.summary.from, m.summary.to, m.summary.letters], ["2026-12-01", "2026-12-05", 1]);
+});
+
+test("a list that joins in a later read is a change: that read is the baseline, named in joined, and moves no letter", () => {
+  const d = data();
+  const s = d.specs[0], [src, newcomer] = tierSources(d);
+  const drop = r => ({ ...r, ratings: r.ratings.filter(x => !(x.source === newcomer.id && x.role === s.role)) });
+  /* A real letter change on the 1st, then the newcomer's list for s's role first read on the 9th. */
+  const reads = [
+    drop(readOf(d, "2026-12-01", { [s.id]: { [src.id]: other(s.ratings[src.id]) } })),
+    drop(readOf(d, "2026-12-05")),
+    readOf(d, "2026-12-09")
+  ];
+  const m = movement(d, reads);
+  assert.deepEqual([m.summary.from, m.summary.to, m.summary.letters], ["2026-12-05", "2026-12-09", 0], "the join is the newest change, and no letter moved in it");
+  assert.deepEqual(m.summary.joined, [{ source: newcomer.id, role: s.role }]);
+  for (const x of m.bySpec.values()) assert.equal(x.sources[newcomer.id], undefined, "a newly read list has nothing to compare against");
+  const moved = [...m.bySpec.entries()].filter(([, x]) => x.consensus).map(([id]) => d.specs.find(y => y.id === id).role);
+  assert.ok(moved.every(r => r === s.role), "only the joining list's role can move");
+  /* The first read on file joins nothing: there was nothing before it. */
+  assert.equal(movement(d, [readOf(d, "2026-12-01")]).summary, null);
 });
 
 test("reads are replayed by date, whatever order they arrive in", () => {
@@ -134,7 +158,8 @@ test("the committed reads replay cleanly, and the payload's counts agree with it
   assert.ok(d.reads.some(r => r.readOn === p.changes.to), "the change is dated by a read on file");
   assert.ok(p.changes.from === null || p.changes.from < p.changes.to);
   assert.equal(p.changes.letters, letterMoves);
-  assert.ok(p.changes.letters >= 1 && p.changes.letters <= p.changes.of);
+  assert.ok(p.changes.letters <= p.changes.of);
+  assert.ok(p.changes.letters >= 1 || p.changes.joined.length >= 1, "the baseline read moved a letter or added a list");
   assert.equal(p.changes.consensus, p.specs.filter(s => s.moved?.consensus).length);
   for (const s of p.specs) for (const [id, m] of Object.entries(s.moved?.sources ?? {})) {
     assert.equal(m.to, s.ratings[id], `${s.id} ${id}: "to" is today's letter`);

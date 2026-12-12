@@ -209,13 +209,15 @@ test("spec pages: one Archon link per page, the payload's own address, and no se
   const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
   for (const { spec, name } of specPagePlan(P)) {
     const html = pages.get(name);
-    const hrefs = [...html.matchAll(/href="(https:\/\/www\.archon\.gg\/[^"]*)"/g)].map(m => unesc(m[1]));
+    /* Build pages only: since 2026-12-12 Archon's tier list is an outlet, linked from the
+       outlet table of every role it has a list for. */
+    const hrefs = [...html.matchAll(/href="(https:\/\/www\.archon\.gg\/wow-forever\/builds\/[^"]*)"/g)].map(m => unesc(m[1]));
     assert.deepEqual(hrefs, spec.archon ? [spec.archon] : [], `${spec.id}: its own build page, once`);
     assert.equal((html.match(/<h2 id="h-builds">/g) ?? []).length, spec.archon ? 1 : 0, `${spec.id}: one builds section`);
-    if (spec.archon) assert.ok(html.includes("It is not a tier list, so it changes no letter here."), `${spec.id}: says it is no tier list`);
+    if (spec.archon) assert.ok(html.includes("It is not Archon's tier list, so it changes no letter here."), `${spec.id}: says it is not the tier list`);
   }
   for (const { html } of renderSpecPages({ ...P, specs: P.specs.map(s => ({ ...s, archon: null })) }, { siteUrl: SITE_URL })) {
-    assert.ok(!html.includes('id="h-builds"') && !html.includes("archon.gg"), "no address on file: no section, no link");
+    assert.ok(!html.includes('id="h-builds"') && !/archon\.gg\/wow-forever\/builds\//.test(html), "no address on file: no section, no build link");
   }
 });
 

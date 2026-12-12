@@ -1,15 +1,19 @@
 /* Archon's WoW: Forever build pages, one link per spec (owner decision 2026-12-11, "Link
    per spec + watch").
 
-   What Archon publishes for Forever, read in Riley's Brave on 2026-12-11: no tier list
+   What Archon published for Forever, read in Riley's Brave on 2026-12-11: no tier list
    (its /wow-forever/tier-list address answered 404), and one dungeon build page per spec,
    "the most popular" talents, gear and consumables, from Warcraft Logs data over the last
-   14 days. Its "Class & Spec Balance" link goes to Warcraft Logs' statistics pages, which
-   data/warcraftlogs.json already reads. So Archon is not an outlet here: it is recorded in
-   sources.json's notListed, it feeds no letter and no number, and each spec's drawer and
-   spec page link its build page. The morning run checks whether Archon has published a
-   Forever tier list and whether these addresses still match its own (the refresh-tiers
-   skill, "Scheduled run").
+   14 days. Each spec's drawer and spec page link that build page; the link feeds no letter
+   and no number.
+
+   Since 2026-12-12 Archon also publishes Forever tier lists, and its Hyjal Summit
+   Throughput lists for DPS and healers are an outlet (owner decision that day). That lane
+   is data/sources.json and the refresh-tiers skill, like every other outlet; nothing here
+   reads it. The build links below are a separate thing and stay links. The morning run
+   still checks that these addresses match Archon's own (the refresh-tiers skill,
+   "Scheduled run"); on 2026-12-12 the class page had moved its links to a 20-player raid
+   view while these dungeon addresses still loaded.
 
    The slugs are Archon's own, read off its Classes & Specs page that day: 28 pages, one per
    talent tree plus Guardian, which Archon splits from Feral. The DPS bear is "feral"; the

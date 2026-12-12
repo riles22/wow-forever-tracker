@@ -113,6 +113,32 @@
           "listChanged": null
         }
       ]
+    },
+    {
+      "id": "archon",
+      "name": "Archon",
+      "kind": "tier-list",
+      "scale": "archon",
+      "host": "www.archon.gg",
+      "notes": "Archon's Hyjal Summit (20-player) lists ranked by Throughput, built from Warcraft Logs Forever data over the last 14 days and rebuilt daily, so there is no changelog and the page date is the day of the newest rebuild. No tank list here: Archon ranks tanks by the damage they deal. Added 2026-12-12 (owner decision).",
+      "pages": [
+        {
+          "role": "DPS",
+          "label": "DPS rankings, Hyjal Summit (Throughput)",
+          "url": "https://www.archon.gg/wow-forever/tier-list/dps-rankings/20-player/normal/all-bosses",
+          "snapshot": "2026-12-12",
+          "pageDate": "2026-12-12",
+          "listChanged": null
+        },
+        {
+          "role": "Healer",
+          "label": "Healer rankings, Hyjal Summit (Throughput)",
+          "url": "https://www.archon.gg/wow-forever/tier-list/healer-rankings/20-player/normal/all-bosses",
+          "snapshot": "2026-12-12",
+          "pageDate": "2026-12-12",
+          "listChanged": null
+        }
+      ]
     }
   ],
   "notListed": [
@@ -137,9 +163,9 @@
       "asOf": "2026-11-30"
     },
     {
-      "name": "Archon",
-      "reason": "No WoW: Forever tier list (its tier-list address answers 404). It publishes a dungeon build page per spec, the most-played talents and gear from logs, which each spec's details and page link. The morning read checks whether a tier list has appeared.",
-      "asOf": "2026-12-11"
+      "name": "Archon's other lists",
+      "reason": "Archon's Popularity lists (how often a spec is played, which is the view its pages open on), its Barrow Deeps lists (one vote per outlet, so its default Hyjal Summit lists are the ones used) and its tank list (it ranks tanks by the damage they deal, which says little about tanking) are left out (owner decision 2026-12-12).",
+      "asOf": "2026-12-12"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "readOn": "2026-12-12",
-  "readBy": "Claude, in Claude in Chrome on Riley's Brave (all nine pages read live that day, morning scheduled run)",
+  "readBy": "Claude, in Claude in Chrome on Riley's Brave (all nine pages read live that day, morning scheduled run; Archon's two pages read live the same afternoon, when Riley approved adding Archon)",
   "patch": { "label": "1.60.1", "readFrom": "wowhead" },
   "pages": [
     { "source": "wowhead", "role": "DPS", "pageDate": "2026-12-09", "listChanged": "2026-12-09", "note": "'Updated: 2026/12/09', unchanged since the 12-11 read. Newest changelog row still 12-09 'Pre-raid update following class tuning'. 20 specs." },
@@ -11,7 +11,9 @@
     { "source": "icyveins", "role": "Healer", "pageDate": "2026-12-10", "listChanged": "2026-12-10", "note": "'Last Updated: Dec 10, 2026 - 8:25 PM'. Changelog: 10 Dec 'Updated with Raid Launch data'. The A and B rows are empty; three healers sit in C." },
     { "source": "mobalytics", "role": "DPS", "pageDate": "2026-12-10", "listChanged": null, "note": "'Updated on Dec 10, 2026'; no changelog. 20 specs, C row Frost Mage only." },
     { "source": "mobalytics", "role": "Tank", "pageDate": "2026-12-07", "listChanged": null, "note": "'Updated on Dec 7, 2026'; no changelog. A 'Shaman Leveling Guide' link trails the empty C row; it is a stray link, not a rating." },
-    { "source": "mobalytics", "role": "Healer", "pageDate": "2026-12-07", "listChanged": null, "note": "'Updated on Dec 7, 2026'; no changelog. S and C rows empty." }
+    { "source": "mobalytics", "role": "Healer", "pageDate": "2026-12-07", "listChanged": null, "note": "'Updated on Dec 7, 2026'; no changelog. S and C rows empty." },
+    { "source": "archon", "role": "DPS", "pageDate": "2026-12-12", "listChanged": null, "note": "Hyjal Summit, 20-player, the Throughput list (the page opens on Popularity, which is not used). Rebuilt 2026-12-12T12:00Z from 218,562 parses over the last 14 days; no changelog. 20 specs, C row Arms Warrior, Destruction Warlock, Frost Mage." },
+    { "source": "archon", "role": "Healer", "pageDate": "2026-12-12", "listChanged": null, "note": "Hyjal Summit, 20-player, the Throughput list. Rebuilt 2026-12-12T12:00Z from 70,273 parses over the last 14 days; no changelog." }
   ],
   "ratings": [
     { "source": "wowhead", "role": "DPS", "class": "Rogue", "spec": "Subtlety", "tier": "S" },
@@ -97,6 +99,31 @@
     { "source": "mobalytics", "role": "Healer", "class": "Shaman", "spec": "Restoration", "tier": "A" },
     { "source": "mobalytics", "role": "Healer", "class": "Druid", "spec": "Restoration", "tier": "A" },
     { "source": "mobalytics", "role": "Healer", "class": "Paladin", "spec": "Holy", "tier": "B" },
-    { "source": "mobalytics", "role": "Healer", "class": "Priest", "spec": "Discipline", "tier": "B" }
+    { "source": "mobalytics", "role": "Healer", "class": "Priest", "spec": "Discipline", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Rogue", "spec": "Subtlety", "tier": "S" },
+    { "source": "archon", "role": "DPS", "class": "Rogue", "spec": "Assassination", "tier": "A" },
+    { "source": "archon", "role": "DPS", "class": "Shaman", "spec": "Enhancement", "tier": "A" },
+    { "source": "archon", "role": "DPS", "class": "Warrior", "spec": "Fury", "tier": "A" },
+    { "source": "archon", "role": "DPS", "class": "Warlock", "spec": "Affliction", "tier": "A" },
+    { "source": "archon", "role": "DPS", "class": "Rogue", "spec": "Combat", "tier": "A" },
+    { "source": "archon", "role": "DPS", "class": "Paladin", "spec": "Retribution", "tier": "A" },
+    { "source": "archon", "role": "DPS", "class": "Druid", "spec": "Feral", "tier": "A" },
+    { "source": "archon", "role": "DPS", "class": "Hunter", "spec": "Marksmanship", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Shaman", "spec": "Elemental", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Hunter", "spec": "BeastMastery", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Hunter", "spec": "Survival", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Druid", "spec": "Balance", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Priest", "spec": "Shadow", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Mage", "spec": "Arcane", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Mage", "spec": "Fire", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Warlock", "spec": "Demonology", "tier": "B" },
+    { "source": "archon", "role": "DPS", "class": "Warrior", "spec": "Arms", "tier": "C" },
+    { "source": "archon", "role": "DPS", "class": "Warlock", "spec": "Destruction", "tier": "C" },
+    { "source": "archon", "role": "DPS", "class": "Mage", "spec": "Frost", "tier": "C" },
+    { "source": "archon", "role": "Healer", "class": "Druid", "spec": "Restoration", "tier": "S" },
+    { "source": "archon", "role": "Healer", "class": "Priest", "spec": "Holy", "tier": "A" },
+    { "source": "archon", "role": "Healer", "class": "Shaman", "spec": "Restoration", "tier": "B" },
+    { "source": "archon", "role": "Healer", "class": "Paladin", "spec": "Holy", "tier": "C" },
+    { "source": "archon", "role": "Healer", "class": "Priest", "spec": "Discipline", "tier": "C" }
   ]
 }

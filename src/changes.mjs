@@ -12,24 +12,36 @@ import { ROLES, consensusFor } from "./normalize.mjs";
 
 const norm = s => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 
-/* Returns null when no read on file changed a letter (one read, or none). */
+/* Returns null when no read on file changed a letter (one read, or none).
+
+   A list joining is a change too (2026-12-12, when Archon was added): the first read that
+   carries an outlet's list for a role, after the first read on file, moves every consensus
+   mean of that role without moving any letter that was there before. Counting only letter
+   changes would leave the baseline on the read before it, and the page would credit those
+   consensus moves to that older read. Such a read becomes the baseline, and `joined` names
+   the lists ({ source, role }) it added. */
 export function baselineFrom(specs, reads) {
   const find = r => specs.filter(s => s.role === r.role && norm(s.class) === norm(r.class) &&
     [s.spec, ...(s.aliases ?? [])].some(n => norm(n) === norm(r.spec)));
   const state = new Map(specs.map(s => [s.id, {}]));
+  const seen = new Set(); /* "<source>|<role>" lists read so far */
   let baseline = null, prevDate = null;
   const ordered = [...(reads ?? [])].filter(r => typeof r?.readOn === "string").sort((a, b) => a.readOn.localeCompare(b.readOn));
   for (const read of ordered) {
     const before = new Map([...state].map(([id, r]) => [id, { ...r }]));
     let changed = false;
+    const joined = new Map();
     for (const row of read.ratings ?? []) {
+      const key = `${row.source}|${row.role}`;
+      if (prevDate !== null && !seen.has(key)) joined.set(key, { source: row.source, role: row.role });
       const matches = find(row);
       if (matches.length !== 1) continue; /* a spec since renamed or removed: not comparable */
       const cur = state.get(matches[0].id), tier = row.tier ?? null;
       if (Object.hasOwn(cur, row.source) && cur[row.source] !== tier) changed = true;
       cur[row.source] = tier;
     }
-    if (changed) baseline = { from: prevDate, to: read.readOn, ratings: before };
+    for (const row of read.ratings ?? []) seen.add(`${row.source}|${row.role}`);
+    if (changed || joined.size) baseline = { from: prevDate, to: read.readOn, ratings: before, joined: [...joined.values()] };
     prevDate = read.readOn;
   }
   return baseline;
@@ -40,7 +52,8 @@ function rankWithin(rows) {
   rated.forEach((r, i) => { r.rank = i > 0 && rated[i - 1].mean === r.mean ? rated[i - 1].rank : i + 1; });
 }
 
-/* { summary, bySpec }. summary is null when there is no baseline. bySpec maps a spec id to
+/* { summary, bySpec }. summary is null when there is no baseline; its `joined` lists the
+   outlets' lists ({ source, role }) the baseline read added, empty when it added none. bySpec maps a spec id to
    { sources: { <id>: { from, to, dir } }, consensus: { from, to, fromScore, toScore, dir } | null,
      rank: { from, to } | null }, only for specs where something moved.
    dir: "up" | "down", or "added" / "removed" when a list started or stopped rating the spec. */
@@ -89,5 +102,5 @@ export function movementFor({ specs, sources, scales, reads }) {
     const rank = r.rank !== null && rankNow !== null && r.rank !== rankNow ? { from: r.rank, to: rankNow } : null;
     if (Object.keys(r.moved).length || consensus || rank) bySpec.set(r.spec.id, { sources: r.moved, consensus, rank });
   }
-  return { summary: { from: base.from, to: base.to, letters, of: compared, consensus: consensusMoves }, bySpec };
+  return { summary: { from: base.from, to: base.to, letters, of: compared, consensus: consensusMoves, joined: base.joined }, bySpec };
 }
