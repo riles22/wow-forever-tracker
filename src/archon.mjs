@@ -12,17 +12,24 @@
    is data/sources.json and the refresh-tiers skill, like every other outlet; nothing here
    reads it. The build links below are a separate thing and stay links. The morning run
    still checks that these addresses match Archon's own (the refresh-tiers skill,
-   "Scheduled run"); on 2026-12-12 the class page had moved its links to a 20-player raid
-   view while these dungeon addresses still loaded.
+   "Scheduled run").
 
-   The slugs are Archon's own, read off its Classes & Specs page that day: 28 pages, one per
-   talent tree plus Guardian, which Archon splits from Feral. The DPS bear is "feral"; the
-   tank is "guardian". The short address (/builds/guardian/druid) answered 404, so each link
-   names the full view the class page links. A spec missing here gets no link, never a
-   guessed one. */
+   The view: on 2026-12-12 Archon's class page moved its links from the dungeon view
+   (leveling-dungeons/overview/dungeon/endgame-dungeons) to a 20-player raid view, and
+   Riley chose to follow it ("Switch to raid view"). Each link is now the spec's Hyjal
+   Summit build: the most popular talents, consumables, enchants, professions, race and
+   crafted gear in Hyjal over the last 14 days. All 28 answered that day with their own
+   "<Spec> <Class> Hyjal Build" title; an address Archon does not know also answers 200,
+   with a generic title, so the title is the check, not the status.
+
+   The slugs are Archon's own, read off its Classes & Specs page on 2026-12-11 and again on
+   2026-12-12: 28 pages, one per talent tree plus Guardian, which Archon splits from Feral.
+   The DPS bear is "feral"; the tank is "guardian". The short address
+   (/builds/guardian/druid) answered 404, so each link names the full view the class page
+   links. A spec missing here gets no link, never a guessed one. */
 
 export const ARCHON_SITE = "https://www.archon.gg/wow-forever/";
-export const ARCHON_VIEW = "leveling-dungeons/overview/dungeon/endgame-dungeons";
+export const ARCHON_VIEW = "20-player/overview/normal/all-bosses";
 
 /* Tracker spec id -> Archon's "<spec>/<class>". */
 export const ARCHON_SLUGS = Object.freeze({

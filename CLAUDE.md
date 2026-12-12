@@ -670,17 +670,23 @@ all six of its lists in Brave and a simulation of each against the consensus).
   pages, which the WCL lane already reads.
 - 28 build pages, one per talent tree plus **Guardian** (the bear tank; "feral" is the cat).
   The short address `/builds/<spec>/<class>` answered 404, so a link names the full view
-  the class page links: `/builds/<spec>/<class>/leveling-dungeons/overview/dungeon/endgame-dungeons`.
+  the class page links: `/builds/<spec>/<class>/leveling-dungeons/overview/dungeon/endgame-dungeons`
+  until 2026-12-12 (the raid view since; below).
 - **Owner decision 2026-12-11, "Link per spec + watch".** Each spec's drawer (its last
   line) and spec page (a "Builds" section) link that spec's Archon page. `src/archon.mjs`
   holds the slugs, read off Archon's Classes & Specs page that day, and the reasons; the
   payload carries the address as `spec.archon`, which nothing reads for a letter or a
   number. The morning run checks whether its 28 build addresses still match (refresh-tiers,
   "Scheduled run"). (Until 2026-12-12 Archon was in `notListed` and the watch looked for a
-  tier list; it found one that morning, and the outlet above followed.) On 2026-12-12 the
-  class page linked a 20-player raid view instead of the dungeon view these links use; the
-  dungeon addresses still loaded, and which view the links should use is Riley's call.
-  The drawer and the spec page say the build page is "not Archon's tier list".
+  tier list; it found one that morning, and the outlet above followed.)
+- **Owner decision 2026-12-12, "Switch to raid view".** That day the class page linked a
+  Hyjal Summit (20-player) view instead of the dungeon view above, so `ARCHON_VIEW` is now
+  `20-player/overview/normal/all-bosses` and every link is the spec's "Hyjal Build" page:
+  the most popular talents, consumables, enchants, professions, race and crafted gear in
+  Hyjal over 14 days. All 28 answered with their own "<Spec> <Class> Hyjal Build" title.
+  Archon answers 200 for an address it does not know (with a generic title), so the title
+  is the check. The drawer and the spec page call it "Archon's Hyjal Summit build page" and
+  say it is "not Archon's tier list"; a build test pins the view.
 
 **Warcraft Logs, as read 2026-11-30.**
 - *Website (read in Brave, no challenge).* WCL runs a Forever site at

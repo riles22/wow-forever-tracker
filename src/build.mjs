@@ -193,7 +193,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       notes: lane.notes(s), bugs: lane.bugs(s), takes: watch.takes(s),
       hotfixes: hf.list, hotfixNewer: hf.newer,
       logs: logs.forSpec(s),
-      /* Archon's dungeon build page for the spec (src/archon.mjs): a link, never a letter. */
+      /* Archon's Hyjal Summit build page for the spec (src/archon.mjs): a link, never a letter. */
       archon: archonBuildUrl(s.id)
     };
   });

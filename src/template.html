@@ -891,8 +891,8 @@ p.fine { margin-top: 18px; }
      Archon's tier list (an outlet column since 2026-12-12), it counts as no section, and it
      opens no row by itself. */
   const buildsLine = r => !r.archon ? "" :
-    `<p class="d-ext" data-archon>Builds: <a href="${esc(r.archon)}" rel="noopener noreferrer" aria-label="${esc(`Archon's dungeon build page for ${fullName(r)}`)}">Archon's dungeon build page</a> ` +
-    `<span class="aside">(the most-played talents and gear, from logs; not Archon's tier list, so it changes no letter)</span></p>`;
+    `<p class="d-ext" data-archon>Builds: <a href="${esc(r.archon)}" rel="noopener noreferrer" aria-label="${esc(`Archon's Hyjal Summit build page for ${fullName(r)}`)}">Archon's Hyjal Summit build page</a> ` +
+    `<span class="aside">(the most-played talents and gear in that raid, from logs; not Archon's tier list, so it changes no letter)</span></p>`;
   /* One spec's Warcraft Logs medians, a raid per line, each linked to the WCL page it was
      read from. A spec with no parses in a raid shows a dash, never a guess. */
   const logsSection = r => {

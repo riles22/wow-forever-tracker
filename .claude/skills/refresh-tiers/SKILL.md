@@ -106,13 +106,13 @@ approval. Nothing is pushed to `main`. What changes from the steps above:
   pull request, with the pages it covers. Changing what Archon contributes is a reviewed
   edit (hard rules 2 and 3), never this run's. On 2026-12-12 the lists were DPS, Tank and
   Healer for Hyjal (20-player) and Barrow (10-player), each by Popularity and Throughput.
-  (b) The class page's build paths must use every slug in `ARCHON_SLUGS` once. On
-  2026-12-12 they moved to the view `20-player/overview/normal/all-bosses` while the
-  module's `ARCHON_VIEW` (the dungeon view) still loaded; that difference is known and
-  waits for Riley. Report a renamed, added or missing slug, a view other than those two, or
-  the module's address no longer loading (load one, e.g. Frost Mage's, and check its title
-  says "Dungeon Build"); the module is left as it is. Nothing from the watch is written to
-  `data/`.
+  (b) The class page's build paths must be exactly `builds/<slug>/<ARCHON_VIEW>` for every
+  slug in `ARCHON_SLUGS`. `ARCHON_VIEW` is the Hyjal Summit view
+  (`20-player/overview/normal/all-bosses`) since 2026-12-12, when the class page moved to it
+  and Riley chose to follow. Any difference (a renamed spec, a new view, a missing page)
+  goes in the pull request; the module is left as it is. Archon answers 200 even for an
+  address it does not know, so to check a page, read its title: a real one says
+  "<Spec> <Class> Hyjal Build". Nothing from the watch is written to `data/`.
 - **A morning where no letter moved still commits its reads file.** The page's "lists last
   read" date is that read, and the page's movement keys on the newest read that changed a
   letter (`src/changes.mjs`), so an unchanged read leaves the last real move showing.

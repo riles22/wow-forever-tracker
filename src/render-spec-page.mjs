@@ -169,7 +169,7 @@ function buildsSection(spec) {
   if (!safeHref(spec.archon)) return "";
   return `<section aria-labelledby="h-builds">
 <h2 id="h-builds">Builds</h2>
-<p class="note" data-archon>${link(spec.archon, "Archon's dungeon build page")} for ${esc(spec.spec)} ${esc(spec.class)}: the most-played talents, gear and consumables in Forever dungeons, from Warcraft Logs data. It is not Archon's tier list, so it changes no letter here.</p>
+<p class="note" data-archon>${link(spec.archon, "Archon's Hyjal Summit build page")} for ${esc(spec.spec)} ${esc(spec.class)}: the most-played talents, consumables and gear in Hyjal Summit, from Warcraft Logs data. It is not Archon's tier list, so it changes no letter here.</p>
 </section>`;
 }
 
