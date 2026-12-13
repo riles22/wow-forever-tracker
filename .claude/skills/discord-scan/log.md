@@ -1,5 +1,12 @@
 # discord-scan log (newest first)
 
+## 2026-12-13 UTC — class review after raid unlock
+
+- Reviewed pins in Druid Classic, Classic Hunter Lodge, Paladin Forever and Classic, Priest Classic, Shadow Priest Classic, Rogue Classic, Warlock Classic and Fight Club. Mage Classic had no visible Forever channels. Shaman Classic showed an Enhancement category without accessible Forever discussions. No access settings changed.
+- Hunter forum follow-ups gave no confirmed fix for hunter-feign-death-threat, hunter-pet-claw-autocast or hunter-lone-wolf-resummon. A player reported improvement on Lone Wolf, which is insufficient to close the issue. Both Explosive Trap entries remain fixed by the December 10 Blizzard notes.
+- Druid Classic's bear compendium still warns about druid-powershift-action-bars. Fight Club's patch channel and Vanguard discussion gave no confirmed fix for warrior-vanguard-charge-macro.
+- All five open reports remain open. The latest hotfix day is still December 11. No new notes or bugs met the evidence rules. No role changes or content-filter blocks. Only scan.through changed in the data.
+
 ## 2026-12-09: the seven open bugs re-checked on their servers and back to their reports
 
 - **Not a full scan.** Only the three servers holding open bugs were opened (Classic Hunter
