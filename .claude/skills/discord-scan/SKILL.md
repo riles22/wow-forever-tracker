@@ -62,12 +62,12 @@ validation enforces it. **Unclear** roles never count until Riley decides.
 |---|---|---|---|---|---|---|
 | Druid | Druid Classic ⚠ opens on a honeypot | 253205420225724416 | forever-general, -feral-dps, -feral-tank, -boomkin, -restoration, -pvp, and three staff-written compendiums (-bear-, -boomkin-, -resto-compendium) | "<Spec> Theorycrafter" (Balance, Feral, Resto) | Moonglade Security (moderators), form and game roles | Face of the Moonkin Community |
 | Hunter | Classic Hunter Lodge | 253213664708919296 | forever-pve, -bm, -mm, -sv, -pvp, -game-updates, and the **forever-bug-reporting forum** | Theorycrafter | Moderator, Big Game Hunter (owner), Top Weaver | Data Science Lab Rat |
-| Mage | Mage Classic | 253212375790911489 | none visible (probably opt-in) | — | — | — |
+| Mage | Mage Classic | 253212375790911489 | No Forever channels visible at last check. Recheck for new channels or pins before skipping. | — | — | — |
 | Paladin | Paladin Forever and Classic ⚠ has `do-not-text-here` | 253215035613118467 | wf-general, wf-dps, wf-holy, wf-protection, wf-leveling, wf-gold-farming | none seen | Admin, Moderator, spec roles (self-assigned) | — |
 | Priest | Priest Classic ⚠ opens on `do-not-talk-in-here` | 253201874683953162 | general-forever, shadow-check-pins-for-prebis, healing-forever, pvping-forever | Expert | Mod, spec and faction roles | — |
 | Priest (Shadow) | Shadow Priest Classic ⚠ opens on `do-not-post-here-spam-bait` | 893677259905437717 | forever-faq, -pve, -offspec, -pvp, -sim-updates, -theorycraft | Expert, Guide Writer | Owner, Admin | Trusted Content Creator, Contributor |
 | Rogue | Rogue Classic | 253211161850281995 | forever-pve, -pvp, -faq-guides, -sim-updates, -tc-and-research | none seen | Admin, Moderator, spec roles | — |
-| Shaman | Shaman Classic | 260297137554849794 | one category visible ("Enhancement Forever"; probably opt-in) | — | — | — |
+| Shaman | Shaman Classic | 260297137554849794 | Start at [#wowhead-webhook](https://discord.com/channels/260297137554849794/564129734431342603). Check server pins and visible Forever channels, including Enhancement Forever. The news feed alone does not count as a review. | — | — | — |
 | Warlock | Warlock Classic | 253210018697052162 | forever-pve, -sims-and-numbers, -resources, -questions, -research | Brain | Doomguard (Admin), Infernal (Moderator) | Warlock Trainer, Contributor |
 | Warrior | Fight Club | 383596811517952002 | forever-faq, -fury, -arms, -prot, -mechanics, -sims-info, -weekly-patch-notes | Big Brained | Dad Gamer, Fight Club Premium | the Shill roles (Useful, Haste, Strength, Data, Defense, Agi) |
 
