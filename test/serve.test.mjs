@@ -41,6 +41,24 @@ test("the preview server serves a spec page only when its name has the page shap
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("preview only serves the three role pages present in the built roles folder", () => {
+  const root = mkdtempSync(join(tmpdir(), "forever-roles-"));
+  try {
+    assert.equal(fileFor("/roles/dps.html", root), null);
+    const folder = join(root, "dist", "roles");
+    mkdirSync(folder, { recursive: true });
+    for (const name of ["dps", "tank", "healer"]) {
+      writeFileSync(join(folder, name + ".html"), "<html></html>");
+      assert.deepEqual(fileFor("/roles/" + name + ".html", root), ["roles/" + name + ".html", HTML]);
+    }
+    writeFileSync(join(folder, "extra.html"), "ignored");
+    for (const path of ["/roles/", "/roles/extra.html", "/roles/DPS.html", "/roles/dps.html/",
+      "/roles/sub/tank.html", "/roles/..%2Fdps.html", "/roles/healer.htm"]) {
+      assert.equal(fileFor(path, root), null, path);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("with no dist/specs folder a spec-page path is a 404, not an error", () => {
   const root = mkdtempSync(join(tmpdir(), "forever-serve-empty-"));
   try {

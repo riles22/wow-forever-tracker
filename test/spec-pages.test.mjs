@@ -11,8 +11,9 @@ import { join } from "node:path";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, staticGridHtml, sitemapXml, SITE_URL,
   PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN } from "../src/build.mjs";
-import { specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, esc, dayText,
+import { specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, roleDateNotes, esc, dayText,
   SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
+import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
@@ -175,12 +176,34 @@ test("spec pages: each outlet's row carries that list's own dates and link, and 
       assert.equal(row.includes("pre-raid"), Boolean(P.raids && P.raids.before > 0 && pg.raid === "before"), `${spec.id} ${src.id}: the pre-raid tag follows the payload`);
       if (spec.ratings[src.id] == null) assert.ok(row.includes("not on this list"));
     }
-    assert.equal(html.includes("data-raid"), Boolean(P.raids && P.raids.before > 0));
+    const notes = roleDateNotes(spec.role, P);
+    assert.equal(html.includes("data-list-dates"), Boolean(notes));
+    if (notes) assert.ok(html.includes(notes), `${spec.id}: only this role's dates`);
     assert.equal(html.includes("data-hotfix"), Boolean(spec.hotfixNewer?.sources?.length), `${spec.id}: the hotfix line follows the payload`);
     const dates = lists.map(src => src.pages.find(pg => pg.role === spec.role).snapshot).sort();
     assert.ok(html.includes(dates[0] === dates.at(-1) ? `Lists checked ${stamp(dates[0])}`
       : `List checks span ${stamp(dates[0])} to ${stamp(dates.at(-1))}`));
   }
+});
+
+test("letter age uses the role's own check and changelog, never the page date or a newer check elsewhere", () => {
+  const d = structuredClone(data);
+  d.sources.raids = { unlock: "2026-12-09", name: "Raid post", url: "https://news.blizzard.com/x" };
+  const sources = d.sources.sources;
+  for (const src of sources) for (const pg of src.pages) {
+    Object.assign(pg, { snapshot: "2026-12-12", pageDate: "2026-12-09", listChanged: "2026-12-09" });
+  }
+  const tank = sources.filter(s => s.pages.some(p => p.role === "Tank"));
+  const first = tank[0].pages.find(p => p.role === "Tank");
+  Object.assign(first, { snapshot: "2026-12-11", listChanged: "2026-11-13" });
+  tank[1].pages.find(p => p.role === "Tank").listChanged = null;
+  const payload = buildPayload(d);
+  const note = roleDateNotes("Tank", payload);
+  assert.ok(note.includes(tank[0].name) && note.includes("28 days before the") && note.includes("Dec 11, 2026"));
+  assert.ok(note.includes(`No letter-change date from ${tank[1].name}.`));
+  assert.equal(roleDateNotes("DPS", payload), "", "unlock day is not pre-raid");
+  first.listChanged = "2026-12-09";
+  assert.equal(roleDateNotes("Tank", buildPayload(d)), `No letter-change date from ${tank[1].name}.`);
 });
 
 test("a spec's list dates describe only its role, including partial refreshes", () => {
@@ -240,6 +263,7 @@ test("spec pages: one Archon link per page, the payload's own address, and no se
 test("spec pages: own title, description, canonical address and Open Graph tags, a script-free policy, and a way back to the spec's row", () => {
   const plan = specPagePlan(P);
   const pages = renderSpecPages(P, { siteUrl: SITE_URL });
+  const rolePages = renderRolePages(P, { siteUrl: SITE_URL }).map(p => "../" + p.name);
   const tag = (html, re) => html.match(re)?.[1];
   const titles = new Set(), descriptions = new Set();
   pages.forEach(({ name, html }, i) => {
@@ -296,7 +320,7 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.match(spec.id, /^[a-z0-9-]+$/, "an id the tracker's hash reader accepts");
     /* Every other page it links is one the build writes, by a name relative to specs/. */
     const local = [...html.matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1]).filter(h => !/^https:\/\//.test(h) && !h.startsWith("#"));
-    const known = new Set(["../index.html", back, ...plan.map(p => `${p.slug}.html`)]);
+    const known = new Set(["../index.html", back, ...rolePages, ...plan.map(p => `${p.slug}.html`)]);
     for (const href of local) assert.ok(known.has(href), `${name} links ${href}, which no build writes`);
     assert.ok(!local.includes(`${plan[i].slug}.html`), "a page does not list itself");
   });
@@ -374,12 +398,14 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
     for (const slug of RETAIL_LINKED_PAGES) assert.ok(onDisk.includes(`${slug}.html`), `${slug}: the retail tracker links to this page`);
     const xml = readFileSync(join(out, "sitemap.xml"), "utf8");
     const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
-    assert.deepEqual(locs.sort(), [SITE_URL, ...onDisk.map(f => `${SITE_URL}${SPEC_PAGE_DIR}/${f}`)].sort());
+    assert.deepEqual([...built.rolePages].sort(), ["roles/dps.html", "roles/healer.html", "roles/tank.html"]);
+    assert.deepEqual(locs.sort(), [SITE_URL, ...onDisk.map(f => `${SITE_URL}${SPEC_PAGE_DIR}/${f}`), ...built.rolePages.map(n => SITE_URL + n)].sort());
     assert.equal(xml.split("<lastmod>").length - 1, locs.length);
-    assert.deepEqual(built.pages, ["index.html", ...built.specPages]);
+    assert.deepEqual(built.pages, ["index.html", ...built.specPages, ...built.rolePages]);
     for (const name of built.pages) assert.ok(existsSync(join(out, ...name.split("/"))), `${name} is on disk`);
     /* What is on disk is what the renderers return, and the tracker page is the same build. */
     for (const { name, html } of renderSpecPages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
+    for (const { name, html } of renderRolePages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
     assert.equal(readFileSync(join(out, "index.html"), "utf8"), page);
     assert.equal(xml, sitemapXml(built.pages, P.latestSnapshot));
   } finally { rmSync(out, { recursive: true, force: true }); }

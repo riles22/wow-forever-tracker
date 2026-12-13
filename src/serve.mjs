@@ -1,12 +1,14 @@
 /* Preview dist/ at http://localhost:8318 (the retail tracker uses 8317). Serves only
-   the built page, its images, robots.txt and sitemap.xml, each by name, and the spec pages
-   under /specs/; run `npm run build` first. */
+   the built page, its images, robots.txt and sitemap.xml, each by name, and the pages
+   under /specs/ and /roles/; run `npm run build` first. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "./load.mjs";
+import { ROLES } from "./normalize.mjs";
+import { rolePath } from "./render-role-pages.mjs";
 import { STATIC_ASSETS } from "./build.mjs";
 import { INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 
@@ -25,20 +27,22 @@ const FILES = {
    same rule is applied another way: a request names one only by matching the page-name
    shape, and the file then read is the entry of that name in the folder's own listing,
    never the request's text. */
-const SPEC_PAGE = /^\/specs\/([a-z0-9]+(?:-[a-z0-9]+)*\.html)$/;
-function specPage(pathname, root) {
-  const wanted = SPEC_PAGE.exec(pathname)?.[1];
-  if (!wanted) return null;
-  let names = [];
-  try { names = readdirSync(join(root, "dist", "specs")); } catch { /* no folder: not built yet */ }
-  const listed = names.find(name => name === wanted);
-  return listed ? [`specs/${listed}`, HTML] : null;
+const ROLE_PATHS = new Set(ROLES.map(role => "/" + rolePath(role)));
+function contentPage(pathname, root) {
+  const match = /^\/(specs|roles)\/([a-z0-9]+(?:-[a-z0-9]+)*\.html)$/.exec(pathname);
+  if (!match) return null;
+  const [, folder, wanted] = match;
+  if (folder === "roles" && !ROLE_PATHS.has(pathname)) return null;
+  let files = [];
+  try { files = readdirSync(join(root, "dist", folder), { withFileTypes: true }); } catch { /* not built yet */ }
+  const listed = files.find(entry => entry.isFile() && entry.name === wanted);
+  return listed ? [`${folder}/${listed.name}`, HTML] : null;
 }
 
 /** The file a request path is answered with, as [name under dist/, content type], or null
     for a 404. Nothing falls back to the tracker page. */
 export function fileFor(pathname, root = ROOT) {
-  return (Object.hasOwn(FILES, pathname) ? FILES[pathname] : null) ?? specPage(pathname, root);
+  return (Object.hasOwn(FILES, pathname) ? FILES[pathname] : null) ?? contentPage(pathname, root);
 }
 
 /* Listens only when run directly (`npm run serve`), so a test can import fileFor. */

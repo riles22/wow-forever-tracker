@@ -6,7 +6,7 @@ name: Deploy to GitHub Pages
 # an outlet: the letters only change when a refresh is committed.
 #
 # The verify job reads the public address back and fails unless it serves the page this run
-# built, byte for byte, and then every spec page under specs/ the same way. An upload that
+# built, byte for byte, and then every spec and role page the same way. An upload that
 # succeeded is not proof the site changed: a stale cache, a wrong custom domain or a Pages
 # setting can each leave the old page up.
 
@@ -31,7 +31,8 @@ jobs:
       contents: read
     outputs:
       page_sha256: ${{ steps.hash.outputs.sha256 }}
-      spec_pages: ${{ steps.spec-hashes.outputs.manifest }}
+      content_pages: ${{ steps.page-hashes.outputs.manifest }}
+      expected_specs: ${{ steps.page-hashes.outputs.expected_specs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,18 +49,26 @@ jobs:
       - name: Hash the page
         id: hash
         run: echo "sha256=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      # One line per spec page, "<sha256>  specs/<name>.html". The line is written here, not
-      # taken from sha256sum, whose own separator differs between platforms.
-      - name: Hash the spec pages
-        id: spec-hashes
+      # Require every roster page and the three role pages before uploading.
+      - name: Hash the spec and role pages
+        id: page-hashes
         run: |
+          expected="$(node -p 'require("./data/specs.json").length')"
           cd dist
+          specs=(specs/*.html)
+          if [ "${#specs[@]}" != "$expected" ]; then
+            echo "::error::Expected ${expected} spec pages, found ${#specs[@]}."
+            exit 1
+          fi
           {
-            echo "manifest<<END_OF_SPEC_PAGES"
-            for page in specs/*.html; do
-              echo "$(sha256sum "$page" | cut -d' ' -f1)  ${page}"
+            echo "expected_specs=$expected"
+            echo "manifest<<END_OF_PAGES"
+            for page in "${specs[@]}" roles/dps.html roles/tank.html roles/healer.html; do
+              test -s "$page"
+              digest="$(sha256sum "$page" | cut -d' ' -f1)"
+              echo "${digest}  ${page}"
             done
-            echo "END_OF_SPEC_PAGES"
+            echo "END_OF_PAGES"
           } >> "$GITHUB_OUTPUT"
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -116,19 +125,21 @@ jobs:
           done
           echo "::error::${SITE} does not serve the page this run built. The upload succeeded; the site did not change."
           exit 1
-      # The same check for every spec page. The list comes from the build job as text, so
-      # each line must have the exact shape of a hash and a spec page's name before any of
-      # it reaches a request; a list with no page, or with any other line, fails.
-      - name: Check every served spec page is the one this run built
+      # Verify the complete set of distinct, allowed paths before requesting any page.
+      - name: Check every served spec and role page against its build hash
         env:
-          PAGES: ${{ needs.build.outputs.spec_pages }}
+          PAGES: ${{ needs.build.outputs.content_pages }}
+          EXPECTED_SPECS: ${{ needs.build.outputs.expected_specs }}
           SITE: https://forever.wowspectracker.com/
         run: |
           printf '%s\n' "$PAGES" | grep -v '^$' > pages.txt || true
           total="$(wc -l < pages.txt)"
-          shaped="$(grep -Ec '^[0-9a-f]{64}  specs/[a-z0-9]+(-[a-z0-9]+)*\.html$' pages.txt || true)"
-          if [ "$total" -eq 0 ] || [ "$shaped" != "$total" ]; then
-            echo "::error::The build job passed ${total} line(s) for the spec pages and ${shaped} have the shape of a hash and a page name."
+          specs="$(grep -Ec '^[0-9a-f]{64}  specs/[a-z0-9]+(-[a-z0-9]+)*\.html$' pages.txt || true)"
+          roles="$(grep -Ec '^[0-9a-f]{64}  roles/(dps|tank|healer)\.html$' pages.txt || true)"
+          unique="$(cut -d' ' -f3 pages.txt | sort -u | wc -l)"
+          if [ "$specs" = 0 ] || [ "$specs" != "$EXPECTED_SPECS" ] || [ "$roles" != 3 ] ||
+             [ "$total" != "$((specs + roles))" ] || [ "$total" != "$unique" ]; then
+            echo "::error::Invalid page hashes. Expected ${EXPECTED_SPECS} spec pages and three role pages, each listed once."
             exit 1
           fi
           for try in 1 2 3 4 5 6; do
@@ -145,12 +156,12 @@ jobs:
               fi
             done < pages.txt
             if [ "$wrong" -eq 0 ]; then
-              echo "Try ${try}: all ${total} spec pages are the ones this run built."
+              echo "Try ${try}: all ${total} spec and role pages are the ones this run built."
               exit 0
             fi
             sleep 20
           done
-          echo "::error::${wrong} of ${total} spec pages under ${SITE}specs/ are not the ones this run built."
+          echo "::error::${wrong} of ${total} spec and role pages under ${SITE} are not the ones this run built."
           exit 1
 
   # IndexNow (src/indexnow.mjs): tell Bing, and the engines that share its index, which

@@ -77,7 +77,7 @@ const roleGroup = role => ROLE_GROUP[role] ?? `${role} specs`;
 const tierClass = tier => { const s = String(tier), key = s[0] + (s.endsWith("+") ? "p" : ""); return /^[A-Z]p?$/.test(key) ? ` t-${key}` : ""; };
 /* data-letter is what the tests read a letter by: "lede", "cons", or an outlet's id. It
    carries the letter's identity, never the letter. */
-const letterChip = (tier, key) => tier == null
+export const letterChip = (tier, key) => tier == null
   ? `<span class="none" data-letter="${esc(key)}"><span aria-hidden="true">—</span><span class="vh">not rated</span></span>`
   : `<span class="tier${tierClass(tier)}" data-letter="${esc(key)}">${esc(tier)}</span>`;
 
@@ -86,7 +86,24 @@ const listsFor = (spec, payload) => (payload.sources ?? [])
   .map(source => ({ source, page: (source.pages ?? []).find(p => p.role === spec.role) }))
   .filter(x => x.page);
 const rankedIn = (payload, role) => (payload.specs ?? []).filter(s => s.role === role && s.rank != null).length;
-const raidNote = payload => payload.raids && payload.raids.before > 0 ? payload.raids : null;
+
+// Only the outlet's own letter changelog can date a revision. The page date
+// can move without changing a letter, and one outlet can have three different cuts.
+export function roleDateNotes(role, payload) {
+  const lists = listsFor({ role }, payload);
+  const early = lists.filter(({ page }) => page.raid === "before");
+  const missing = lists.filter(({ page }) => !page.listChanged).map(({ source }) => esc(source.name));
+  const parts = [];
+  for (const { source, page } of early) {
+    const age = page.ageAtCheck == null ? "" : `, ${plural(page.ageAtCheck, "day")} before the ${time(page.snapshot)} check`;
+    parts.push(`${esc(source.name)} last reported a letter change on ${time(page.listChanged)}${age}.`);
+  }
+  if (early.length && payload.raids) {
+    parts.push(`Raid unlock was ${time(payload.raids.unlock)} (${link(payload.raids.url, esc(payload.raids.name))}).`);
+  }
+  if (missing.length) parts.push(`No letter-change date from ${joinWords(missing)}.`);
+  return parts.join(" ");
+}
 
 // A successful read for one role cannot date the other roles or a held list.
 function listCheckDates(spec, payload) {
@@ -97,7 +114,7 @@ function listCheckDates(spec, payload) {
 }
 
 function ratingsSection(spec, payload) {
-  const c = spec.consensus, raid = raidNote(payload);
+  const c = spec.consensus, dateNotes = roleDateNotes(spec.role, payload);
   const consRow = `<tr class="consrow"><th scope="row">Consensus</th><td>${letterChip(c?.tier, "cons")}` +
     (c ? `<span class="score">${esc(c.score)}</span>${c.split ? `<span class="flag"><span aria-hidden="true">⚑</span><span class="vh">outlets split</span></span>` : ""}` : "") +
     `</td><td class="when">${c ? `the mean of ${plural(c.count, "list")}` : "no list rates this spec"}</td></tr>`;
@@ -111,7 +128,7 @@ function ratingsSection(spec, payload) {
     return `<tr data-list="${esc(source.id)}"><th scope="row">${esc(source.name)}` +
       (safeHref(page.url) ? `<span class="when">${link(page.url, esc(page.label ?? "the list"))}</span>` : "") + `</th>` +
       `<td>${letterChip(tier, source.id)}${tier == null ? `<span class="when">not on this list</span>` : ""}` +
-      (raid && page.raid === "before" ? `<span class="pretag">pre-raid</span>` : "") + `</td>` +
+      (page.raid === "before" ? `<span class="pretag">pre-raid</span>` : "") + `</td>` +
       `<td class="when">${dates}</td></tr>`;
   }).join("\n");
 
@@ -134,8 +151,8 @@ ${rows}
 </tbody>
 </table>
 <p class="note">A plus marks a half step toward the next higher tier. No outlet prints a plus.${payload.spreadThreshold != null ? ` <span class="flag">⚑</span> marks outlets ${esc(payload.spreadThreshold)} or more points apart.` : ""} "Letters changed" is the newest entry in the outlet's own changelog that moved a letter. Some outlets publish no changelog.</p>` +
-    (raid ? `\n<p class="note" data-raid><b>Raid unlock: ${time(raid.unlock)}</b> (${link(raid.url, esc(raid.name))}). A list whose letters last changed before that day was written before anyone had raided, so its letters are predictions. <span class="pretag">pre-raid</span> marks each one.</p>` : "") +
-    (hn && hn.sources?.length ? `\n<p class="note" data-hotfix><b>Changed by a Blizzard hotfix ${time(hn.date)}</b>, after these lists were dated: ${joinWords(hn.sources.map(dated))}. Their letters may not reflect it yet.</p>` : "") + `
+    (dateNotes ? `\n<p class="note" data-list-dates>${dateNotes}</p>` : "") +
+    (hn && hn.sources?.length ? `\n<p class="note" data-hotfix><b>Blizzard hotfix on ${time(hn.date)}</b> after the page dates for ${joinWords(hn.sources.map(dated))}. Check the tracker for the affected abilities and ranks.</p>` : "") + `
 </section>`;
 }
 
@@ -235,22 +252,29 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
 <p class="cta"><a class="open" href="${esc(meta.trackerHref)}">Open ${esc(meta.name)} in the tracker</a>` +
     `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>`;
 
+  const roleLink = `<p class="note"><a href="../roles/${esc(spec.role.toLowerCase())}.html">Compare all ${esc(roleGroup(spec.role))} in the ${esc(spec.role)} tier list</a></p>`;
+  const body = [lede, roleLink, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n");
+  return renderStaticPage(template, siteUrl, payload, meta, entry.label, spec.role, body);
+}
+
+/** Spec and role pages share the same navigation, privacy settings and script-free policy. */
+export function renderStaticPage(template, siteUrl, payload, meta, label, role, body) {
   const tokens = {
     __TITLE__: esc(meta.title),
     __DESCRIPTION__: esc(meta.description),
     __URL__: esc(meta.url),
     __SITE__: esc(siteUrl),
     __SPEC__: esc(meta.name),
-    __BREADCRUMB__: esc(entry.label),
-    __ROLE__: esc(spec.role),
+    __BREADCRUMB__: esc(label),
+    __ROLE__: esc(role),
     __PATCH__: esc(payload.patch?.label ?? ""),
     __PATCH_READ__: validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated",
     __TRACKER_HREF__: esc(meta.trackerHref),
     /* The page has no script, so its visit is counted by a 1x1 image (src/analytics.mjs):
        this page's own path on the site, and for the dashboard the name its links show,
        which carries the role where a spec has two pages. */
-    __VISIT_PIXEL__: visitPixelHTML(new URL(meta.url).pathname, entry.label),
-    __BODY__: [lede, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n")
+    __VISIT_PIXEL__: visitPixelHTML(new URL(meta.url).pathname, label),
+    __BODY__: body
   };
   for (const token of Object.keys(tokens)) {
     if (!template.includes(token)) throw new Error(`spec-page-template.html is missing the ${token} placeholder`);

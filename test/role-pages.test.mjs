@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { loadData } from "../src/load.mjs";
+import { buildPayload, renderHtml, SITE_URL } from "../src/build.mjs";
+import { renderRolePages } from "../src/render-role-pages.mjs";
+import { specPagePlan, dayText, esc } from "../src/render-spec-page.mjs";
+import { logsFixture } from "./fixtures/warcraftlogs.mjs";
+
+const data = loadData();
+const P = buildPayload({ ...data, warcraftlogs: logsFixture(data.specs) });
+const pages = p => renderRolePages(p, { siteUrl: SITE_URL });
+const rows = html => [...html.matchAll(/<tr data-spec="([^"]+)">([\s\S]*?)<\/tr>/g)].map(([, id, cells]) => ({ id, cells }));
+
+test("role pages: each canonical sitemap address is linked from the tracker and both other roles", () => {
+  const tracker = renderHtml(readFileSync(new URL("../src/template.html", import.meta.url), "utf8"), P);
+  const rendered = pages(P);
+  assert.deepEqual(rendered.map(p => p.name).sort(), ["roles/dps.html", "roles/healer.html", "roles/tank.html"]);
+  for (const { name, html } of rendered) {
+    assert.ok(tracker.includes(`href="${name}"`), name);
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}${name}">`), name);
+    assert.doesNotMatch(html, /<script\b/i);
+    for (const other of rendered) assert.equal(html.includes(`href="../${other.name}"`), other.name !== name);
+  }
+});
+
+test("role pages: every ranked spec links to its own role's page and shows the tracker's grades, eligible lists and dates", () => {
+  const plan = specPagePlan(P);
+  for (const { name, html } of pages(P)) {
+    const role = P.roles.find(r => name === `roles/${r.toLowerCase()}.html`);
+    const lists = P.sources.filter(s => s.pages.some(pg => pg.role === role));
+    const expected = plan.filter(p => p.spec.role === role);
+    const rendered = rows(html);
+    assert.equal(rendered.length, expected.length, name);
+    assert.match(html, new RegExp(`aria-label="${role} PvE rankings"`));
+    for (const { spec, name: file, label } of expected) {
+      const { cells } = rendered.find(r => r.id === spec.id);
+      assert.ok(cells.startsWith(`<td>${spec.rank ?? "—"}</td>`), spec.id);
+      assert.ok(cells.includes(`href="../${file}">${esc(label)}</a>`), spec.id);
+      if (spec.consensus) {
+        assert.ok(cells.includes(`data-letter="${spec.id}">${spec.consensus.tier}</span>`), spec.id);
+        assert.ok(cells.includes(`<small>${spec.consensus.score}/100</small>`), spec.id);
+      }
+      assert.equal(cells.includes("Lists disagree"), Boolean(spec.consensus?.split), spec.id);
+      const votes = [...cells.matchAll(/<span class="vote">([^<]*) <b>([^<]*)<\/b>/g)].map(m => m.slice(1));
+      assert.deepEqual(votes, lists.map(s => [esc(s.name), spec.ratings[s.id] ?? "—"]), spec.id);
+    }
+    for (const source of lists) {
+      const list = source.pages.find(p => p.role === role);
+      assert.ok(html.includes(`href="${esc(list.url)}"`), list.url);
+      assert.ok(html.includes(`checked ${dayText(list.snapshot) ?? "date unavailable"}${list.pageDate ? " · page dated " + dayText(list.pageDate) : ""} · last letter change ${dayText(list.listChanged) ?? "not stated"}`));
+    }
+    if (role === "Tank") {
+      assert.doesNotMatch(html, /Test Hall|Test Keep/);
+    } else {
+      for (const raid of P.logs.raids) {
+        const leaders = expected.filter(p => p.spec.logs.some(l => l.raid === raid.name && l.rank === 1));
+        const summary = html.split(`<li><b>${raid.name}</b>`)[1].split("</li>")[0];
+        assert.deepEqual([...summary.matchAll(/href="\.\.\/([^"]+)"/g)].map(m => m[1]).sort(), leaders.map(p => p.name).sort());
+      }
+    }
+  }
+});
+
+test("role pages: ties share first place, the next rank skips to third, missing grades never turn into votes", () => {
+  const d = structuredClone(data);
+  const dps = d.specs.filter(s => s.role === "DPS");
+  for (const spec of d.specs) spec.ratings = {};
+  dps[0].ratings.wowhead = dps[1].ratings.wowhead = "S";
+  dps[2].ratings.wowhead = "A";
+  const p = buildPayload({ ...d, warcraftlogs: null });
+  const html = pages(p).find(pg => pg.name === "roles/dps.html").html;
+  const ranking = rows(html);
+  assert.deepEqual(ranking.slice(0, 2).map(r => r.id).sort(), dps.slice(0, 2).map(s => s.id).sort());
+  assert.equal(ranking[2].id, dps[2].id);
+  assert.deepEqual(ranking.slice(0, 4).map(r => r.cells.match(/^<td>([^<]+)</)[1]), ["1", "1", "3", "—"]);
+  const intro = html.match(/<p class="lede">([^\n]+)/)[1];
+  assert.match(intro, /Tied for first/);
+  for (const s of dps.slice(0, 2)) assert.ok(intro.includes(s.spec + " " + s.class));
+  assert.match(ranking[0].cells, /100\/100/);
+  assert.match(ranking[3].cells, /not rated/);
+  assert.doesNotMatch(ranking[3].cells, /\/100/);
+  assert.match(pages(p).find(pg => pg.name === "roles/tank.html").html, /No grades are available yet/);
+});
+
+test("role pages: escape names and ratings and omit unsafe list links", () => {
+  const p = structuredClone(P);
+  const spec = p.specs.find(s => s.role === "DPS");
+  const source = p.sources.find(s => s.pages.some(pg => pg.role === "DPS"));
+  const marker = '<img src=x alt="A & B">';
+  spec.spec = marker;
+  source.name = marker;
+  spec.ratings[source.id] = marker;
+  source.pages.find(pg => pg.role === "DPS").url = "javascript:alert(1)";
+  const { html } = pages(p).find(pg => pg.name === "roles/dps.html");
+  assert.doesNotMatch(html, /<img src=x|javascript:alert/);
+  const safe = "&lt;img src=x alt=&quot;A &amp; B&quot;&gt;";
+  assert.ok(html.includes(`${safe} ${spec.class}`));
+  assert.ok(html.includes(`${safe} <b>${safe}</b>`));
+});

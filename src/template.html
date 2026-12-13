@@ -215,6 +215,10 @@ button { font-family: inherit; }
 section.role { margin-top: 18px; }
 section.role > h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; }
 section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--ink-faint); }
+.role-dates { margin: 0 0 7px; color: var(--ink-dim); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.role-dates strong, .take .timing { color: var(--v-mix); }
+.take .timing, .d-sec .take-scope, .hf-context { display: block; font-size: 12px; line-height: 1.5; margin: 3px 0; }
+.d-sec .take-scope, .hf-context { color: var(--ink-dim); margin-bottom: 8px; }
 .matrix { border: 1px solid var(--edge); border-radius: 12px; overflow: clip; background: var(--bg-2); }
 .head, .row {
   display: grid; align-items: center; gap: 8px; padding: 5px 12px;
@@ -430,6 +434,8 @@ footer p a, .notlisted a, .howto-in a { display: inline-block; padding: 4px 0; t
 p.fine { margin-top: 18px; }
 /* The build's list of every spec's own page, folded. It is not drawn by the script, so it
    is in the page with scripts on and off. */
+.rolelinks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 24px; font-size: 13px; }
+.rolelinks a { display: inline-block; padding-block: 8px; text-decoration: underline; text-underline-offset: 3px; }
 .specnav { margin-top: 14px; font-size: 13px; color: var(--ink-dim); }
 .specpages > summary { cursor: pointer; color: var(--ink); font-weight: 600; min-height: 24px; }
 .specpages > summary span { font-weight: 400; color: var(--ink-faint); margin-left: 6px; }
@@ -556,6 +562,7 @@ p.fine { margin-top: 18px; }
   <div class="strips"><div id="changes"></div><div id="hotfixes"></div></div>
   <!-- Until the script draws the grid, this holds the build's plain table of every spec. -->
   <div id="tables">__STATIC_GRID__</div>
+  <nav class="rolelinks" aria-label="PvE tier lists by role">__ROLE_LINKS__</nav>
   <footer id="sources" role="contentinfo"></footer>
   <nav class="specnav" aria-label="Spec pages">__SPEC_PAGE_LINKS__</nav>
 </main>
@@ -669,9 +676,8 @@ p.fine { margin-top: 18px; }
   const hfBody = e => esc(e.summary ?? `${plural(e.lines, "change line")} in Blizzard's post, not summarised yet.`) +
     (e.edited ? ` <span class="aside">Blizzard edited the post after this was written.</span>` : "");
 
-  /* The raid unlock, while any list's own changelog still shows its letters last changing
-     before it: those letters were written before anyone had raided. Counted by the build
-     from the pages' dates, so nothing here reads a clock and the wording has no tense. */
+  /* A changelog dates the last reported revision. It can't establish when a
+     list was last reviewed or whether an outlet made an undocumented edit. */
   const RAID = P.raids && P.raids.before > 0 ? P.raids : null;
   /* The note must not cost the tables a line, so while it shows it takes the place of the
      read date here. From 760px the status line above still gives that date; on a phone it
@@ -679,10 +685,6 @@ p.fine { margin-top: 18px; }
      360 to 430px wide: the line is shorter than the one it replaces at every width. */
   const partial = P.readCoverage.missing.length > 0;
   const readLabel = partial ? `${P.readCoverage.current} of ${P.readCoverage.total} lists read` : "Lists last read";
-  const readLine = RAID && !partial ? "" : `<span class="fn-read">${readLabel} ${esc(fmtDate(P.latestSnapshot))}.</span>`;
-  const raidLine = RAID
-    ? ` <span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b><span class="sn-x">: ${RAID.before} of ${RAID.of} lists last changed before it</span>.</span>`
-    : "";
 
   $("scorenote").innerHTML =
     `<b>Consensus 0–100</b>: the mean of the outlets' letters<span class="sn-x"> (${scaleLine}), shown as the nearest half letter</span>. ` +
@@ -694,15 +696,22 @@ p.fine { margin-top: 18px; }
   // Show the selected role's own dates. One outlet may update its three lists weeks apart.
   function showDates() {
     const all = state.role === "All";
+    const pagesForRole = P.sources.flatMap(s => s.pages.filter(p => all || p.role === state.role));
+    const before = pagesForRole.filter(p => p.raid === "before").length;
+    const readLine = before && !partial ? "" : `<span class="fn-read">${readLabel} ${esc(fmtDate(P.latestSnapshot))}.</span>`;
+    const raidLine = RAID && before
+      ? ` <span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b><span class="sn-x">: ${before} of ${pagesForRole.length} lists last reported changes before it</span>.</span>`
+      : "";
     const dates = P.sources.flatMap(s => {
       const pages = s.pages.filter(p => all || p.role === state.role);
       if (!pages.length) return [];
-      return [{ name: s.name, date: pages.map(p => p.listChanged).filter(Boolean).sort().at(-1) }];
+      const changes = pages.map(p => p.listChanged).filter(Boolean).sort();
+      return [{ name: s.name, date: changes[0], last: changes.at(-1) }];
     });
     const dated = dates.filter(x => x.date), unknown = dates.filter(x => !x.date).map(x => x.name);
     const extra = unknown.length ? esc(listOf(unknown)) + " not stated" : "";
-    $("freshnote").innerHTML = `<b>${all ? "Latest letter changes" : esc(state.role) + " letter changes"}</b>: ` +
-      dated.map(s => `${esc(s.name)} ${esc(fmtShort(s.date))}`).join(" · ") +
+    $("freshnote").innerHTML = `<b>${all ? "Letter changes by role" : esc(state.role) + " letter changes"}</b>: ` +
+      dated.map(s => `${esc(s.name)} ${esc(fmtShort(s.date))}${s.last !== s.date ? "–" + esc(fmtShort(s.last)) : ""}`).join(" · ") +
       (extra ? (dated.length ? `<span class="fn-un"> · ${extra}</span>` : extra) : "") +
       "." + (readLine ? " " + readLine : "") + raidLine;
   }
@@ -716,7 +725,7 @@ p.fine { margin-top: 18px; }
     `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
     (RAID
       ? `<p><b>Raid unlock: ${esc(fmtDate(RAID.unlock))}</b> (<a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a>). ` +
-        `A list whose letters last changed before that day was written before anyone had raided, so its letters are predictions. ` +
+        `The pre-raid tag means the last documented letter change predates the unlock. A page update does not establish that the grades changed. ` +
         `By their own changelogs that is ${RAID.before} of ${RAID.of} lists` +
         (RAID.unstated ? `; ${RAID.unstated} more ${RAID.unstated === 1 ? "does" : "do"} not say when ${RAID.unstated === 1 ? "its" : "their"} letters last changed` : "") +
         `. The footer marks each one.</p>`
@@ -848,7 +857,26 @@ p.fine { margin-top: 18px; }
   const qualFor = (s, role) => {
     const page = s.pages.find(p => p.role === role);
     if (!page) return "no list";
-    return page.listChanged ? `changed ${fmtShort(page.listChanged)}` : "no changelog";
+    return page.listChanged ? `changed ${fmtShort(page.listChanged)}` : "date unstated";
+  };
+  // Column headings disappear on phones. Keep the role's exceptions visible
+  // beside its table at every width, including an outlet without a changelog.
+  const roleDateLine = role => {
+    const early = [], unknown = [];
+    for (const source of P.sources) {
+      const page = source.pages.find(p => p.role === role);
+      if (!page) continue;
+      if (!page.listChanged) unknown.push(esc(source.name));
+      else if (page.raid === "before") {
+        const age = page.ageAtCheck == null ? "" : ` (${plural(page.ageAtCheck, "day")} before the ${esc(fmtShort(page.snapshot))} check)`;
+        early.push(`${esc(source.name)} ${esc(fmtShort(page.listChanged))}${age}`);
+      }
+    }
+    const notes = [
+      early.length ? `<strong>Pre-raid letter changes</strong> · ${early.join(" · ")}.` : "",
+      unknown.length ? `No letter-change date from ${listOf(unknown)}.` : ""
+    ].filter(Boolean);
+    return notes.length ? `<p class="role-dates">${notes.join(" ")}</p>` : "";
   };
   const headHtml = role => `<div class="head" role="row">
     <span class="idcell" role="columnheader"><span aria-hidden="true">#</span><span class="vh">Star and rank</span></span>
@@ -919,10 +947,13 @@ p.fine { margin-top: 18px; }
     const item = e => `<li class="hf ${esc(e.direction ?? "none")}"><p>${dirHtml(e.direction)} <b>${esc(fmtDate(e.date))}</b>${e.classWide ? ` <span class="aside">(every ${esc(r.class)} spec)</span>` : ""}</p>` +
       `<p>${hfBody(e)}</p><span class="by">Blizzard hotfix · ${esc(plural(e.lines, "change line"))}${e.url ? ` · <a href="${esc(e.url)}" rel="noopener noreferrer">read the post</a>` : ""}</span></li>`;
     const hn = r.hotfixNewer;
+    // Day notes can narrow a buff to particular spell ranks or explain its intent.
+    const context = hn && HF?.days.find(d => d.date === hn.date)?.note;
     const dated = id => { const s = sourceById.get(id), pg = s?.pages.find(p => p.role === r.role); return `${esc(s?.name ?? id)} (${esc(fmtShort(pg?.pageDate))})`; };
     const first = r.hotfixes.slice(0, HF_OPEN), rest = r.hotfixes.slice(HF_OPEN);
     return `<div class="d-sec"><h3 class="d-h hf-h" tabindex="-1">Hotfixes</h3>` +
-      (hn ? `<p class="hf-newer"><b>Changed ${esc(fmtShort(hn.date))}</b>, after these lists were dated: ${listOf(hn.sources.map(dated))}. Their letters may not reflect it yet.</p>` : "") +
+      (hn ? `<p class="hf-newer"><b>Hotfix ${esc(fmtShort(hn.date))}</b> after the page dates for ${listOf(hn.sources.map(dated))}.</p>` : "") +
+      (context ? `<p class="hf-context">${esc(context)}</p>` : "") +
       `<ul>${first.map(item).join("")}</ul>` +
       (rest.length ? `<details class="hf-more"><summary>${esc(plural(rest.length, "earlier hotfix", "earlier hotfixes"))}</summary><ul>${rest.map(item).join("")}</ul></details>` : "") +
       `</div>`;
@@ -947,7 +978,8 @@ p.fine { margin-top: 18px; }
     return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3>${bugCheck}<ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
       hotfixSection(r) +
       (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "") +
-      (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><ul>${r.takes.map(take).join("")}</ul></div>` : "") +
+      (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><p class="take-scope">Summaries of published opinions. These carry no weight in the consensus.</p><ul>${r.takes.map(t => take(t, r)).join("")}</ul></div>`
+        : hasTakes ? `<p class="take-scope">No creator take on file for this spec.</p>` : "") +
       logsSection(r) + buildsLine(r);
   };
   /* The spec's build page on Archon, last and across both columns. A link only: it is not
@@ -972,8 +1004,20 @@ p.fine { margin-top: 18px; }
   };
   /* One creator's read of the spec: our summary, who said it and why they are tracked, the
      date, and a link to the video or page it came from. */
-  const take = t => `<li class="take"><p>${esc(t.text)}</p><span class="by">${esc(t.who)} (${esc(t.credential)}) · ${esc(fmtDate(t.date))}${t.classWide ? " · about the whole class" : ""}` +
-    ` · <a href="${esc(t.url)}" rel="noopener noreferrer">${/youtu\.?be/.test(t.url) ? "watch the video" : "read the page"}</a></span></li>`;
+  const take = (t, r) => {
+    // Publication day alone establishes ordering, not whether an opinion
+    // still holds. Same-day evidence has no reliable order within the day.
+    const later = r.hotfixes.find(h => h.date > t.date && h.direction !== "fix");
+    const timing = [
+      P.raids && t.date < P.raids.unlock ? "Published before raid unlock" : "",
+      later ? `Later hotfix on ${fmtDate(later.date)}` : ""
+    ].filter(Boolean);
+    const action = /youtu\.?be/.test(t.url) ? "Watch video" : "Read page";
+    return `<li class="take"><p>${esc(t.text)}</p>` +
+      (timing.length ? `<span class="timing">${esc(timing.join(" · "))}</span>` : "") +
+      `<span class="by">${esc(t.who)} (${esc(t.credential)}) · ${esc(fmtDate(t.date))} · ${t.classWide ? "whole class" : "this spec"}` +
+      ` · <a href="${esc(t.url)}" rel="noopener noreferrer" aria-label="${esc(action + " by " + t.who + ", " + fmtDate(t.date))}">${action}</a></span></li>`;
+  };
 
   function render() {
     showDates();
@@ -991,6 +1035,7 @@ p.fine { margin-top: 18px; }
       const count = rows.length === all.length ? plural(all.length, "spec") : `${rows.length} of ${plural(all.length, "spec")}`;
       return `<section class="role" aria-labelledby="h-${esc(role)}"${hidden ? " hidden" : ""}>
         <h2 id="h-${esc(role)}">${esc(role)}<span class="count">${esc(count)}</span></h2>
+        ${roleDateLine(role)}
         <div class="matrix" role="table" aria-labelledby="h-${esc(role)}">${headHtml(role)}${sorted(rows).map(rowHtml).join("")}</div>
       </section>`;
     }).join("");

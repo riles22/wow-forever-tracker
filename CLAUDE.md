@@ -33,7 +33,7 @@ build is LF on every checkout, and the served page was byte-identical to a local
 when this was added). A red `verify` after a green `deploy` means the site did not change:
 look at the Pages custom-domain setting and the DNS record before anything else.
 Since the spec pages (2026-12-08) the job has a second step that does the same for every
-page under `specs/`: the build job passes one line per page, a hash and a name, the step
+page under `specs/` and `roles/`. The build job passes one line per page, a hash and a name. The step
 refuses the list unless every line has exactly that shape (and refuses an empty list), and
 it tries up to 6 times, 20 seconds apart. The build job writes each line itself, because
 `sha256sum` prints a different separator on Windows. `test/workflows.test.mjs` pins the
@@ -58,8 +58,8 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   `PLAYWRIGHT_BROWSER` selects chromium (default), firefox or webkit when installed.
 - `npm run build`: data and template are built into `dist/index.html`, with the two icon
   files, the link-preview card, `robots.txt` and `sitemap.xml` written beside it and one
-  page per spec in `dist/specs/` (that folder is emptied first, so a renamed spec leaves no
-  old page); the build refuses to run on any validation error.
+  page per spec in `dist/specs/` and per role in `dist/roles/`. Both output directories
+  are rebuilt. The build refuses to run on any validation error.
 - `npm run validate`: data checks only. CLI builds also check for future dates.
 - `npm run status` prints read coverage, scores on file and pending reviews, using UTC
   dates. The hotfix and pull request jobs append the report to their run summaries.
@@ -452,7 +452,7 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   Graph and Twitter tags, patch-agnostic so nothing there goes stale.
 - **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
   site; the build now writes both (`robotsTxt`, `sitemapXml` in build.mjs). The sitemap is
-  the tracker page and every spec page the build wrote, each with `lastmod` set to
+  the tracker page and every role and spec page the build wrote, each with `lastmod` set to
   `payload.latestSnapshot`, the newest date a list was read. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
   where the 192px icon drew a thumbnail. Its source is `src/assets/og-card.html`, which is
   not published: edit it, screenshot it at 1200x630 with web fonts loaded, and save over
@@ -488,6 +488,12 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   hidden table still counted as a shift. `booted()` runs before `revealSpec()`, because
   focus cannot land on a hidden row. A browser that does not know the `scripting` media
   feature shows the table for a moment, as it would without the hold.
+- **A page per role** (2026-12-12). `src/render-role-pages.mjs` builds a script-free
+  comparison for DPS, Tank and Healer. Each links to its specs, the other roles and the
+  filtered tracker. Reuse the tracker's ranks and votes. Raid log leaders for DPS and
+  healers provide context only. Tank damage is not a survival ranking. Show the read
+  date, stated page date and last known letter change separately. A recently checked
+  list can still predate the raid, and an unknown change date stays unknown.
 - **A page per spec** (2026-12-08; `src/render-spec-page.mjs`,
   `src/spec-page-template.html`). One static, script-free page per spec in `dist/specs/`,
   28 today, named spec first: `frost-mage.html`. Feral Druid is two rows, so those two

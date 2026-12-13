@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE_URL } from "../src/build.mjs";
 import { specPagePlan, renderSpecPages } from "../src/render-spec-page.mjs";
+import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, withoutVisitCounting } from "../src/analytics.mjs";
 import { creatorFixture } from "./fixtures/creators.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
@@ -95,6 +96,7 @@ const PAGES = {
 const SPEC_PLAN = specPagePlan(P);
 PAGES["/index.html"] = html;
 for (const { name, html: body } of renderSpecPages(P, { siteUrl: SITE_URL })) PAGES["/" + name] = body;
+for (const { name, html: body } of renderRolePages(P, { siteUrl: SITE_URL })) PAGES["/" + name] = body;
 PAGES["/bare/index.html"] = bareHtml;
 for (const { name, html: body } of renderSpecPages(BARE, { siteUrl: SITE_URL })) PAGES["/bare/" + name] = body;
 PAGES["/held"] = html.replace("  booted();\n  revealSpec(arrived);\n})();", "  revealSpec(arrived);\n})();");
@@ -368,6 +370,13 @@ test("creator takes: a count in the row, a cited list in the drawer, the creator
     assert.deepEqual(await drawer.locator("li.take a").evaluateAll(as => as.map(x => [x.getAttribute("href"), x.rel])), r.takes.map(t => [t.url, "noopener noreferrer"]));
     const by = await drawer.locator("li.take .by").first().textContent();
     assert.ok(by.includes(r.takes[0].who) && by.includes(r.takes[0].credential), "who said it and why they are tracked");
+    assert.ok(by.includes("whole class"), "the class-wide opinion is labelled");
+    assert.ok((await drawer.locator("li.take .by").last().textContent()).includes("this spec"));
+    assert.ok((await drawer.locator("li.take a").first().getAttribute("aria-label")).includes(r.takes[0].who));
+    assert.match(await drawer.locator(".take-scope").textContent(), /no weight in the consensus/);
+    if (TAKES.raids && r.takes[0].date < TAKES.raids.unlock) {
+      assert.match(await drawer.locator("li.take").first().innerText(), /Published before raid unlock/);
+    }
     const foot = await page.locator("#sources").textContent();
     for (const c of TAKES.creators.creators) assert.ok(foot.includes(c.name) && foot.includes(c.credential), `the footer names ${c.name}`);
     assert.deepEqual(problems, []);
@@ -449,6 +458,8 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
   const drawer = page.locator(`#d-${tuned.id}`);
   assert.equal(await drawer.locator(".hf-h").textContent(), "Hotfixes");
   assert.equal(await drawer.locator("li.hf").count(), tuned.hotfixes.length);
+  const context = P.hotfixes.days.find(d => d.date === tuned.hotfixNewer.date)?.note;
+  if (context) assert.equal(await drawer.locator(".hf-context").textContent(), context);
   for (const id of tuned.hotfixNewer.sources) {
     assert.ok((await drawer.locator(".hf-newer").textContent()).includes(P.sources.find(s => s.id === id).name), `the drawer names ${id} as dated before the change`);
   }
@@ -460,7 +471,7 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
 
 test("raid unlock: the line above the tables names the day and the count, How to read it links Blizzard, and the footer tags each earlier list", { skip }, using({ path: "raid" }, async ({ page, problems }) => {
   const note = await page.locator("#freshnote").innerText();
-  assert.match(note, new RegExp(`Raid unlock Dec 9: ${RAID.raids.before} of ${RAID.raids.of} lists last changed before it\\.`));
+  assert.match(note, new RegExp(`Raid unlock Dec 9: ${RAID.raids.before} of ${RAID.raids.of} lists last reported changes before it\\.`));
   assert.ok(!note.includes("Lists last read"), "the raid note takes the read date's place here");
   assert.match(await page.locator("#toolstatus").innerText(), /lists read /, "the status line still gives the read date");
   await page.click(".howto > summary");
@@ -480,7 +491,18 @@ test("raid unlock: the line above the tables names the day and the count, How to
 test("raid unlock on a phone: the day stays above the tables, the count is one tap away, and nothing runs off the side", { skip }, using({ path: "raid", viewport: PHONE, touch: true }, async ({ page }) => {
   const note = await page.locator("#freshnote").innerText();
   assert.match(note, /Raid unlock Dec 9\.$/);
-  assert.ok(!note.includes(" lists last changed before it"), "the count folds away on a phone");
+  assert.ok(!note.includes(" lists last reported changes before it"), "the count folds away on a phone");
+  for (const role of RAID.roles) {
+    const line = page.locator(`#h-${role} + .role-dates`);
+    const text = await line.innerText();
+    for (const s of RAID.sources) {
+      const p = s.pages.find(pg => pg.role === role);
+      assert.equal(text.includes(s.name), Boolean(p && p.raid !== "after"), `${role}: only relevant lists`);
+      if (p?.raid === "before") assert.match(text, /days? before the/);
+      if (p?.raid === "unstated") assert.match(text, /No letter-change date/);
+    }
+    assert.ok(await line.isVisible(), `${role} dates are visible with no hover`);
+  }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.click(".howto > summary");
   assert.ok((await page.locator("#howto-in").innerText()).includes(`${RAID.raids.before} of ${RAID.raids.of} lists`));
@@ -637,6 +659,28 @@ test("page start: with scripts on, the grid's mount and the list are held until 
     assert.equal((await staticRows(broken.page)).length, P.specs.length);
   } finally { await held.ctx.close(); await broken.ctx.close(); }
 });
+
+test("role pages, scripts off: follow every role to a spec and back without sideways scrolling at 320px", { skip }, using({ viewport: NARROW, touch: true, js: false }, async ({ page, problems }) => {
+  for (const role of P.roles) {
+    const file = `roles/${role.toLowerCase()}.html`;
+    await page.click(`nav.rolelinks a[href="${file}"]`);
+    assert.equal(page.url(), origin + file);
+    assert.equal(await page.locator(".rank-list tbody tr").count(), P.specs.filter(s => s.role === role).length);
+    const over = await page.evaluate(() => Math.max(
+      document.documentElement.scrollWidth - innerWidth,
+      ...[...document.querySelectorAll(".rank-list, .rank-list td, .rank-list th")].map(el => el.scrollWidth - el.clientWidth)
+    ));
+    assert.ok(over <= 1, `${file}: ${over}px horizontal overflow at 320px`);
+    const spec = SPEC_PLAN.find(p => p.spec.role === role);
+    await page.click(`.rank-list a[href="../${spec.name}"]`);
+    assert.equal(page.url(), origin + spec.name);
+    await page.click(`a[href="../${file}"]`);
+    assert.equal(page.url(), origin + file);
+    await page.click("a.open");
+    assert.equal(page.url(), origin + "index.html#" + role.toLowerCase());
+  }
+  assert.deepEqual(problems, []);
+}));
 
 test("spec pages, scripts off: every page shows the payload's letters and fits a phone at 375 and 320px", { skip }, async () => {
   const o = await open({ viewport: PHONE, touch: true, js: false, path: SPEC_PLAN[0].name });

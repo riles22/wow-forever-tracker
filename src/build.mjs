@@ -15,6 +15,7 @@ import { hotfixFeed } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
 import { archonBuildUrl } from "./archon.mjs";
 import { esc, dayText, specPagePlan, specPageLinksHtml, renderSpecPages, SPEC_PAGE_DIR } from "./render-spec-page.mjs";
+import { renderRolePages, roleLinks, ROLE_DIR } from "./render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 
@@ -215,7 +216,10 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       id: s.id, name: s.name, notes: s.notes ?? null,
       tiers: scales.scales[s.scale].tiers,
       values: scales.scales[s.scale].values,
-      pages: s.pages.map(p => ({ role: p.role, label: p.label, url: p.url, snapshot: p.snapshot, pageDate: p.pageDate, listChanged: p.listChanged, raid: raids.pageState(p) }))
+      pages: s.pages.map(p => ({ role: p.role, label: p.label, url: p.url, snapshot: p.snapshot, pageDate: p.pageDate, listChanged: p.listChanged,
+        ageAtCheck: p.listChanged && p.snapshot && p.snapshot >= p.listChanged
+          ? (Date.parse(p.snapshot) - Date.parse(p.listChanged)) / 86400000 : null,
+        raid: raids.pageState(p) }))
     })),
     bands: scales.consensus.bands,
     spreadThreshold: scales.consensus.spreadThreshold,
@@ -250,12 +254,13 @@ export function renderHtml(template, payload) {
     [PAYLOAD_TOKEN]: () => embedJson(payload),
     [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),
     [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
+    __ROLE_LINKS__: () => roleLinks(),
     ...Object.fromEntries(Object.entries(VISIT_COUNTER_TOKENS).map(([token, value]) => [token, () => value]))
   };
   for (const token of Object.keys(slots)) {
     if (template.split(token).length !== 2) throw new Error(`template.html must contain ${token} exactly once`);
   }
-  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
+  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|ROLE_LINKS|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
 }
 
 /* The page's one executable script: the last bare <script> block. The payload sits in a
@@ -308,12 +313,15 @@ export function writeSite(data, outDir = join(ROOT, "dist")) {
   rmSync(specDir, { recursive: true, force: true });
   mkdirSync(specDir, { recursive: true });
   for (const page of specPages) writeFileSync(join(outDir, ...page.name.split("/")), page.html);
-  const pages = ["index.html", ...specPages.map(p => p.name)];
+  const rolePages = renderRolePages(payload, { siteUrl: SITE_URL });
+  mkdirSync(join(outDir, ROLE_DIR), { recursive: true });
+  for (const page of rolePages) writeFileSync(join(outDir, ...page.name.split("/")), page.html);
+  const pages = ["index.html", ...specPages.map(p => p.name), ...rolePages.map(p => p.name)];
   writeFileSync(join(outDir, "robots.txt"), robotsTxt());
   // The IndexNow key file (src/indexnow.mjs): public on purpose, it is how a submission is tied to this host.
   writeFileSync(join(outDir, INDEXNOW_KEY_FILE), INDEXNOW_KEY);
   writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, payload.latestSnapshot));
-  return { payload, pages, specPages: specPages.map(p => p.name) };
+  return { payload, pages, specPages: specPages.map(p => p.name), rolePages: rolePages.map(p => p.name) };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -325,6 +333,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   }
   const { payload, specPages } = writeSite(data);
   const rated = payload.specs.filter(s => s.consensus).length;
-  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, ${payload.readCoverage.current}/${payload.readCoverage.total} lists read ${payload.latestSnapshot ?? "never"}; ${specPages.length} spec pages in dist/${SPEC_PAGE_DIR}/`);
+  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, ${payload.readCoverage.current}/${payload.readCoverage.total} lists read ${payload.latestSnapshot ?? "never"}; ${specPages.length} spec pages, ${ROLES.length} role pages`);
 }
 

@@ -88,23 +88,29 @@ test("the deploy workflow ends by checking the served page against the page it b
   assert.match(v, /grep -Eq '\^\[0-9a-f\]\{64\}\$'/, "an empty or malformed hash fails instead of matching nothing");
   assert.ok(v.trimEnd().endsWith("exit 1"), "falling out of the loop is a failure");
 
-  /* The spec pages (2026-12-08) are checked the same way, in a step of their own after the
-     tracker page's: the build hashes every page under dist/specs/, and the verify job
-     fetches each one and compares. The list reaches that job as text, so each line must
-     have the exact shape of a hash and a spec page's name before any of it is requested. */
-  assert.match(jobs.build, /spec_pages: \$\{\{ steps\.spec-hashes\.outputs\.manifest \}\}/);
-  assert.match(jobs.build, /id: spec-hashes\n\s+run: \|\n\s+cd dist\n[\s\S]*?for page in specs\/\*\.html; do\n\s+echo "\$\(sha256sum "\$page" \| cut -d' ' -f1\)  \$\{page\}"\n\s+done[\s\S]*?>> "\$GITHUB_OUTPUT"/,
-    "one line per page, written here: sha256sum's own separator differs between platforms");
-  const hashAt = jobs.build.indexOf("for page in specs/*.html");
+  // Verify every spec and all three role pages after the main page.
+  assert.ok(jobs.build.includes("content_pages: ${{ steps.page-hashes.outputs.manifest }}"));
+  assert.ok(jobs.build.includes("expected_specs: ${{ steps.page-hashes.outputs.expected_specs }}"));
+  assert.ok(jobs.build.includes('require("./data/specs.json").length'));
+  assert.ok(jobs.build.includes('specs=(specs/*.html)'));
+  assert.ok(jobs.build.includes('[ "${#specs[@]}" != "$expected" ]'));
+  const hashAt = jobs.build.indexOf('for page in "${specs[@]}" roles/dps.html roles/tank.html roles/healer.html; do');
+  assert.match(jobs.build.slice(hashAt), /test -s "\$page"\n\s+digest="\$\(sha256sum "\$page".*\n\s+echo "\$\{digest\}  \$\{page\}"/);
   assert.ok(jobs.build.indexOf("npm run build") < hashAt && hashAt < jobs.build.indexOf("upload-pages-artifact"), "hashed after the build, before the upload");
   const [first, second] = v.split(/\n      - name: /).slice(1);
-  assert.ok(first && second, "two steps: the tracker page, then the spec pages");
+  assert.ok(first && second, "two steps: the tracker page, then all spec and role pages");
   assert.ok(first.trimEnd().endsWith("exit 1") && !first.includes("PAGES"), "the tracker page's step is unchanged and still fails by falling out of its loop");
-  assert.match(second, /PAGES: \$\{\{ needs\.build\.outputs\.spec_pages \}\}/);
+  assert.ok(second.includes("PAGES: ${{ needs.build.outputs.content_pages }}"));
+  assert.ok(second.includes("EXPECTED_SPECS: ${{ needs.build.outputs.expected_specs }}"));
   assert.equal(second.match(/SITE: (\S+)/)?.[1], site, "the same address");
-  assert.ok(second.includes("grep -Ec '^[0-9a-f]{64}  specs/[a-z0-9]+(-[a-z0-9]+)*\\.html$' pages.txt"), "every line is a hash and a spec page's name");
-  assert.match(second, /if \[ "\$total" -eq 0 \] \|\| \[ "\$shaped" != "\$total" \]; then\n[\s\S]*?exit 1\n\s+fi/, "no page, or any other line, fails before a request is made");
-  assert.ok(second.indexOf('"$shaped" != "$total"') < second.indexOf("curl "), "the shape check comes first");
+  const checks = second.slice(0, second.indexOf("curl "));
+  assert.ok(checks.includes("grep -Ec '^[0-9a-f]{64}  specs/[a-z0-9]+(-[a-z0-9]+)*\\.html$' pages.txt"));
+  assert.ok(checks.includes("grep -Ec '^[0-9a-f]{64}  roles/(dps|tank|healer)\\.html$' pages.txt"));
+  assert.ok(checks.includes("sort -u"));
+  for (const guard of ['"$specs" = 0', '"$specs" != "$EXPECTED_SPECS"', '"$roles" != 3',
+    '"$total" != "$((specs + roles))"', '"$total" != "$unique"']) {
+    assert.ok(checks.includes(guard) && checks.indexOf(guard) < checks.indexOf("exit 1"), guard);
+  }
   assert.match(second, /for try in( \d+)+; do/, "a bounded number of tries");
   assert.doesNotMatch(second, /while true|until /);
   assert.match(second, /curl -fsS --max-time \d+ -o served\.html -w '%\{http_code\}' "\$\{SITE\}\$\{page\}\?deploy-check=\$\{GITHUB_RUN_ID\}-\$\{try\}"/, "each page is asked for fresh, and a failed fetch is not hashed");

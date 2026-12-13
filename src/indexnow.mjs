@@ -8,8 +8,7 @@
    on the site on purpose, and all it proves is that whoever sent the list can also put a
    file on this host.
 
-   The whole sitemap is sent on every deploy: this site has under thirty pages and deploys
-   only when something was committed.
+   Each verified deploy submits the full sitemap, including the role and spec pages.
 
    The list is read from the LIVE site, and the live key file is checked first, so nothing
    is sent for pages or a key the deploy did not actually publish. This must never fail a
@@ -20,7 +19,7 @@ import { pathToFileURL } from "node:url";
 export const INDEXNOW_KEY = "1be97fb83816b4cdd46984962b383db1";
 export const INDEXNOW_KEY_FILE = `${INDEXNOW_KEY}.txt`;
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
-// One POST may carry 10,000 addresses; this site has 29. A sitemap far past its real size
+// One POST may carry 10,000 addresses. A sitemap far past this small site’s actual size
 // is a sign something is wrong, so it is refused, not sent.
 export const INDEXNOW_MAX_URLS = 500;
 
