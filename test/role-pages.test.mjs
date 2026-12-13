@@ -64,6 +64,35 @@ test("role pages: every ranked spec links to its own role's page and shows the t
   }
 });
 
+test("role pages compare all raid scores beside list ranks, keeping ties, missing parses and role boundaries", () => {
+  const plan = specPagePlan(P);
+  for (const { name, html } of pages(P)) {
+    const role = P.roles.find(r => name === `roles/${r.toLowerCase()}.html`);
+    const tables = [...html.matchAll(/<table class="raid-results"[^>]*>([\s\S]*?)<\/table>/g)];
+    assert.equal(tables.length, role === "Tank" ? 0 : P.logs.raids.length);
+    assert.equal(html.includes('href="#raid-logs"'), role !== "Tank");
+    tables.forEach(([markup], i) => {
+      const raid = P.logs.raids[i];
+      const expected = plan.filter(e => e.spec.role === role);
+      const records = [...markup.matchAll(/<tr data-log="([^"]+)">([\s\S]*?)<\/tr>/g)];
+      assert.equal(records.length, expected.length);
+      let last = 0;
+      for (const [, id, cells] of records) {
+        const { spec, name } = expected.find(e => e.spec.id === id);
+        const log = spec.logs.find(l => l.raid === raid.name);
+        assert.ok(html.includes(`href="${esc(log.url)}"`));
+        assert.ok(cells.includes(`href="../${name}#h-logs"`));
+        assert.ok(cells.includes(`List rank ${spec.rank == null ? "—" : "#" + spec.rank}`));
+        assert.deepEqual([...cells.matchAll(/<td>([^<]+)<\/td>/g)].map(m => m[1]), [
+          log.rank == null ? "—" : "#" + log.rank, log.score?.toFixed(2) ?? "—", log.parses.toLocaleString("en-US")
+        ]);
+        assert.ok((log.rank ?? Infinity) >= last);
+        last = log.rank ?? Infinity;
+      }
+    });
+  }
+});
+
 test("role pages: ties share first place, the next rank skips to third, missing grades never turn into votes", () => {
   const d = structuredClone(data);
   const dps = d.specs.filter(s => s.role === "DPS");

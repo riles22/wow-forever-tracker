@@ -11,7 +11,7 @@
    cannot disagree. Nothing is recomputed, and nothing reads a clock.
 
    A bounded history and the latest reviewed notes use the same role, scope and
-   attribution as the drawer. Bug reports and older notes stay on the tracker.
+   attribution as the drawer. Bug reports show the same status and fix evidence.
 
    src/spec-page-template.html is presentation only (hard rule 4): every name, letter and
    date on a page is injected here, and everything data-driven passes through esc(). */
@@ -114,6 +114,12 @@ function listCheckDates(spec, payload) {
 
 function ratingsSection(spec, payload) {
   const c = spec.consensus, dateNotes = roleDateNotes(spec.role, payload);
+  const alternate = payload.withoutPreRaid?.[spec.id];
+  const result = alternate?.consensus;
+  const impact = alternate && (c?.score !== result?.score || c?.tier !== result?.tier || spec.rank !== alternate.rank)
+    ? `<p class="note" data-list-impact><b>What if you exclude pre-raid lists?</b> ${result
+      ? `${esc(spec.spec)} ${esc(spec.class)} would be ${esc(result.tier)} (${esc(result.score)}/100), ranked #${esc(alternate.rank)} in this role.`
+      : "No ratings would remain."} Use “Exclude outdated lists” in the tracker to compare.</p>` : "";
   const consRow = `<tr class="consrow"><th scope="row">Consensus</th><td>${letterChip(c?.tier, "cons")}` +
     (c ? `<span class="score">${esc(c.score)}</span>${c.split ? `<span class="flag"><span aria-hidden="true">⚑</span><span class="vh">outlets split</span></span>` : ""}` : "") +
     `</td><td class="when">${c ? `the mean of ${plural(c.count, "list")}` : "no list rates this spec"}</td></tr>`;
@@ -149,6 +155,7 @@ ${consRow}
 ${rows}
 </tbody>
 </table>
+${impact}
 <p class="note">A plus marks a half step toward the next higher tier. No outlet prints a plus.${payload.spreadThreshold != null ? ` <span class="flag">⚑</span> marks outlets ${esc(payload.spreadThreshold)} or more points apart.` : ""} "Letters changed" is the newest entry in the outlet's own changelog that moved a letter. Some outlets publish no changelog.</p>` +
     (dateNotes ? `\n<p class="note" data-list-dates>${dateNotes}</p>` : "") +
     (hn && hn.sources?.length ? `\n<p class="note" data-hotfix><b>Blizzard hotfix on ${time(hn.date)}</b> after the page dates for ${joinWords(hn.sources.map(dated))}. Check the tracker for the affected abilities and ranks.</p>` : "") + `
@@ -269,6 +276,25 @@ ${sameRole.length ? `<h3>Other ${esc(roleGroup(spec.role))}</h3>\n<ul class="spe
 </section>`;
 }
 
+function bugSection(spec, { discord }) {
+  if (!spec.bugs?.length) return "";
+  const open = spec.bugs.some(b => b.status === "open");
+  const checked = open && discord?.hotfixesThrough;
+  const pending = checked && discord.hotfixesPending?.[0];
+  const reports = spec.bugs.map(b => {
+    const status = b.status === "fixed" ? `Fixed ${time(b.fixed)}` : "Open";
+    const scope = b.classWide ? ` · All ${esc(spec.class)} specs` : "";
+    return `<li data-bug="${esc(b.status)}"><b>${status}</b>${scope}
+<p><strong>${esc(b.title)}</strong>${b.detail ? "<br>" + esc(b.detail) : ""}</p>
+Reported ${time(b.reported)} · ${esc(b.where)}${b.fixedNote ? "<br>Fix confirmed by " + esc(b.fixedNote) : ""}</li>`;
+  });
+  return `<section aria-labelledby="bugs">
+<h2 id="bugs">Known bugs and fixes</h2>
+<p class="note">These community reports do not affect tier scores.${open && discord?.through ? ` Latest Discord review ${time(discord.through)}.` : ""}${checked ? ` We checked open reports against Blizzard hotfixes through ${time(checked)}.` : ""}${pending ? ` Newer hotfixes through ${time(pending)} still need review.` : ""}</p>
+<ul class="updates">${reports.join("\n")}</ul>
+</section>`;
+}
+
 /* Counts for the complete drawer, including the recent summaries on this page. */
 function onTheTracker(spec) {
   const openBugs = (spec.bugs ?? []).filter(b => b.status === "open").length;
@@ -297,7 +323,7 @@ export function specPageMeta(entry, payload, { siteUrl }) {
     description: `${name} (${spec.role}) in WoW: Forever PvE — ` +
       (c ? `consensus ${c.tier}, ${c.score} of 100${rank}. Based on ${plural(c.count, "tier list")}.`
         : "no tracked tier list rates this spec yet. See the lists checked for this role.") +
-      (payload.trends?.[spec.role]?.length > 1 ? " See ranking history." : ""),
+      (spec.bugs?.length ? " See bugs and fixes." : payload.trends?.[spec.role]?.length > 1 ? " See ranking history." : ""),
     url: `${siteUrl}${entry.name}`,
     trackerHref: `../index.html${entry.hash}`
   };
@@ -317,10 +343,11 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
     `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>`;
 
   const history = historySection(spec, payload), updates = updatesSection(spec, payload);
+  const bugs = bugSection(spec, payload);
   const nav = `<nav class="speclinks" aria-label="On this page">${history ? '<a href="#history">History</a>' : ""}
-${updates ? '<a href="#updates">Updates and commentary</a>' : ""}<a href="#h-ratings">Grades by outlet</a>
+${bugs ? '<a href="#bugs">Bugs and fixes</a>' : ""}${updates ? '<a href="#updates">Updates and commentary</a>' : ""}<a href="#h-ratings">Grades by outlet</a>
 ${spec.logs?.length ? '<a href="#h-logs">Raid logs</a>' : ""}${safeHref(spec.archon) ? '<a href="#h-builds">Builds</a>' : ""}</nav>`;
-  const body = [lede, nav, history, updates, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n");
+  const body = [lede, nav, history, bugs, updates, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n");
   return renderStaticPage(template, siteUrl, payload, meta, entry.label, spec.role, body);
 }
 

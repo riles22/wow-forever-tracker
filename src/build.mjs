@@ -48,7 +48,11 @@ export function sitemapDates(payload) {
     const date = newest(...lists, payload.patch.asOf, role === "Tank" ? null : payload.logs?.readOn);
     modified.set(rolePath(role), date);
     for (const s of payload.specs.filter(s => s.role === role)) {
-      modified.set(s.sharePath, newest(date, s.hotfixes[0]?.date, s.takes[0]?.date, s.notes[0]?.date));
+      const reports = s.bugs ?? [];
+      const open = reports.some(b => b.status === "open");
+      modified.set(s.sharePath, newest(date, s.hotfixes[0]?.date, s.takes[0]?.date, s.notes[0]?.date,
+        ...reports.flatMap(b => [b.reported, b.fixed]),
+        open && payload.discord?.through, open && payload.discord?.hotfixesThrough, open && payload.discord?.hotfixesPending?.[0]));
     }
   }
   modified.set("index.html", newest(...modified.values(), payload.hotfixes?.newest, payload.discord?.through, payload.discord?.hotfixesThrough));
@@ -116,6 +120,11 @@ function rankWithin(rows) {
     r.rank = i > 0 && rated[i - 1].consensus.mean === r.consensus.mean ? rated[i - 1].rank : i + 1;
   });
   for (const r of rows) if (!r.consensus) r.rank = null;
+}
+
+function scoreRow(ratings, outlets, scales) {
+  const c = consensusFor(ratings, outlets, scales);
+  return c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count };
 }
 
 /* The Discord lane, per spec: an author's newest note per spec (a superseded one is kept in
@@ -204,12 +213,11 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
   /* What moved since the last refresh that changed a letter (src/changes.mjs). Display only. */
   const movement = movementFor({ specs, sources, scales, reads });
   const rows = specs.map(s => {
-    const c = consensusFor(s.ratings, tierSources, scales);
     const hf = feed.forSpec(s);
     return {
       id: s.id, class: s.class, spec: s.spec, role: s.role,
       ratings: Object.fromEntries(tierSources.map(src => [src.id, s.ratings?.[src.id] ?? null])),
-      consensus: c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count },
+      consensus: scoreRow(s.ratings, tierSources, scales),
       moved: movement.bySpec.get(s.id) ?? null,
       notes: lane.notes(s), bugs: lane.bugs(s), takes: watch.takes(s),
       hotfixes: hf.list, hotfixNewer: hf.newer,
@@ -218,17 +226,29 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       archon: archonBuildUrl(s.id)
     };
   });
-  for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));
+  const raids = raidsFor(sources, tierSources);
+  // A separate what-if view, keyed by spec to keep the published grid and history
+  // intact. Re-rank every spec in an affected role, even those missing a vote.
+  const withoutPreRaid = {};
+  for (const role of ROLES) {
+    const group = rows.filter(r => r.role === role);
+    rankWithin(group);
+    const included = tierSources.filter(src => !src.pages.some(p => p.role === role && raids.pageState(p) === "before"));
+    if (included.length === tierSources.length) continue;
+    const filtered = group.map(r => ({ consensus: scoreRow(r.ratings, included, scales) }));
+    rankWithin(filtered);
+    group.forEach((r, i) => { withoutPreRaid[r.id] = filtered[i]; });
+  }
   // Use the page plan so Feral DPS and Tank always have separate public links.
   for (const { spec, name } of specPagePlan({ specs: rows })) spec.sharePath = name;
   // A successful partial refresh must never re-date another outlet or role.
   const lists = tierSources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role, snapshot: p.snapshot })));
   const latestSnapshot = lists.map(p => p.snapshot).filter(Boolean).sort().at(-1) ?? null;
   const missing = lists.filter(p => !p.snapshot || p.snapshot !== latestSnapshot);
-  const raids = raidsFor(sources, tierSources);
   return {
     patch: { label: sources.patch.label, asOf: sources.patch.asOf },
     raids: raids.summary,
+    withoutPreRaid,
     latestSnapshot,
     readCoverage: { total: lists.length, current: lists.length - missing.length, missing },
     roles: ROLES,

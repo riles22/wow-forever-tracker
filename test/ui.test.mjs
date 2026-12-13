@@ -64,6 +64,8 @@ const withRaids = (raids, changed) => {
   const d = structuredClone(data);
   if (raids) d.sources.raids = raids; else delete d.sources.raids;
   d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); });
+  // Ensure a disagreement for the filter test even if all the live lists later agree.
+  d.specs.find(s => s.role === "Tank").ratings = { wowhead: "S", icyveins: "B", mobalytics: "C" };
   return JSON.parse(JSON.stringify(buildPayload(d)));
 };
 const pageOf = payload => finishHtml(renderHtml(template, payload), template);
@@ -679,11 +681,62 @@ test("raid unlock on a phone: the day stays above the tables, the count is one t
   assert.ok((await page.locator("#howto-in").innerText()).includes(`${RAID.raids.before} of ${RAID.raids.of} lists`));
 }));
 
+test("the outdated list switch recalculates grades, ranks and comparisons but copies the published grades", { skip },
+  using({ path: "raid", hash: "#tank", viewport: PHONE, touch: true }, async ({ page, problems }) => {
+    await fakeClipboard(page);
+    const toggle = page.getByRole("checkbox", { name: "Exclude outdated lists" });
+    const rows = page.locator("section:not([hidden]) .row");
+    const tank = RAID.specs.find(s => s.role === "Tank");
+    const healer = RAID.specs.find(s => s.role === "Healer");
+    const excluded = RAID.sources.find(s => s.pages.some(p => p.role === "Tank" && p.raid === "before"));
+    const expected = RAID.withoutPreRaid[tank.id];
+    const tankRow = page.locator(`[data-id="${tank.id}"]`);
+    const original = await tankRow.locator(".conscell .ovnum").textContent();
+    assert.equal(await toggle.isChecked(), false);
+    await tankRow.locator("[data-cmp]").press("Enter");
+    const published = await rows.allTextContents();
+    await page.selectOption("#sortsel", excluded.id);
+    await toggle.press("Space");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "exclude-outdated");
+    assert.equal(await page.locator("#sortsel").inputValue(), "consensus");
+    assert.ok(await page.locator(`#sortsel option[value="${excluded.id}"]`).isDisabled());
+    assert.ok((await page.locator("#scenario").innerText()).includes(excluded.name + " Tank (Dec 1)"));
+    assert.equal(await tankRow.locator(".conscell .ovnum").textContent(), String(expected.consensus.score));
+    assert.equal(await tankRow.locator(".conscell .tier").textContent(), expected.consensus.tier);
+    assert.equal(Number(await tankRow.locator(".rank").textContent()), expected.rank);
+    assert.ok((await tankRow.locator(".published").innerText()).includes(original + "/100"));
+    assert.equal(await rows.locator(".mv:not(:empty), .nsplit").count(), 0);
+    for (const width of [320, 375, 760, 860, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      assert.ok(await tankRow.locator(".published").isVisible());
+    }
+    await page.click('[data-role="Healer"]');
+    assert.equal(await rows.locator(".conscell .tier.none").count(), await rows.count());
+    assert.deepEqual(await rows.locator(".rank").allTextContents(), Array(await rows.count()).fill(""));
+    await page.locator(`[data-cmp="${healer.id}"]`).press("Enter");
+    await page.locator("#cmpgo").press("Enter");
+    const comparison = page.locator(".cmp-table");
+    assert.match(await comparison.innerText(), /Excluded/);
+    assert.equal(await comparison.locator("tr:has-text('Rank in role') td").last().textContent(), "—");
+    assert.ok((await comparison.locator("tr:has-text('Consensus') td").first().innerText()).includes(String(expected.consensus.score)));
+    assert.ok((await comparison.locator("tr:has-text('Published') td").first().innerText()).includes(original + "/100"));
+    await page.getByRole("button", { name: "Copy for Discord" }).click();
+    assert.ok((await page.evaluate(() => window.copied.at(-1))).includes(original + "/100"));
+    await page.keyboard.press("Escape");
+    await page.click('[data-role="Tank"]');
+    await toggle.press("Space");
+    assert.deepEqual(await rows.allTextContents(), published);
+    assert.ok(await page.locator("#scenario").isHidden());
+    assert.deepEqual(problems, []);
+  }));
+
 test("raid unlock: no note once every dated list changed on or after it, and none with no raid date on file", { skip }, async () => {
   for (const [path, payload] of [["postraid", POSTRAID], ["noraid", NORAID]]) {
     const o = await open({ path });
     try {
       assert.equal(await o.page.locator(".raidnote, .pretag").count(), 0, `/${path} shows no raid note`);
+      assert.ok(await o.page.locator("#outdated-filter").isHidden());
       assert.match(await o.page.locator("#freshnote").innerText(), /Lists last read /, `/${path} keeps the read date`);
       await o.page.click(".howto > summary");
       assert.ok(!(await o.page.locator("#howto-in").innerText()).includes("Raid unlock"));

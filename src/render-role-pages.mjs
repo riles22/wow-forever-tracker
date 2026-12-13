@@ -9,6 +9,26 @@ const roleTitle = role => `${role} tier list`;
 export const roleLinks = (prefix = "", except) => ROLES.filter(r => r !== except)
   .map(r => `<a href="${prefix}${rolePath(r)}">${roleTitle(r)}</a>`).join(" ");
 
+function raidTable(raid, role, rows, index) {
+  const entries = rows.map(({ spec, name, label }) => ({
+    spec, name, label, log: spec.logs.find(l => l.raid === raid.name)
+  })).filter(e => e.log);
+  if (!entries.length) return "";
+  entries.sort((a, b) => (a.log.rank ?? Infinity) - (b.log.rank ?? Infinity));
+  const body = entries.map(({ spec, name, label, log }) => {
+    const median = log.score == null ? "—" : esc(log.score.toFixed(2));
+    return `<tr data-log="${esc(spec.id)}"><th scope="row"><a href="../${esc(name)}#h-logs">${esc(label)}</a>` +
+      `<small>List rank ${spec.rank == null ? "—" : "#" + esc(spec.rank)}</small></th>` +
+      `<td>${log.rank == null ? "—" : "#" + esc(log.rank)}</td><td>${median}</td><td>${esc(log.parses.toLocaleString("en-US"))}</td></tr>`;
+  });
+  const url = entries[0].log.url;
+  const source = /^https:\/\//i.test(url) ? `<p class="note"><a href="${esc(url)}" rel="noopener noreferrer">${esc(raid.name)} on Warcraft Logs</a></p>` : "";
+  return `<details class="raid"${index === 0 ? " open" : ""}><summary>${esc(raid.name)} · ${role} comparison</summary>
+<table class="raid-results" aria-label="${esc(raid.name)} ${role} rankings by median score">
+<thead><tr><th scope="col">Spec</th><th scope="col">Log rank</th><th scope="col">Median</th><th scope="col">Parses</th></tr></thead>
+<tbody>${body.join("\n")}</tbody></table>${source}</details>`;
+}
+
 function raidContext(role, rows, logs) {
   if (role === "Tank") return `<h2>How to compare tanks</h2>
 <p class="note">The rankings above use tank tier lists. Warcraft Logs ranks tanks by damage dealt, which does not measure damage prevented or survival. Those numbers are left out here.</p>`;
@@ -22,10 +42,12 @@ function raidContext(role, rows, logs) {
     });
     return [`<li><b>${esc(raid.name)}</b> · ${names.join(" and ")}</li>`];
   });
-  if (!leaders.length) return "";
-  return `<h2>Who leads the raid logs?</h2>
-<p class="note">Highest median ${role === "DPS" ? "damage" : "healing"} scores by raid in Warcraft Logs, checked ${esc(dayText(logs.readOn))}. These are normalized scores over two weeks. They do not set the tier grades. Open a spec for its results and links to the original logs.</p>
-<ul class="note">${leaders.join("")}</ul>`;
+  const tables = logs.raids.map((raid, i) => raidTable(raid, role, rows, i)).join("\n");
+  if (!tables) return "";
+  return `<h2 id="raid-logs">Compare Warcraft Logs by raid</h2>
+<p class="note">Median ${role === "DPS" ? "damage" : "healing"} scores over two weeks, checked ${esc(dayText(logs.readOn))}. Log rank compares normalized scores within each raid. List rank shows the PvE consensus above. Logs do not affect grades. A dash means no rank or score.</p>
+${leaders.length ? `<h3>Highest medians</h3><ul class="note">${leaders.join("")}</ul>` : ""}
+${tables}`;
 }
 
 /* A quiet check should not hide the last score change. Stay within the dates
@@ -81,6 +103,8 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
       return `<li>${outlet} · checked ${esc(dayText(page.snapshot) ?? "date unavailable")}${page.pageDate ? " · page dated " + esc(dayText(page.pageDate)) : ""} · last letter change ${esc(dayText(page.listChanged) ?? "not stated")}</li>`;
     });
     const history = roleHistory(role, rows, payload);
+    const raids = raidContext(role, rows, payload.logs);
+    const hasLogs = role !== "Tank" && !!raids;
     const meta = {
       name: "WoW Forever",
       title: `WoW Forever ${role} Tier List | PvE Spec Rankings`,
@@ -89,18 +113,18 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
         : top.length ? `${top.length} specs share first place. ` : "") +
         `Compare ${rows.length} specs across ${sources.length} PvE lists with grades and source dates.`,
       url: siteUrl + name, trackerHref,
-      description: `Compare ${rows.length} WoW Forever ${role} specs across ${sources.length} PvE tier lists. See ranks, scores, ${history ? "recent changes, " : ""}individual grades and source dates for patch ${payload.patch.label}.`
+      description: `Compare ${rows.length} WoW Forever ${role} specs across ${sources.length} PvE tier lists. See grades, ${hasLogs ? "raid log rankings, " : ""}${history ? "recent changes " : "scores "}and source dates for patch ${payload.patch.label}.`
     };
     const body = `<p class="lede">${intro}</p>
 <p class="note">${roleDateNotes(role, payload)}</p>
-<nav class="speclinks" aria-label="PvE lists">${history ? '<a href="#changes">Recent changes</a>' : ""}${roleLinks("../",role)}</nav>
+<nav class="speclinks" aria-label="PvE lists">${history ? '<a href="#changes">Recent changes</a>' : ""}${hasLogs ? '<a href="#raid-logs">Compare raid logs</a>' : ""}${roleLinks("../",role)}</nav>
 <table class="rank-list" aria-label="${role} PvE rankings">
 <thead><tr><th scope="col">Rank</th><th scope="col">Spec</th><th scope="col">Tier</th><th scope="col">Each list</th></tr></thead>
 <tbody>${rows.map(r => rankingRow(r, sources)).join("\n")}</tbody></table>
 <p class="note">Every outlet that rates a spec gets one vote. A dash means no rating. Ranks use the exact average before rounding, so equal averages share a rank. A plus is a half step between grades.</p>
 <p class="cta"><a class="open" href="${trackerHref}">Open ${role} comparisons</a> Check hotfixes, bugs and notes in the tracker.</p>
 ${history}
-${raidContext(role, rows, payload.logs)}
+${raids}
 <h2>Where the grades come from</h2>
 <ul class="note">${checked.join("")}</ul>`;
     return { name, html: renderStaticPage(template, siteUrl, payload, meta, roleTitle(role), role, body) };

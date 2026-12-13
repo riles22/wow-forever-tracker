@@ -145,6 +145,11 @@ test("spec pages: every letter on a page is the payload's, the consensus and eac
   const grid = new Map(tableRows(page).map(r => [r.href, r]));
   for (const { spec, name } of specPagePlan(P)) {
     const html = pages.get(name), letters = lettersOn(html);
+    const alt = P.withoutPreRaid[spec.id];
+    const changed = alt && (alt.rank !== spec.rank || alt.consensus?.tier !== spec.consensus?.tier ||
+      alt.consensus?.score !== spec.consensus?.score);
+    assert.equal(html.includes("data-list-impact"), !!changed);
+    if (changed && alt.consensus) assert.ok(html.includes(alt.consensus.tier + " (" + alt.consensus.score + "/100), ranked #" + alt.rank));
     const lists = P.sources.filter(s => s.pages.some(pg => pg.role === spec.role));
     const want = { cons: spec.consensus?.tier ?? null, ...Object.fromEntries(lists.map(s => [s.id, spec.ratings[s.id] ?? null])) };
     if (spec.consensus) want.lede = spec.consensus.tier;
@@ -345,7 +350,17 @@ test("spec pages: keep drawer counts and show the latest dated, scoped and attri
     assert.equal(/\d+ expert note/.test(cta), spec.notes.length > 0, `${spec.id}: notes`);
     assert.equal(/\d+ creator take/.test(cta), spec.takes.length > 0, `${spec.id}: takes`);
     const html = pages.get(name);
-    for (const bug of spec.bugs) assert.ok(!html.includes(esc(bug.title)));
+    assert.equal(html.includes('href="#bugs"'), spec.bugs.length > 0);
+    const reports = [...html.matchAll(/<li data-bug="([^"]+)">([\s\S]*?)<\/li>/g)];
+    assert.deepEqual(reports.map(m => m[1]), spec.bugs.map(b => b.status), spec.id);
+    spec.bugs.forEach((b, i) => {
+      const text = reports[i][2];
+      assert.ok(text.includes(esc(b.title)) && text.includes(esc(b.where)));
+      if (b.detail) assert.ok(text.includes(esc(b.detail)));
+      assert.equal(text.includes(`All ${esc(spec.class)} specs`), b.classWide);
+      assert.ok(text.includes(`<time datetime="${b.reported}">`));
+      if (b.fixed) assert.ok(text.includes(`Fixed <time datetime="${b.fixed}">`) && text.includes(esc(b.fixedNote)));
+    });
     const take = spec.takes[0], note = spec.notes[0];
     const notes = [take, note].filter(Boolean);
     for (const item of notes) {
@@ -468,6 +483,31 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
     assert.equal(readFileSync(join(out, "index.html"), "utf8"), page);
     assert.equal(xml, sitemapXml(built.pages, sitemapDates(P)));
   } finally { rmSync(out, { recursive: true, force: true }); }
+});
+
+test("bug summaries escape reports and distinguish Discord reviews, hotfix coverage, pending days and confirmed fixes", () => {
+  const p = structuredClone(P);
+  const [open, closed, clean] = specPagePlan(p);
+  const unsafe = '<img src=x onerror="alert(1)">';
+  const b = { status: "open", title: unsafe, detail: unsafe, where: unsafe, reported: "2090-01-01" };
+  open.spec.bugs = [b];
+  closed.spec.bugs = [{ ...b, status: "fixed", fixed: "2090-01-02", fixedNote: unsafe }];
+  clean.spec.bugs = [];
+  p.discord = { through: "2090-01-04", hotfixesThrough: "2090-01-03", hotfixesPending: ["2090-01-05"] };
+  const render = entry => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL });
+  const active = render(open), fixed = render(closed);
+  assert.ok(!active.includes(unsafe) && !fixed.includes(unsafe));
+  assert.ok(active.includes(esc(unsafe)) && fixed.includes(esc(unsafe)));
+  assert.match(active, /Latest Discord review .*Jan 4, 2090.*hotfixes through .*Jan 3, 2090.*Jan 5, 2090.*still need review/);
+  assert.match(fixed, /Fixed .*Jan 2, 2090/);
+  assert.doesNotMatch(fixed, /Latest Discord review|still need review/);
+  assert.doesNotMatch(render(clean), /id="bugs"|href="#bugs"/);
+  const dates = sitemapDates(p);
+  assert.equal(dates.get(open.name), "2090-01-05");
+  assert.equal(dates.get(closed.name), "2090-01-02");
+  assert.ok(dates.get(clean.name) < "2090-01-01");
+  p.discord.hotfixesPending = [];
+  assert.equal(sitemapDates(p).get(open.name), "2090-01-04");
 });
 
 test("sitemap dates isolate later changes to the roles and specs that display them", () => {

@@ -151,6 +151,19 @@ button { font-family: inherit; }
 .toggle input:checked + .switch { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .toggle input:checked + .switch::after { transform: translateX(16px); background: #fff; }
 .toggle input:focus-visible + .switch { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.toggle:has(:checked), .published, .excluded, #scenario b { color: var(--accent-2); }
+.excluded { font: 11px var(--mono); }
+.controls-row:has(#outdated-filter:not([hidden])) .grow { display: none; }
+@media (min-width: 760px) {
+  .controls-row:has(#outdated-filter:not([hidden])) .toolstatus { flex: 1 1 100px; margin-left: auto; }
+  #outdated-filter { min-height: 40px; }
+}
+@media (min-width: 760px) and (max-width: 939px) {
+  .controls-row:has(#outdated-filter:not([hidden])) { gap: 8px; }
+  .controls-row:has(#outdated-filter:not([hidden])) .toolstatus { flex-basis: 84px; }
+  .controls-row:has(#outdated-filter:not([hidden])) .ts-x { display: none; }
+  .controls-row:has(#outdated-filter:not([hidden])) .seg button { padding-inline: 8px; }
+}
 .toolstatus { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-align: right; min-width: 0; }
 
 /* ---------- the premise, and how to read the page ---------- */
@@ -319,6 +332,7 @@ span.bugbadge { cursor: default; min-height: 0; }
 @media (min-width: 860px) and (max-width: 1019px) {
   .head, .row { grid-template-columns: 50px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
   .head .notecell, .row .notecell { display: none; }
+  .row .notecell:has(.published) { display: block; grid-column: 2 / -1; grid-row: 2; }
 }
 .empty { margin-top: 18px; padding: 22px; text-align: center; color: var(--ink-dim); border: 1px dashed var(--edge-2); border-radius: 12px; font-size: 14px; }
 .empty .toolbtn { margin-left: 12px; }
@@ -425,6 +439,10 @@ span.bugbadge { cursor: default; min-height: 0; }
   .seg button { flex: 1; }
   .ts-unit { display: none; }
   .sortsel { padding-inline: 5px; }
+  /* Put the result count beside the role buttons to leave the second line for sorting and filters. */
+  .controls-row:has(#outdated-filter:not([hidden])) .seg { order: -2; flex-basis: calc(100% - 76px); }
+  .controls-row:has(#outdated-filter:not([hidden])) .toolstatus { order: -1; flex: 0 0 68px; }
+  #outdated-filter { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
   .changes > summary { display: block; }
   .changes > summary > * { margin-right: 8px; }
   /* Folded, the two strips share one line as chips: a label and a few words. An open one
@@ -442,6 +460,15 @@ span.bugbadge { cursor: default; min-height: 0; }
   .pitch { justify-content: space-between; column-gap: 6px; padding-top: 4px; }
   .pitchline .intro { display: none; }
   section.role { margin-top: 12px; }
+}
+
+@media (max-width: 415px) {
+  .controls-row:has(#outdated-filter:not([hidden])) .seg button { padding-inline: 5px; }
+  #outdated-filter { flex: 1 1 80px; }
+}
+@media (max-width: 359px) {
+  .controls-row:has(#outdated-filter:not([hidden])) .star-text { position: absolute; clip-path: inset(50%); }
+  #outdated-filter { margin-left: 6px; }
 }
 
 /* ---------- footer ---------- */
@@ -600,7 +627,8 @@ p.fine { margin-top: 18px; }
     <div class="seg" role="group" aria-label="Show role" id="roles"></div>
     <label class="lbl" for="sortsel">Sort</label>
     <select class="sortsel" id="sortsel"></select>
-    <label class="toggle"><input type="checkbox" id="staronly"><span class="switch"></span>★ Starred</label>
+    <label class="toggle"><input type="checkbox" id="staronly"><span class="switch"></span>★<span class="star-text">Starred</span></label>
+    <label class="toggle" id="outdated-filter" hidden><input type="checkbox" id="exclude-outdated" aria-controls="tables" aria-describedby="outdated-rule"><span class="switch"></span>Exclude outdated lists</label>
     <span class="grow"></span>
     <span class="toolstatus" id="toolstatus" role="status" aria-live="polite"></span>
   </div>
@@ -613,6 +641,7 @@ p.fine { margin-top: 18px; }
   </div>
   <p class="note" id="scorenote"></p>
   <p class="note" id="freshnote"></p>
+  <p class="note" id="scenario" role="status" hidden></p>
   <div class="strips"><div id="changes"></div><div id="hotfixes"></div></div>
   <!-- Until the script draws the grid, this holds the build's plain table of every spec. -->
   <div id="tables">__STATIC_GRID__</div>
@@ -697,7 +726,7 @@ p.fine { margin-top: 18px; }
   })());
   const saveStars = () => { try { localStorage.setItem(STAR_KEY, JSON.stringify([...starred])); } catch { /* private mode: stars last for this visit */ } };
   const DEFAULT_SORT = { key: "consensus", dir: "desc" };
-  const state = { role: "All", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, cmp: [] };
+  const state = { role: "All", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, excludeOutdated: false, cmp: [] };
 
   /* ---------- masthead and the lines above the tables ---------- */
   $("patch").innerHTML = `<span class="pc-full">Patch ${esc(P.patch.label)}</span><span class="pc-short">${esc(P.patch.label)}</span>`;
@@ -726,10 +755,13 @@ p.fine { margin-top: 18px; }
   const sourceById = new Map(P.sources.map(s => [s.id, s]));
   /* How many outlets a role's consensus averages: an outlet with no list for a role (Archon
      has no tank list) is not counted there, so a page-wide count says "up to". */
-  const outletsFor = role => P.sources.filter(s => s.pages.some(p => p.role === role)).length;
-  const OUTLET_N = P.roles.map(outletsFor);
-  const OUTLETS = Math.min(...OUTLET_N) === Math.max(...OUTLET_N)
-    ? plural(OUTLET_N[0], "outlet") : `${Math.min(...OUTLET_N)}–${Math.max(...OUTLET_N)} outlets`;
+  const excluded = (s, role) => state.excludeOutdated && s.pages.some(p => p.role === role && p.raid === "before");
+  const outletsFor = role => P.sources.filter(s => !excluded(s, role) && s.pages.some(p => p.role === role)).length;
+  const outletCount = () => {
+    const counts = (state.role === "All" ? P.roles : [state.role]).map(outletsFor);
+    return Math.min(...counts) === Math.max(...counts)
+      ? plural(counts[0], "outlet") : `${Math.min(...counts)}–${Math.max(...counts)} outlets`;
+  };
   // A date alone cannot vouch for a post that was edited after the bug review.
   const recheckDates = (HF?.days ?? []).filter(d => P.discord.hotfixesThrough && d.date <= P.discord.hotfixesThrough &&
     d.scopes.some(s => s.edited || !s.summary)).map(d => fmtShort(d.date));
@@ -739,6 +771,20 @@ p.fine { margin-top: 18px; }
   /* A changelog dates the last reported revision. It can't establish when a
      list was last reviewed or whether an outlet made an undocumented edit. */
   const RAID = P.raids && P.raids.before > 0 ? P.raids : null;
+  $("outdated-filter").hidden = !RAID;
+  // The published rows stay untouched for history, shared links and restoring the default.
+  // Never present movement between published snapshots as movement in a what-if view.
+  const viewRow = r => {
+    if (!state.excludeOutdated) return r;
+    const alternate = P.withoutPreRaid[r.id];
+    if (!alternate) return { ...r, moved: null };
+    const ratings = { ...r.ratings };
+    for (const s of P.sources) if (excluded(s, r.role)) ratings[s.id] = null;
+    const newer = r.hotfixNewer?.sources.filter(id => !excluded(sourceById.get(id), r.role));
+    return { ...r, ...alternate, ratings, moved: null,
+      hotfixNewer: newer?.length ? { ...r.hotfixNewer, sources: newer } : null };
+  };
+  const gradeAndRank = r => r.consensus ? `${r.consensus.tier} · ${r.consensus.score}/100 · #${r.rank}` : "Unrated";
   /* The note must not cost the tables a line, so while it shows it takes the place of the
      read date here. From 760px the status line above still gives that date; on a phone it
      is in What changed and the footer, and the count is in How to read it. Measured at
@@ -788,7 +834,8 @@ p.fine { margin-top: 18px; }
         `The pre-raid tag means the last documented letter change predates the unlock. A page update does not establish that the grades changed. ` +
         `By their own changelogs that is ${RAID.before} of ${RAID.of} lists` +
         (RAID.unstated ? `; ${RAID.unstated} more ${RAID.unstated === 1 ? "does" : "do"} not say when ${RAID.unstated === 1 ? "its" : "their"} letters last changed` : "") +
-        `. The footer marks each one.</p>`
+        `. The footer marks each one.</p>` +
+        `<p id="outdated-rule"><b>Exclude outdated lists</b> recalculates each role without lists whose last reported letter change came before ${esc(fmtDate(RAID.unlock))}. Lists with no change date stay in. A spec with no remaining ratings gets no grade or rank. History and shared links always use the published rankings.</p>`
       : "") +
     (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
     `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>.</p>` +
@@ -868,7 +915,7 @@ p.fine { margin-top: 18px; }
       `</span>` +
       consMoves.slice(0, 2).map(chip).join("") +
       `<span class="more">show all</span></summary>` +
-      `<p class="mvr-note">Compared with the lists as they stood before the ${esc(fmtShort(ch.to))} read. A consensus moves when any outlet's letter does, or when an outlet's list joins${joinedBy.length ? ` (${esc(joinedText)} joined in that read, which moved the scores below)` : ""}; nothing here is a forecast.</p>` +
+      `<p class="mvr-note">Published grades compared with the lists as they stood before the ${esc(fmtShort(ch.to))} read. A consensus moves when any outlet's letter does, or when an outlet's list joins${joinedBy.length ? ` (${esc(joinedText)} joined in that read, which moved the scores below)` : ""}. This history stays the same when you filter the rankings.</p>` +
       `<div class="mvr-cols"><div><h3>Consensus</h3><ul>${consMoves.map(consRow).join("") || `<li class="mvr"><span class="mvr-n">No consensus score moved.</span></li>`}</ul></div>` +
       `<div><h3>Outlet letters</h3>${P.sources.map(outletBlock).join("")}</div></div></details>`;
   }
@@ -889,12 +936,12 @@ p.fine { margin-top: 18px; }
       const p = d.rows[r.id];
       return p.rank == null ? "Unrated" : `#${p.rank} · ${p.score}`;
     });
-    return `<details class="history" data-history="${esc(r.id)}"><summary><span>${overview ? esc(fullName(r)) : "Score history"}</span>` +
+    return `<details class="history" data-history="${esc(r.id)}"><summary><span>${overview ? esc(fullName(r)) : state.excludeOutdated ? "Published history" : "Score history"}</span>` +
       ` <span class="mvr-t">${endpoints.join(" → ")}</span> <b class="mvr-d ${delta > 0 ? "up" : delta < 0 ? "down" : ""}">${label}</b></summary></details>`;
   };
   const historyRows = r => {
     const dates = P.trends[r.role];
-    return `<p>Rank within ${esc(r.role)} and consensus score out of 100 at each check. Changes between checks are unknown.</p><ol>` +
+    return `<p>Published rank within ${esc(r.role)} and consensus score out of 100 at each check. Changes between checks are unknown.</p><ol>` +
       dates.map(({ date, rows, added }, i) => {
         const p = rows[r.id];
         const reasons = Object.entries(p.changes ?? {}).map(([id, [from, to]]) => {
@@ -920,7 +967,7 @@ p.fine { margin-top: 18px; }
   trends.hidden = !trendRoles.length;
   trends.addEventListener("toggle", () => {
     if (!trends.open || trends.querySelector("h3")) return;
-    trends.insertAdjacentHTML("beforeend", `<p>First to latest recorded rank and score, sorted by score change. Open a spec to see which outlets changed. Ranks can shift when other specs move.</p>` +
+    trends.insertAdjacentHTML("beforeend", `<p>First to latest published rank and score, sorted by score change. Open a spec to see which outlets changed. Ranks can shift when other specs move.</p>` +
       trendRoles.map(role => {
         const dates = P.trends[role];
         const rows = P.specs.filter(s => s.role === role).sort((a, b) =>
@@ -973,7 +1020,7 @@ p.fine { margin-top: 18px; }
     });
   };
   const hcol = (key, label, qual, cls) => {
-    if (qual === "no list") return `<span class="${cls}" role="columnheader">${esc(label)}<i class="hqual">no list</i></span>`;
+    if (qual === "no list" || qual === "excluded") return `<span class="${cls}" role="columnheader">${esc(label)}<i class="hqual">${qual}</i></span>`;
     const active = state.sort.key === key;
     const ariaSort = active ? ` aria-sort="${state.sort.dir === "desc" ? "descending" : "ascending"}"` : "";
     return `<span class="${cls}" role="columnheader"${ariaSort}><button type="button" class="hsort${active ? " on" : ""}" data-sort="${esc(key)}">${esc(label)}` +
@@ -982,6 +1029,7 @@ p.fine { margin-top: 18px; }
   const qualFor = (s, role) => {
     const page = s.pages.find(p => p.role === role);
     if (!page) return "no list";
+    if (excluded(s, role)) return "excluded";
     return page.listChanged ? `changed ${fmtShort(page.listChanged)}` : "date unstated";
   };
   // Column headings disappear on phones. Keep the role's exceptions visible
@@ -997,8 +1045,11 @@ p.fine { margin-top: 18px; }
         early.push(`${esc(source.name)} ${esc(fmtShort(page.listChanged))}${age}`);
       }
     }
+    const affected = P.specs.filter(s => s.role === role && P.withoutPreRaid[s.id] &&
+      gradeAndRank(s) !== gradeAndRank(P.withoutPreRaid[s.id])).length;
+    const effect = state.excludeOutdated ? `${plural(affected, "spec")} affected.` : `Excluding pre-raid lists would affect ${plural(affected, "spec")}.`;
     const notes = [
-      early.length ? `<strong>Pre-raid letter changes</strong> · ${early.join(" · ")}.` : "",
+      early.length ? `<strong>${state.excludeOutdated ? "Excluded pre-raid lists" : "Pre-raid letter changes"}</strong> · ${early.join(" · ")}. ${effect}` : "",
       unknown.length ? `No letter-change date from ${listOf(unknown)}.` : ""
     ].filter(Boolean);
     return notes.length ? `<p class="role-dates">${notes.join(" ")}</p>` : "";
@@ -1016,6 +1067,11 @@ p.fine { margin-top: 18px; }
      moved. It is visible text, so nothing in a row depends on a hover. */
   const noteParts = r => {
     const parts = [];
+    if (state.excludeOutdated) {
+      const published = specById.get(r.id);
+      if (!r.consensus) parts.push({ cls: "excluded", text: "No ratings left" });
+      if (gradeAndRank(r) !== gradeAndRank(published)) parts.push({ cls: "published", text: "Published " + gradeAndRank(published) });
+    }
     const hn = r.hotfixNewer;
     if (hn) parts.push({ cls: `nhot ${hn.direction ?? ""}`, text: `${DIR[hn.direction]?.[0] || "•"} Hotfix ${fmtShort(hn.date)}`,
       title: `Hotfix ${fmtShort(hn.date)}${DIR[hn.direction] ? ` (${DIR[hn.direction][1]})` : ""}, newer than ${listOf(hn.sources.map(id => sourceById.get(id)?.name ?? id))}` });
@@ -1032,6 +1088,9 @@ p.fine { margin-top: 18px; }
   };
   /* A row opens when its drawer would hold something. */
   const hasDrawer = r => !!(r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length || r.logs.length);
+  const sourceCell = (r, s) => excluded(s, r.role)
+    ? `<span class="excluded">Excluded</span>`
+    : tierHtml(r.ratings[s.id]) + mvHtml(r.moved?.sources?.[s.id]);
   const rowHtml = r => {
     const c = r.consensus, id = esc(r.id), name = esc(pickName(r));
     const hasDetail = hasDrawer(r), isOpen = hasDetail && state.open.has(r.id);
@@ -1047,7 +1106,7 @@ p.fine { margin-top: 18px; }
         `<span class="ovbar" aria-hidden="true"><i style="width:${Number(c.score)}%"></i></span><span class="ovnum">${esc(c.score)}</span>` +
         `${tierHtml(c.tier)}${mvHtml(r.moved?.consensus)}<span class="flag">${c.split ? `<span aria-hidden="true">⚑</span><span class="vh">outlets split</span>` : ""}</span></span>`
       : `<span class="conscell" role="cell"><span class="mtag">Cons</span><span></span><span></span>${tierHtml(null)}<span class="mv"></span><span class="flag"></span></span>`;
-    const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag">${esc(shortName(s))}</span>${tierHtml(r.ratings[s.id])}${mvHtml(r.moved?.sources?.[s.id])}</span>`).join("");
+    const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag">${esc(shortName(s))}</span>${sourceCell(r, s)}</span>`).join("");
     const parts = noteParts(r);
     const noteText = parts.map(p => p.title ?? p.text).join(" · ");
     const note = parts.map(p => `<span class="${esc(p.cls)}">${esc(p.text)}</span>`).join(`<span class="sep"> · </span>`);
@@ -1146,15 +1205,26 @@ p.fine { margin-top: 18px; }
 
   function render() {
     showDates();
+    $("exclude-outdated").checked = state.excludeOutdated;
+    const scenario = $("scenario");
+    scenario.hidden = !state.excludeOutdated;
+    if (state.excludeOutdated) {
+      const dropped = P.sources.flatMap(s => s.pages
+        .filter(p => (state.role === "All" || p.role === state.role) && p.raid === "before")
+        .map(p => `${s.name} ${p.role} (${fmtShort(p.listChanged)})`));
+      scenario.innerHTML = `<b>What if</b> · ${dropped.length
+        ? `Excluded ${esc(listOf(dropped))}, last changed before the ${esc(fmtShort(RAID.unlock))} raid unlock. Lists without change dates still count.`
+        : "No pre-raid lists for this role."} History and shared links show published grades.`;
+    }
     for (const option of sortSel.options) {
       const outlet = sourceById.get(option.value);
-      option.disabled = !!outlet && state.role !== "All" && !outlet.pages.some(pg => pg.role === state.role);
+      option.disabled = !!outlet && !outlet.pages.some(pg => (state.role === "All" || pg.role === state.role) && !excluded(outlet, pg.role));
       if (option.disabled && state.sort.key === option.value) state.sort = { ...DEFAULT_SORT };
     }
     let shown = 0;
     const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const html = P.roles.map(role => {
-      const all = P.specs.filter(s => s.role === role);
+      const all = P.specs.filter(s => s.role === role).map(viewRow);
       const rows = all.filter(s => (!state.starOnly || starred.has(s.id)) &&
         terms.every(term => (fullName(s) + " " + role).toLowerCase().includes(term)));
       const hidden = (state.role !== "All" && state.role !== role) || rows.length === 0;
@@ -1172,7 +1242,7 @@ p.fine { margin-top: 18px; }
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
     sortSel.value = state.sort.key;
     $("staronly").checked = state.starOnly;
-    $("toolstatus").innerHTML = `${shown} of ${P.specs.length} <span class="ts-unit">specs</span><span class="ts-x"> · consensus of ${esc(state.role === "All" ? OUTLETS : plural(outletsFor(state.role), "outlet"))} · ${partial ? readLabel : "lists read"} ${esc(fmtShort(P.latestSnapshot))}</span>`;
+    $("toolstatus").innerHTML = `${shown} of ${P.specs.length} <span class="ts-unit">specs</span><span class="ts-x"> · consensus of ${esc(outletCount())} · ${partial ? readLabel : "lists read"} ${esc(fmtShort(P.latestSnapshot))}</span>`;
   }
   const refocus = sel => tables.querySelector(sel)?.focus();
   const setRole = role => {
@@ -1188,6 +1258,10 @@ p.fine { margin-top: 18px; }
   });
   sortSel.addEventListener("change", () => { state.sort = { key: sortSel.value, dir: sortSel.value === "spec" ? "asc" : "desc" }; render(); });
   $("staronly").addEventListener("change", e => { state.starOnly = e.target.checked; render(); });
+  $("exclude-outdated").addEventListener("change", e => {
+    state.excludeOutdated = !!RAID && e.target.checked;
+    render();
+  });
   const toggleOpen = id => { if (!state.open.delete(id)) state.open.add(id); };
   tables.addEventListener("click", e => {
     const hit = sel => e.target.closest(sel);
@@ -1231,7 +1305,7 @@ p.fine { margin-top: 18px; }
   });
   $("brandhome").addEventListener("click", e => {
     e.preventDefault();
-    search.value = ""; state.sort = { ...DEFAULT_SORT }; state.open.clear(); state.starOnly = false;
+    search.value = ""; state.sort = { ...DEFAULT_SORT }; state.open.clear(); state.starOnly = false; state.excludeOutdated = false;
     setRole("All"); render(); scrollTo(0, 0);
   });
   $("helpbtn").addEventListener("click", () => {
@@ -1301,9 +1375,9 @@ p.fine { margin-top: 18px; }
       `<div class="cmp-acts"><button type="button" class="cmp-go" id="cmpgo">Compare${picks.length > 1 ? ` ${picks.length}` : ""}</button><button type="button" class="cmp-clear" id="cmpclear">Clear</button></div>`;
   }
   function compareHtml() {
-    const picks = state.cmp.map(id => specById.get(id)).filter(Boolean);
+    const picks = state.cmp.map(id => specById.get(id)).filter(Boolean).map(viewRow);
     if (!picks.length) return `<p class="ov-note">Nothing picked yet. Use ＋ at the end of a row to pick up to ${CMP_MAX} specs, then open Compare.</p>`;
-    const roleCount = role => P.specs.filter(s => s.role === role && s.rank != null).length;
+    const roleCount = role => P.specs.filter(s => s.role === role && viewRow(s).rank != null).length;
     const row = (label, cell) => `<tr><th scope="row">${esc(label)}</th>${picks.map(r => `<td>${cell(r)}</td>`).join("")}</tr>`;
     const spreadCell = r => {
       const rated = P.sources.filter(s => r.ratings[s.id] != null).sort((a, b) => b.values[r.ratings[b.id]] - a.values[r.ratings[a.id]]);
@@ -1330,15 +1404,17 @@ p.fine { margin-top: 18px; }
         (hn ? `<small>${hn.date === e.date ? "" : `${esc(fmtShort(hn.date))} `}newer than ${esc(listOf(hn.sources.map(id => sourceById.get(id)?.name ?? id)))}</small>` : "");
     };
     const mixed = new Set(picks.map(r => r.role)).size > 1;
-    const share = picks.length > 1 ? copyControl("#compare=" + picks.map(r => r.id).join(","), "comparison", "Opens the latest rankings.") : "";
+    const share = (state.excludeOutdated ? `<p class="ov-note">What if · Pre-raid lists excluded. Copies use published grades.</p>` : "") +
+      (picks.length > 1 ? copyControl("#compare=" + picks.map(r => r.id).join(","), "comparison", "Opens the latest rankings.") : "");
     return share + `<p class="cmp-hint" hidden>Scroll sideways to see all picks →</p><div class="cmp-scroll" tabindex="0" role="region" aria-label="Selected specs by measure"><table class="cmp-table"><thead><tr><th scope="col"><span class="vh">Measure</span></th>` +
       picks.map(r => `<th scope="col">${esc(r.spec)}<i style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}${sharedName(r) ? " · " + esc(r.role) : ""}</i></th>`).join("") + `</tr></thead><tbody>` +
       row("Role", r => esc(r.role)) +
       row("Rank in role", r => r.rank == null ? "—" : `${esc(r.rank)} of ${roleCount(r.role)}`) +
       row("Consensus", r => r.consensus ? `${tierHtml(r.consensus.tier, "plate")} ${esc(r.consensus.score)}` : tierHtml(null)) +
-      P.sources.map(s => row(s.name, r => `${tierHtml(r.ratings[s.id])}${mvHtml(r.moved?.sources?.[s.id])}`)).join("") +
+      (state.excludeOutdated ? row("Published", r => esc(gradeAndRank(specById.get(r.id)))) : "") +
+      P.sources.map(s => row(s.name, r => sourceCell(r, s))).join("") +
       row("Spread", spreadCell) +
-      (P.changes ? row(P.changes.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", movedCell) : "") +
+      (P.changes && !state.excludeOutdated ? row(P.changes.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", movedCell) : "") +
       (HF ? row("Newest hotfix", hotfixCell) : "") +
       (hasLane ? row("Open bugs", bugCell) + row("Expert notes", r => r.notes.length ? esc(plural(r.notes.length, "note")) : "none") : "") +
       (hasTakes ? row("Creator takes", r => r.takes.length ? esc(plural(r.takes.length, "take")) : "none") : "") +
@@ -1419,6 +1495,7 @@ p.fine { margin-top: 18px; }
     const picks = compareFromHash();
     if (picks) {
       state.cmp = picks;
+      state.excludeOutdated = false;
       state.starOnly = false;
       return null;
     }

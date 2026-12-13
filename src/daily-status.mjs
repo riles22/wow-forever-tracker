@@ -5,6 +5,7 @@ import { loadData } from "./load.mjs";
 import { validateData } from "./validate.mjs";
 import { buildPayload } from "./build.mjs";
 import { recoveryPlan } from "./recover-read.mjs";
+import { benchmarkLines } from "./raid-benchmark.mjs";
 
 export function dailyStatus(data, today) {
   const p = buildPayload(data);
@@ -36,6 +37,7 @@ export function dailyStatus(data, today) {
   if (due.warcraftLogsDue) lines.push(due.warcraftLogs.length
     ? `- Warcraft Logs due as one batch — ${due.warcraftLogs.length} pages. Retain the prior batch if any page fails.`
     : "- Warcraft Logs raid registry unavailable. Review before collecting.");
+  lines.push(...benchmarkLines(data, today));
   // Only validated IDs, roles, dates and counts go to the workflow summary.
   return lines.join("\n");
 }

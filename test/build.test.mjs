@@ -70,6 +70,34 @@ test("raids: without the entry the payload says nothing, and with it no letter, 
   assert.deepEqual(a.changes, b.changes);
 });
 
+test("excluding pre-raid lists re-ranks only their roles, retains unknown dates and keeps the published grid", () => {
+  const d = structuredClone(loadData());
+  d.sources.raids = { unlock: "2026-12-09" };
+  for (const s of d.sources.sources) for (const pg of s.pages) {
+    pg.listChanged = pg.role !== "Tank" ? "2026-12-09" : s.id === "wowhead" ? "2026-12-08" :
+      s.id === "mobalytics" ? null : "2026-12-09";
+    pg.pageDate = pg.listChanged ?? "2026-11-01";
+  }
+  const tanks = d.specs.filter(s => s.role === "Tank");
+  tanks[0].ratings = { wowhead: "S", icyveins: "B", mobalytics: "B" };
+  tanks[1].ratings = { wowhead: "C", icyveins: "A", mobalytics: "S" };
+  tanks[2].ratings = { wowhead: "A", icyveins: null, mobalytics: null };
+  const p = buildPayload(d), alternate = p.withoutPreRaid;
+  assert.deepEqual(Object.keys(alternate), tanks.map(t => t.id));
+  const [a, b, c] = tanks.map(t => alternate[t.id]);
+  assert.deepEqual([a.rank, a.consensus.tier, a.consensus.split], [2, "B", false]);
+  assert.deepEqual([b.rank, b.consensus.tier, b.consensus.score, b.consensus.mean, b.consensus.count], [1, "A+", 88, 87.5, 2]);
+  assert.deepEqual(c, { consensus: null, rank: null });
+  const published = p.specs.filter(s => s.role === "Tank");
+  assert.deepEqual(published.map(t => t.rank), [2, 2, 1]);
+  assert.equal(published[0].consensus.split, true);
+  delete d.sources.raids;
+  const original = buildPayload(d);
+  assert.deepEqual(original.withoutPreRaid, {});
+  assert.deepEqual(p.specs, original.specs);
+  assert.deepEqual(p.trends, original.trends);
+});
+
 /* ---------- Warcraft Logs (made-up numbers: test/fixtures/warcraftlogs.mjs) ---------- */
 
 test("log numbers: with or without them, no letter, score, rank or change moves", () => {

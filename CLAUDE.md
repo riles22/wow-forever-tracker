@@ -440,6 +440,14 @@ the reasons, the statistics address per raid and role, and the validator.
   script tags than the template has. Any new outside request (an image host, an analytics
   script) is blocked until the policy in `finishHtml` names it, which is a reviewed edit.
 
+**Pre-raid benchmark.** `npm run status` and the daily workflow summary compare
+the last rating read before raid unlock with reads exactly 14 and 28 days after
+unlock (UTC). Each end needs at least two votes for the spec, all observed that
+day. Compare each publisher with the starting consensus on identical specs.
+Main letters ignore a plus and exact grades keep it. The same publishers can
+contribute at both ends, so this measures agreement with later lists. A missing
+checkpoint stays ungraded. No benchmark input changes live scores.
+
 ## The page (rebuilt 2026-12-07 as a sibling of the retail tracker)
 
 Owner decisions of 2026-12-07, after an audit against the retail page: **the same structure
@@ -510,6 +518,11 @@ Search, sort and stars stay local to the view.)
   hidden table still counted as a shift. `booted()` runs before `revealSpec()`, because
   focus cannot land on a hidden row. A browser that does not know the `scripting` media
   feature shows the table for a moment, as it would without the hold.
+- **Exclude outdated lists** recalculates the consensus and ranks within a role
+  without pages whose most recent stated letter change predates raid unlock.
+  Unknown change dates stay eligible. A spec with no remaining votes has no grade
+  or rank. History, copied links and the default view keep the published values.
+  Static spec pages show the alternative where a score, grade or rank differs.
 - **Sharing** (2026-12-12). Copy spec links from the build's page plan. Static previews
   report grades by role, with the same rank and score as the tracker. Comparisons use
   `#compare=<id>,<id>[,<id>]` in selection order, restored against current data. The
@@ -517,8 +530,9 @@ Search, sort and stars stay local to the view.)
   Neither action sends anything or includes personal filters or stars.
 - **A page per role** (2026-12-12). `src/render-role-pages.mjs` builds a script-free
   comparison for DPS, Tank and Healer. Each links to its specs, the other roles and the
-  filtered tracker. Reuse the tracker's ranks and votes. Raid log leaders for DPS and
-  healers provide context only. Tank damage is not a survival ranking. Show the read
+  filtered tracker. Reuse the tracker's ranks and votes. Compare raid medians,
+  sample sizes and within-role ranks for DPS and healers. Tank damage cannot
+  establish survival rankings, so tank pages omit those numbers. Show the read
   date, stated page date and last known letter change separately. A recently checked
   list can still predate the raid, and an unknown change date stays unknown.
   Among the last five checks for the role, show the latest adjacent pair with
@@ -543,8 +557,9 @@ Search, sort and stars stay local to the view.)
   includes the newest Blizzard hotfix day for that spec and its last targeted change
   if a class-wide fix came later. Edited and unsummarised posts link back for review.
   The newest active creator take and expert note retain their dates, scope and
-  attribution. Mark pre-raid context. Bug details and the full history stay in the
-  tracker (`../index.html#spec=<id>`). The tracker links every page twice: from the static
+  attribution. Mark pre-raid context. Include applicable bug reports, review dates,
+  pending checks and confirmed fixes. The full history stays in the tracker
+  (`../index.html#spec=<id>`). The tracker links every page twice: from the static
   table, and from a folded "Spec pages" list in a `<nav>` under the footer, which the
   script does not redraw. `writeSite` in build.mjs writes the whole of `dist/`, and the
   sitemap is built from the list of pages it wrote. The spec-page template is presentation
