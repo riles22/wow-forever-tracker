@@ -654,28 +654,16 @@ Search, sort and stars stay local to the view.)
 - **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
   same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
   `?` (opens "How to read it"). On a phone it is two lines.
-- **Above the tables.** One pitch line with "How to read it" folded beside it, a one-line
-  consensus note, the latest letter changes per outlet (specific to the role when filtered),
-  and two folded strips, "What changed" and "Hotfixes". A partial refresh shows the
-  count of lists read on the newest date even when the raid note is visible. Under 760px
-  the two strips share one line as chips ("What changed 17 moved", "Hotfixes Dec 7") and an
-  opened one takes the full width; stacked, they cost the phone its third card. Measured
-  2026-12-07 with web fonts loaded, hotfix strip included: first row at 411px with 13 whole
-  rows at 1440x900 (357px and 14 before the strip; 494px and 7 before the rebuild); first
-  card at 454px with 3 whole cards at 375x812, with 4px to spare (708px and 1 before the
-  rebuild). A card with a notes line is 118px, and most have one while hotfixes are newer
-  than the lists.
-- **The raid-unlock note** (2026-12-08; `raids` in `data/sources.json`). While any list's
-  letters last changed before the unlock, the "Letters last changed" line ends "Raid unlock
-  Dec 9: 6 of 9 lists last changed before it." (on a phone, "Raid unlock Dec 9."), "How to
-  read it" gains a paragraph that links Blizzard's post and says those letters are
-  predictions, and the footer tags each such list **pre-raid**. **The note takes the place
-  of "Lists last read" on that line, and must not cost the tables a line**: as an addition
-  it cost a row at 1440x900 and 1024x768 and the phone its third card (454px to 473px), and
-  a shortened read date still wrapped at 360px. From 760px the status line gives the read
-  date; on a phone it is in What changed and the footer. Measured 2026-12-08 with the note
-  showing: every figure above unchanged, and at 360 to 430px wide the line is shorter than
-  the one it replaces. With `raids` absent or `before` at 0 the line reads as it did.
+- **Above the tables.** Keep the ranking scale and raid timing close to the controls.
+  The all-role view puts outlet dates in "How to read it". A role filter shows that
+  role's dates directly. Always surface partial reads. What changed and Hotfixes share
+  one line until opened. Lead with changes to consensus grades before score-only moves.
+- **Spec drawers.** `src/grade-context.mjs` names changed votes and new lists from the
+  published comparison, separately from hotfixes. Recompute the grade without each
+  counted list in turn. The filtered view uses its remaining votes and hides movement.
+- **Raid unlock.** When a list predates the unlock, keep the date in view, explain
+  pre-raid predictions in "How to read it" with the Blizzard link and tag those lists
+  in the footer. Keep missing and pre-raid lists visible by role.
 - **Rows.** A CSS grid with ARIA table roles: star and rank, spec (class bar, BUG mark, note
   count), class, consensus (bar, score, letter, move arrow and ⚑ in fixed slots so a mark
   never shifts a letter), one column per outlet with its "changed" date under the header,

@@ -11,6 +11,7 @@ import { ROOT, loadData } from "./load.mjs";
 import { ROLES, consensusFor } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
 import { movementFor, trendsFor } from "./changes.mjs";
+import { gradeCheck } from "./grade-context.mjs";
 import { hotfixFeed } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
 import { archonBuildUrl } from "./archon.mjs";
@@ -125,7 +126,8 @@ function rankWithin(rows) {
 
 function scoreRow(ratings, outlets, scales) {
   const c = consensusFor(ratings, outlets, scales);
-  return c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count };
+  return c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count,
+    check: gradeCheck(c, ratings, outlets, scales) };
 }
 
 /* The Discord lane, per spec: an author's newest note per spec (a superseded one is kept in
