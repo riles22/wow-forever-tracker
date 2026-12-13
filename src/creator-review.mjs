@@ -98,8 +98,22 @@ export async function review(data, { collect = false, now = Date.now(), dir = jo
   const fresh = [], errors = [], outcomes = [];
   let retryAt = saved.retryAt ?? 0;
   let checked = 0;
-  if (retryAt > now) return { checked, total: channels.size, errors, pending: saved.pending?.length ?? 0,
-    outcomes, pausedUntil: new Date(retryAt).toISOString() };
+  // Only the scheduled collection produces evidence for the morning review.
+  // Keep titles, IDs, captions and diagnostic messages out of the receipt.
+  function finish(pending) {
+    const pausedUntil = retryAt > now ? new Date(retryAt).toISOString() : null;
+    const total = channels.size;
+    if (collect) {
+      const incomplete = errors.length || outcomes.some(v => ["fetch-failed", "unverified"].includes(v.status));
+      const scan = { checkedAt: new Date(now).toISOString(), checked, total, pending,
+        outcome: pausedUntil ? "paused" : incomplete ? "partial" : "complete" };
+      const path = join(dir, "scan.json");
+      writeFileSync(path + ".tmp", JSON.stringify(scan, null, 2) + "\n");
+      renameSync(path + ".tmp", path);
+    }
+    return { checked, total, errors, pending, outcomes, pausedUntil };
+  }
+  if (retryAt > now) return finish(saved.pending?.length ?? 0);
   for (const c of channels.values()) {
     try {
       const res = await get("https://www.youtube.com/feeds/videos.xml?channel_id=" + c.channelId,
@@ -123,7 +137,15 @@ export async function review(data, { collect = false, now = Date.now(), dir = jo
   save();
   if (collect && retryAt <= now) {
     for (const v of pending.slice(0, 12)) {
-      const status = download(v, channels.get(v.creator).channelId, dir, now);
+      let status;
+      try {
+        status = download(v, channels.get(v.creator).channelId, dir, now);
+      } catch (error) {
+        // Keep evidence of the feed scan even if the local caption tool is missing.
+        outcomes.push({ ...v, status: "fetch-failed" });
+        finish(pending.length);
+        throw error;
+      }
       outcomes.push({ ...v, status });
       if (["rate-limited", "blocked"].includes(status)) {
         retryAt = now + day;
@@ -132,8 +154,7 @@ export async function review(data, { collect = false, now = Date.now(), dir = jo
       }
     }
   }
-  return { checked, total: channels.size, errors, pending: pending.length, outcomes,
-    pausedUntil: retryAt > now ? new Date(retryAt).toISOString() : null };
+  return finish(pending.length);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

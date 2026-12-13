@@ -1,0 +1,177 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { loadData, saveData } from "../src/load.mjs";
+import { review } from "../src/creator-review.mjs";
+import { statusCommand } from "../src/daily-status.mjs";
+import { checkMorning } from "../src/check-morning.mjs";
+import { logsFixture } from "./fixtures/warcraftlogs.mjs";
+import { creatorFixture } from "./fixtures/creators.mjs";
+
+const today = "2099-01-01", now = today + "T16:30:00.000Z";
+const json = path => JSON.parse(readFileSync(path, "utf8"));
+const write = (path, data) => writeFileSync(path, JSON.stringify(data));
+
+// Only temporary files, fake feeds and an unchanged set of grades.
+function fixture(t, pageLimit = Infinity, wcl = true) {
+  const root = mkdtempSync(join(tmpdir(), "forever-review-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, "data");
+  mkdirSync(join(dir, "reads"), { recursive: true });
+  const data = loadData();
+  const read = { readOn: today, readBy: "Fixture", pages: [], ratings: [] };
+  for (const { id: source, pages } of data.sources.sources) {
+    for (const p of pages) {
+      if (read.pages.length >= pageLimit) continue;
+      p.snapshot = today;
+      const { role, pageDate, listChanged } = p;
+      read.pages.push({ source, role, pageDate, listChanged });
+      for (const s of data.specs.filter(s => s.role === role))
+        read.ratings.push({ source, role, class: s.class, spec: s.spec, tier: s.ratings[source] ?? null });
+    }
+  }
+  const record = join(dir, "reads", today + ".json");
+  if (read.pages.length) write(record, read);
+  data.warcraftlogs = logsFixture(data.specs);
+  if (wcl) data.warcraftlogs.read.on = today;
+  data.creators = creatorFixture(data.specs);
+  saveData(data, dir);
+  for (const name of ["creators", "scales", "warcraftlogs", "discord", "hotfixes"])
+    write(join(dir, name + ".json"), data[name]);
+  const scan = (options = {}) => review(data.creators, {
+    now: Date.parse(now) - 1000, collect: true, dir: join(root, "scratch", "creator-review"),
+    get: async url => ({ ok: true, text: async () =>
+      "<feed><yt:channelId>" + new URL(url).searchParams.get("channel_id") + "</yt:channelId></feed>" }),
+    download: () => assert.fail("No videos"), ...options
+  });
+  const run = (...args) => statusCommand(args, root, now);
+  const receipt = join(dir, "reviews", today + ".json");
+  return { root, dir, scan, run, record, receipt };
+}
+
+test("unchanged grades, full log batch and no new videos still prove a review on main", async t => {
+  const { run, scan, receipt, dir } = fixture(t);
+  const before = loadData(dir);
+  const missing = run("--watch");
+  assert.equal(missing.ok, false);
+  assert.match(missing.text, /Creator scan — missing/);
+  assert.ok(!existsSync(receipt));
+  await scan({ collect: false });
+  assert.match(run("--record").text, /No creator scan recorded/);
+  assert.equal(json(receipt).creators, null);
+  await scan();
+  const recorded = run("--record");
+  assert.match(recorded.text, /2\/2 feeds checked at .*complete, 0 queued/);
+  assert.deepEqual(json(receipt).creators, {
+    checkedAt: today + "T16:29:59.000Z", checked: 2, total: 2, pending: 0, outcome: "complete"
+  });
+  assert.doesNotMatch(readFileSync(receipt, "utf8"), /youtube|test-hunter|test-general|Fixture/);
+  const checked = run("--watch", "--today", today);
+  assert.ok(checked.ok);
+  assert.equal(checked.text.match(/verified on main/g).length, 3);
+  assert.deepEqual(loadData(dir), before);
+  assert.deepEqual(run(), recorded);
+});
+
+test("an open review covers only the lanes it checked, and never becomes main", async t => {
+  const main = fixture(t, 1, false), branch = fixture(t);
+  branch.run("--record");
+  main.run("--record", "--wcl-checked", "3");
+  let state = main.run("--watch");
+  assert.equal(state.ok, false);
+  assert.match(state.text, /Tier lists — partial on main \(1\//);
+  assert.match(state.text, /Warcraft Logs — partial on main \(3\/4\)/);
+  const wait = () => main.run("--watch", "--pending", branch.receipt);
+  assert.equal(wait().ok, false);
+  await branch.scan();
+  branch.run("--record");
+  state = wait();
+  assert.ok(state.ok);
+  assert.equal(state.text.match(/pending review/g).length, 3);
+  assert.doesNotMatch(state.text, /verified on main/);
+  assert.throws(() => main.run("--record", "--wcl-checked", "4"), /partial/);
+  assert.throws(() => branch.run("--record", "--wcl-checked", "1"), /partial/);
+  assert.equal(json(join(main.dir, "warcraftlogs.json")).read.on, "2026-12-01");
+  assert.equal(main.run("--watch").ok, false);
+});
+
+test("the scheduled check reports pending work, rejects untrusted text and avoids API calls once merged", async t => {
+  const main = fixture(t, 0, false), branch = fixture(t);
+  await branch.scan();
+  branch.run("--record");
+  const repo = "example/forever", project = { full_name: repo };
+  const pr = { number: 17, state: "open", base: { ref: "main", repo: project },
+    head: { ref: "claude/creator-watch", sha: "a".repeat(40), repo: project } };
+  let body = readFileSync(branch.receipt);
+  const get = async url => ({ ok: true, json: async () => url.includes("/pulls?") ? [pr] : {
+    type: "file", path: "data/reviews/" + today + ".json", encoding: "base64",
+    size: body.length, content: body.toString("base64")
+  } });
+  const request = { repo, now, get, root: main.root };
+  const report = await checkMorning(request);
+  assert.equal(report.ok, true);
+  assert.equal(report.text.match(/pending review/g).length, 3);
+  assert.match(report.text, /example\/forever\/pull\/17/);
+  body = Buffer.from('{"note":"untrusted string"}');
+  const invalid = await checkMorning(request);
+  assert.equal(invalid.ok, false);
+  assert.doesNotMatch(invalid.text, /untrusted string/);
+  assert.match(invalid.text, /Could not verify/);
+  const merged = await checkMorning({ ...request, root: branch.root, get: null });
+  assert.equal(merged.ok, true);
+  assert.equal(merged.text.match(/verified on main/g).length, 3);
+});
+
+test("partial and paused scans are visible even with zero new videos", async t => {
+  const { scan, run, receipt } = fixture(t);
+  for (const [status, outcome] of [[500, "partial"], [429, "paused"]]) {
+    await scan({ get: async () => ({ ok: false, status }) });
+    run("--record");
+    assert.equal(json(receipt).creators.outcome, outcome);
+    const check = run("--watch");
+    assert.equal(check.ok, false);
+    assert.match(check.text, /Creator scan — partial.*0\/2/);
+    assert.match(check.text, /Warcraft Logs — verified/);
+  }
+});
+
+test("check applied reads, deny forged full logs and do not reuse stale creator scans", async t => {
+  const { run, scan, record, receipt } = fixture(t);
+  await scan({ now: Date.parse("2098-12-31T23:59:59Z") });
+  run("--record");
+  assert.equal(json(receipt).creators, null);
+  const forged = json(receipt);
+  forged.wcl.checked = 0;
+  write(receipt, forged);
+  assert.throws(() => run("--watch"), /differs from the applied/);
+  const read = json(record);
+  read.ratings[0].tier = read.ratings[0].tier === "A" ? "B" : "A";
+  write(record, read);
+  assert.throws(() => run("--record"), /applied grades/);
+  const empty = fixture(t, 0, false);
+  assert.throws(() => empty.run("--record"), /No review evidence/);
+  assert.throws(() => empty.run("--record", "--today", today), /Usage/);
+  assert.throws(() => empty.run("--watch", "--today", "2099-01-02"), /Usage/);
+  assert.ok(!existsSync(empty.receipt));
+});
+
+test("reject stale, future, oversized or unsafe PR receipts without printing untrusted content", async t => {
+  const { root, run, receipt, scan } = fixture(t);
+  await scan();
+  run("--record");
+  const good = json(receipt);
+  const unsafe = join(root, "pending.json");
+  for (const value of [
+    "untrusted", JSON.stringify(good) + " ".repeat(4096),
+    { ...good, comment: "untrusted" }, { ...good, recordedAt: "2098-12-31T23:00:00.000Z" },
+    { ...good, recordedAt: today + "T16:31:00.000Z" }, { ...good, tiers: { checked: 1, total: 1 } },
+    { ...good, wcl: { ...good.wcl, checked: -1 } }, { ...good, creators: { ...good.creators, checked: 1 } },
+    { ...good, creators: { ...good.creators, outcome: "untrusted" } },
+    { ...good, creators: { ...good.creators, checkedAt: "2098-12-31T23:00:00.000Z" } }
+  ]) {
+    writeFileSync(unsafe, typeof value === "string" ? value : JSON.stringify(value));
+    assert.throws(() => run("--watch", "--pending", unsafe), e => !e.message.includes("untrusted"));
+  }
+});

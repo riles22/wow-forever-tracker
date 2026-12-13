@@ -145,3 +145,12 @@ test("a sign-in interstitial stops the entire pass, including existing pending d
   assert.equal(result.pending, 1);
   assert.equal(result.pausedUntil, iso(now + day));
 });
+
+test("a failed caption tool preserves the checked feed count without exposing diagnostics", async t => {
+  const dir = scratch(t);
+  await assert.rejects(review(data, { dir, now, collect: true, get: async () => response(xml([video(0)])),
+    download: () => { throw Error("diagnostic"); } }), /diagnostic/);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, "scan.json"), "utf8")), {
+    checkedAt: iso(now), checked: 1, total: 1, pending: 1, outcome: "partial"
+  });
+});

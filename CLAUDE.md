@@ -50,8 +50,8 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
 ## Commands
 
 - `npm test`: validation, engine, apply, movement and build tests (`node --test`, no
-  dependencies). `test/ui.test.mjs` runs the page's own script in Chromium and **skips
-  without Playwright**, which is deliberately not a dependency; read the skip count. To run
+  dependencies). `test/ui.test.mjs` and `test/landing-ui.test.mjs` exercise the page in
+  a browser and **skip without Playwright**. Read the skip count. To run
   it: `npm i --no-save playwright@1.61.1 && npx playwright install chromium && npm test`,
   or set `PLAYWRIGHT_PATH` to a `package.json` whose `node_modules` holds Playwright (the
   retail checkout's works). `REQUIRE_UI=1` turns a missing browser into a failure.
@@ -69,6 +69,20 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   dates. The hotfix and pull request jobs append the report to their run summaries.
   A partial refresh names each page left behind. The early hotfix job may run before
   the day's tier and log reads. Creator records alone cannot confirm a scan ran.
+- On the morning review branch, `node src/daily-status.mjs --record` saves
+  `data/reviews/YYYY-MM-DD.json` even for unchanged reads. The record contains
+  counts, UTC timestamps and scan outcome only. Use `--wcl-checked N` for the
+  verified page count of a partial batch when the previous batch was kept.
+  Only `creators:review -- --collect` writes a local scan result. Never commit scratch.
+- `node src/daily-status.mjs --watch` checks each input independently for the UTC day.
+  The scheduled check runs at 20:37 UTC after the desktop review. It uses trusted
+  main code and reads only the date's small JSON record from the exact head of
+  an open same-repository `claude/creator-watch` pull request into main. It labels
+  complete proposed checks as pending review. Missing, partial, paused and
+  unverifiable checks fail the job. Inspect its summary, recover missing reads
+  on the branch, then rerun the check manually. A late scheduled run starting
+  before noon UTC checks the preceding day. Manual runs check the current UTC day.
+  This is independent of the earlier hotfix job and has no publishing permission.
 - `node src/recover-read.mjs --plan` lists each tier page still due today and checks
   the Warcraft Logs batch independently. On the morning review branch, preview
   a partial recovery with `--dry-run scratch/addition.json`. The `--record` option
@@ -856,8 +870,8 @@ test/     normalize · validate · apply-ratings · changes · build · discord 
           and browser tests) ·
           spec-pages (one table row and one page per spec, every letter against the
           payload, the sitemap against the files written, hostile names as text) · serve ·
-          ui (browser tests of the page's script, the static table and the spec pages
-          with scripts off; 29 tests that skip without Playwright as of 2026-12-10)
+          ui and landing-ui (browser tests of the interactive tracker and landing pages) ·
+          daily-review and morning-check (morning branch receipts and scheduled verification)
 .claude/  skills/refresh-tiers/, skills/discord-scan/ and skills/watch-creators/ (each
           SKILL.md + log.md) ·
           launch.json (serve on 8318)
@@ -866,8 +880,9 @@ README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test
 .github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages, then
           read the live address back and fail unless it serves the page that run built,
           and every spec page with it) ·
-          workflows/ci.yml (every pull request: the suite, then the suite again with
-          Chromium so the browser tests run; nothing ran on a pull request before 2026-12-07) ·
+          workflows/ci.yml (Chromium, Firefox and WebKit on pull requests, main pushes
+          and manual runs. The regular suite runs in deploy.yml on main pushes.) ·
+          workflows/morning-review.yml (daily independent coverage check, read only) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
           when it changed, start the deploy; the one workflow that pushes to main)
 dist/     index.html + favicon-192.png + apple-touch-icon.png + favicon.ico + og-card.png + robots.txt + the IndexNow key file +

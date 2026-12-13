@@ -1,17 +1,19 @@
-/* Read-only evidence for the scheduled hotfix run and morning reviews. A file's
-   newest entry does not establish that a collection ran or that every list was read. */
+/* Read-only unless --record explicitly saves a dated review on the morning branch. */
 import { pathToFileURL } from "node:url";
-import { loadData } from "./load.mjs";
-import { validateData } from "./validate.mjs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { ROOT, loadData } from "./load.mjs";
+import { isIsoDate, validateData } from "./validate.mjs";
 import { buildPayload } from "./build.mjs";
 import { recoveryPlan } from "./recover-read.mjs";
 import { benchmarkLines } from "./raid-benchmark.mjs";
+import { currentReview, recordReview, scanLine, watchReview } from "./daily-review.mjs";
 
-export function dailyStatus(data, today) {
+export function dailyStatus(data, today, review) {
   const p = buildPayload(data);
   const { current, total, missing } = p.readCoverage;
   const days = p.hotfixes?.days ?? [];
-  const review = days.filter(d => d.scopes.some(s => !s.summary || s.edited));
+  const unreviewed = days.filter(d => d.scopes.some(s => !s.summary || s.edited));
   const ratings = p.specs.map(s => s.consensus?.count ?? 0);
   const read = p.logs?.readOn;
   const medians = p.specs.flatMap(s => s.logs);
@@ -27,10 +29,11 @@ export function dailyStatus(data, today) {
     ...(p.raids ? [`- Raid unlock ${p.raids.unlock} — ${p.raids.before} of ${p.raids.of} lists last changed before launch. Change date unavailable for ${p.raids.unstated}.`] : []),
     ...missing.map(m => `- Check ${m.source} ${m.role} — last read ${m.snapshot ?? "never"}.`),
     `- Warcraft Logs read on ${read ?? "no recorded date"} — ${medians.filter(m => m.score != null).length}/${medians.length} medians with scores.`,
-    `- Newest hotfix entry — ${days[0]?.date ?? "none"}. Summaries needing review — ${review.map(d => d.date).join(", ") || "none"}.`,
+    `- Newest hotfix entry — ${days[0]?.date ?? "none"}. Summaries needing review — ${unreviewed.map(d => d.date).join(", ") || "none"}.`,
     `- Discord scan through ${p.discord.through ?? "unknown"}. Bug review through ${p.discord.hotfixesThrough ?? "unknown"}. New hotfix dates pending — ${p.discord.hotfixesPending.join(", ") || "none"}.`,
     `- Specs with current creator commentary — ${creatorCoverage.join(", ")}.`,
-    `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. The log does not record the last scan time.`,
+    `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. ${scanLine(review?.creators)}`,
+    ...(review?.recordedAt ? [`- Morning review recorded at ${review.recordedAt}. Tier pages checked ${review.tiers.checked}/${review.tiers.total}. Warcraft Logs pages checked ${review.wcl.checked}/${review.wcl.total}.`] : []),
   ];
   if (pendingReads.length) lines.push(`- No read recorded for today yet — ${pendingReads.join(", ")}. The morning review may still be pending.`);
   if (due.pages.length) lines.push(`- Tier pages due for ${today} — ${due.pages.map(m => m.source + " " + m.role).join(", ")}.`);
@@ -42,9 +45,27 @@ export function dailyStatus(data, today) {
   return lines.join("\n");
 }
 
+export function statusCommand(args, root, now) {
+  const { values: options } = parseArgs({ args, options: {
+    record: { type: "boolean" }, watch: { type: "boolean" }, pending: { type: "string" },
+    today: { type: "string" }, "wcl-checked": { type: "string" }
+  } });
+  const day = now.slice(0, 10), today = options.today ?? day;
+  const partial = options["wcl-checked"];
+  if ((options.watch && options.record) || (!options.watch && (options.pending !== undefined || options.today !== undefined)) ||
+    options.pending === "" || (partial !== undefined && (!options.record || !/^\d+$/.test(partial))) ||
+    !isIsoDate(today) || today > day)
+    throw Error("Usage: node src/daily-status.mjs [--record [--wcl-checked N] | --watch [--pending file] [--today YYYY-MM-DD]]");
+  const data = loadData(join(root, "data"));
+  if (validateData(data, { today: day }).length) throw Error("Cannot report on invalid data. Run npm run validate.");
+  if (options.watch) return watchReview(root, data, today === day ? now : today + "T23:59:59.999Z", options.pending);
+  const review = options.record ? recordReview(root, data, now, partial === undefined ? undefined : Number(partial))
+    : currentReview(root, data, now);
+  return { ok: true, text: dailyStatus(data, today, review) };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const data = loadData(), today = new Date().toISOString().slice(0, 10);
-  const errors = validateData(data, { today });
-  if (errors.length) throw new Error("Cannot report on invalid data. Run npm run validate.");
-  console.log(dailyStatus(data, today));
+  const result = statusCommand(process.argv.slice(2), ROOT, new Date().toISOString());
+  console.log(result.text);
+  if (!result.ok) process.exitCode = 1;
 }

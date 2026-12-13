@@ -102,6 +102,9 @@ approval. Nothing is pushed to `main`. What changes from the steps above:
   with an empty raid registry, report the missing registry instead of guessing.
   After the writes, run `npm run validate` and `node src/recover-read.mjs --plan`.
   Report what recovered and what remains due. Do not start another retry loop.
+  Pass the number of successfully checked log pages to the creator watch's
+  step 9 when retaining a partial batch. That step records coverage after
+  the creator scan. Leave the incomplete batch out of the live data.
 - **Step 5 goes in the pull request, not the chat.** Paste the dry run's printed diff (letter
   changes and page dates). For Warcraft Logs give, per raid, how many rows changed and the
   five largest score moves with their parse counts. A page with more than five letters

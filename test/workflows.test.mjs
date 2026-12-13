@@ -35,6 +35,26 @@ test("CI and publishing keep checkout credentials out of scripts and bound job r
   assert.match(ci, /REQUIRE_UI: "1"/);
 });
 
+test("main pushes, pull requests and manual runs check both browser suites in each engine", () => {
+  const ci = code(read("ci.yml"));
+  const [triggers, jobs] = ci.split("\njobs:\n");
+  assert.match(triggers, /^  push:\n    branches: \[main\]$/m);
+  assert.match(triggers, /^  pull_request:$/m);
+  assert.match(triggers, /^  workflow_dispatch:$/m);
+  const [unit, ui] = jobs.split("\n  ui:\n");
+  assert.match(unit, /if: github\.event_name != 'push'/, "deploy already tests pushes");
+  assert.doesNotMatch(ui, /^    (?:if|needs):|continue-on-error:|run: npm test/m);
+  assert.match(ui, /fail-fast: false/);
+  assert.match(ui, /browser: \[chromium, firefox, webkit\]/);
+  assert.ok(ui.includes("PLAYWRIGHT_BROWSER: ${{ matrix.browser }}"));
+  assert.ok(ui.includes('npx playwright install --with-deps "$PLAYWRIGHT_BROWSER"'));
+  assert.match(ui, /REQUIRE_UI: "1"/);
+  const suites = ui.match(/run: node --test (.+)/)?.[1].split(/\s+/) ?? [];
+  for (const file of ["test/ui.test.mjs", "test/landing-ui.test.mjs"]) {
+    assert.ok(suites.includes(file), file);
+  }
+});
+
 test("the hotfix push uses a path-limited commit and credentials only for push and dispatch", () => {
   const body = code(read("hotfixes.yml"));
   assert.match(body, /git commit --only .* -- data\/hotfixes\.json$/m);

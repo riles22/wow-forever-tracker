@@ -108,17 +108,27 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    - otherwise write the takes and record `takes`.
    Every video read gets one `seen` entry (`video`, `creator`, `date`, `outcome`), so no run
    reads it twice.
-9. **Check.** `npm run validate && npm test && npm run build`. Read the test counts.
+9. **Record coverage and check the branch.** Before the UTC day changes, run
+   `node src/daily-status.mjs --record` on the review branch after steps 4–8.
+   The command checks the dated tier read, the retained or applied Warcraft Logs
+   batch and the local scan that step 5 wrote to `scratch/creator-review/scan.json`.
+   If the batch was incomplete and the old one was kept, add `--wcl-checked N`
+   with the actual count of successful pages in this attempt. Never supply a full
+   count or infer one from yesterday's batch. A partial or paused creator scan
+   still needs a record. Do not rerun a paused collector to make a receipt.
+   If no part was checked, report the gap and leave the receipt absent.
+   Confirm the coverage in `npm run status`, then run
+   `npm run validate && npm test && npm run build`. Read the test counts.
 10. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
     (only when step 3 changed it), what step 4 wrote (`data/reads/<today>.json`,
     `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`, and
-    `.claude/skills/refresh-tiers/log.md` when it gained a line) and this skill's `log.md`
-    (nothing else), with the repo's noreply address. Push `claude/creator-watch` by name.
+    `.claude/skills/refresh-tiers/log.md` when it gained a line), step 9's
+    `data/reviews/<today>.json` when written and this skill's `log.md` only.
+    Use the repo's noreply address. Push `claude/creator-watch` by name.
     Open the pull request, or leave a comment on the open one saying what this run added.
-    Wait for its `test` and `ui` checks. **Never merge it.** A run that found nothing new
-    commits nothing and opens nothing; a new hotfix day is always something new, because
-    step 3 moves `scan.hotfixesThrough`, and so is a tier read, because it moves the lists'
-    read date.
+    Wait for `test` and all three `ui` jobs. **Never merge it.** A dated receipt
+    belongs in the review even when grades and commentary did not change.
+    If no tracked file changed, skip the commit and pull request.
 11. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
     hotfix scopes summarised, the hotfix days the open bugs were held against and what came
     of each bug, the tier read: pages read, letters moved, Warcraft Logs rows changed, pages

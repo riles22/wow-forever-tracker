@@ -41,7 +41,7 @@ test("daily checks distinguish released posts, missing summaries, edits and bug 
   assert.ok(status.includes("Summaries needing review — 2027-01-01, 2026-12-30"));
   assert.match(status, /New hotfix dates pending — 2027-01-01/);
   assert.match(status, /No read recorded for today yet — tier lists, Warcraft Logs/);
-  assert.match(status, /does not record the last scan time/);
+  assert.match(status, /No creator scan recorded today/);
   assert.ok(!status.includes(post.scopes.find(s => s.summary).summary));
 });
 

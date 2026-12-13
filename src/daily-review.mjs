@@ -1,0 +1,122 @@
+/* Day-specific review evidence. Ratings, logs and the creator queue are independent.
+   A pending PR contributes a bounded data file only. Never load or run its code. */
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { applyRatings } from "./apply-ratings.mjs";
+import { WCL_ROLES } from "./warcraftlogs.mjs";
+
+const fields = (obj, keys) => obj && typeof obj === "object" && !Array.isArray(obj) &&
+  keys.length === Object.keys(obj).length && keys.every(key => Object.hasOwn(obj, key));
+const count = (n, limit) => Number.isInteger(n) && n >= 0 && n <= limit;
+const stamp = (s, upper) => typeof s === "string" && s.slice(0, 10) === upper.slice(0, 10) &&
+  s <= upper && Number.isFinite(Date.parse(s)) && new Date(s).toISOString() === s;
+const totals = data => ({
+  tiers: data.sources.sources.filter(s => s.kind === "tier-list").reduce((n, s) => n + s.pages.length, 0),
+  wcl: (data.warcraftlogs?.raids.length ?? 0) * Object.keys(WCL_ROLES).length,
+  creators: data.creators?.creators.filter(c => c.approved && c.channelId).length ?? 0
+});
+
+function readReceipt(path) {
+  try {
+    const info = lstatSync(path);
+    if (info.isFile() && info.size <= 4096) return JSON.parse(readFileSync(path, "utf8"));
+  } catch { /* Do not echo fragments from invalid input into workflow output. */ }
+  throw Error("Unreadable review receipt. Expected a small JSON file.");
+}
+
+export function checkReceipt(receipt, data, now) {
+  const expected = totals(data);
+  const valid = (name, row) => row.total === expected[name] && count(row.checked, row.total);
+  if (!fields(receipt, ["recordedAt", "tiers", "wcl", "creators"]) || !stamp(receipt.recordedAt, now))
+    throw Error("Missing, invalid or out-of-date review receipt.");
+  for (const key of ["tiers", "wcl"]) {
+    if (!fields(receipt[key], ["checked", "total"]) || !valid(key, receipt[key]))
+      throw Error("Review coverage does not match the configured pages.");
+  }
+  const c = receipt.creators;
+  if (c !== null && (!fields(c, ["checkedAt", "checked", "total", "pending", "outcome"]) ||
+    !stamp(c.checkedAt, receipt.recordedAt) || !valid("creators", c) || !count(c.pending, 1000000) ||
+    !["complete", "partial", "paused"].includes(c.outcome) || (c.outcome === "complete" && c.checked !== c.total)))
+    throw Error("Invalid or out-of-date creator scan.");
+  return receipt;
+}
+
+// Report a tier page only when the dated record reproduces the applied grades
+// and page dates, even on a day no letters changed. WCL remains all or nothing.
+function applied(data, today) {
+  const total = totals(data);
+  const tierCount = data.sources.sources.flatMap(s => s.pages).filter(p => p.snapshot === today).length;
+  const read = data.reads.find(r => r.readOn === today);
+  if ((read?.pages.length ?? 0) !== tierCount) throw Error("Tier snapshots do not match the dated read.");
+  if (read) {
+    const result = applyRatings(data, read, { today });
+    if (result.errors.length || result.changes.length || !isDeepStrictEqual(result.data.sources, data.sources))
+      throw Error("Check the dated tier read against the applied grades and page dates.");
+  }
+  return {
+    tiers: { checked: tierCount, total: total.tiers },
+    wcl: { checked: data.warcraftlogs?.read.on === today ? total.wcl : 0, total: total.wcl }
+  };
+}
+
+export function currentReview(root, data, now) {
+  const today = now.slice(0, 10);
+  const file = join(root, "data", "reviews", today + ".json");
+  const local = applied(data, today);
+  if (!existsSync(file)) return { ...local, creators: null };
+  const r = checkReceipt(readReceipt(file), data, now);
+  if (r.tiers.checked !== local.tiers.checked ||
+      (r.wcl.checked === r.wcl.total) !== (local.wcl.checked === local.wcl.total))
+    throw Error("Review receipt differs from the applied data. Recheck the morning review.");
+  return r;
+}
+
+export function recordReview(root, data, now, wclChecked) {
+  const today = now.slice(0, 10);
+  const dir = join(root, "data", "reviews");
+  const path = join(dir, today + ".json");
+  const prior = existsSync(path) ? checkReceipt(readReceipt(path), data, now) : null;
+  const { tiers, wcl } = applied(data, today);
+  if (wclChecked !== undefined && (wcl.checked || !count(wclChecked, wcl.total - 1)))
+    throw Error("Specify only a partial count when retaining the previous Warcraft Logs batch.");
+  if (!wcl.checked) wcl.checked = wclChecked ?? prior?.wcl.checked ?? 0;
+  const scanFile = join(root, "scratch", "creator-review", "scan.json");
+  const scan = existsSync(scanFile) ? readReceipt(scanFile) : null;
+  const creators = scan && typeof scan.checkedAt === "string" && scan.checkedAt.slice(0, 10) >= today
+    ? scan : prior?.creators ?? null;
+  const receipt = checkReceipt({ recordedAt: now, tiers, wcl, creators }, data, now);
+  if (!tiers.checked && !wcl.checked && !creators) throw Error("No review evidence for today.");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path + ".tmp", JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
+  renameSync(path + ".tmp", path);
+  return receipt;
+}
+
+const complete = part => part?.total > 0 && part.checked === part.total && (!part.outcome || part.outcome === "complete");
+const coverage = part => part ? `${part.checked}/${part.total}` : "no scan";
+export function scanLine(scan) {
+  return scan ? `${coverage(scan)} feeds checked at ${scan.checkedAt} — ${scan.outcome}, ${scan.pending} queued at scan time`
+    : "No creator scan recorded today.";
+}
+
+export function watchReview(root, data, now, pendingPath) {
+  const main = currentReview(root, data, now);
+  const pending = pendingPath && checkReceipt(readReceipt(pendingPath), data, now);
+  const lines = [`### Forever morning review for ${now.slice(0, 10)} UTC`];
+  let ok = true;
+  for (const [key, name] of [["tiers", "Tier lists"], ["wcl", "Warcraft Logs"], ["creators", "Creator scan"]]) {
+    const local = main[key], proposed = pending?.[key];
+    const reviewed = complete(local), waiting = complete(proposed);
+    const detail = row => key === "creators" ? scanLine(row) : coverage(row);
+    if (reviewed) lines.push(`- ${name} — verified on main, ${detail(local)}`);
+    else if (waiting) lines.push(`- ${name} — pending review, ${detail(proposed)}`);
+    else {
+      ok = false;
+      const state = part => part?.checked || part?.outcome ? "partial" : "missing";
+      lines.push(`- ${name} — ${state(local)} on main (${detail(local)})` +
+        (pending ? `, ${state(proposed)} in pending review (${detail(proposed)})` : ""));
+    }
+  }
+  return { ok, text: lines.join("\n") };
+}
