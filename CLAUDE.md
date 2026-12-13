@@ -418,6 +418,13 @@ the reasons, the statistics address per raid and role, and the validator.
   strip then reads "Archon joined, moving N consensus scores" (on a phone, "+Archon"), and
   its note names the lists. A newly read list has nothing to compare against, so it adds no
   per-outlet move.
+- **Ranking trends** (`trendsFor` in `src/changes.mjs`) replays those same reads by
+  role with the current scales and roster. Each dated snapshot keeps ties on the unrounded
+  consensus, grades that changed, newly added lists and any carried-forward votes. A
+  patch-only read adds no point. The overview compares the first and latest recorded
+  scores and each expandable history shows every rating read, including unchanged ones.
+  The same history appears in existing spec drawers. Nothing is interpolated or taken
+  from the live roster to fill a missing read.
 - `finishHtml` (`src/build.mjs`): the built page is LF, and carries a Content-Security-Policy
   that allows exactly the template's one script by hash, styles inline and from Google Fonts,
   fonts from gstatic, same-origin or `data:` images, and the visit counter's three sources

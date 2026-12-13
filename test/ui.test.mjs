@@ -370,6 +370,37 @@ test("sorting by an outlet orders each table by that outlet's own letters", { sk
   assert.equal(await page.getAttribute(`section.role:not([hidden]) .head [aria-sort]`, "aria-sort"), "ascending");
 }));
 
+test("ranking trends and the drawer share dated, keyboard-accessible outlet history", { skip },
+  using({}, async ({ page, problems }) => {
+    const r = P.specs.find(s => s.hotfixes.length && P.trends[s.role].some(d => d.added.length && d.rows[s.id].changes));
+    assert.ok(r);
+    const dates = P.trends[r.role];
+    const timeline = page.locator(`#trends [data-history="${r.id}"]`);
+    await page.locator("#trends > summary").press("Enter");
+    await timeline.locator("summary").press("Space");
+    await timeline.locator("time").first().waitFor();
+    assert.deepEqual(await timeline.locator("time").evaluateAll(nodes => nodes.map(t => t.dateTime)), dates.map(d => d.date).reverse());
+    for (const d of dates) {
+      const line = await timeline.locator(`li:has(time[datetime="${d.date}"])`).innerText();
+      const p = d.rows[r.id];
+      if (p.score != null) assert.ok(line.includes(`#${p.rank} · ${p.tier} ${p.score}`));
+      for (const source of d.added.filter(id => p.changes?.[id])) {
+        assert.ok(line.includes(P.sources.find(s => s.id === source).name + " joined at " + p.changes[source][1]));
+      }
+    }
+    for (const width of [320, 375, 690, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    const body = await timeline.locator("ol").textContent();
+    await page.locator("#trends > summary").press("Enter");
+    await page.click(`[data-open="${r.id}"]`);
+    const drawer = page.locator(`#d-${r.id} .history`);
+    await drawer.locator("summary").press("Enter");
+    assert.equal(await drawer.locator("ol").textContent(), body);
+    assert.deepEqual(problems, []);
+  }));
+
 test("what changed lists every moved letter the payload carries, and the rows mark them", { skip: skip || (P.changes ? false : "no read on file has changed a letter") }, using({}, async ({ page }) => {
   const moved = P.specs.reduce((n, s) => n + Object.keys(s.moved?.sources ?? {}).length, 0);
   /* A change where an outlet's list joined and no letter moved (Archon, 2026-12-12) is

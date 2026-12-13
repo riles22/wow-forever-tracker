@@ -18,7 +18,7 @@ import { ROLES, consensusFor, matchesRating } from "./normalize.mjs";
    changes would leave the baseline on the read before it, and the page would credit those
    consensus moves to that older read. Such a read becomes the baseline, and `joined` names
    the lists ({ source, role }) it added. */
-export function baselineFrom(specs, reads, sources) {
+export function baselineFrom(specs, reads, sources, observe) {
   const active = sources && new Set(sources.flatMap(src => src.pages.map(pg => `${src.id}|${pg.role}`)));
   const state = new Map(specs.map(s => [s.id, {}]));
   const seen = new Set(); /* "<source>|<role>" lists read so far */
@@ -28,13 +28,14 @@ export function baselineFrom(specs, reads, sources) {
     const before = new Map([...state].map(([id, r]) => [id, { ...r }]));
     let changed = false;
     const joined = new Map();
-    const lists = new Set();
+    const lists = new Set(), observed = new Set();
     for (const row of read.ratings ?? []) {
       const key = `${row.source}|${row.role}`;
       if (active && !active.has(key)) continue;
       const matches = specs.filter(s => matchesRating(s, row));
       if (matches.length !== 1) continue; /* a spec since renamed or removed: not comparable */
       lists.add(key);
+      observed.add(`${matches[0].id}|${row.source}`);
       if (prevDate !== null && !seen.has(key)) joined.set(key, { source: row.source, role: row.role });
       const cur = state.get(matches[0].id), tier = row.tier;
       if (Object.hasOwn(cur, row.source) && cur[row.source] !== tier) changed = true;
@@ -44,6 +45,7 @@ export function baselineFrom(specs, reads, sources) {
     if (!lists.size) continue;
     for (const key of lists) seen.add(key);
     if (changed || joined.size) baseline = { from: prevDate, to: read.readOn, ratings: before, joined: [...joined.values()] };
+    observe?.({ date: read.readOn, state, before, lists, joined, observed });
     prevDate = read.readOn;
   }
   return baseline;
@@ -52,6 +54,41 @@ export function baselineFrom(specs, reads, sources) {
 function rankWithin(rows) {
   const rated = rows.filter(r => r.mean !== null).sort((a, b) => b.mean - a.mean);
   rated.forEach((r, i) => { r.rank = i > 0 && rated[i - 1].mean === r.mean ? rated[i - 1].rank : i + 1; });
+}
+
+/* Keep each role's actual read dates, including unchanged reads. A partial read
+   carries the last known grades forward and identifies them in the history. */
+export function trendsFor({ specs, sources, scales, reads }) {
+  const outlets = sources.sources.filter(s => s.kind === "tier-list");
+  const trends = Object.fromEntries(ROLES.map(role => [role, []]));
+  const dated = (reads ?? []).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r?.readOn) &&
+    Number.isFinite(Date.parse(r.readOn)) && new Date(r.readOn).toISOString().startsWith(r.readOn));
+  baselineFrom(specs, dated, outlets, ({ date, state, before, lists, joined, observed }) => {
+    for (const role of ROLES) {
+      const active = outlets.filter(src => lists.has(`${src.id}|${role}`));
+      if (!active.length) continue;
+      const added = active.filter(src => joined.has(`${src.id}|${role}`)).map(src => src.id);
+      const rows = {};
+      for (const { id } of specs.filter(s => s.role === role)) {
+        const grades = {}, changes = {}, held = [];
+        for (const src of outlets) {
+          const known = t => Object.hasOwn(scales.scales[src.scale].values, t) ? t : null;
+          const from = known(before.get(id)[src.id]), to = known(state.get(id)[src.id]);
+          grades[src.id] = to;
+          if (to !== null && !observed.has(`${id}|${src.id}`)) held.push(src.id);
+          if (trends[role].length && from !== to) changes[src.id] = [from, to];
+        }
+        const c = consensusFor(grades, outlets, scales);
+        const row = rows[id] = { mean: c?.mean ?? null, score: c?.score ?? null, tier: c?.tier ?? null, count: c?.count ?? 0, rank: null };
+        if (Object.keys(changes).length) row.changes = changes;
+        if (held.length) row.held = held;
+      }
+      rankWithin(Object.values(rows));
+      for (const row of Object.values(rows)) delete row.mean;
+      trends[role].push({ date, added, rows });
+    }
+  });
+  return trends;
 }
 
 /* { summary, bySpec }. summary is null when there is no baseline; its `joined` lists the

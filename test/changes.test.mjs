@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadData, loadReads } from "../src/load.mjs";
-import { baselineFrom, movementFor } from "../src/changes.mjs";
+import { baselineFrom, movementFor, trendsFor } from "../src/changes.mjs";
 import { buildPayload } from "../src/build.mjs";
 
 /* Reads are built from the committed roster, so no assertion here depends on what the last
@@ -167,6 +167,35 @@ test("movement is display only: the reads never change a consensus or a rank", (
   const strip = p => p.specs.map(x => ({ id: x.id, ratings: x.ratings, consensus: x.consensus, rank: x.rank }));
   assert.deepEqual(strip(buildPayload({ ...d, reads })), strip(buildPayload({ ...d, reads: [] })));
   assert.equal(buildPayload({ ...d, reads: [] }).changes, null);
+});
+
+test("history keeps real rating dates, ties, held grades, nulls and outlet joins distinct", () => {
+  const d = data();
+  const [a, b, c] = d.specs.filter(s => s.role === "DPS");
+  d.specs = [a, b, c];
+  const [x, y] = tierSources(d);
+  const first = readOf(d, "2026-11-30");
+  first.ratings = first.ratings.filter(r => r.source === x.id);
+  first.ratings.forEach((r, i) => { r.tier = i === 2 ? "A" : "S"; });
+  const partial = { readOn: "2026-12-05", ratings: [{ ...first.ratings[0], tier: "B" }, { ...first.ratings[1], tier: null }] };
+  const joined = { readOn: "2026-12-06", ratings: first.ratings.map(r => ({ ...r, source: y.id, tier: "A" })) };
+  const reads = [joined, { readOn: "2026-12-03", ratings: [] }, partial, first,
+    { ...partial, readOn: "2026-11-31" }, { ...first, readOn: "2026-12-01" }];
+  const { DPS, Tank } = trendsFor({ ...d, reads });
+  assert.deepEqual(DPS.map(s => s.date), ["2026-11-30", "2026-12-01", "2026-12-05", "2026-12-06"]);
+  assert.deepEqual(Tank, []);
+  assert.deepEqual(Object.values(DPS[0].rows).map(r => r.rank), [1, 1, 3]);
+  assert.deepEqual(DPS[1].rows, DPS[0].rows);
+  assert.deepEqual(DPS[2].rows[a.id].changes[x.id], ["S", "B"]);
+  assert.equal(DPS[2].rows[b.id].score, null);
+  assert.equal(DPS[2].rows[b.id].rank, null);
+  assert.deepEqual(DPS[2].rows[c.id].held, [x.id]);
+  assert.deepEqual(DPS[3].added, [y.id]);
+  assert.deepEqual(DPS[3].rows[a.id].changes, { [y.id]: [null, "A"] });
+  assert.equal(DPS[3].rows[a.id].score, 63);
+  assert.equal(DPS[3].rows[a.id].count, 2);
+  assert.equal(DPS[3].rows[b.id].count, 1);
+  assert.deepEqual(trendsFor({ ...d, reads: [] }).DPS, []);
 });
 
 test("the committed reads replay cleanly, and the payload's counts agree with its rows", () => {

@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { ROOT, loadData } from "./load.mjs";
 import { ROLES, consensusFor } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
-import { movementFor } from "./changes.mjs";
+import { movementFor, trendsFor } from "./changes.mjs";
 import { hotfixFeed } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
 import { archonBuildUrl } from "./archon.mjs";
@@ -231,6 +231,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     logs: logs.summary,
     hotfixes: feed.summary,
     changes: movement.summary,
+    trends: trendsFor({ specs, sources, scales, reads }),
     specs: rows
   };
 }

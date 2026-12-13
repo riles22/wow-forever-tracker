@@ -55,7 +55,7 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tray-h, 0px) + 24px); }
 @media (min-width: 860px) { html { scroll-padding-top: 62px; } }
 /* No dead buttons or empty filters when the static table is the only view. */
-html:not(.interactive) :is(.controls, #cmpopen, #helpbtn, .howto, .patchchip, .strips) { display: none; }
+html:not(.interactive) :is(.controls, #cmpopen, #helpbtn, #trends, .howto, .patchchip, .strips) { display: none; }
 #tables:focus-visible { outline-offset: 2px; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
@@ -146,8 +146,8 @@ button { font-family: inherit; }
 .pitch { padding: 10px 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .pitchline { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
 .pitchline b { color: var(--ink); }
-.howto { font-size: 12.5px; }
-.howto > summary { display: inline-block; padding: 3px 0; cursor: pointer; color: var(--accent-2); font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
+.howto, #trends { font-size: 12.5px; }
+.howto > summary, #trends > summary { display: inline-block; padding: 3px 0; cursor: pointer; color: var(--accent-2); font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
 .howto > summary::-webkit-details-marker { display: none; }
 .howto[open] { flex-basis: 100%; margin-top: 4px; }
 .howto[open] > summary { display: block; margin: 0 0 6px; }
@@ -158,6 +158,27 @@ button { font-family: inherit; }
 .note { margin: 7px 0 0; font-size: 12.5px; color: var(--ink-dim); }
 .note b { color: var(--ink); font-weight: 600; }
 .flagc { color: var(--v-mix); font-family: var(--mono); font-weight: 700; }
+
+/* ---------- ranking history ---------- */
+#trends[open] { flex-basis: 100%; max-width: 100%; margin-block: 5px; }
+#trends[hidden] { display: none; }
+#trends h3 { color: var(--accent); font-size: 13px; margin: 14px 0 6px; }
+#trends p, .history p { color: var(--ink-dim); margin: 5px 0 10px; max-width: 90ch; }
+.history { grid-column: 1 / -1; border-top: 1px solid var(--edge); font-size: 13px; }
+.history > summary { cursor: pointer; padding: 10px 0; color: var(--accent-2); }
+.history > summary span:first-child { display: inline-block; width: min(36%, 260px); font-weight: 600; }
+.history .mvr-d { display: inline-block; min-width: 7em; }
+.history .mvr-t { display: inline-block; min-width: 20ch; }
+.history ol { list-style: none; margin: 0 0 10px; padding: 0; }
+.history li { display: grid; align-items: center; gap: 4px 12px; grid-template-columns: 100px 165px minmax(60px, 1fr) minmax(0, 2fr); padding: 7px 0; border-top: 1px solid var(--edge); color: var(--ink-dim); }
+.history strong { font-size: 12px; color: var(--ink); }
+.history .track { background: var(--edge); }
+.history i { display: block; height: 5px; background: var(--accent); }
+@media (max-width: 680px) {
+  .history > summary span:first-child { width: calc(100% - 24px); }
+  .history li { grid-template-columns: auto 1fr; }
+  .history .track, .history li > span:last-child { grid-column: 1 / -1; }
+}
 
 /* ---------- what changed ---------- */
 .changes { margin: 10px 0 0; padding: 9px 13px; font-size: 12.5px; background: color-mix(in srgb, var(--accent) 6%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 8px; }
@@ -406,7 +427,7 @@ span.bugbadge { cursor: default; min-height: 0; }
   .strips .changes:not([open]) > summary .sum-long, .strips .changes:not([open]) > summary .more { display: none; }
   .strips .changes:not([open]) > summary .sum-short { display: inline; margin-right: 0; }
   .pitch { display: block; }
-  .pitchline, .howto:not([open]) { display: inline; }
+  .pitchline, .howto:not([open]), #trends:not([open]) { display: inline; }
   .howto[open] { display: block; }
   section.role { margin-top: 12px; }
 }
@@ -533,7 +554,7 @@ p.fine { margin-top: 18px; }
   .starbtn, .cmpbtn, .chevbtn { min-width: 40px; min-height: 40px; }
   button.bugbadge { min-height: 28px; padding: 2px 7px; }
   .seg button { padding: 10px 14px; }
-  .howto > summary { padding: 6px 0; }
+  .howto > summary, #trends > summary { padding: 6px 0; }
   .changes > summary { padding: 6px 0; }
   .hf-more > summary { padding: 8px 0; }
   .hf-day h3 a, .d-sec .by a, .d-sec table.logs a, .d-ext a { display: inline-block; padding: 8px 0; }
@@ -573,6 +594,7 @@ p.fine { margin-top: 18px; }
 <main class="wrap" id="main">
   <div class="pitch">
     <p class="pitchline">Compare WoW: Forever <b>PvE rankings</b> by role.</p>
+    <details id="trends" hidden><summary>Ranking trends</summary></details>
     <details class="howto" id="howto"><summary>How to read it</summary><div class="howto-in" id="howto-in"></div></details>
   </div>
   <p class="note" id="scorenote"></p>
@@ -831,6 +853,65 @@ p.fine { margin-top: 18px; }
       `<div><h3>Outlet letters</h3>${P.sources.map(outletBlock).join("")}</div></div></details>`;
   }
 
+  /* ---------- ranking history ---------- */
+  const sourceName = id => sourceById.get(id)?.name ?? id;
+  const trendRoles = P.roles.filter(role => P.trends[role]?.length > 1);
+  const difference = (r, dates) => {
+    const first = dates[0].rows[r.id].score, last = dates.at(-1).rows[r.id].score;
+    return first == null || last == null ? null : last - first;
+  };
+  const scoreHistory = (r, overview = false) => {
+    const dates = P.trends[r.role];
+    if (dates.length < 2) return "";
+    const delta = difference(r, dates);
+    const label = delta == null ? "No comparison" : delta === 0 ? "Level" : (delta > 0 ? "+" : "−") + plural(Math.abs(delta), "pt");
+    const endpoints = [dates[0], dates.at(-1)].map(d => {
+      const p = d.rows[r.id];
+      return p.rank == null ? "Unrated" : `#${p.rank} · ${p.score}`;
+    });
+    return `<details class="history" data-history="${esc(r.id)}"><summary><span>${overview ? esc(fullName(r)) : "Score history"}</span>` +
+      ` <span class="mvr-t">${endpoints.join(" → ")}</span> <b class="mvr-d ${delta > 0 ? "up" : delta < 0 ? "down" : ""}">${label}</b></summary></details>`;
+  };
+  const historyRows = r => {
+    const dates = P.trends[r.role];
+    return `<p>Rank within ${esc(r.role)} and consensus score out of 100 at each check. Changes between checks are unknown.</p><ol>` +
+      dates.map(({ date, rows, added }, i) => {
+        const p = rows[r.id];
+        const reasons = Object.entries(p.changes ?? {}).map(([id, [from, to]]) => {
+          const action = added.includes(id) ? "joined at " + to : from == null ? "started rating at " + to :
+            to == null ? "stopped rating" : from + " → " + to;
+          return sourceName(id) + " " + action;
+        });
+        if (!reasons.length) reasons.push(i ? "No grade change" : "First read");
+        if (p.held) reasons.push("Carried forward from earlier reads · " + listOf(p.held.map(sourceName)));
+        const value = p.rank == null ? "Unrated" : `#${p.rank} · ${esc(p.tier)} ${p.score} · ${plural(p.count, "outlet")}`;
+        return `<li><time datetime="${esc(date)}">${fmtDate(date)}</time><strong>${value}</strong>` +
+          `<span class="track" aria-hidden="true"><i style="width:${p.score ?? 0}%"></i></span><span>${esc(reasons.join(" · "))}</span></li>`;
+      }).reverse().join("") + "</ol>";
+  };
+  /* Build long histories on demand, including for specs without notes or a drawer. */
+  document.addEventListener("toggle", e => {
+    const d = e.target;
+    if (d.open && d.matches("details.history") && !d.querySelector("ol")) {
+      d.insertAdjacentHTML("beforeend", historyRows(specById.get(d.dataset.history)));
+    }
+  }, true);
+  const trends = $("trends");
+  trends.hidden = !trendRoles.length;
+  trends.addEventListener("toggle", () => {
+    if (!trends.open || trends.querySelector("h3")) return;
+    trends.insertAdjacentHTML("beforeend", `<p>First to latest recorded rank and score, sorted by score change. Open a spec to see which outlets changed. Ranks can shift when other specs move.</p>` +
+      trendRoles.map(role => {
+        const dates = P.trends[role];
+        const rows = P.specs.filter(s => s.role === role).sort((a, b) =>
+          (difference(b, dates) ?? -Infinity) - (difference(a, dates) ?? -Infinity) || fullName(a).localeCompare(fullName(b)));
+        const additions = dates.filter(d => d.added.length).map(d => `${listOf(d.added.map(sourceName))} joined ${fmtDate(d.date)}.`);
+        return `<h3>${esc(role)} · ${fmtDate(dates[0].date)} → ${fmtDate(dates.at(-1).date)}</h3>` +
+          (additions.length ? `<p>${esc(additions.join(" "))} A new list can move scores even if the other grades stayed the same.</p>` : "") +
+          rows.map(r => scoreHistory(r, true)).join("");
+      }).join(""));
+  });
+
   /* ---------- controls ---------- */
   const rolesEl = $("roles");
   rolesEl.innerHTML = ["All", ...P.roles].map(r => `<button type="button" data-role="${esc(r)}">${esc(r)}</button>`).join("");
@@ -956,7 +1037,7 @@ p.fine { margin-top: 18px; }
         ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}"${isOpen ? ` aria-controls="d-${id}"` : ""} aria-label="Details for ${name}">▸</button>`
         : `<span class="chevbtn ghost" aria-hidden="true"></span>`) +
       `</span></div>` +
-      (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${sections > 1 ? " two" : ""}" role="cell">${specCopy(r)}${detailHtml(r)}</div></div>` : "");
+      (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${sections > 1 ? " two" : ""}" role="cell">${specCopy(r)}${scoreHistory(r)}${detailHtml(r)}</div></div>` : "");
   };
   /* One spec's hotfixes, newest first: the first few open, the rest behind a fold. */
   const HF_OPEN = 3;
