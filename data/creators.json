@@ -346,7 +346,8 @@
       "spec": "warrior-arms-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=725s",
-      "text": "Arms scores 19 in their Dec 8 sim tier list, past the S-tier line and up one from Dec 5, with S in all four fights. It beats Retribution on long fights and Beast Mastery on three targets, while Fury does 4 to 8% more everywhere."
+      "text": "Arms scores 19 in their Dec 8 sim tier list, past the S-tier line and up one from Dec 5, with S in all four fights. It beats Retribution on long fights and Beast Mastery on three targets, while Fury does 4 to 8% more everywhere.",
+      "supersededBy": "pgw-warrior-arms-2026-12-13"
     },
     {
       "id": "pgw-paladin-retribution-2026-12-09",
@@ -370,7 +371,8 @@
       "spec": "warrior-fury-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=849s",
-      "text": "Fury scores 20 in their Dec 8 sim tier list, tied for the top and unchanged from Dec 5, with S in all four fights and 4 to 8% more damage than Arms."
+      "text": "Fury scores 20 in their Dec 8 sim tier list, tied for the top and unchanged from Dec 5, with S in all four fights and 4 to 8% more damage than Arms.",
+      "supersededBy": "pgw-warrior-fury-2026-12-13"
     },
     {
       "id": "pgw-hunter-survival-2026-12-09",
@@ -421,9 +423,547 @@
       "url": "https://www.youtube.com/watch?v=8wEXdO7ihgo&t=0s",
       "text": "Simmed before the rogue buffs went live: Subtlety gains about 22% against about 12% for the other two rogue specs and moves from 15th to second in his list. He would play it on bosses with a dagger in the main hand and keep Combat for trash.",
       "supersededBy": "gga-rogue-subtlety-2026-12-07"
+    },
+    {
+      "id": "crix-warlock-2026-12-08",
+      "creator": "crix-forever",
+      "class": "Warlock",
+      "date": "2026-12-08",
+      "url": "https://www.youtube.com/watch?v=uGwDZ4ctu-Y&t=47s",
+      "text": "Filmed the day before the raids opened: they are upbeat about Warlock, think most of its builds are competitive and expect the class to be in a good spot, while warning that some fights may favour one spec and builds may change once raid data exists."
+    },
+    {
+      "id": "crix-warlock-affliction-2026-12-08",
+      "creator": "crix-forever",
+      "spec": "warlock-affliction-dps",
+      "date": "2026-12-08",
+      "url": "https://www.youtube.com/watch?v=uGwDZ4ctu-Y&t=94s",
+      "text": "Before the raids opened: Affliction sims slightly ahead of both Demonology builds on single target, and they call it the safe pick for the first raid because nobody yet knew how bosses would treat Warlock pets. Sims plus their own judgement of the risk."
+    },
+    {
+      "id": "crix-warlock-demonology-2026-12-08",
+      "creator": "crix-forever",
+      "spec": "warlock-demonology-dps",
+      "date": "2026-12-08",
+      "url": "https://www.youtube.com/watch?v=uGwDZ4ctu-Y&t=655s",
+      "text": "Before the raids opened: the Demonology builds sim only a little behind Affliction on single target, the fire build slightly above the shadow one. They like the fire build's Imp as likelier to survive raid damage; their main worry is pets dying to boss mechanics. Sims and opinion."
+    },
+    {
+      "id": "crix-warlock-destruction-2026-12-08",
+      "creator": "crix-forever",
+      "spec": "warlock-destruction-dps",
+      "date": "2026-12-08",
+      "url": "https://www.youtube.com/watch?v=uGwDZ4ctu-Y&t=94s",
+      "text": "Before the raids opened: Destruction sims last of the three on single target, by roughly 40 to 60 DPS, a clear gap but not a big one, so they still call it viable. They also find it very hungry for mana. Sims."
+    },
+    {
+      "id": "crix-warlock-demonology-2026-12-04",
+      "creator": "crix-forever",
+      "spec": "warlock-demonology-dps",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=wHq6IKwey2M&t=615s",
+      "text": "For dungeons at 60 they rate the fire build of Demonology the best Warlock spec, mainly for its AoE, and says it still leads on 4 or 5 targets when Hellfire is off the table. It is the most demanding of the three, with high threat and a pet to keep alive. Their own play, and they admit a soft spot for Demo.",
+      "supersededBy": "crix-warlock-demonology-2026-12-08"
+    },
+    {
+      "id": "crix-warlock-affliction-2026-12-04",
+      "creator": "crix-forever",
+      "spec": "warlock-affliction-dps",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=wHq6IKwey2M&t=758s",
+      "text": "In dungeons, Affliction beats fire Demonology on single target in theory and in sims, though the gap is small in their own play. Comfortable and low effort, with few mana problems, decent AoE and lower threat, but below fire Demo for total dungeon damage.",
+      "supersededBy": "crix-warlock-affliction-2026-12-08"
+    },
+    {
+      "id": "crix-warlock-destruction-2026-12-04",
+      "creator": "crix-forever",
+      "spec": "warlock-destruction-dps",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=wHq6IKwey2M&t=566s",
+      "text": "They find Destruction fun and good without Hellfire, but its mana is very poor, so it falls behind fire Demonology in dungeons even with strong healing. They advise against planning around it for raids. Opinion from dungeon play.",
+      "supersededBy": "crix-warlock-destruction-2026-12-08"
+    },
+    {
+      "id": "dz-priest-discipline-2026-12-13",
+      "creator": "doublezug",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=939s",
+      "text": "Before the announced Priest changes they rated Discipline probably the worst raid healer, with little utility and almost absent from top race teams. On their sheet the changes make it the biggest winner, from about 50% to about 28% behind Restoration Druid, past Holy Paladin; viable, but they expect Holy to stay the better Priest."
+    },
+    {
+      "id": "dz-priest-holy-2026-12-13",
+      "creator": "doublezug",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=47s",
+      "text": "With Restoration Druid, the healer that carried raw healing for the race teams. Their sheet puts it about 17% behind Druid on a 5-minute fight, and they expect the announced Priest changes to keep it ahead of Discipline. Spreadsheet estimates plus the race teams' setups."
+    },
+    {
+      "id": "dz-druid-restoration-2026-12-13",
+      "creator": "doublezug",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=939s",
+      "text": "The top healer on their spreadsheet; they measure every other healer as a percentage behind it. They note Restoration Druid and Holy Priest were well ahead of the rest in the raid race."
+    },
+    {
+      "id": "dz-paladin-holy-2026-12-13",
+      "creator": "doublezug",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=939s",
+      "text": "On their sheet Holy Paladin is last on a 5-minute fight even after the announced changes, about 37% behind Restoration Druid (about 55% before), and it climbs on very short fights. Spreadsheet estimates."
+    },
+    {
+      "id": "dz-shaman-restoration-2026-12-13",
+      "creator": "doublezug",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=939s",
+      "text": "On their sheet Restoration Shaman gains a fair amount from the announced changes, to about 25% behind Restoration Druid from about 40%. They plan a separate look at the Shaman changes. Spreadsheet estimates."
+    },
+    {
+      "id": "dz-druid-restoration-2026-12-12",
+      "creator": "doublezug",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-12",
+      "url": "https://www.youtube.com/watch?v=R94hgnSfB_U&t=93s",
+      "text": "After raid launch: top race guilds stacked Restoration Druid with Holy Priest for raw healing, and groups without that pair hit walls on early bosses because the healing gap is so large. Race setups and logs.",
+      "supersededBy": "dz-druid-restoration-2026-12-13"
+    },
+    {
+      "id": "dz-priest-holy-2026-12-12",
+      "creator": "doublezug",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-12",
+      "url": "https://www.youtube.com/watch?v=R94hgnSfB_U&t=93s",
+      "text": "After raid launch: top race guilds paired Holy Priest with Restoration Druid as their raw-healing carries; without both, they say early bosses are a struggle. Race setups and logs.",
+      "supersededBy": "dz-priest-holy-2026-12-13"
+    },
+    {
+      "id": "dz-paladin-holy-2026-12-12",
+      "creator": "doublezug",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-12",
+      "url": "https://www.youtube.com/watch?v=R94hgnSfB_U&t=471s",
+      "text": "Last on healing at raid launch, yet better placed than Discipline or Restoration Shaman thanks to its third blessing, Judgement and utility. Their sheet gives the announced Paladin buffs a 40 to 55% gain, possibly near Holy Priest on short bursty fights; they hedge that logs will tell.",
+      "supersededBy": "dz-paladin-holy-2026-12-13"
+    },
+    {
+      "id": "dz-priest-discipline-2026-12-12",
+      "creator": "doublezug",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-12",
+      "url": "https://www.youtube.com/watch?v=R94hgnSfB_U&t=471s",
+      "text": "At raid launch they see almost no use case for Discipline in the current raid. Opinion.",
+      "supersededBy": "dz-priest-discipline-2026-12-13"
+    },
+    {
+      "id": "dz-shaman-restoration-2026-12-12",
+      "creator": "doublezug",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-12",
+      "url": "https://www.youtube.com/watch?v=R94hgnSfB_U&t=471s",
+      "text": "At raid launch: a little more healing than Holy Paladin but a worse profile, since big bosses keep Chain Heal from bouncing, and strong Enhancement takes the Shaman slots, so the utility healer slot tends to go to a Paladin. Opinion and race setups.",
+      "supersededBy": "dz-shaman-restoration-2026-12-13"
+    },
+    {
+      "id": "dz-shaman-enhancement-2026-12-12",
+      "creator": "doublezug",
+      "spec": "shaman-enhancement-dps",
+      "date": "2026-12-12",
+      "url": "https://www.youtube.com/watch?v=R94hgnSfB_U&t=93s",
+      "text": "After raid launch they call Enhancement very strong in the raid, good enough to crowd Shaman healers out of race setups, and it gains from all three Paladin blessings. Race setups and opinion."
+    },
+    {
+      "id": "dz-shaman-elemental-2026-12-12",
+      "creator": "doublezug",
+      "spec": "shaman-elemental-dps",
+      "date": "2026-12-12",
+      "url": "https://www.youtube.com/watch?v=R94hgnSfB_U&t=471s",
+      "text": "After raid launch they rate Elemental decent in the raid, a step behind Enhancement. Opinion."
+    },
+    {
+      "id": "dz-druid-restoration-2026-12-04",
+      "creator": "doublezug",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=239s",
+      "text": "Reading the Dec 4 tuning: Restoration Druid is far ahead of every healer on their sheet, about 1,400 healing per second against about 1,000 for Holy Priest and 500 for Holy Paladin, and the stamina hotfix helped its HoTs. They expected a nerf. Spreadsheet numbers.",
+      "supersededBy": "dz-druid-restoration-2026-12-12"
+    },
+    {
+      "id": "dz-priest-holy-2026-12-04",
+      "creator": "doublezug",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=239s",
+      "text": "Reading the Dec 4 tuning: one of the two strong healers, second only to Restoration Druid on their sheet. Spreadsheet numbers.",
+      "supersededBy": "dz-priest-holy-2026-12-12"
+    },
+    {
+      "id": "dz-paladin-holy-2026-12-04",
+      "creator": "doublezug",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=523s",
+      "text": "Reading the Dec 4 tuning: Holy Paladin stays very far behind, near a third of a Druid; the Holy Shock and Oath of Light buffs add a few percent at most. Brought for buffs and utility, and they doubted any would make race setups. Spreadsheet modelling.",
+      "supersededBy": "dz-paladin-holy-2026-12-12"
+    },
+    {
+      "id": "dz-priest-discipline-2026-12-04",
+      "creator": "doublezug",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=1042s",
+      "text": "Reading the Dec 4 tuning: Discipline is very weak, only a little ahead of Holy Paladin, and got nothing; they wanted interim buffs before any rework. Opinion.",
+      "supersededBy": "dz-priest-discipline-2026-12-12"
+    },
+    {
+      "id": "dz-shaman-restoration-2026-12-04",
+      "creator": "doublezug",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=1138s",
+      "text": "Reading the Dec 4 tuning: Restoration Shaman sits in the middle of the healers and is still useful in raids for how it heals rather than its numbers. Untouched by that tuning. Opinion.",
+      "supersededBy": "dz-shaman-restoration-2026-12-12"
+    },
+    {
+      "id": "dz-druid-feral-tank-2026-12-04",
+      "creator": "doublezug",
+      "spec": "druid-feral-tank",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=143s",
+      "text": "Reading the Dec 4 tuning: modest bear changes. Separating the bear and cat builds means a cat-built Druid tanks worse, which they think is healthy, since a bear should be a good off-tank without always being the default. They see the tanks as fairly balanced. Opinion from healing them."
+    },
+    {
+      "id": "dz-paladin-protection-tank-2026-12-04",
+      "creator": "doublezug",
+      "spec": "paladin-protection-tank",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=428s",
+      "text": "Reading the Dec 4 tuning: Protection Paladin gets a very large threat buff plus more absorb and damage reduction; they had not noticed Paladin tanks short on threat in dungeons. Reading the notes and their dungeon play."
+    },
+    {
+      "id": "dz-hunter-2026-12-04",
+      "creator": "doublezug",
+      "class": "Hunter",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=287s",
+      "text": "Reading the Dec 4 tuning: they find Hunter very strong in PvE, with big AoE, good single target and high survivability, so they back the nerfs; the Volley cooldown is a big one, softened by its mana cost already limiting it. Opinion."
+    },
+    {
+      "id": "dz-priest-shadow-2026-12-04",
+      "creator": "doublezug",
+      "spec": "priest-shadow-dps",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=948s",
+      "text": "Reading the Dec 4 tuning: even after the Vampiric Embrace nerf (about 40%) they expect Shadow Priest to be overpowered in raids and to fill race setups; it feels very strong in their dungeon play, so the small buffs were a surprise to them."
+    },
+    {
+      "id": "dz-rogue-2026-12-04",
+      "creator": "doublezug",
+      "class": "Rogue",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=1042s",
+      "text": "Reading the Dec 4 tuning: Rogues got significant damage buffs. They had not seen them do well in dungeons, being single-target, and thinks the buffs may deliver the best raid single target they were promised. Dungeon observation."
+    },
+    {
+      "id": "dz-shaman-elemental-2026-12-04",
+      "creator": "doublezug",
+      "spec": "shaman-elemental-dps",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=1138s",
+      "text": "Reading the Dec 4 tuning: cheaper Lightning Bolt and Chain Lightning and a shorter Lightning Mastery cooldown help Elemental's AoE, most of all in dungeons. Opinion.",
+      "supersededBy": "dz-shaman-elemental-2026-12-12"
+    },
+    {
+      "id": "dz-shaman-enhancement-2026-12-04",
+      "creator": "doublezug",
+      "spec": "shaman-enhancement-dps",
+      "date": "2026-12-04",
+      "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=1186s",
+      "text": "Reading the Dec 4 tuning: Maelstrom Weapon now giving spell hit is, in their view, a sound fix for Enhancement's hit problems. Opinion.",
+      "supersededBy": "dz-shaman-enhancement-2026-12-12"
+    },
+    {
+      "id": "msz-priest-holy-2026-12-02",
+      "creator": "madskillzztv",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=95s",
+      "text": "Their level 60 dungeon healer list puts Holy Priest at the top of S, crediting Prayer of Mending as the strongest healer capstone: efficient and controllable. Dungeons only; their own play plus outside spreadsheets, and they say to play what you enjoy."
+    },
+    {
+      "id": "msz-druid-restoration-2026-12-02",
+      "creator": "madskillzztv",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=238s",
+      "text": "S tier for level 60 dungeons, just under Holy Priest: well balanced, efficient, with Innervate and flexible hybrid builds, and the most fun of the healers to them. They add that raid performance was still unknown."
+    },
+    {
+      "id": "msz-shaman-restoration-2026-12-02",
+      "creator": "madskillzztv",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=380s",
+      "text": "A tier for level 60 dungeons, with a clear gap below Holy Priest and Restoration Druid: mana trouble on reaching 60 and gameplay that can feel stale, offset by totems, interrupts and utility. They hope Chain Heal shines in stacked raid fights and admit that may be wishful."
+    },
+    {
+      "id": "msz-paladin-holy-2026-12-02",
+      "creator": "madskillzztv",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=614s",
+      "text": "B tier for level 60 dungeons: its group healing is expensive and needs setup, and it leans on Flash of Light. They think parts of the kit are poorly balanced, and that it could swap places with Restoration Shaman depending on the player."
+    },
+    {
+      "id": "msz-priest-discipline-2026-12-02",
+      "creator": "madskillzztv",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=755s",
+      "text": "Left unranked in their dungeon healer list: in their few groups it seemed roughly level with the lower healers and short of Holy Priest or Restoration Druid, but they say their sample is too small to judge."
+    },
+    {
+      "id": "pgw-warrior-fury-2026-12-13",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-fury-dps",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=fQGXP43zqlw&t=289s",
+      "text": "In their Dec 11 Warrior sims, dual-wield Fury builds top a single boss at about 1,040 DPS and lead on three targets at about 1,340; two-handed Fury is lower on one boss (about 970) but beats Arms on three targets. Sims, not raid logs."
+    },
+    {
+      "id": "pgw-warrior-arms-2026-12-13",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-arms-dps",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=fQGXP43zqlw&t=575s",
+      "text": "In their Dec 11 Warrior sims, Arms beats two-handed Fury on the same gear by about 2.5% over two minutes and 5% over five on one boss (about 995 DPS), but stays under the best dual-wield Fury builds and falls behind two-handed Fury on three targets. Sims."
+    },
+    {
+      "id": "pgw-warlock-affliction-2026-12-06",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-affliction-dps",
+      "date": "2026-12-06",
+      "url": "https://www.youtube.com/watch?v=duQv42p8eGI&t=242s",
+      "text": "In their Dec 5 pre-raid sims Affliction posts the best single-boss result of the class, about 1,000 DPS, with the easier dungeon build only about 2% behind. Sims.",
+      "supersededBy": "pgw-warlock-affliction-2026-12-09"
+    },
+    {
+      "id": "pgw-warlock-demonology-2026-12-06",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-demonology-dps",
+      "date": "2026-12-06",
+      "url": "https://www.youtube.com/watch?v=duQv42p8eGI&t=384s",
+      "text": "In their Dec 5 pre-raid sims the shadow-based Demonology builds are effectively tied at about 980 DPS on one boss; the simpler fire builds do 6 to 11% less on a raid boss. Sims.",
+      "supersededBy": "pgw-warlock-demonology-2026-12-09"
+    },
+    {
+      "id": "pgw-warlock-destruction-2026-12-06",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-destruction-dps",
+      "date": "2026-12-06",
+      "url": "https://www.youtube.com/watch?v=duQv42p8eGI&t=528s",
+      "text": "In their Dec 5 pre-raid sims Destruction is the weakest Warlock on one target (about 890 to 945 DPS) but the class's best on three, about 1,015, which makes it a strong all-rounder in their view. Sims.",
+      "supersededBy": "pgw-warlock-destruction-2026-12-09"
+    },
+    {
+      "id": "pgw-druid-balance-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "druid-balance-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=97s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): B tier at 10 points, joint lowest, with sim letters swinging between C and A after its Nov 25 rework. Sims.",
+      "supersededBy": "pgw-druid-balance-2026-12-09"
+    },
+    {
+      "id": "pgw-mage-frost-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-frost-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=97s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): B tier at 10 points, joint lowest, a steady B in every fight. Sims.",
+      "supersededBy": "pgw-mage-frost-2026-12-10"
+    },
+    {
+      "id": "pgw-priest-shadow-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "priest-shadow-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=145s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): B tier at 10 points, joint lowest, a little ahead of Frost Mage on the long boss fight. Sims.",
+      "supersededBy": "pgw-priest-shadow-2026-12-09"
+    },
+    {
+      "id": "pgw-rogue-assassination-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-assassination-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=193s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): B tier at 11 points, with an A on the short boss fight. Sims.",
+      "supersededBy": "pgw-rogue-assassination-2026-12-11"
+    },
+    {
+      "id": "pgw-rogue-subtlety-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=193s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): B tier at 11 points, level with Assassination. Sims.",
+      "supersededBy": "pgw-rogue-subtlety-2026-12-11"
+    },
+    {
+      "id": "pgw-warlock-destruction-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-destruction-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=241s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): B tier at 12 points, just short of A and down from A on their Nov 25 list. Sims.",
+      "supersededBy": "pgw-warlock-destruction-2026-12-09"
+    },
+    {
+      "id": "pgw-shaman-elemental-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "shaman-elemental-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=241s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): B tier at 12 points, the only B spec with an S sim letter. Sims.",
+      "supersededBy": "pgw-shaman-elemental-2026-12-09"
+    },
+    {
+      "id": "pgw-warlock-affliction-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-affliction-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=288s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 14 points, the steadiest between short and long group fights. Sims.",
+      "supersededBy": "pgw-warlock-affliction-2026-12-09"
+    },
+    {
+      "id": "pgw-rogue-combat-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "rogue-combat-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=288s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 14 points, the only Rogue spec in A. Sims.",
+      "supersededBy": "pgw-rogue-combat-2026-12-11"
+    },
+    {
+      "id": "pgw-druid-feral-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "druid-feral-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=338s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 14 points, the most even spec across the four fights. Sims.",
+      "supersededBy": "pgw-druid-feral-2026-12-09"
+    },
+    {
+      "id": "pgw-mage-fire-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-fire-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=338s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 14 points, with three A sim letters. Sims.",
+      "supersededBy": "pgw-mage-fire-2026-12-10"
+    },
+    {
+      "id": "pgw-mage-arcane-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-arcane-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=387s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 15 points, alternating A and B across fights. Sims.",
+      "supersededBy": "pgw-mage-arcane-2026-12-10"
+    },
+    {
+      "id": "pgw-warlock-demonology-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-demonology-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=436s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 15 points, better on three targets than one. Sims.",
+      "supersededBy": "pgw-warlock-demonology-2026-12-09"
+    },
+    {
+      "id": "pgw-shaman-enhancement-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "shaman-enhancement-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=436s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 15 points, never below B. Sims.",
+      "supersededBy": "pgw-shaman-enhancement-2026-12-09"
+    },
+    {
+      "id": "pgw-warrior-arms-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-arms-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=483s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 16 points, two short of S. Sims.",
+      "supersededBy": "pgw-warrior-arms-2026-12-13"
+    },
+    {
+      "id": "pgw-hunter-beast-mastery-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-beast-mastery-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=483s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): A tier at 16 points, stronger on two-minute fights than five. Sims.",
+      "supersededBy": "pgw-hunter-beast-mastery-2026-12-11"
+    },
+    {
+      "id": "pgw-hunter-marksmanship-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-marksmanship-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=530s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): S tier at 19 points, an S in every fight. Sims.",
+      "supersededBy": "pgw-hunter-marksmanship-2026-12-11"
+    },
+    {
+      "id": "pgw-paladin-retribution-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "paladin-retribution-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=530s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): S tier at 19 points. Sims.",
+      "supersededBy": "pgw-paladin-retribution-2026-12-09"
+    },
+    {
+      "id": "pgw-warrior-fury-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-fury-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=577s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): S tier at 20 points, joint top. Sims.",
+      "supersededBy": "pgw-warrior-fury-2026-12-13"
+    },
+    {
+      "id": "pgw-hunter-survival-2026-12-03",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-survival-dps",
+      "date": "2026-12-03",
+      "url": "https://www.youtube.com/watch?v=zsSNPOWMmDM&t=577s",
+      "text": "Their Dec 2 sim tier list of the 20 DPS specs (after the Nov 25 to Dec 1 hotfixes, scored on four sim fights plus their own letter): S tier at 20 points, joint top with Fury. Sims.",
+      "supersededBy": "pgw-hunter-survival-2026-12-11"
     }
   ],
   "seen": [
+    { "video": "fQGXP43zqlw", "creator": "perfect-gaming-weather", "date": "2026-12-13", "outcome": "takes" },
+    { "video": "78GI7e_CpRs", "creator": "madskillzztv", "date": "2026-12-13", "outcome": "stream" },
+    { "video": "LyW6Rp7KEyk", "creator": "doublezug", "date": "2026-12-13", "outcome": "takes" },
+    { "video": "R94hgnSfB_U", "creator": "doublezug", "date": "2026-12-12", "outcome": "takes" },
+    { "video": "uGwDZ4ctu-Y", "creator": "crix-forever", "date": "2026-12-08", "outcome": "takes" },
+    { "video": "lG_5H4fuN5I", "creator": "doublezug", "date": "2026-12-07", "outcome": "none" },
+    { "video": "duQv42p8eGI", "creator": "perfect-gaming-weather", "date": "2026-12-06", "outcome": "takes" },
+    { "video": "I9ZUsFniPSc", "creator": "doublezug", "date": "2026-12-04", "outcome": "takes" },
+    { "video": "wHq6IKwey2M", "creator": "crix-forever", "date": "2026-12-04", "outcome": "takes" },
+    { "video": "GztyBcWfspo", "creator": "perfect-gaming-weather", "date": "2026-12-04", "outcome": "none" },
+    { "video": "zsSNPOWMmDM", "creator": "perfect-gaming-weather", "date": "2026-12-03", "outcome": "takes" },
+    { "video": "gEIyAurR9_0", "creator": "madskillzztv", "date": "2026-12-02", "outcome": "takes" },
     { "video": "Cb6VfIhT86Y", "creator": "riyani", "date": "2026-12-11", "outcome": "stream" },
     { "video": "bTauJbayNVk", "creator": "perfect-gaming-weather", "date": "2026-12-11", "outcome": "takes" },
     { "video": "eHYrdpcYgTA", "creator": "perfect-gaming-weather", "date": "2026-12-11", "outcome": "takes" },
