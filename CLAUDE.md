@@ -1,20 +1,22 @@
 # Forever Spec Tracker (WoW: Forever, PvE)
 
-A small tracker for World of Warcraft: Forever. It shows each PvE spec's letter from every
-outlet that publishes a Forever tier list, plus a consensus letter. `data/*.json` and
-`src/template.html` build into one self-contained page, `dist/index.html`, which opens
-directly in a browser. Started 2026-11-30 from the retail tracker (`Documents\Projects\WoW
-Class Tracker`), which served as a reference only. Nothing here is shared with that repo,
-and nothing here may be written into it.
+The [Forever tracker](https://forever.wowspectracker.com/) compares verified
+PvE tier lists and ranks specs within each role. See the
+[daily checklist](#daily-checklist) for routine checks. The interactive
+`dist/index.html` works offline. The build also writes static spec and role
+pages. Retail and Forever maintain separate data, rules and deployments.
+Do not write to the Retail repo during a Forever refresh.
 
 **Public since 2026-12-07** (owner decision that day; it was local only until then): the
 repo is `riles22/wow-forever-tracker` and every push to `main` publishes the page at
 https://forever.wowspectracker.com/ (`.github/workflows/deploy.yml`: test, build,
 deploy; no outlet is read there). One workflow pushes to `main` by itself: the daily hotfix
 feed, `.github/workflows/hotfixes.yml`, which commits `data/hotfixes.json` and nothing else
-(see that file's section below). The one tie to the retail tracker is a "Retail / Forever"
-switch in both mastheads: this page links https://wowspectracker.com/ and
-that page links this one. A build test pins the link. The address is a custom domain since
+(see that file's section below). The game switch links the two homepages.
+On a role page it opens the corresponding Retail role. On a spec page it
+opens a mapped Retail spec when available, otherwise its role rankings.
+Only DPS Feral maps to Retail Feral. Keep the mapping and browser tests
+in sync with Retail's `src/sister-site.mjs`. The address is a custom domain since
 2026-12-07 (owner decision): `forever.wowspectracker.com` is a CNAME to `riles22.github.io`
 in the domain's DNS at Porkbun, and the domain is a Pages setting on this repo, not a
 `CNAME` file (a workflow-built site ignores that file). The old
@@ -26,26 +28,35 @@ rewritten for it before the first push), and nothing private goes in a commit: n
 credentials, no raw Discord text, no names of people an outlet or server does not itself
 put forward.
 
-**A deploy is checked, not assumed** (2026-12-08). `deploy.yml` ends with a `verify` job
-that holds no permission and no secret: it fetches the public address up to 12 times, 20
-seconds apart, and fails unless the bytes it gets hash to the page that run built (the
-build is LF on every checkout, and the served page was byte-identical to a local build
-when this was added). A red `verify` after a green `deploy` means the site did not change:
-look at the Pages custom-domain setting and the DNS record before anything else.
-Since the spec pages (2026-12-08) the job has a second step that does the same for every
-page under `specs/` and `roles/`. The build job passes one line per page, a hash and a name. The step
-refuses the list unless every line has exactly that shape (and refuses an empty list), and
-it tries up to 6 times, 20 seconds apart. The build job writes each line itself, because
-`sha256sum` prints a different separator on Windows. `test/workflows.test.mjs` pins the
-job's shape; the two shell steps were also run by hand against a local server on
-2026-12-08 (all pages right passes; one changed page, an empty list, a line of the wrong
-shape and a page that does not exist each fail).
+**Deployment checks.** After Pages deploys, the read-only `verify` job compares
+the served homepage, every spec page and all three role pages with hashes
+from that build. It rejects missing, duplicate or malformed entries in the
+page list. If verification fails, check the job log for a changed page, a
+fetch error or a bad list before checking the domain and DNS. A successful
+upload alone leaves the served version unconfirmed. After verification the
+workflow attempts an IndexNow submission. Browser tests run separately.
 
 **Repository settings** (set 2026-12-08, read back that day; they live on GitHub, not in
 this tree). A ruleset, "Protect main history", blocks deleting `main` and force-pushing
 it, with no bypass; it does not stop an ordinary push, so the hotfix Action still commits.
 Dependabot alerts and security updates are on. The homepage field is the custom domain.
 Merged branches are deleted by hand after a merge (the repo does not auto-delete them).
+
+## Daily checklist
+
+1. Run `npm run status` for the checkout you are inspecting. Check tier pages,
+   Warcraft Logs and creator scans separately. Use `node src/recover-read.mjs --plan`
+   to identify missing tier or log reads without writing a new record.
+2. Review the [hotfix job](.github/workflows/hotfixes.yml) and the morning pull
+   request separately. Follow [watch-creators](.claude/skills/watch-creators/SKILL.md)
+   and [refresh-tiers](.claude/skills/refresh-tiers/SKILL.md) for recovery and
+   recording. Keep changes on the review branch until Riley approves them.
+3. For edits, run `npm run validate`, `npm test` and `npm run build`. Review
+   the diff, including the UTC day's `data/reviews/` record for a morning run.
+4. Check the [20:37 UTC monitor](.github/workflows/morning-review.yml). Pending
+   review means the checks are documented on the pull request. Confirm the
+   merge and deployment separately. Use [discord-scan](.claude/skills/discord-scan/SKILL.md)
+   for a separate Discord review.
 
 ## Commands
 
@@ -74,11 +85,12 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   counts, UTC timestamps and scan outcome only. Use `--wcl-checked N` for the
   verified page count of a partial batch when the previous batch was kept.
   Only `creators:review -- --collect` writes a local scan result. Never commit scratch.
-- `node src/daily-status.mjs --watch` checks each input independently for the UTC day.
-  The scheduled check runs at 20:37 UTC after the desktop review. It uses trusted
-  main code and reads only the date's small JSON record from the exact head of
-  an open same-repository `claude/creator-watch` pull request into main. It labels
-  complete proposed checks as pending review. Missing, partial, paused and
+- `node src/daily-status.mjs --watch` checks the local records for the UTC day.
+  The scheduled check at 20:37 UTC runs `src/check-morning.mjs` from trusted
+  main code. It checks main first. If needed, it reads only the day's small
+  JSON record from the exact head of an open same-repository
+  `claude/creator-watch` pull request into main. Complete proposed checks
+  count as pending review. Missing, partial, paused and
   unverifiable checks fail the job. Inspect its summary, recover missing reads
   on the branch, then rerun the check manually. A late scheduled run starting
   before noon UTC checks the preceding day. Manual runs check the current UTC day.
@@ -342,7 +354,7 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
 - **A new day arrives unsummarised.** The page shows it as "N change lines in Blizzard's
   post, not summarised yet" with a link. **Any session in this repo checks for scopes with
   no `summary`** (`npm run hotfixes -- --dry` first, then read each such post) and writes
-  them; the local nightly task (`forever-creator-watch`) does the same.
+  them. The local morning task (`forever-creator-watch`) does the same.
 - **"Newer than a list."** Per spec, the newest hotfix that is not a `fix` (an unsummarised
   one counts) is compared with each outlet's `pageDate` for the spec's role. Outlets that
   rate the spec and dated their page before that day are named in the row's notes line
@@ -683,7 +695,9 @@ Search, sort and stars stay local to the view.)
   `#spec=<id>` (2026-12-08, the link each spec page uses) shows every role, clears the
   Starred filter, opens that spec's row when it has something to open, scrolls it to just
   under the sticky column header and puts focus on its ▸ or ☆ button; an id that is not
-  in the roster is ignored. Sort, stars and compare picks are not in the URL.
+  in the roster is ignored. The comparison link preserves two or three IDs
+  in selection order (`#compare=<id>,<id>[,<id>]`). Sort, stars and the
+  outdated-list filter stay local.
 - **Touch.** Under `pointer: coarse` every control is at least 24px both ways and the main
   ones 40px. Motion follows the OS reduced-motion setting.
 
@@ -845,6 +859,7 @@ a source; adding it is an owner decision.
 
 ```
 data/     specs.json · sources.json · scales.json · reads/<date>.json ·
+          reviews/<date>.json (morning checks, including unchanged reads) ·
           discord.json (expert notes and known bugs from the class Discords, display only) ·
           hotfixes.json (Blizzard's class hotfixes by day, display only) ·
           creators.json (approved creators and their takes, display only) ·
@@ -854,11 +869,12 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           archon.mjs (each spec's Archon build page: the slugs and the address) ·
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
           merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
-          the static table, writeSite) · template.html · render-spec-page.mjs and
-          spec-page-template.html (the page per spec) · analytics.mjs (the visit
-          counter's values, the pixel, and the tests' block) · serve.mjs (the page, its images,
-          robots.txt and sitemap.xml by name, and a spec page only when its name is in
-          dist/specs/'s own listing) ·
+          the static table, writeSite) · template.html ·
+          spec-page-plan.mjs (page addresses and closest ranked peer by role) ·
+          render-spec-page.mjs + render-role-pages.mjs + spec-page-template.html ·
+          analytics.mjs (counter settings and visit pixel) ·
+          daily-status.mjs · check-morning.mjs · recover-read.mjs ·
+          serve.mjs (preview the tracker, assets and generated spec and role pages) ·
           indexnow.mjs (the IndexNow key, its key file's name, and the deploy's last job:
           post the live sitemap's addresses to api.indexnow.org, never failing a deploy) ·
           assets/ (brandmark.svg, apple-touch.svg, the two PNGs and favicon.ico drawn from them;
@@ -877,14 +893,13 @@ test/     normalize · validate · apply-ratings · changes · build · discord 
           launch.json (serve on 8318)
 README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test holds the
           README to the live address and the commands)
-.github/  workflows/deploy.yml (push to main: test, build, publish to GitHub Pages, then
-          read the live address back and fail unless it serves the page that run built,
-          and every spec page with it) ·
+.github/  workflows/deploy.yml (push to main, test, build, publish, verify home,
+          spec and role pages, then attempt IndexNow) ·
           workflows/ci.yml (Chromium, Firefox and WebKit on pull requests, main pushes
           and manual runs. The regular suite runs in deploy.yml on main pushes.) ·
           workflows/morning-review.yml (daily independent coverage check, read only) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
           when it changed, start the deploy; the one workflow that pushes to main)
 dist/     index.html + favicon-192.png + apple-touch-icon.png + favicon.ico + og-card.png + robots.txt + the IndexNow key file +
-          sitemap.xml + specs/<spec>-<class>.html (generated, gitignored)
+          sitemap.xml + specs/<slug>.html + roles/<role>.html (generated, gitignored)
 ```
