@@ -7,6 +7,41 @@ const post = id => ({ id, topic_id: 42, post_number: id, version: 1, staff: true
 const topic = (stream, posts = [post(1)]) => Response.json({ id: 42, post_stream: { stream, posts } });
 const page = posts => Response.json({ post_stream: { posts } });
 
+test("transient errors retry only the failed request with a bounded backoff", async () => {
+  const waits = [], requests = [];
+  const posts = await fetchThreadPosts(thread, async url => {
+    requests.push(url);
+    if (requests.length === 1) return topic([1, 2]);
+    if (requests.length === 2) throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+    if (requests.length === 3) return new Response(null, { status: 503 });
+    return page([post(2)]);
+  }, [], ms => waits.push(ms));
+  assert.equal(posts.length, 2);
+  assert.deepEqual(waits, [1000, 2000]);
+  assert.equal(requests.length, 4);
+  assert.equal(new Set(requests.slice(1)).size, 1);
+  let calls = 0;
+  await assert.rejects(fetchThreadPosts(thread, async () => {
+    calls++;
+    return new Response(null, { status: 502 });
+  }, [], () => {}), /HTTP 502/);
+  assert.equal(calls, 3);
+});
+
+test("rate limits, access blocks, server pauses, challenges and malformed responses never retry", async () => {
+  for (const reply of [
+    new Response(null, { status: 429 }), new Response(null, { status: 403 }),
+    new Response(null, { status: 503, headers: { "retry-after": "300" } }),
+    new Response(null, { status: 503, headers: { "cf-mitigated": "challenge" } }),
+    new Response("blocked", { status: 503, headers: { "content-type": "text/html" } }),
+    new Response("{", { headers: { "content-type": "application/json" } })
+  ]) {
+    let calls = 0;
+    await assert.rejects(fetchThreadPosts(thread, async () => { calls++; return reply; }, [], () => {}));
+    assert.equal(calls, 1);
+  }
+});
+
 test("every requested post is accounted for across full and partial batches in topic order", async () => {
   const ids = Array.from({ length: 43 }, (_, i) => i + 1);
   const sizes = [];

@@ -140,7 +140,14 @@ test("the rendered page embeds the payload once and round-trips it", () => {
   const p = buildPayload(loadData());
   const html = renderHtml(template, p);
   assert.ok(!html.includes("__PAYLOAD__"));
-  assert.deepEqual(payloadOf(html), JSON.parse(JSON.stringify(p)));
+  const embedded = payloadOf(html);
+  const original = JSON.parse(JSON.stringify(p));
+  const scopes = embedded.hotfixes.days.flatMap(d => d.scopes.map(s => ({
+    date: d.date, url: d.url, classWide: s.everySpec, lines: s.lines, summary: s.summary, edited: s.edited
+  })));
+  for (const spec of embedded.specs) spec.hotfixes = spec.hotfixes.map(([index, direction]) => ({ ...scopes[index], direction }));
+  assert.deepEqual(embedded, original);
+  if (p.specs.some(s => s.hotfixes.length)) assert.ok(embedJson(payloadOf(html)).length < embedJson(p).length);
 });
 
 test("no data value can close the payload script element", () => {

@@ -12,6 +12,7 @@
    Exit codes: 0 read (changed or not), 1 the thread could not be read or parsed. A failure
    writes nothing, so the file on disk stays the last good read. */
 import { readFileSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { DATA } from "./load.mjs";
@@ -22,7 +23,7 @@ const CHUNK = 20;
 const FORUM = "https://us.forums.blizzard.com";
 const positiveId = id => Number.isSafeInteger(id) && id > 0;
 
-async function getJson(url, fetchImpl) {
+async function readJson(url, fetchImpl) {
   const opts = { headers: HEADERS, redirect: "manual", signal: AbortSignal.timeout(30_000) };
   let res = await fetchImpl(url, opts);
   // Allow Discourse to canonicalize a short topic link on the same forum only.
@@ -34,19 +35,38 @@ async function getJson(url, fetchImpl) {
     url = next.href;
     res = await fetchImpl(url, opts);
   }
-  if (!res.ok) throw new Error(`${url} returned HTTP ${res.status}`);
   const type = res.headers.get("content-type") ?? "";
+  if (!res.ok) {
+    const error = new Error(`${url} returned HTTP ${res.status}`);
+    // Leave rate limits, challenges and explicit server pauses alone.
+    error.retryable = [500, 502, 503, 504].includes(res.status) && !/html/i.test(type) &&
+      !res.headers.get("retry-after") && !res.headers.get("cf-mitigated");
+    await res.body?.cancel();
+    throw error;
+  }
   if (!type.includes("json")) throw new Error(`${url} returned ${type || "no content type"}, not JSON`);
   return res.json();
 }
 
+const TRANSIENT = new Set(["ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET"]);
+async function getJson(url, fetchImpl, wait) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await readJson(url, fetchImpl); }
+    catch (error) {
+      const transient = error.retryable || error.name === "TimeoutError" || TRANSIENT.has(error.cause?.code ?? error.code);
+      if (!transient || attempt >= 2) throw error;
+      await wait(1000 * 2 ** attempt);
+    }
+  }
+}
+
 /* Every post of the topic. Discourse sends the first 20 with the topic and lists the rest
    by id; those are fetched in chunks. */
-export async function fetchThreadPosts(thread, fetchImpl = fetch, previousDays = []) {
+export async function fetchThreadPosts(thread, fetchImpl = fetch, previousDays = [], wait = sleep) {
   if (!positiveId(thread?.topic) || thread.url !== `${FORUM}/en/wow/t/${thread.topic}`) {
     throw new Error("expected the Blizzard US hotfix topic URL");
   }
-  const topic = await getJson(`${thread.url}.json`, fetchImpl);
+  const topic = await getJson(`${thread.url}.json`, fetchImpl, wait);
   if (topic.id !== thread.topic) throw new Error(`asked for topic ${thread.topic}, got ${topic.id}`);
   const ids = topic.post_stream?.stream;
   if (!Array.isArray(ids) || !ids.length) throw new Error("the thread returned no posts or no stream");
@@ -78,7 +98,7 @@ export async function fetchThreadPosts(thread, fetchImpl = fetch, previousDays =
   for (let i = 0; i < missing.length; i += CHUNK) {
     const batch = missing.slice(i, i + CHUNK);
     const q = batch.map(id => `post_ids[]=${id}`).join("&");
-    const more = await getJson(`${thread.url}/posts.json?${q}`, fetchImpl);
+    const more = await getJson(`${thread.url}/posts.json?${q}`, fetchImpl, wait);
     collect(more.post_stream?.posts, new Set(batch));
     if (batch.some(id => !posts.has(id))) throw new Error("incomplete page of hotfix posts");
   }

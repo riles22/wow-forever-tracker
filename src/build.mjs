@@ -15,7 +15,7 @@ import { hotfixFeed } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
 import { archonBuildUrl } from "./archon.mjs";
 import { esc, dayText, specPagePlan, specPageLinksHtml, renderSpecPages, SPEC_PAGE_DIR } from "./render-spec-page.mjs";
-import { renderRolePages, roleLinks, ROLE_DIR } from "./render-role-pages.mjs";
+import { renderRolePages, roleLinks, rolePath, ROLE_DIR } from "./render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 
@@ -34,15 +34,33 @@ export const SITE_URL = "https://forever.wowspectracker.com/";
 
 /* What a crawler is told (2026-12-08): both files returned 404 until then. The sitemap
    lists exactly the pages this build wrote, by the names it wrote them under: the tracker
-   ("index.html", listed as the site's own address) and one page per spec. Every one is
-   drawn from the same lists, so each carries the same lastmod, the newest date a list was
-   read, the one date the data owns. Reads no clock. */
+   ("index.html", listed as the site's own address), role and spec pages. */
 export function robotsTxt() {
   return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`;
 }
-export function sitemapXml(pages, latestSnapshot) {
-  const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(latestSnapshot ?? "") ? `<lastmod>${latestSnapshot}</lastmod>` : "";
-  const urls = pages.map(name => `  <url><loc>${esc(SITE_URL + (name === "index.html" ? "" : name))}</loc>${lastmod}</url>`);
+/* A class hotfix can arrive between list reads. Date only the pages carrying
+   that evidence. A partial list read belongs to its own role. No build clock. */
+export function sitemapDates(payload) {
+  const newest = (...dates) => dates.filter(Boolean).sort().at(-1);
+  const modified = new Map();
+  for (const role of payload.roles) {
+    const lists = payload.sources.flatMap(s => s.pages.filter(p => p.role === role).map(p => p.snapshot));
+    const date = newest(...lists, payload.patch.asOf, role === "Tank" ? null : payload.logs?.readOn);
+    modified.set(rolePath(role), date);
+    for (const s of payload.specs.filter(s => s.role === role)) {
+      modified.set(s.sharePath, newest(date, s.hotfixes[0]?.date, s.takes[0]?.date, s.notes[0]?.date));
+    }
+  }
+  modified.set("index.html", newest(...modified.values(), payload.hotfixes?.newest, payload.discord?.through, payload.discord?.hotfixesThrough));
+  return modified;
+}
+
+export function sitemapXml(pages, dates) {
+  const urls = pages.map(name => {
+    const date = dates instanceof Map ? dates.get(name) : dates;
+    const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? `<lastmod>${date}</lastmod>` : "";
+    return `  <url><loc>${esc(SITE_URL + (name === "index.html" ? "" : name))}</loc>${lastmod}</url>`;
+  });
   return `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
@@ -245,6 +263,23 @@ export function embedJson(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(LINE_SEPS, c => c === LS ? "\\u2028" : "\\u2029");
 }
 
+// The same class note may appear in four drawers and the dated feed. Ship its
+// text only in the feed. Scope and direction still come from hotfixFeed, including
+// cases where one change affects two specs in different ways.
+function compactHotfixes(payload) {
+  const key = ({ date, url, classWide, lines, summary, edited }) =>
+    JSON.stringify([date, url, classWide, lines, summary, edited]);
+  const entries = payload.hotfixes.days.flatMap(d => d.scopes.map(s =>
+    key({ ...s, date: d.date, url: d.url, classWide: s.everySpec })));
+  const index = new Map(entries.map((k, i) => [k, i]));
+  return { ...payload, specs: payload.specs.map(spec => ({
+    ...spec, hotfixes: spec.hotfixes.map(h => {
+      const i = index.get(key(h));
+      return i === undefined ? h : [i, h.direction];
+    })
+  })) };
+}
+
 /* The template's slots. Three are filled from the one payload object: the JSON the page's
    script reads, the static table in the grid's mount, and the list of spec pages. Three
    are the visit counter's values (src/analytics.mjs), written into the page's script. One
@@ -254,7 +289,7 @@ export const PAYLOAD_TOKEN = "__PAYLOAD__", STATIC_GRID_TOKEN = "__STATIC_GRID__
 export const VISIT_COUNTER_TOKENS = Object.freeze({ __GC_ENDPOINT__: VISIT_COUNTER.endpoint, __GC_SCRIPT__: VISIT_COUNTER.script, __GC_INTEGRITY__: VISIT_COUNTER.integrity });
 export function renderHtml(template, payload) {
   const slots = {
-    [PAYLOAD_TOKEN]: () => embedJson(payload),
+    [PAYLOAD_TOKEN]: () => embedJson(compactHotfixes(payload)),
     [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),
     [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
     __ROLE_LINKS__: () => roleLinks(),
@@ -323,7 +358,7 @@ export function writeSite(data, outDir = join(ROOT, "dist")) {
   writeFileSync(join(outDir, "robots.txt"), robotsTxt());
   // The IndexNow key file (src/indexnow.mjs): public on purpose, it is how a submission is tied to this host.
   writeFileSync(join(outDir, INDEXNOW_KEY_FILE), INDEXNOW_KEY);
-  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, payload.latestSnapshot));
+  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, sitemapDates(payload)));
   return { payload, pages, specPages: specPages.map(p => p.name), rolePages: rolePages.map(p => p.name) };
 }
 

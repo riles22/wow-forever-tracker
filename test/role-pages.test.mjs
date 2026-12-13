@@ -85,6 +85,36 @@ test("role pages: ties share first place, the next rank skips to third, missing 
   assert.match(pages(p).find(pg => pg.name === "roles/tank.html").html, /No grades are available yet/);
 });
 
+test("role pages: keep every tied leader and link dated changes to the matching spec after a quiet check", () => {
+  const p = structuredClone(P), tanks = specPagePlan(p).filter(e => e.spec.role === "Tank");
+  const [first, second] = p.sources;
+  const read = (date, value) => ({
+    date, added: [],
+    rows: Object.fromEntries(tanks.map(({ spec }) => [spec.id, { score: value }]))
+  });
+  const before = read("2026-12-06", 50), changed = read("2026-12-07", 60);
+  changed.added = [first.id];
+  changed.rows[tanks[0].spec.id].changes = { [first.id]: [null, "A"] };
+  changed.rows[tanks[1].spec.id].changes = { [second.id]: ["B", "A"] };
+  changed.rows[tanks[2].spec.id] = { score: 40, changes: { [first.id]: [null, "C"] }, held: [second.id] };
+  p.trends.Tank = [before, changed, { ...changed, date: "2026-12-08" }];
+  const render = () => pages(p).find(x => x.name === "roles/tank.html").html;
+  const html = render();
+  assert.ok(html.includes("Dec 6, 2026 and Dec 7, 2026"));
+  assert.equal(html.split("50 → 60 (+10)").length - 1, 2);
+  assert.ok(html.includes("50 → 40 (-10)"));
+  assert.ok(html.includes(esc(first.name) + " joined at A"));
+  assert.ok(html.includes(esc(second.name) + " B → A"));
+  assert.ok(html.includes("Carried forward from " + esc(second.name)));
+  for (const { name } of tanks) assert.ok(html.includes(`href="../${name}#history"`));
+  p.trends.Tank = [before, read("2026-12-07", 50)];
+  assert.match(render(), /No score changes/);
+  p.trends.Tank[1] = read("2026-12-07", null);
+  assert.match(render(), /No paired scores/);
+  p.trends.Tank = [before];
+  assert.doesNotMatch(render(), /href="#changes"|id="changes"|#history/);
+});
+
 test("role pages: escape names and ratings and omit unsafe list links", () => {
   const p = structuredClone(P);
   const spec = p.specs.find(s => s.role === "DPS");

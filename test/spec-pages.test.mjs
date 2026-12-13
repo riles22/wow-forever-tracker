@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, staticGridHtml, sitemapXml, SITE_URL,
+import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, staticGridHtml, sitemapXml, sitemapDates, SITE_URL,
   PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN } from "../src/build.mjs";
 import { specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, roleDateNotes, esc, dayText,
   SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
@@ -281,10 +281,10 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     const url = SITE_URL + name;
     const crumbs = tag(html, /<nav class="crumbs"([^]*?)<\/nav>/);
     assert.ok(crumbs.includes('itemscope itemtype="https://schema.org/BreadcrumbList"'));
-    assert.equal(crumbs.split('itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem"').length, 3);
-    assert.deepEqual([...crumbs.matchAll(/<span itemprop="name">([^<]+)<\/span>/g)].map(m => unesc(m[1])), ["All specs", plan[i].label]);
+    assert.equal(crumbs.split('itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem"').length, 4);
+    assert.deepEqual([...crumbs.matchAll(/<span itemprop="name">([^<]+)<\/span>/g)].map(m => unesc(m[1])), ["All specs", spec.role + " tier list", plan[i].label]);
     assert.deepEqual([...crumbs.matchAll(/<link itemprop="item" href="([^"]+)"><meta itemprop="position" content="(\d+)">/g)].map(m => m.slice(1)),
-      [[SITE_URL, "1"], [url, "2"]]);
+      [[SITE_URL, "1"], [SITE_URL + "roles/" + spec.role.toLowerCase() + ".html", "2"], [url, "3"]]);
     assert.ok(html.includes('<main class="wrap" id="main" tabindex="-1">'));
     for (const [, kind] of html.matchAll(/<table class="(ratings|logs)"/g)) {
       assert.ok(html.includes(`<table class="${kind}" aria-labelledby="h-${kind}">`));
@@ -335,7 +335,7 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
   assert.ok(template.includes("/^#spec=([a-z0-9-]+)$/.exec(location.hash)"), "template.html reads #spec=<id>");
 });
 
-test("spec pages: what a page leaves on the tracker is counted from the payload, never described", () => {
+test("spec pages: keep drawer counts and show the latest dated, scoped and attributed evidence only", () => {
   const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
   for (const { spec, name } of specPagePlan(P)) {
     const cta = pages.get(name).match(/<p class="cta">[\s\S]*?<\/p>/)[0];
@@ -344,9 +344,63 @@ test("spec pages: what a page leaves on the tracker is counted from the payload,
     assert.equal(/\d+ open bug/.test(cta), open > 0, `${spec.id}: open bugs`);
     assert.equal(/\d+ expert note/.test(cta), spec.notes.length > 0, `${spec.id}: notes`);
     assert.equal(/\d+ creator take/.test(cta), spec.takes.length > 0, `${spec.id}: takes`);
-    /* No sentence from a note, a bug, a take or a hotfix summary reaches a spec page. */
-    for (const text of [...spec.notes.map(n => n.text), ...spec.bugs.map(b => b.title), ...spec.takes.map(t => t.text), ...spec.hotfixes.map(h => h.summary).filter(Boolean)]) {
-      assert.ok(!pages.get(name).includes(esc(text)), `${spec.id}: a lane's own words are on its page`);
+    const html = pages.get(name);
+    for (const bug of spec.bugs) assert.ok(!html.includes(esc(bug.title)));
+    const take = spec.takes[0], note = spec.notes[0];
+    const notes = [take, note].filter(Boolean);
+    for (const item of notes) {
+      assert.ok(html.includes(esc(item.text)) && html.includes(esc(item.who)));
+      assert.ok(html.includes(`<time datetime="${item.date}">`));
+    }
+    if (take) assert.ok(html.includes(esc(take.credential)) && html.includes(`href="${esc(take.url)}"`));
+    if (note) assert.ok(html.includes(`${esc(note.role)} · ${esc(note.server)} ${esc(note.channel)}`));
+    for (const h of spec.hotfixes.filter(h => h.date === spec.hotfixes[0].date)) {
+      assert.ok(html.includes(`href="${esc(h.url)}"`));
+      if (h.summary && !h.edited) assert.ok(html.includes(esc(h.summary)));
+    }
+    for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
+  }
+});
+
+test("spec pages: hotfix review states, omitted older notes, pre-raid context and untrusted text", () => {
+  const p = structuredClone(P);
+  const e = specPagePlan(p)[0], s = e.spec;
+  const render = () => renderSpecPage(e, p, { template: pageTemplate, siteUrl: SITE_URL });
+  const bad = '<script>alert("x")</script>', date = "2026-10-02";
+  p.raids = { unlock: "2026-10-04" };
+  s.takes = [{ date, text: bad, who: bad, credential: bad, classWide: true, url: "javascript:alert(1)" }, { text: "older take" }];
+  s.hotfixes = [{ date, lines: 2, classWide: true, url: "javascript:alert(1)" },
+    { date, summary: "outdated summary", classWide: true, edited: true },
+    { date: "2026-10-01", summary: "specific tuning" }, { date: "2026-09-30", summary: "older summary" }];
+  const html = render();
+  assert.match(html, /2 changes awaiting review/);
+  assert.match(html, /Blizzard edited this post/);
+  assert.match(html, /specific tuning/);
+  assert.ok(html.includes(`All ${s.class} specs · Before raid launch`));
+  assert.ok(html.includes(esc(bad)));
+  assert.doesNotMatch(html, /javascript:|<script|outdated summary|older summary|older take/i);
+  s.hotfixes = s.takes = s.notes = [];
+  p.trends = {};
+  assert.doesNotMatch(render(), /(?:id="|href="#)(?:updates|history)"/);
+});
+
+test("spec pages: at most five checks per role, newest first, keeping ranks, scores and the outlet evidence", () => {
+  const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
+  for (const { spec, name } of specPagePlan(P)) {
+    const dates = P.trends[spec.role].slice(-5).reverse();
+    const list = pages.get(name).match(/<ol class="readings">([^]*?)<\/ol>/)?.[1] ?? "";
+    assert.deepEqual([...list.matchAll(/datetime="([^"]+)"/g)].map(m => m[1]), dates.length < 2 ? [] : dates.map(d => d.date));
+    if (dates.length < 2) continue;
+    for (const d of dates) {
+      const r = d.rows[spec.id];
+      const line = list.split(`datetime="${d.date}"`)[1].split("</li>")[0];
+      assert.ok(line.includes(r.rank == null ? "Unrated" : `#${r.rank} · ${r.tier} · ${r.score}/100`));
+      for (const [id, [from, to]] of Object.entries(r.changes ?? {})) {
+        const outlet = P.sources.find(s => s.id === id).name;
+        assert.ok(line.includes(esc(outlet)));
+        if (d.added.includes(id)) assert.ok(line.includes(`joined at ${to}`));
+        else if (from && to) assert.ok(line.includes(`${from} → ${to}`));
+      }
     }
   }
 });
@@ -412,8 +466,22 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
     for (const { name, html } of renderSpecPages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
     for (const { name, html } of renderRolePages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
     assert.equal(readFileSync(join(out, "index.html"), "utf8"), page);
-    assert.equal(xml, sitemapXml(built.pages, P.latestSnapshot));
+    assert.equal(xml, sitemapXml(built.pages, sitemapDates(P)));
   } finally { rmSync(out, { recursive: true, force: true }); }
+});
+
+test("sitemap dates isolate later changes to the roles and specs that display them", () => {
+  const p = structuredClone(P);
+  const s = p.specs.find(s => s.role === "Tank");
+  const other = p.specs.find(x => x.role === "Tank" && x !== s);
+  s.hotfixes.unshift({ date: "2090-01-02" });
+  p.sources.flatMap(s => s.pages).find(page => page.role === "DPS").snapshot = "2090-01-03";
+  const dates = sitemapDates(p);
+  assert.equal(dates.get(s.sharePath), "2090-01-02");
+  assert.ok(dates.get(other.sharePath) < "2090-01-02");
+  assert.ok(dates.get("roles/tank.html") < "2090-01-02");
+  assert.equal(dates.get("roles/dps.html"), "2090-01-03");
+  assert.equal(dates.get("index.html"), "2090-01-03");
 });
 
 /* ---------- hostile data ---------- */

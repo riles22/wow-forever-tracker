@@ -10,9 +10,8 @@
    spec.consensus.tier or spec.ratings[outlet], which is what the grid draws, so the two
    cannot disagree. Nothing is recomputed, and nothing reads a clock.
 
-   What a page leaves on the tracker: hotfix summaries, known bugs, expert notes, creator
-   takes and what moved. They change daily and each has its own citation rules; the page
-   counts them and links to the spec's row.
+   A bounded history and the latest reviewed notes use the same role, scope and
+   attribution as the drawer. Bug reports and older notes stay on the tracker.
 
    src/spec-page-template.html is presentation only (hard rule 4): every name, letter and
    date on a page is injected here, and everything data-driven passes through esc(). */
@@ -156,6 +155,65 @@ ${rows}
 </section>`;
 }
 
+/* A rank can move even when an outlet's grade hasn't. Use the recorded changes
+   for explanations, never a coincident hotfix or a creator's opinion. */
+export function historyReason(point, read, payload) {
+  const outlet = id => esc(payload.sources.find(s => s.id === id)?.name ?? id);
+  const reasons = Object.entries(point.changes ?? {}).map(([id, [from, to]]) => {
+    const verb = read.added.includes(id) ? `joined at ${esc(to)}`
+      : from == null ? `started rating at ${esc(to)}`
+      : to == null ? "stopped rating" : `${esc(from)} → ${esc(to)}`;
+    return `${outlet(id)} ${verb}`;
+  });
+  if (point.held?.length) reasons.push(`Carried forward from ${joinWords(point.held.map(outlet))}`);
+  return reasons.join(" · ");
+}
+
+export const recentChecks = (payload, role) => payload.trends?.[role]?.slice(-5) ?? [];
+
+function historySection(spec, payload) {
+  const checks = recentChecks(payload, spec.role);
+  if (checks.length < 2) return "";
+  const rows = checks.reverse().map(read => {
+    const point = read.rows[spec.id];
+    const score = point.rank == null ? "Unrated" : `#${esc(point.rank)} · ${esc(point.tier)} · ${esc(point.score)}/100`;
+    const reason = historyReason(point, read, payload) || (read === payload.trends[spec.role][0] ? "First check" : "No grade change");
+    return `<li>${time(read.date)}<b>${score}</b><span>${reason}</span></li>`;
+  });
+  return `<section aria-labelledby="history">
+<h2 id="history">Ranking history</h2>
+<p class="note">Rank among ${esc(roleGroup(spec.role))}, tier and consensus score at the last ${rows.length} checks. A spec can change rank when others move, even if its own grades stay the same.</p>
+<ol class="readings">${rows.join("\n")}</ol>
+</section>`;
+}
+
+/* The payload has already applied spec scope and removed superseded notes.
+   A later class-wide fix should not bury the last spec-specific change. */
+function updatesSection(spec, payload) {
+  const scope = e => e.classWide ? `All ${esc(spec.class)} specs` : `${esc(spec.spec)} ${esc(spec.class)} (${esc(spec.role)})`;
+  const byline = e => `${time(e.date)} · ${scope(e)}` +
+    (e.date < payload.raids?.unlock ? " · Before raid launch" : "");
+  const hotfixes = spec.hotfixes ?? [];
+  const targeted = hotfixes.find(h => !h.classWide)?.date;
+  const recent = hotfixes.filter(h => h.date === hotfixes[0].date || (!h.classWide && h.date === targeted));
+  const take = spec.takes?.[0], note = spec.notes?.[0];
+  if (!recent.length && !take && !note) return "";
+  const hotfix = h => {
+    const summary = h.edited ? "Blizzard edited this post. Check the original for the latest wording."
+      : h.summary ? esc(h.summary) : `${esc(plural(h.lines, "change"))} awaiting review. See the original notes.`;
+    return `<li><b>${link(h.url, "Blizzard hotfix")}</b> · ${byline(h)}<p>${summary}</p></li>`;
+  };
+  return `<section aria-labelledby="updates">
+<h2 id="updates">Recent updates and commentary</h2>
+<p class="note">These reports give context. Only the tier lists contribute to the score.</p>
+<ul class="updates">
+${recent.map(hotfix).join("\n")}
+${take ? `<li><b>Creator · ${link(take.url, esc(take.who))}</b> · ${byline(take)}<p>${esc(take.text)}</p>${esc(take.credential)}</li>` : ""}
+${note ? `<li><b>Expert · ${esc(note.who)}</b> · ${byline(note)}<p>${esc(note.text)}</p>${esc(note.role)} · ${esc(note.server)} ${esc(note.channel)}</li>` : ""}
+</ul>
+</section>`;
+}
+
 /* Warcraft Logs medians for this spec, a raid per row, read off the payload exactly as the
    tracker's drawer draws them. Numbers, never letters (hard rule 7). A tank page says why it
    has none; with no log file on record the section is left out. */
@@ -211,7 +269,7 @@ ${sameRole.length ? `<h3>Other ${esc(roleGroup(spec.role))}</h3>\n<ul class="spe
 </section>`;
 }
 
-/* What the spec's row on the tracker holds that this page does not, as counts. */
+/* Counts for the complete drawer, including the recent summaries on this page. */
 function onTheTracker(spec) {
   const openBugs = (spec.bugs ?? []).filter(b => b.status === "open").length;
   return [
@@ -238,7 +296,8 @@ export function specPageMeta(entry, payload, { siteUrl }) {
       : "WoW: Forever PvE · No tracked tier list rates this spec yet. Check the sources for this role.",
     description: `${name} (${spec.role}) in WoW: Forever PvE — ` +
       (c ? `consensus ${c.tier}, ${c.score} of 100${rank}. Based on ${plural(c.count, "tier list")}.`
-        : "no tracked tier list rates this spec yet. See the lists checked for this role."),
+        : "no tracked tier list rates this spec yet. See the lists checked for this role.") +
+      (payload.trends?.[spec.role]?.length > 1 ? " See ranking history." : ""),
     url: `${siteUrl}${entry.name}`,
     trackerHref: `../index.html${entry.hash}`
   };
@@ -257,13 +316,17 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
 <p class="cta"><a class="open" href="${esc(meta.trackerHref)}">Open ${esc(meta.name)} in the tracker</a>` +
     `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>`;
 
-  const roleLink = `<p class="note"><a href="../roles/${esc(spec.role.toLowerCase())}.html">Compare all ${esc(roleGroup(spec.role))} in the ${esc(spec.role)} tier list</a></p>`;
-  const body = [lede, roleLink, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n");
+  const history = historySection(spec, payload), updates = updatesSection(spec, payload);
+  const nav = `<nav class="speclinks" aria-label="On this page">${history ? '<a href="#history">History</a>' : ""}
+${updates ? '<a href="#updates">Updates and commentary</a>' : ""}<a href="#h-ratings">Grades by outlet</a>
+${spec.logs?.length ? '<a href="#h-logs">Raid logs</a>' : ""}${safeHref(spec.archon) ? '<a href="#h-builds">Builds</a>' : ""}</nav>`;
+  const body = [lede, nav, history, updates, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n");
   return renderStaticPage(template, siteUrl, payload, meta, entry.label, spec.role, body);
 }
 
 /** Spec and role pages share the same navigation, privacy settings and script-free policy. */
 export function renderStaticPage(template, siteUrl, payload, meta, label, role, body) {
+  const parent = meta.url.startsWith(siteUrl + SPEC_PAGE_DIR + "/") ? `roles/${role.toLowerCase()}.html` : null;
   const tokens = {
     __TITLE__: esc(meta.title),
     __PREVIEW_TITLE__: esc(meta.previewTitle),
@@ -273,6 +336,11 @@ export function renderStaticPage(template, siteUrl, payload, meta, label, role, 
     __SITE__: esc(siteUrl),
     __SPEC__: esc(meta.name),
     __BREADCRUMB__: esc(label),
+    __PARENT__: parent ? `<span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+      <a href="../${esc(parent)}"><span itemprop="name">${esc(role)} tier list</span></a>
+      <link itemprop="item" href="${esc(siteUrl + parent)}"><meta itemprop="position" content="2">
+    </span><span aria-hidden="true">›</span>` : "",
+    __POSITION__: parent ? "3" : "2",
     __ROLE__: esc(role),
     __PATCH__: esc(payload.patch?.label ?? ""),
     __PATCH_READ__: validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated",

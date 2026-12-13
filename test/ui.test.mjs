@@ -205,6 +205,38 @@ test("phone: cards, no sideways scroll, every letter labelled, and every control
   assert.deepEqual(m.small, []);
 }));
 
+test("phone search filters class, spec and role and keeps comparisons and links intact", { skip },
+  using({ viewport: PHONE, touch: true }, async ({ page }) => {
+    const search = page.locator("#search");
+    const rows = page.locator("section.role:not([hidden]) .row");
+    const a = P.specs.find(s => s.role === "DPS"), b = P.specs.find(s => s.role === "Tank");
+    await page.getByRole("button", { name: "DPS", exact: true }).click();
+    const current = page.url();
+    await page.locator(".pitchline a").press("Enter");
+    assert.equal(page.url(), current);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tables");
+    await search.fill(`  ${a.class.toUpperCase()}   ${a.spec}  dps `);
+    await search.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tables");
+    assert.equal(await rows.count(), 1);
+    assert.equal(await rows.getAttribute("data-id"), a.id);
+    await rows.locator("[data-cmp]").press("Space");
+    await search.fill("no-matching-spec");
+    await page.locator("#clearfilters").press("Enter");
+    assert.equal(await search.inputValue(), "");
+    assert.equal(await rows.count(), P.specs.length);
+    await search.fill(b.class + " " + b.spec + " tank");
+    await rows.locator("[data-cmp]").press("Space");
+    assert.equal(await page.locator("#cmptray [data-uncmp]").count(), 2);
+    for (const width of [320, 375, 430, 760, 1100]) {
+      await page.setViewportSize({ width, height: 760 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await page.evaluate(id => { location.hash = "#spec=" + id; }, a.id);
+    await page.locator(`.row[data-id="${a.id}"]`).waitFor();
+    assert.equal(await search.inputValue(), "");
+  }));
+
 test("a star survives a reload, and Starred shows only starred specs", { skip }, using({}, async ({ page }) => {
   const id = P.specs[0].id;
   await page.click(`button[data-star="${id}"]`);

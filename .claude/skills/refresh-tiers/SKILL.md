@@ -67,8 +67,12 @@ on that skill's branch (`claude/creator-watch`) and in its pull request. Plan-fi
 holds (hard rule 5): the pull request is where Riley sees the diff, and merging it is the
 approval. Nothing is pushed to `main`. What changes from the steps above:
 
-- **Today already read?** If `data/reads/<today>.json` exists on the branch or on `main` (a
-  manual read earlier today, or a rerun), skip this step and say so.
+- **Plan on the updated review branch.** Run `node src/recover-read.mjs --plan`.
+  Use its UTC `readOn`. Read only the listed outlet and role pairs in `pages`.
+  A patch-only file or partial read still leaves work. Check `warcraftLogsDue`
+  independently, even when every tier page is current. An empty plan skips those
+  reads. Keep the Archon watch separate. Report validation errors and stop this
+  step if planning fails.
 - **Browser first.** Load `list_connected_browsers` and `select_browser` in step 1's
   ToolSearch call. `list_connected_browsers`, then pick Brave by its device id, never by its
   "Browser N" label (those labels move between listings): open a tab on
@@ -77,19 +81,36 @@ approval. Nothing is pushed to `main`. What changes from the steps above:
   answers: skip this whole step, write no reads file, and put the reason at the top of the
   pull request (or of the report when there is no pull request). Never read the lists in
   another browser.
-- **Steps 1 to 4 and 7 as written.** A page that does not load, stops at a challenge, or fails
-  its roster check is left out of the reads file (the rule above), and the pull request names
-  it. **Warcraft Logs is all or nothing**: if any of the six pages fails, leave
-  `data/warcraftlogs.json` exactly as committed and say which page failed.
+- **One recovery pass.** Use steps 1 and 2 for the planned pages and step 7 for a
+  due Warcraft Logs batch. Queue only timeouts, connection failures or ordinary
+  transient 5xx responses. After the first pass, wait at least 30 seconds and
+  retry each queued page once in the same Brave session. Stop on any challenge,
+  login wall, access denial or rate limit. Never retry those, switch clients or
+  reuse old grades. Report unsuccessful pages and failed roster checks by name.
+- **Preserve the earlier read.** Prepare step 3 in a fresh ignored file under
+  `scratch/` with only newly verified whole pages and their complete rating blocks.
+  Include a patch only when observed. With no new pages or label, skip the tier
+  write. Run `node src/recover-read.mjs --dry-run scratch/addition.json`. Save
+  the diff for review. Once clean, run the same command with `--record` in place
+  of `--dry-run`. It validates again and records the combined day without changing
+  the roster or source registry. Run steps 4 and 6 against this combined file.
+  Never replace an earlier block. If today's record conflicts with applied data
+  or the UTC day turns over, stop and report it for review.
+- **Warcraft Logs is all or nothing.** Read all six planned pages in this run,
+  even if a previous batch failed on only one. If any fails, leave
+  `data/warcraftlogs.json` exactly as committed and say which page failed. If due
+  with an empty raid registry, report the missing registry instead of guessing.
+  After the writes, run `npm run validate` and `node src/recover-read.mjs --plan`.
+  Report what recovered and what remains due. Do not start another retry loop.
 - **Step 5 goes in the pull request, not the chat.** Paste the dry run's printed diff (letter
   changes and page dates). For Warcraft Logs give, per raid, how many rows changed and the
   five largest score moves with their parse counts. A page with more than five letters
   changed is named first in the pull request, so a misread cannot hide in a long diff.
-- **Step 6 runs on the branch** once the dry run is clean. When the dry run refuses because
-  of a misread, fix the reads file (never the check). When it refuses for a reason that
+- **Step 6 runs on the branch** once the dry run is clean. When the recovery preview refuses because
+  of a misread, fix only the scratch addition. When it refuses for a reason that
   needs a reviewed edit (a spec the roster does not have, an outlet renamed a spec, a letter
-  off the scale), drop that page from the reads file, apply the rest, and say why in the pull
-  request.
+  off the scale), drop that page from the scratch addition, repeat the preview for
+  the rest, and say why in the pull request.
 - **Step 8: commit, never push `main`.** Commit the reads file, `data/specs.json`,
   `data/sources.json` and `data/warcraftlogs.json` on the branch; `watch-creators` pushes the
   branch and opens or updates the pull request. Add a line to this skill's `log.md` only when
@@ -97,7 +118,7 @@ approval. Nothing is pushed to `main`. What changes from the steps above:
   the `watch-creators` log records every morning's read either way.
 - **Archon watch** (owner decision 2026-12-11; a manual refresh may run it too). Archon's
   Hyjal Summit Throughput lists for DPS and healers are an outlet since 2026-12-12 and are
-  read with the others (script below). Separately, each spec links its dungeon build page
+  read with the others (script below). Separately, each spec links its raid build page
   (`src/archon.mjs`). In the same tab, load https://www.archon.gg/wow-forever and
   https://www.archon.gg/wow-forever/builds/classes-and-specs and print each page's link
   **pathnames only**, never whole addresses (an output holding a query string comes back

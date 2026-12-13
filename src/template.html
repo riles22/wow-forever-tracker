@@ -55,7 +55,7 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tray-h, 0px) + 24px); }
 @media (min-width: 860px) { html { scroll-padding-top: 62px; } }
 /* No dead buttons or empty filters when the static table is the only view. */
-html:not(.interactive) :is(.controls, #cmpopen, #helpbtn, #trends, .howto, .patchchip, .strips) { display: none; }
+html:not(.interactive) :is(.controls, #search, #cmpopen, #helpbtn, #trends, .howto, .patchchip, .strips) { display: none; }
 #tables:focus-visible { outline-offset: 2px; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
@@ -69,6 +69,8 @@ button { font-family: inherit; }
 [hidden] { display: none !important; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .grow { flex: 1 1 auto; }
+#search { flex: 1 1 84px; min-width: 0; width: 84px; max-width: 245px; margin-left: auto; border-radius: 8px; border: 1px solid var(--edge-2); color: var(--ink); background: var(--bg); padding: 0 8px; font: 16px var(--body); min-height: 40px; }
+#search::placeholder { color: var(--ink-dim); }
 .skiplink {
   position: absolute; left: -9999px; top: 0; z-index: 100; font-size: 13px; font-weight: 600;
   background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: 0 0 9px 0;
@@ -112,16 +114,26 @@ button { font-family: inherit; }
   .gs-go { display: inline; }
 }
 /* Phone: the identity line (mark, name, the retail link), then the chip and the tools. */
+.top-tools { display: contents; }
+#helpbtn { min-width: 40px; justify-content: center; }
+@media (min-width: 760px) {
+  .gameswitch { order: 1; }
+  #search, .topbar .toolbtn { order: 2; }
+}
 @media (max-width: 759px) {
   .topbar { gap: 7px 9px; padding: 8px 16px; min-height: 0; }
   .brandname { font-size: 16px; }
   .gameswitch { margin-left: auto; }
-  .patchchip { order: 1; }
-  .topbar .grow { order: 2; }
-  .toolbtn { order: 3; padding: 7px 11px; }
+  .top-tools { display: flex; align-items: center; gap: 8px; flex-basis: 100%; min-width: 0; }
+  #search { max-width: none; }
+  .toolbtn { padding: 7px 11px; }
 }
 @media (max-width: 399px) { .pc-full { display: none; } .pc-short { display: inline; } }
 @media (max-width: 359px) { .brandname { font-size: 14px; } }
+@media (max-width: 399px) {
+  #cmpopen > [aria-hidden] { display: none; }
+  .topbar .toolbtn { padding-inline: 8px; gap: 3px; }
+}
 
 /* ---------- controls ---------- */
 .controls { border-bottom: 1px solid var(--edge); padding: 10px 0; }
@@ -146,6 +158,7 @@ button { font-family: inherit; }
 .pitch { padding: 10px 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .pitchline { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
 .pitchline b { color: var(--ink); }
+.pitchline a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
 .howto, #trends { font-size: 12.5px; }
 .howto > summary, #trends > summary { display: inline-block; padding: 3px 0; cursor: pointer; color: var(--accent-2); font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
 .howto > summary::-webkit-details-marker { display: none; }
@@ -426,9 +439,8 @@ span.bugbadge { cursor: default; min-height: 0; }
   .strips .changes:not([open]) > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .strips .changes:not([open]) > summary .sum-long, .strips .changes:not([open]) > summary .more { display: none; }
   .strips .changes:not([open]) > summary .sum-short { display: inline; margin-right: 0; }
-  .pitch { display: block; }
-  .pitchline, .howto:not([open]), #trends:not([open]) { display: inline; }
-  .howto[open] { display: block; }
+  .pitch { justify-content: space-between; column-gap: 6px; padding-top: 4px; }
+  .pitchline .intro { display: none; }
   section.role { margin-top: 12px; }
 }
 
@@ -574,11 +586,13 @@ p.fine { margin-top: 18px; }
   <div class="topbar">
     <a id="brandhome" class="brandlink" href="#" title="Back to the default view"><svg class="brandmark" viewBox="0 0 64 64" role="img" aria-label="Forever Spec Tracker: back to the default view"><rect x="3" y="3" width="58" height="58" rx="13" fill="#19120C" stroke="#E3A63C" stroke-width="4"/><rect x="13" y="14" width="38" height="9" rx="4.5" fill="#FF8C2E"/><rect x="13" y="27.5" width="28" height="9" rx="4.5" fill="#B57BF2"/><rect x="13" y="41" width="18" height="9" rx="4.5" fill="#559FEF"/></svg></a>
     <h1 class="brandname">Forever Spec Tracker<span class="vh"> — WoW: Forever PvE tier lists</span></h1>
-    <span class="patchchip" id="patch"></span>
     <nav class="gameswitch" aria-label="Spec trackers"><a href="https://wowspectracker.com/" title="The retail (Midnight) spec tracker"><span class="gs-go" aria-hidden="true">‹</span>Retail</a><span aria-current="page" title="This page: WoW: Forever">Forever</span></nav>
-    <span class="grow"></span>
-    <button class="toolbtn" id="cmpopen" type="button"><span aria-hidden="true">⊞</span>Compare<span class="n" id="cmpcount"></span></button>
-    <button class="toolbtn" id="helpbtn" type="button" aria-label="How to read this page">?</button>
+    <div class="top-tools">
+      <span class="patchchip" id="patch"></span>
+      <input type="search" id="search" enterkeyhint="search" placeholder="Find…" aria-label="Search by class, spec or role" aria-controls="tables" autocomplete="off">
+      <button class="toolbtn" id="cmpopen" type="button"><span aria-hidden="true">⊞</span>Compare<span class="n" id="cmpcount"></span></button>
+      <button class="toolbtn" id="helpbtn" type="button" aria-label="How to read this page">?</button>
+    </div>
   </div>
 </header>
 <div class="controls">
@@ -593,7 +607,7 @@ p.fine { margin-top: 18px; }
 </div>
 <main class="wrap" id="main">
   <div class="pitch">
-    <p class="pitchline">Compare WoW: Forever <b>PvE rankings</b> by role.</p>
+    <p class="pitchline"><span class="intro">Compare WoW: Forever </span><a href="#tables"><b>PvE rankings ↓</b></a></p>
     <details id="trends" hidden><summary>Ranking trends</summary></details>
     <details class="howto" id="howto"><summary>How to read it</summary><div class="howto-in" id="howto-in"></div></details>
   </div>
@@ -631,6 +645,12 @@ p.fine { margin-top: 18px; }
     document.head.appendChild(g); }
 
   const P = JSON.parse(document.getElementById("payload").textContent);
+  // Restore the original drawer entries without re-evaluating who each note affects.
+  const scopes = P.hotfixes.days.flatMap(d => d.scopes.map(s => ({
+    date: d.date, url: d.url, classWide: s.everySpec, lines: s.lines, summary: s.summary, edited: s.edited
+  })));
+  for (const spec of P.specs) spec.hotfixes = spec.hotfixes.map(h =>
+    Array.isArray(h) ? { ...scopes[h[0]], direction: h[1] } : h);
   const $ = id => document.getElementById(id);
   /* Class colours are the game's own. Shaman's blue misses 4.5:1 as small text on this
      background, so text uses a lighter blue and the 4px bar keeps the canonical one. */
@@ -923,10 +943,16 @@ p.fine { margin-top: 18px; }
   const tables = $("tables");
   tables.tabIndex = -1;
   // Skipping to the grid should preserve the current role and its URL.
-  document.querySelector(".skiplink").addEventListener("click", e => {
+  const jumpToRankings = e => {
     e.preventDefault();
     tables.focus({ preventScroll: true });
     tables.scrollIntoView({ block: "start" });
+  };
+  document.querySelectorAll('a[href="#tables"]').forEach(a => a.addEventListener("click", jumpToRankings));
+  const search = $("search");
+  search.addEventListener("input", () => render());
+  search.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.isComposing) jumpToRankings(e);
   });
   tables.style.setProperty("--nsrc", P.sources.length);
   const sortVal = (row, key) => {
@@ -1126,9 +1152,11 @@ p.fine { margin-top: 18px; }
       if (option.disabled && state.sort.key === option.value) state.sort = { ...DEFAULT_SORT };
     }
     let shown = 0;
+    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const html = P.roles.map(role => {
       const all = P.specs.filter(s => s.role === role);
-      const rows = state.starOnly ? all.filter(s => starred.has(s.id)) : all;
+      const rows = all.filter(s => (!state.starOnly || starred.has(s.id)) &&
+        terms.every(term => (fullName(s) + " " + role).toLowerCase().includes(term)));
       const hidden = (state.role !== "All" && state.role !== role) || rows.length === 0;
       if (!hidden) shown += rows.length;
       const count = rows.length === all.length ? plural(all.length, "spec") : `${rows.length} of ${plural(all.length, "spec")}`;
@@ -1139,7 +1167,7 @@ p.fine { margin-top: 18px; }
       </section>`;
     }).join("");
     tables.innerHTML = html + (shown === 0
-      ? `<div class="empty">${state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
+      ? `<div class="empty">${terms.length ? "No match with these filters." : state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
       : "");
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
     sortSel.value = state.sort.key;
@@ -1193,7 +1221,7 @@ p.fine { margin-top: 18px; }
       render();
       refocus(`section[aria-labelledby="${CSS.escape(role)}"] button[data-sort="${CSS.escape(key)}"]`);
     } else if (hit("#clearfilters")) {
-      state.starOnly = false; setRole("All"); render();
+      search.value = ""; state.starOnly = false; setRole("All"); render();
       rolesEl.querySelector('[aria-pressed="true"]').focus();
     } else if (!hit("button, a") && (b = hit(".row.clickable"))) {
       /* A click anywhere else on a row that has something to show opens it; the ▸ button
@@ -1203,7 +1231,7 @@ p.fine { margin-top: 18px; }
   });
   $("brandhome").addEventListener("click", e => {
     e.preventDefault();
-    state.sort = { ...DEFAULT_SORT }; state.open.clear(); state.starOnly = false;
+    search.value = ""; state.sort = { ...DEFAULT_SORT }; state.open.clear(); state.starOnly = false;
     setRole("All"); render(); scrollTo(0, 0);
   });
   $("helpbtn").addEventListener("click", () => {
@@ -1386,6 +1414,7 @@ p.fine { margin-top: 18px; }
     return new Set(ids).size === ids.length && ids.every(id => specById.has(id)) ? ids : null;
   };
   const applyHash = () => {
+    search.value = "";
     state.role = roleFromHash();
     const picks = compareFromHash();
     if (picks) {

@@ -83,10 +83,12 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    the result (fixed, worth a look, or nothing), so a morning with no fix still leaves a
    record. No open bug on file: move the date and say so.
 4. **Tier lists and Warcraft Logs** (owner decision 2026-12-11). Follow the "Scheduled run"
-   section of `.claude/skills/refresh-tiers/SKILL.md`: the eleven lists and the six Warcraft
-   Logs pages, read in Riley's Brave, applied on this branch, with the dry run's diff in the
-   pull request, and the two Archon pages its "Archon watch" checks. A browser that is not
-   there skips this step only; the rest of the run goes on.
+   section of `.claude/skills/refresh-tiers/SKILL.md`. Start with
+   `node src/recover-read.mjs --plan`. Use Brave for outstanding tier pages, the
+   independently due Warcraft Logs batch and the Archon watch. Follow the single
+   retry pass and dry-run instructions there. Apply only on this branch. Include
+   the preview, recovered pages and remaining gaps in the pull request or run report.
+   If Brave is unavailable, skip only this step and report why.
 5. **Feeds.** Run `npm run creators:review -- --collect` once for steps 5–7. It polls the
    approved channels, keeps unseen IDs from earlier feeds under ignored
    `scratch/creator-review/`, and selects the newest 12 since `watch.since` without a

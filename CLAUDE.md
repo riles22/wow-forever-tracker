@@ -69,6 +69,11 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   dates. The hotfix and pull request jobs append the report to their run summaries.
   A partial refresh names each page left behind. The early hotfix job may run before
   the day's tier and log reads. Creator records alone cannot confirm a scan ran.
+- `node src/recover-read.mjs --plan` lists each tier page still due today and checks
+  the Warcraft Logs batch independently. On the morning review branch, preview
+  a partial recovery with `--dry-run scratch/addition.json`. The `--record` option
+  writes the validated combined read, leaving the registry and ratings for the usual
+  apply command. See the refresh skill for order, retries and approval.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
 - `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and update
   `data/hotfixes.json` (the daily Action runs the same script).
@@ -315,7 +320,10 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
   AI, no secret. It runs the script; if the file changed it runs validate, the tests and a
   build, commits `data/hotfixes.json` alone as github-actions[bot], pushes to `main` and
   dispatches `deploy.yml` (a `GITHUB_TOKEN` push does not start `on: push`). A thread it
-  cannot read or parse fails the run red and writes nothing. A test pins that shape. GitHub
+  cannot read or parse fails the run red and writes nothing. Ordinary transient network
+  failures and HTTP 500, 502, 503 or 504 get up to two retries on the failed request
+  only. Access blocks, HTML challenges and server-requested pauses stop immediately.
+  A test pins that shape. GitHub
   switches scheduled workflows off after 60 days without repository activity.
 - **A new day arrives unsummarised.** The page shows it as "N change lines in Blizzard's
   post, not summarised yet" with a link. **Any session in this repo checks for scopes with
@@ -440,7 +448,8 @@ Spec Tracker"; letters keep the item-quality colours; and the page gained starri
 and "What changed". Offered and not picked: every row opening, and search with full deep
 links. Do not add those unasked. (One link into the page was added on 2026-12-08 with the
 spec pages, because each of those needs a way back to its row: `#spec=<id>`, under
-**Links** below. Search, and sort, stars or compare picks in the URL, are still not built.)
+**Links** below. Search matches class, spec and role. Enter jumps to the results.
+Search, sort and stars stay local to the view.)
 
 - **Skin.** Retail's bar, mark, fonts (Cinzel wordmark, Inter, JetBrains Mono, loaded from
   Google Fonts by the page script) and "Console" row, on a warm brown-black palette with a
@@ -462,9 +471,11 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   its three sizes. The head also carries a description, canonical link, and Open
   Graph and Twitter tags, patch-agnostic so nothing there goes stale.
 - **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
-  site; the build now writes both (`robotsTxt`, `sitemapXml` in build.mjs). The sitemap is
-  the tracker page and every role and spec page the build wrote, each with `lastmod` set to
-  `payload.latestSnapshot`, the newest date a list was read. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
+  site. The build writes both (`robotsTxt`, `sitemapDates`, `sitemapXml` in build.mjs). The sitemap is
+  the tracker page and every role and spec page the build wrote. For each role, `lastmod`
+  uses the latest patch label check, relevant list checks and applicable raid log check.
+  Each spec also includes its hotfix and commentary dates. Only the tracker aggregates
+  dates across all roles. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
   where the 192px icon drew a thumbnail. Its source is `src/assets/og-card.html`, which is
   not published: edit it, screenshot it at 1200x630 with web fonts loaded, and save over
   `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever PvE Tier
@@ -510,6 +521,9 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   healers provide context only. Tank damage is not a survival ranking. Show the read
   date, stated page date and last known letter change separately. A recently checked
   list can still predate the raid, and an unknown change date stays unknown.
+  Among the last five checks for the role, show the latest adjacent pair with
+  a score change. Link the largest rise and fall, including ties, to the matching
+  spec histories. Skip unpaired scores and label gaps.
 - **A page per spec** (2026-12-08; `src/render-spec-page.mjs`,
   `src/spec-page-template.html`). One static, script-free page per spec in `dist/specs/`,
   28 today, named spec first: `frost-mage.html`. Feral Druid is two rows, so those two
@@ -524,14 +538,18 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   for the role, with its letter (or "not on this list"), the day its letters last changed,
   the page's own date, the day it was read, the **pre-raid** tag and a link to the list.
   The raid-unlock and newer-hotfix paragraphs appear on the same conditions as on the
-  tracker. **The hotfix, bug, note and creator lanes appear as counts only**, beside a
-  button that opens the spec in the tracker (`../index.html#spec=<id>`); none of their
-  text is copied onto a spec page. The tracker links every page twice: from the static
+  tracker. Breadcrumbs lead through the matching role. The last five recorded checks
+  show rank, grade, score, new lists, changed grades and carried votes. Each page
+  includes the newest Blizzard hotfix day for that spec and its last targeted change
+  if a class-wide fix came later. Edited and unsummarised posts link back for review.
+  The newest active creator take and expert note retain their dates, scope and
+  attribution. Mark pre-raid context. Bug details and the full history stay in the
+  tracker (`../index.html#spec=<id>`). The tracker links every page twice: from the static
   table, and from a folded "Spec pages" list in a `<nav>` under the footer, which the
   script does not redraw. `writeSite` in build.mjs writes the whole of `dist/`, and the
   sitemap is built from the list of pages it wrote. The spec-page template is presentation
   only, like `template.html`, and a test holds its mark and letter colours to the
-  tracker's. Each page is about 16 KB; the tracker page grew from 185,280 to 198,226 bytes
+  tracker's. At launch each page was about 16 KB. The tracker page grew from 185,280 to 198,226 bytes
   (38,624 to 41,099 gzipped) and is 26px taller on a desktop and 41px on a phone, all of
   it under the footer.
 - **Visit counting** (2026-12-08, owner choice: GoatCounter, which sets no cookie). This

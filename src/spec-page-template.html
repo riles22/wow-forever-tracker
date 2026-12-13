@@ -124,6 +124,18 @@ td .pretag { margin-left: 8px; vertical-align: 2px; }
 time { white-space: nowrap; }
 .when time { white-space: normal; }
 .speclinks { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--mono); font-size: 12.5px; }
+.readings, .updates { padding: 0; margin: 0; list-style: none; font-size: 13px; color: var(--ink-dim); overflow-wrap: anywhere; }
+.readings li, .updates li { border-top: 1px solid var(--edge); padding: 10px 0; }
+.readings li { display: grid; grid-template-columns: 112px 150px 1fr; gap: 4px 12px; }
+.readings a { min-height: 24px; }
+ul.readings li { grid-template-columns: minmax(150px, 1fr) 150px minmax(0, 2fr); }
+.readings b { font-family: var(--mono); color: var(--ink); }
+.updates b { color: var(--accent-2); }
+.updates p { color: var(--ink); font-size: 15px; margin: 4px 0; max-width: 76ch; }
+@media (max-width: 640px) {
+  .readings li, ul.readings li { grid-template-columns: auto 1fr; }
+  .readings li > span { grid-column: 1 / -1; }
+}
 
 footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px; color: var(--ink-dim); font-size: 12.5px; }
 .fine { margin: 0 0 10px; max-width: 76ch; line-height: 1.6; }
@@ -131,7 +143,7 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
 @media (pointer: coarse) {
   .open { min-height: 44px; }
   .brand { min-height: 40px; }
-  .crumbs a, .speclinks a, .when a, .note a, .fine a, .logs a { display: inline-block; padding: 6px 0; }
+  .crumbs a, .speclinks a, .when a, .note a, .fine a, .logs a, .updates a { display: inline-block; padding: 6px 0; }
 }
 @media (max-width: 560px) {
   table { font-size: 12.5px; }
@@ -179,9 +191,10 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
       <link itemprop="item" href="__SITE__"><meta itemprop="position" content="1">
     </span>
     <span aria-hidden="true">›</span>
+    __PARENT__
     <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
       <span itemprop="name">__BREADCRUMB__</span>
-      <link itemprop="item" href="__URL__"><meta itemprop="position" content="2">
+      <link itemprop="item" href="__URL__"><meta itemprop="position" content="__POSITION__">
     </span>
   </nav>
   <h1>__SPEC__ <span>__ROLE__ tier list</span></h1>

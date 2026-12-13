@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { loadData } from "./load.mjs";
 import { validateData } from "./validate.mjs";
 import { buildPayload } from "./build.mjs";
+import { recoveryPlan } from "./recover-read.mjs";
 
 export function dailyStatus(data, today) {
   const p = buildPayload(data);
@@ -13,6 +14,7 @@ export function dailyStatus(data, today) {
   const ratings = p.specs.map(s => s.consensus?.count ?? 0);
   const read = p.logs?.readOn;
   const medians = p.specs.flatMap(s => s.logs);
+  const due = recoveryPlan(data, today);
   const pendingReads = [p.latestSnapshot !== today && "tier lists", read !== today && "Warcraft Logs"].filter(Boolean);
   const creatorCoverage = p.roles.map(role => {
     const rows = p.specs.filter(s => s.role === role);
@@ -30,6 +32,10 @@ export function dailyStatus(data, today) {
     `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. The log does not record the last scan time.`,
   ];
   if (pendingReads.length) lines.push(`- No read recorded for today yet — ${pendingReads.join(", ")}. The morning review may still be pending.`);
+  if (due.pages.length) lines.push(`- Tier pages due for ${today} — ${due.pages.map(m => m.source + " " + m.role).join(", ")}.`);
+  if (due.warcraftLogsDue) lines.push(due.warcraftLogs.length
+    ? `- Warcraft Logs due as one batch — ${due.warcraftLogs.length} pages. Retain the prior batch if any page fails.`
+    : "- Warcraft Logs raid registry unavailable. Review before collecting.");
   // Only validated IDs, roles, dates and counts go to the workflow summary.
   return lines.join("\n");
 }
