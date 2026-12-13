@@ -3,6 +3,13 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-13 UTC — tank and healer coverage
+
+- Added eight written assessments by Riyani, already approved for all roles. The [tank guide](https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings) covers Feral and both Protection specs. The [healer guide](https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings) covers all five healers. Dates use the signed page versions, December 9 and 10. These explain the same Wowhead lists already counted in the consensus and add no vote.
+- The tank page describes a pre-raid review. The healer page uses inconsistent letters in its Restoration Druid prose, so the new note covers raid healing conditions only. No letters were inferred from prose.
+- All seven approved feeds answered. The local queue holds 16 pending videos, including four beyond the 12-video limit. No new video outcome recorded. The earlier caption rate limit remains unresolved. No videos or credentials used for these written assessments.
+- Targeted commentary update. No pending hotfix summary or day beyond the December 11 bug check. All five open bug records are unchanged. No tier, Warcraft Logs, Discord or creator roster edits. Coverage goes from 20 to 28 specs, with no changes to scores, ranks or ratings.
+
 ## 2026-12-12: captions rate-limited, hotfix day Dec 11 summarised, Archon now has tier lists
 
 Scheduled run. Seven creators polled, all seven feeds answered. 15 videos were new (on or
