@@ -1,7 +1,8 @@
 /* A permanent address for each comparison. The tracker and these pages use the
    same ranks and scores, including ties, omitted lists and separate Feral roles. */
 import { ROLES } from "./normalize.mjs";
-import { comparisonLink, dayText, esc, historyReason, letterChip, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes, specPagePlan } from "./render-spec-page.mjs";
+import { specPagePlan } from "./spec-page-plan.mjs";
+import { comparisonLink, dayText, esc, historyReason, letterChip, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
 
 export const ROLE_DIR = "roles";
 export const rolePath = role => `${ROLE_DIR}/${role.toLowerCase()}.html`;

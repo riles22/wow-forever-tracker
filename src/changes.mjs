@@ -9,6 +9,7 @@
    "Now" is always data/specs.json, never the replay, so a reviewed hand edit to the roster
    still shows as it is. Display only: nothing here feeds the consensus or a rank. */
 import { ROLES, consensusFor, matchesRating } from "./normalize.mjs";
+import { movementReason } from "./grade-context.mjs";
 
 /* Returns null when no read on file changed a letter (one read, or none).
 
@@ -94,7 +95,7 @@ export function trendsFor({ specs, sources, scales, reads }) {
 /* { summary, bySpec }. summary is null when there is no baseline; its `joined` lists the
    outlets' lists ({ source, role }) the baseline read added, empty when it added none. bySpec maps a spec id to
    { sources: { <id>: { from, to, dir } }, consensus: { from, to, fromScore, toScore, dir } | null,
-     rank: { from, to } | null }, only for specs where something moved.
+     rank: { from, to } | null, reason: string }, only for specs where something moved.
    dir: "up" | "down", or "added" / "removed" when a list started or stopped rating the spec. */
 export function movementFor({ specs, sources, scales, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
@@ -139,7 +140,10 @@ export function movementFor({ specs, sources, scales, reads }) {
     if (consensus) consensusMoves++;
     const rankNow = nowRanks.get(r.spec.id);
     const rank = r.rank !== null && rankNow !== null && r.rank !== rankNow ? { from: r.rank, to: rankNow } : null;
-    if (Object.keys(r.moved).length || consensus || rank) bySpec.set(r.spec.id, { sources: r.moved, consensus, rank });
+    if (Object.keys(r.moved).length || consensus || rank) {
+      const reason = movementReason(r.then, r.now, rank, base.joined, r.spec.role);
+      bySpec.set(r.spec.id, { sources: r.moved, consensus, rank, reason });
+    }
   }
   return { summary: { from: base.from, to: base.to, letters, of: compared, consensus: consensusMoves, joined: base.joined }, bySpec };
 }

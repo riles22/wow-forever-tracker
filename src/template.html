@@ -168,10 +168,10 @@ button { font-family: inherit; }
 
 /* ---------- the premise, and how to read the page ---------- */
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 72px; }
-.pitch { padding: 10px 0 2px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
-.pitchline { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
-.pitchline b { color: var(--ink); }
-.pitchline a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
+.pitch { padding: 10px 0 2px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; }
+.pitchline { margin: 0 auto 0 0; font-size: 16px; }
+.pitchline a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink); text-decoration: none; }
+.pitchline a:hover { text-decoration: underline; }
 .howto, #trends { font-size: 12.5px; }
 .howto > summary, #trends > summary { display: inline-block; padding: 3px 0; cursor: pointer; color: var(--accent-2); font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
 .howto > summary::-webkit-details-marker { display: none; }
@@ -183,6 +183,12 @@ button { font-family: inherit; }
 .swatches { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .note { margin: 7px 0 0; font-size: 12.5px; color: var(--ink-dim); }
 .note b { color: var(--ink); font-weight: 600; }
+.readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px; }
+.readout .note { margin: 0; }
+.grade-context { grid-column: 1 / -1; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+.grade-context p { margin: 2px 0; }
+.grade-context strong { font-weight: 600; color: var(--ink); margin-right: .4em; }
+.grade-context [data-grade-change] { color: var(--accent-2); }
 .flagc { color: var(--v-mix); font-family: var(--mono); font-weight: 700; }
 
 /* ---------- ranking history ---------- */
@@ -207,12 +213,20 @@ button { font-family: inherit; }
 }
 
 /* ---------- what changed ---------- */
-.changes { margin: 10px 0 0; padding: 9px 13px; font-size: 12.5px; background: color-mix(in srgb, var(--accent) 6%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 8px; }
-.changes > summary { cursor: pointer; color: var(--ink-dim); list-style: none; min-height: 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.strips { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; }
+.strips > div { min-width: 0; }
+.strips > div:empty { display: none; }
+.strips > div:has(> details[open]) { flex-basis: 100%; }
+.changes { font-size: 12.5px; }
+.changes > summary { cursor: pointer; color: var(--ink-dim); list-style: none; min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .changes > summary::-webkit-details-marker { display: none; }
-.changes > summary b { color: var(--accent); font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
-.changes > summary .more, .changes > summary .sum-short { color: var(--accent-2); text-decoration: underline dotted; text-underline-offset: 3px; }
-.changes[open] > summary .more, .changes > summary .sum-short { display: none; }
+.changes > summary::before { content: "▸"; color: var(--accent); font-size: 10px; }
+.changes[open] > summary::before { transform: rotate(90deg); }
+.changes > summary b { color: var(--ink); font-size: 13px; font-weight: 600; }
+.changes > summary:hover b { color: var(--accent); }
+.changes > summary .sum-short { color: var(--accent-2); }
+.changes[open] > summary .sum-short, .changes:not([open]) :is(.sum-long, .chchip) { display: none; }
+.changes[open] { padding-bottom: 10px; }
 .chchip { font-family: var(--mono); font-size: 11px; white-space: nowrap; color: var(--ink); }
 .mvr-note { margin: 8px 0 10px; max-width: 86ch; color: var(--ink-dim); }
 .mvr-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 30px; }
@@ -260,6 +274,7 @@ button { font-family: inherit; }
 
 /* ---------- the tables ---------- */
 section.role { margin-top: 18px; }
+#tables > section.role:first-child, #tables > section.role[hidden] + section.role { margin-top: 6px; }
 section.role > h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; }
 section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--ink-faint); }
 .role-dates { margin: 0 0 7px; color: var(--ink-dim); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -328,7 +343,6 @@ span.bugbadge { cursor: default; min-height: 0; }
 .chevbtn[aria-expanded="true"] { transform: rotate(90deg); color: var(--accent); }
 /* Four outlet columns (Archon joined 2026-12-12) did not fit here at the old widths: every
    row overflowed at 900px. The fixed columns are trimmed to their content instead. */
-@media (max-width: 1019px) { .fn-un { display: none; } }
 @media (min-width: 860px) and (max-width: 1019px) {
   .head, .row { grid-template-columns: 50px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
   .head .notecell, .row .notecell { display: none; }
@@ -443,22 +457,14 @@ span.bugbadge { cursor: default; min-height: 0; }
   .controls-row:has(#outdated-filter:not([hidden])) .seg { order: -2; flex-basis: calc(100% - 76px); }
   .controls-row:has(#outdated-filter:not([hidden])) .toolstatus { order: -1; flex: 0 0 68px; }
   #outdated-filter { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
-  .changes > summary { display: block; }
-  .changes > summary > * { margin-right: 8px; }
-  /* Folded, the two strips share one line as chips: a label and a few words. An open one
-     takes the full width and its full sentence back. */
-  .strips { display: flex; flex-wrap: wrap; gap: 0 8px; }
-  .strips > div { flex: 1 1 auto; min-width: 0; }
-  .strips > div:empty { display: none; }
-  .strips > div:has(> details[open]) { flex-basis: 100%; }
-  .strips .changes { margin-top: 8px; padding: 0 11px; }
-  .strips .changes[open] { padding-bottom: 7px; }
-  .strips .changes > summary { padding: 10px 0; }
-  .strips .changes:not([open]) > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .strips .changes:not([open]) > summary .sum-long, .strips .changes:not([open]) > summary .more { display: none; }
-  .strips .changes:not([open]) > summary .sum-short { display: inline; margin-right: 0; }
-  .pitch { justify-content: space-between; column-gap: 6px; padding-top: 4px; }
-  .pitchline .intro { display: none; }
+  .strips { gap: 0 12px; justify-content: space-between; }
+  .changes > summary { gap: 3px 5px; min-height: 44px; }
+  .changes > summary b { font-size: 12.5px; }
+  .pitch { column-gap: 12px; padding-block: 1px; }
+  .pitchline { font-size: 14px; }
+  .pitchline a, .howto > summary, #trends > summary { min-height: 44px; display: inline-flex; align-items: center; }
+  .readout { gap: 2px 10px; }
+  .readout .note { font-size: 12px; }
   section.role { margin-top: 12px; }
 }
 
@@ -469,6 +475,9 @@ span.bugbadge { cursor: default; min-height: 0; }
 @media (max-width: 359px) {
   .controls-row:has(#outdated-filter:not([hidden])) .star-text { position: absolute; clip-path: inset(50%); }
   #outdated-filter { margin-left: 6px; }
+  .pitch { column-gap: 8px; }
+  .strips { gap: 0 4px; }
+  .changes > summary { gap: 3px; font-size: 12px; }
 }
 
 /* ---------- footer ---------- */
@@ -635,12 +644,14 @@ p.fine { margin-top: 18px; }
 </div>
 <main class="wrap" id="main">
   <div class="pitch">
-    <p class="pitchline"><span class="intro">Compare WoW: Forever </span><a href="#tables"><b>PvE rankings ↓</b></a></p>
-    <details id="trends" hidden><summary>Ranking trends</summary></details>
+    <p class="pitchline"><a href="#tables"><b>PvE rankings ↓</b></a></p>
+    <details id="trends" hidden><summary>Trends</summary></details>
     <details class="howto" id="howto"><summary>How to read it</summary><div class="howto-in" id="howto-in"></div></details>
   </div>
-  <p class="note" id="scorenote"></p>
-  <p class="note" id="freshnote"></p>
+  <div class="readout">
+    <p class="note" id="scorenote"></p>
+    <p class="note" id="freshnote"></p>
+  </div>
   <p class="note" id="scenario" role="status" hidden></p>
   <div class="strips"><div id="changes"></div><div id="hotfixes"></div></div>
   <!-- Until the script draws the grid, this holds the build's plain table of every spec. -->
@@ -792,13 +803,7 @@ p.fine { margin-top: 18px; }
   const partial = P.readCoverage.missing.length > 0;
   const readLabel = partial ? `${P.readCoverage.current} of ${P.readCoverage.total} lists read` : "Lists last read";
 
-  $("scorenote").innerHTML =
-    `<b>Consensus 0–100</b>: the mean of the outlets' letters<span class="sn-x"> (${scaleLine}), shown as the nearest half letter</span>. ` +
-    `Ranks compare <b>within a role</b>. <span class="flagc">⚑</span> outlets ${splitPhrase}.`;
-  /* Outlets with no changelog are named together ("Mobalytics and Archon not stated"), and
-     under 1020px that clause folds away (.fn-un): from 860px each column header says "no
-     changelog", and the footer gives it at every width. So a fourth outlet does not cost
-     this line a wrap. */
+  $("scorenote").innerHTML = `<b>Consensus 0–100</b> · Ranked within role`;
   // Show the selected role's own dates. One outlet may update its three lists weeks apart.
   function showDates() {
     const all = state.role === "All";
@@ -816,16 +821,19 @@ p.fine { margin-top: 18px; }
     });
     const dated = dates.filter(x => x.date), unknown = dates.filter(x => !x.date).map(x => x.name);
     const extra = unknown.length ? esc(listOf(unknown)) + " not stated" : "";
-    $("freshnote").innerHTML = `<b>${all ? "Letter changes by role" : esc(state.role) + " letter changes"}</b>: ` +
+    const byOutlet = `<b>${all ? "Letter changes by role" : esc(state.role) + " letter changes"}</b>: ` +
       dated.map(s => `${esc(s.name)} ${esc(fmtShort(s.date))}${s.last !== s.date ? "–" + esc(fmtShort(s.last)) : ""}`).join(" · ") +
-      (extra ? (dated.length ? `<span class="fn-un"> · ${extra}</span>` : extra) : "") +
-      "." + (readLine ? " " + readLine : "") + raidLine;
+      (extra ? (dated.length ? " · " + extra : extra) : "") + ".";
+    $("source-dates").innerHTML = all ? byOutlet : "";
+    $("source-dates").hidden = !all;
+    $("freshnote").innerHTML = [all ? "" : byOutlet, readLine, raidLine].filter(Boolean).join(" ");
   }
 
   $("howto-in").innerHTML =
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
     (plusBand ? `A plus marks a half step in the average. For example, S and A average to <b>A+</b>. A wider mix can give the same grade. ` : "") +
-    `Only outlets that rate the spec count, once each. The letter and rank use the unrounded mean. The score shown is rounded to a whole number.</p>` +
+    `Only outlets that rate the spec count, once each. The letter and rank use the unrounded mean. The score shown is rounded to a whole number. Open a spec to see whether leaving out one list at a time changes its grade.</p>` +
+    `<p id="source-dates"></p>` +
     `<p class="swatches">${P.bands.map(b => tierHtml(b.tier, "plate")).join("")}<span>the consensus letters, best to worst, coloured like item quality.</span></p>` +
     `<p><span class="flagc">⚑</span> marks a spec whose outlets are ${splitPhrase}; its notes line names the two lists furthest apart. ` +
     `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
@@ -871,7 +879,7 @@ p.fine { margin-top: 18px; }
       /* Outlets at 0 are left off the chip (Archon's page is dated by its daily rebuild, so it
          is always 0, and its "AR 0" wrapped this line at 900px); the note below names all. */
       (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.filter(([, n]) => n).map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
-      `<span class="more">show all</span></summary>` +
+      `</summary>` +
       `<p class="mvr-note">Blizzard's class hotfixes, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the buff, nerf, mixed and fix labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
       `Specs with a buff, nerf or mixed change newer than the date on an outlet's page: ${behind.map(([s, n]) => `${esc(s.name)} ${n} of ${P.specs.length}`).join(", ")}. A page's date does not prove its letters were reviewed that day.</p>` +
       `<ul class="hf-days">${HF.days.map(dayHtml).join("")}</ul></details>`;
@@ -880,10 +888,11 @@ p.fine { margin-top: 18px; }
   /* ---------- what changed ---------- */
   const ch = P.changes;
   if (ch) {
+    const gradeChanged = s => s.moved.consensus.from !== s.moved.consensus.to;
+    const pointsMoved = s => Math.abs(s.moved.consensus.toScore - s.moved.consensus.fromScore);
     const consMoves = P.specs.filter(s => s.moved?.consensus)
-      .sort((a, b) => Math.abs(b.moved.consensus.toScore - b.moved.consensus.fromScore) - Math.abs(a.moved.consensus.toScore - a.moved.consensus.fromScore) || fullName(a).localeCompare(fullName(b)));
-    const arrow = dir => `<span class="${esc(dir)}" aria-hidden="true">${MV_GLYPH[dir] || ""}</span>`;
-    const chip = s => { const c = s.moved.consensus; return `<span class="chchip">${esc(fullName(s))} ${esc(c.from ?? "—")}→${esc(c.to ?? "—")} ${arrow(c.dir)}</span>`; };
+      .sort((a, b) => gradeChanged(b) - gradeChanged(a) || pointsMoved(b) - pointsMoved(a) || fullName(a).localeCompare(fullName(b)));
+    const gradeCount = consMoves.filter(gradeChanged).length;
     const consRow = s => {
       const c = s.moved.consensus, rk = s.moved.rank;
       const d = c.toScore != null && c.fromScore != null ? Math.abs(c.toScore - c.fromScore) : "";
@@ -907,15 +916,14 @@ p.fine { margin-top: 18px; }
       name: sourceById.get(id)?.name ?? id, roles: (ch.joined ?? []).filter(j => j.source === id).map(j => j.role) }));
     const joinedText = listOf(joinedBy.map(j => `${j.name}'s ${listOf(j.roles)} ${j.roles.length > 1 ? "lists" : "list"}`));
     $("changes").innerHTML = `<details class="changes" id="changesbox"><summary><b>What changed</b>` +
-      `<span class="sum-short">${!ch.letters && joinedBy.length ? `+${esc(listOf(joinedBy.map(j => j.name)))}` : `${esc(ch.letters)} moved`}</span>` +
+      `<span class="sum-short">${gradeCount ? plural(gradeCount, "grade") : ch.consensus ? plural(ch.consensus, "score") : plural(ch.letters, "letter")}</span>` +
       `<span class="sum-long">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ` +
       (!ch.letters && joinedBy.length
         ? `${esc(listOf(joinedBy.map(j => j.name)))} joined, moving ${plural(ch.consensus, "consensus score")}.`
         : `${esc(ch.letters)} of ${esc(ch.of)} outlet letters moved, ${plural(ch.consensus, "consensus score")}${joinedBy.length ? `; ${esc(listOf(joinedBy.map(j => j.name)))} joined` : ""}.`) +
       `</span>` +
-      consMoves.slice(0, 2).map(chip).join("") +
-      `<span class="more">show all</span></summary>` +
-      `<p class="mvr-note">Published grades compared with the lists as they stood before the ${esc(fmtShort(ch.to))} read. A consensus moves when any outlet's letter does, or when an outlet's list joins${joinedBy.length ? ` (${esc(joinedText)} joined in that read, which moved the scores below)` : ""}. This history stays the same when you filter the rankings.</p>` +
+      `</summary>` +
+      `<p class="mvr-note">${joinedBy.length ? `${esc(joinedText)} joined on ${esc(fmtShort(ch.to))}. ` : ""}${gradeCount ? `${plural(gradeCount, "consensus grade")} changed. ` : ""}These are the published results. Filtering leaves this history unchanged.</p>` +
       `<div class="mvr-cols"><div><h3>Consensus</h3><ul>${consMoves.map(consRow).join("") || `<li class="mvr"><span class="mvr-n">No consensus score moved.</span></li>`}</ul></div>` +
       `<div><h3>Outlet letters</h3>${P.sources.map(outletBlock).join("")}</div></div></details>`;
   }
@@ -1086,8 +1094,20 @@ p.fine { margin-top: 18px; }
     }
     return parts;
   };
+  const gradeContext = r => {
+    const { consensus: c, moved } = r;
+    const shift = moved?.consensus, rank = moved?.rank;
+    const delta = shift?.from !== shift?.to ? `${shift.from} → ${shift.to}` :
+      shift && shift.fromScore !== shift.toScore ? `${shift.fromScore} → ${shift.toScore} pts` : "";
+    const label = moved?.reason && [P.changes?.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", delta,
+      rank && `#${rank.from} → #${rank.to}`].filter(Boolean).join(" · ");
+    const change = label ? `<p data-grade-change><strong>${esc(label)}</strong> ${esc(moved.reason)}</p>` : "";
+    const check = c ? `<strong>${esc(c.tier)} · ${esc(plural(c.count, "list"))}</strong> ${esc(c.check)}` :
+      state.excludeOutdated ? "No grade with pre-raid lists excluded." : "No lists rate this spec.";
+    return `<div class="grade-context">${change}<p data-grade-check>${check}</p></div>`;
+  };
   /* A row opens when its drawer would hold something. */
-  const hasDrawer = r => !!(r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length || r.logs.length);
+  const hasDrawer = r => !!(r.consensus || r.moved || r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length || r.logs.length);
   const sourceCell = (r, s) => excluded(s, r.role)
     ? `<span class="excluded">Excluded</span>`
     : tierHtml(r.ratings[s.id]) + mvHtml(r.moved?.sources?.[s.id]);
@@ -1122,7 +1142,7 @@ p.fine { margin-top: 18px; }
         ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}"${isOpen ? ` aria-controls="d-${id}"` : ""} aria-label="Details for ${name}">▸</button>`
         : `<span class="chevbtn ghost" aria-hidden="true"></span>`) +
       `</span></div>` +
-      (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${sections > 1 ? " two" : ""}" role="cell">${specCopy(r)}${scoreHistory(r)}${detailHtml(r)}</div></div>` : "");
+      (isOpen ? `<div class="drawer" role="row" id="d-${id}"><div class="drawer-in${sections > 1 ? " two" : ""}" role="cell">${specCopy(r)}${gradeContext(r)}${scoreHistory(r)}${detailHtml(r)}</div></div>` : "");
   };
   /* One spec's hotfixes, newest first: the first few open, the rest behind a fold. */
   const HF_OPEN = 3;

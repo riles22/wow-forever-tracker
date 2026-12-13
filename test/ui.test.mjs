@@ -42,11 +42,12 @@ const template = readFileSync(new URL("../src/template.html", import.meta.url), 
 const data = loadData();
 const P = JSON.parse(JSON.stringify(buildPayload(data)));
 const html = finishHtml(renderHtml(template, P), template);
-/* The same page with no hotfix day, no creator and no log numbers on file, served at /bare:
+/* No votes, reads, hotfixes, creators or logs on /bare. Some rows still have Discord notes.
    the committed data gives every spec a hotfix, so only this page still has rows with
    nothing to open, and only this page shows what the footer says when nobody is tracked. */
 const BARE = JSON.parse(JSON.stringify(buildPayload({
-  ...data, hotfixes: { ...data.hotfixes, days: [] }, creators: { ...data.creators, creators: [], takes: [], seen: [] }, warcraftlogs: null
+  ...data, specs: data.specs.map(s => ({ ...s, ratings: {} })), reads: [],
+  hotfixes: { ...data.hotfixes, days: [] }, creators: { ...data.creators, creators: [], takes: [], seen: [] }, warcraftlogs: null
 })));
 const bareHtml = finishHtml(renderHtml(template, BARE), template);
 /* The page with made-up creator takes on file, served at /takes: the committed file may
@@ -404,6 +405,27 @@ test("sorting by an outlet orders each table by that outlet's own letters", { sk
   assert.equal(await page.getAttribute(`section.role:not([hidden]) .head [aria-sort]`, "aria-sort"), "ascending");
 }));
 
+test("published changes and the effect of one list stay in the open spec drawer", { skip },
+  using({ viewport: PHONE, touch: true }, async ({ page, problems }) => {
+    const changed = P.specs.filter(s => s.moved?.consensus && s.moved.consensus.from !== s.moved.consensus.to);
+    const r = changed[0] ?? P.specs.find(s => s.consensus);
+    assert.equal(await page.locator(".grade-context").count(), 0);
+    if (changed.length) {
+      const summary = page.locator("#changesbox .sum-short");
+      assert.equal(await summary.innerText(), changed.length + (changed.length === 1 ? " grade" : " grades"));
+    }
+    await page.locator(`[data-open="${r.id}"]`).press("Enter");
+    const drawer = page.locator(`#d-${r.id}`);
+    assert.ok((await drawer.locator("[data-grade-check]").innerText()).includes(r.consensus.check));
+    if (r.moved?.reason) {
+      const note = await drawer.locator("[data-grade-change]").innerText();
+      assert.ok(note.includes(r.moved.reason));
+      if (changed.length) assert.ok(note.includes(`${r.moved.consensus.from} → ${r.moved.consensus.to}`));
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), PHONE.width);
+    assert.deepEqual(problems, []);
+  }));
+
 test("ranking trends and the drawer share dated, keyboard-accessible outlet history", { skip },
   using({}, async ({ page, problems }) => {
     const r = P.specs.find(s => s.hotfixes.length && P.trends[s.role].some(d => d.added.length && d.rows[s.id].changes));
@@ -706,6 +728,12 @@ test("the outdated list switch recalculates grades, ranks and comparisons but co
     assert.equal(Number(await tankRow.locator(".rank").textContent()), expected.rank);
     assert.ok((await tankRow.locator(".published").innerText()).includes(original + "/100"));
     assert.equal(await rows.locator(".mv:not(:empty), .nsplit").count(), 0);
+    const button = tankRow.locator("[data-open]");
+    await button.press("Enter");
+    const drawer = page.locator(`#d-${tank.id}`);
+    assert.ok((await drawer.locator("[data-grade-check]").innerText()).includes(expected.consensus.check));
+    assert.equal(await drawer.locator("[data-grade-change]").count(), 0);
+    await button.press("Enter");
     for (const width of [320, 375, 760, 860, 1024, 1440]) {
       await page.setViewportSize({ width, height: 812 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
