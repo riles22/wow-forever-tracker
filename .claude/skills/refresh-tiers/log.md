@@ -49,3 +49,7 @@
   to `data/reads/2026-12-12.json`. 25 letters, no tank page. Consensus moved on Frost Mage
   (D+ to C) and Restoration Druid (A+ to S). Archon writes "BeastMastery" as one word (now
   an alias). Its pages open on Popularity; the script takes the list by metric name.
+- 2026-12-13 (morning scheduled run): all eleven lists read in Brave, 4 letters moved:
+  Mobalytics DPS Arcane Mage A to B, Mobalytics Healer Holy Priest and Restoration Druid A
+  to S (its healer page now says Dec 12; its DPS page Dec 12 too), Archon DPS Arms Warrior
+  C to B (the 14-day window). Archon rebuilt 2026-12-13T12:00Z. Patch 1.60.1.

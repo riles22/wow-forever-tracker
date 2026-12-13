@@ -3,6 +3,41 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-13: captions came through, 61 takes (23 live), tier read moved 4 letters
+
+Scheduled run. Seven feeds polled, all seven answered; 18 queued, the newest 12 taken
+(6 deferred). The caption rate limit of 12-11 and 12-12 had lifted: 11 captions downloaded.
+
+- **Read, by outcome (12):** `takes` 9 (`fQGXP43zqlw`, `duQv42p8eGI`, `zsSNPOWMmDM`
+  Perfect Gaming Weather; `LyW6Rp7KEyk`, `R94hgnSfB_U`, `I9ZUsFniPSc` doublezug;
+  `uGwDZ4ctu-Y`, `wHq6IKwey2M` Crix; `gEIyAurR9_0` MadSkillzzTV); `none` 2
+  (`lG_5H4fuN5I`, a consumables buying guide; `GztyBcWfspo`, a December news roundup);
+  `stream` 1 (`78GI7e_CpRs`, MadSkillzzTV). `I9ZUsFniPSc` never names the game, but it
+  walks through the Dec 4 Forever tuning in the hotfix feed, so it was read as Forever.
+- **Takes added (61, 23 live):** Crix 4 live (Warlock class and all three specs, raid prep
+  of 12-08) plus 3 dungeon takes of 12-04 superseded by them; doublezug 12 live (all five
+  healers from 12-13, Enhancement and Elemental from 12-12, and from 12-04 Feral tank,
+  Protection Paladin, Hunter class, Shadow Priest and Rogue class) plus 13 older ones
+  superseded; MadSkillzzTV 5 live (dungeon healer list); Perfect Gaming Weather 2 live
+  (Arms and Fury from 12-13, superseding their 12-09 takes) plus 23 older sim takes
+  (12-06 Warlock, 12-03 tier list) superseded by their newer takes. The transcripts were
+  read by three helper agents; every take was written here, and a sample of timestamps
+  from each batch was checked against the captions.
+- **Hotfixes:** `npm run hotfixes -- --dry` read 24 posts, no change; every scope has a
+  summary at its current version. Nothing written.
+- **Open bugs:** no hotfix day after `scan.hotfixesThrough` (2026-12-11), and every open
+  bug's `hotfixesChecked` is 2026-12-11, so the five open bugs were held against nothing
+  new. `data/discord.json` untouched.
+- **Tier read:** all eleven lists in Brave. 4 letters moved: Mobalytics DPS Arcane Mage A
+  to B, Mobalytics Healer Holy Priest and Restoration Druid A to S, Archon DPS Arms Warrior
+  C to B. Consensus: Holy Priest A+ to S; Arcane Mage, Arms Warrior and Restoration Druid
+  moved within their letters. Mobalytics DPS and Healer now say Dec 12; Archon rebuilt
+  12-13. Patch 1.60.1. Warcraft Logs: all six pages read, all 75 rows changed (largest
+  move Destruction Warlock in Hyjal Summit, 57.39 to 55.21).
+- **Archon watch:** no new list (DPS, Tank and Healer for 20-player, DPS for 10-player
+  linked from the home page; each list still Popularity and Throughput). All 28 build
+  paths match `ARCHON_SLUGS` and `ARCHON_VIEW`.
+
 ## 2026-12-13 UTC — tank and healer coverage
 
 - Added eight written assessments by Riyani, already approved for all roles. The [tank guide](https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings) covers Feral and both Protection specs. The [healer guide](https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings) covers all five healers. Dates use the signed page versions, December 9 and 10. These explain the same Wowhead lists already counted in the consensus and add no vote.
