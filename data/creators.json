@@ -77,6 +77,70 @@
   ],
   "takes": [
     {
+      "id": "riyani-druid-feral-tank-2026-12-09",
+      "creator": "riyani",
+      "spec": "druid-feral-tank",
+      "date": "2026-12-09",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+      "text": "Riyani’s pre-raid pick for steady incoming damage. High armor helps the bear absorb hits, and swapping to Cat Form keeps damage high when the other tank has the boss. The trade-off is fewer emergency defenses than a Warrior."
+    },
+    {
+      "id": "riyani-paladin-protection-tank-2026-12-09",
+      "creator": "riyani",
+      "spec": "paladin-protection-tank",
+      "date": "2026-12-09",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+      "text": "In Riyani’s pre-raid models, Protection can push damage and threat very high by giving up some defense. It has a useful answer to magic damage but is more vulnerable to sudden physical hits."
+    },
+    {
+      "id": "riyani-warrior-protection-tank-2026-12-09",
+      "creator": "riyani",
+      "spec": "warrior-protection-tank",
+      "date": "2026-12-09",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+      "text": "Riyani favors Warrior for main-tanking hard physical hits, especially early on. Shield Block and major defensive cooldowns help, and maintaining enemy debuffs costs the raid less damage. Magic damage is a weaker matchup."
+    },
+    {
+      "id": "riyani-druid-restoration-healer-2026-12-10",
+      "creator": "riyani",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-10",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani highlights sustained healing across the raid. The repeated group damage in Hyjal Summit gives the Druid time to get full value from healing over time. Burst healing is available, but can be expensive."
+    },
+    {
+      "id": "riyani-priest-holy-healer-2026-12-10",
+      "creator": "riyani",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-10",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani sees Holy as the usual Priest choice for raid healing. It can cover several injured players efficiently while still handling a single target. Discipline becomes more appealing when the group needs less healing."
+    },
+    {
+      "id": "riyani-priest-discipline-healer-2026-12-10",
+      "creator": "riyani",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-10",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani would consider Discipline for lighter raid damage and short bursts of healing on the tank. It can contribute damage and Power Infusion between heals, but struggles to match Holy when the whole raid is under pressure."
+    },
+    {
+      "id": "riyani-shaman-restoration-healer-2026-12-10",
+      "creator": "riyani",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-10",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani likes Restoration when the tank and nearby allies take damage together. Chain Heal covers both, and totems help the group. Raid-wide totem effects reduce the need to bring several Shamans."
+    },
+    {
+      "id": "riyani-paladin-holy-healer-2026-12-10",
+      "creator": "riyani",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-10",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani values Holy for efficient tank healing. The harder question is what it adds when other Paladins already cover the raid’s blessings. A group needing broader healing may get more from another healer."
+    },
+    {
       "id": "pgw-rogue-subtlety-2026-12-11",
       "creator": "perfect-gaming-weather",
       "spec": "rogue-subtlety-dps",
