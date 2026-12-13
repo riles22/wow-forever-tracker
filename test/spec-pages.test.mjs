@@ -5,13 +5,14 @@
    here asserts a particular letter or count of letters: those belong to the data. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
 import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, staticGridHtml, sitemapXml, sitemapDates, SITE_URL,
-  PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN } from "../src/build.mjs";
-import { specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, roleDateNotes, esc, dayText,
+  PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN, stripTemplateNotes } from "../src/build.mjs";
+import { comparisonLink, specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, roleDateNotes, esc, dayText,
   SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
@@ -21,9 +22,8 @@ const template = readFileSync(new URL("../src/template.html", import.meta.url), 
 const pageTemplate = readSpecPageTemplate();
 const data = loadData();
 const P = buildPayload(data);
-/* The retail tracker's spec pages link to these pages by name (its src/sister-site.mjs,
-   2026-12-09). Renaming or dropping one here would leave a dead link there, so change that
-   list in the same breath. */
+/* The retail tracker links to these pages by name (its src/sister-site.mjs),
+   plus the separate DPS page for Feral. Keep those destinations in sync. */
 const RETAIL_LINKED_PAGES = [
   "affliction-warlock", "arcane-mage", "arms-warrior", "assassination-rogue", "balance-druid",
   "beast-mastery-hunter", "demonology-warlock", "destruction-warlock", "discipline-priest",
@@ -265,6 +265,62 @@ test("spec pages: one Archon link per page, the payload's own address, and no se
   }
 });
 
+test("game switch links each ranking to Retail, with explicit role fallbacks for Combat and Feral tank", () => {
+  const plan = specPagePlan(P);
+  const pages = [...renderSpecPages(P, { siteUrl: SITE_URL }), ...renderRolePages(P, { siteUrl: SITE_URL })];
+  for (const { name, html } of pages) {
+    const entry = plan.find(p => p.name === name);
+    const fallback = entry && !RETAIL_LINKED_PAGES.includes(entry.slug) && entry.slug !== "feral-druid-dps";
+    const path = fallback ? `roles/${entry.spec.role.toLowerCase()}.html` : name.replace("feral-druid-dps", "feral-druid");
+    const navs = [...html.matchAll(/<nav class="gameswitch" aria-label="Game version">([\s\S]*?)<\/nav>/g)];
+    assert.equal(navs.length, 1, name);
+    const nav = navs[0][1];
+    assert.ok(nav.includes(`href="https://wowspectracker.com/${path}"`), name);
+    assert.ok(nav.includes(`>Retail${fallback ? " " + entry.spec.role : ""}</a>`), name);
+    assert.ok(nav.includes('<span aria-current="page">Forever</span>'), name);
+  }
+});
+
+test("spec and role pages open the same two ranked specs at the minimum same-role score gap", () => {
+  const plan = specPagePlan(P);
+  const pages = renderSpecPages(P, { siteUrl: SITE_URL });
+  const roleRows = new Map(renderRolePages(P, { siteUrl: SITE_URL }).flatMap(({ html }) =>
+    [...html.matchAll(/<tr data-spec="([^"]+)">([\s\S]*?)<\/tr>/g)].map(m => [m[1], m[2]])));
+  const links = html => [...html.matchAll(/class="pair-link" href="\.\.\/index\.html#compare=([^,]+),([^"]+)"/g)].map(m => m.slice(1));
+  for (const { spec, name } of plan) {
+    const html = pages.find(p => p.name === name).html;
+    const pairs = links(html);
+    assert.deepEqual(links(roleRows.get(spec.id)), pairs, spec.id);
+    const others = plan.filter(p => p.spec.role === spec.role && p.spec !== spec && p.spec.rank != null);
+    assert.equal(pairs.length, spec.rank == null || !others.length ? 0 : 1, spec.id);
+    if (!pairs.length) continue;
+    const [[id, peerId]] = pairs;
+    assert.equal(id, spec.id);
+    const peer = others.find(p => p.spec.id === peerId);
+    assert.ok(peer, peerId);
+    const gap = p => Math.abs(p.spec.consensus.mean - spec.consensus.mean);
+    assert.equal(gap(peer), Math.min(...others.map(gap)));
+    assert.ok(html.includes(`>Compare with ${esc(peer.label)}</a>`));
+  }
+});
+
+test("comparison uses exact means, resolves ties by higher score then slug and skips unusable pairs", () => {
+  const row = (id, mean, role = "DPS", rank = 1) => ({
+    slug: id, label: id, spec: { id, role, rank, consensus: { tier: "A", mean, score: Math.round(mean) } }
+  });
+  const self = row("self", 75);
+  const unusable = [self, row("tank", 75, "Tank"), row("missing", NaN), row("no-rank", 75, "DPS", null), row("bad,id", 75)];
+  assert.equal(comparisonLink(self, unusable), "");
+  assert.equal(comparisonLink(unusable[3], [self]), "");
+  const choices = [...unusable, row("far", 75.4), row("low", 74.75), row("zulu", 75.25), row("alpha", 75.25)];
+  assert.match(comparisonLink(self, choices), /#compare=self,alpha"/);
+  assert.match(comparisonLink(self, choices.reverse()), /#compare=self,alpha"/);
+  assert.match(comparisonLink(self, [...choices, row("equal", 75)]), /#compare=self,equal"/);
+  const rounded = row("rounded", 75);
+  delete rounded.spec.consensus.mean;
+  assert.match(comparisonLink(rounded, [self]), /#compare=rounded,self"/);
+});
+
 test("spec pages: own title, description, canonical address and Open Graph tags, a script-free policy, and a way back to the spec's row", () => {
   const plan = specPagePlan(P);
   const pages = renderSpecPages(P, { siteUrl: SITE_URL });
@@ -331,6 +387,10 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     /* Every other page it links is one the build writes, by a name relative to specs/. */
     const local = [...html.matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1]).filter(h => !/^https:\/\//.test(h) && !h.startsWith("#"));
     const known = new Set(["../index.html", back, ...rolePages, ...plan.map(p => `${p.slug}.html`)]);
+    for (const { spec: other } of plan) {
+      if (other.id !== spec.id && other.role === spec.role && spec.rank != null && other.rank != null)
+        known.add(`../index.html#compare=${spec.id},${other.id}`);
+    }
     for (const href of local) assert.ok(known.has(href), `${name} links ${href}, which no build writes`);
     assert.ok(!local.includes(`${plan[i].slug}.html`), "a page does not list itself");
   });
@@ -460,6 +520,26 @@ test("the tracker links every spec page twice: from the static table, and from a
   assert.ok(page.includes('<footer id="sources" role="contentinfo"></footer>'), "the footer is still the script's alone");
 });
 
+test("only standalone maintainer notes in authored style and script blocks are trimmed", () => {
+  const source = [
+    "/* visible text */", "<style>", "  /* two", "     lines */", "/*! license */",
+    "a {color:red} /* inline */", "</style>", "<script>", "  // explanation",
+    'const url = "https://example.org/";', "/* keep */ go();", "return", "/* note */", "42", "</script>"
+  ];
+  const expected = source.map((line, i) => [2, 3, 8, 12].includes(i) ? "" : line);
+  assert.equal(stripTemplateNotes(source.join("\n")), expected.join("\n"));
+});
+
+// Leave room for scheduled data growth. Measure the real build on every platform
+// without depending on network or device timing.
+function checkSize(name, html) {
+  const [rawLimit, gzipLimit] = name === "index.html" ? [288, 64] : [80, 16];
+  const raw = Math.ceil(Buffer.byteLength(html) / 1024);
+  const gzip = Math.ceil(gzipSync(html).length / 1024);
+  assert.ok(raw <= rawLimit, `${name} is ${raw} KiB, above ${rawLimit} KiB`);
+  assert.ok(gzip <= gzipLimit, `${name} is ${gzip} KiB compressed, above ${gzipLimit} KiB`);
+}
+
 test("a build writes one file per spec page, and the sitemap lists exactly the pages written", () => {
   const out = mkdtempSync(join(tmpdir(), "forever-site-"));
   try {
@@ -469,14 +549,18 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
     const onDisk = readdirSync(join(out, SPEC_PAGE_DIR)).sort();
     assert.deepEqual(onDisk, specPagePlan(P).map(p => `${p.slug}.html`).sort(), "one file per spec, and a page from an earlier roster is gone");
     assert.equal(onDisk.length, data.specs.length);
-    for (const slug of RETAIL_LINKED_PAGES) assert.ok(onDisk.includes(`${slug}.html`), `${slug}: the retail tracker links to this page`);
+    for (const slug of [...RETAIL_LINKED_PAGES, "feral-druid-dps"]) assert.ok(onDisk.includes(`${slug}.html`), `${slug}: the retail tracker links to this page`);
     const xml = readFileSync(join(out, "sitemap.xml"), "utf8");
     const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
     assert.deepEqual([...built.rolePages].sort(), ["roles/dps.html", "roles/healer.html", "roles/tank.html"]);
     assert.deepEqual(locs.sort(), [SITE_URL, ...onDisk.map(f => `${SITE_URL}${SPEC_PAGE_DIR}/${f}`), ...built.rolePages.map(n => SITE_URL + n)].sort());
     assert.equal(xml.split("<lastmod>").length - 1, locs.length);
     assert.deepEqual(built.pages, ["index.html", ...built.specPages, ...built.rolePages]);
-    for (const name of built.pages) assert.ok(existsSync(join(out, ...name.split("/"))), `${name} is on disk`);
+    for (const name of built.pages) {
+      const file = join(out, ...name.split("/"));
+      assert.ok(existsSync(file), `${name} is on disk`);
+      checkSize(name, readFileSync(file));
+    }
     /* What is on disk is what the renderers return, and the tracker page is the same build. */
     for (const { name, html } of renderSpecPages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
     for (const { name, html } of renderRolePages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);

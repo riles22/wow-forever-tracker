@@ -307,7 +307,27 @@ function compactHotfixes(payload) {
    happens to spell a slot's name stays data. */
 export const PAYLOAD_TOKEN = "__PAYLOAD__", STATIC_GRID_TOKEN = "__STATIC_GRID__", SPEC_PAGE_LINKS_TOKEN = "__SPEC_PAGE_LINKS__";
 export const VISIT_COUNTER_TOKENS = Object.freeze({ __GC_ENDPOINT__: VISIT_COUNTER.endpoint, __GC_SCRIPT__: VISIT_COUNTER.script, __GC_INTEGRITY__: VISIT_COUNTER.integrity });
+/* In the authored style and script blocks, standalone comment markers
+   followed by a space are reserved for maintainer notes. Leave line breaks,
+   inline comments and license banners intact. Run only on the source template,
+   before inserting any text or JSON and before hashing the finished script. */
+export function stripTemplateNotes(template) {
+  return template.replace(/^(<style>|<script>)\r?\n([\s\S]*?)^(<\/style>|<\/script>)/gm, (_, open, body, close) => {
+    const lines = body.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const text = lines[i].trimStart();
+      if (text.startsWith("// ")) lines[i] = "";
+      if (!text.startsWith("/* ")) continue;
+      const start = i;
+      while (i < lines.length && !lines[i].includes("*/")) i++;
+      if (i < lines.length && !lines[i].slice(lines[i].indexOf("*/") + 2).trim()) lines.fill("", start, i + 1);
+    }
+    return open + "\n" + lines.join("\n") + close;
+  });
+}
+
 export function renderHtml(template, payload) {
+  template = stripTemplateNotes(template);
   const slots = {
     [PAYLOAD_TOKEN]: () => embedJson(compactHotfixes(payload)),
     [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),

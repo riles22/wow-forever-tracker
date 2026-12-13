@@ -71,6 +71,48 @@ const joinWords = list => list.length < 3 ? list.join(" and ") : `${list.slice(0
 const ROLE_GROUP = { DPS: "DPS specs", Tank: "tanks", Healer: "healers" };
 const roleGroup = role => ROLE_GROUP[role] ?? `${role} specs`;
 
+/* Shared spec addresses, also pinned in the retail tracker's src/sister-site.mjs.
+   Only the DPS Feral page has a retail namesake. Other specs fall back to the
+   matching role list, without guessing at a different specialization. */
+const RETAIL_SPEC_SLUGS = new Set([
+  "affliction-warlock", "arcane-mage", "arms-warrior", "assassination-rogue", "balance-druid",
+  "beast-mastery-hunter", "demonology-warlock", "destruction-warlock", "discipline-priest",
+  "elemental-shaman", "enhancement-shaman", "fire-mage", "frost-mage", "fury-warrior",
+  "holy-paladin", "holy-priest", "marksmanship-hunter", "protection-paladin",
+  "protection-warrior", "restoration-druid", "restoration-shaman", "retribution-paladin",
+  "shadow-priest", "subtlety-rogue", "survival-hunter",
+]);
+
+function gameSwitch({ slug, name }, role) {
+  if (!Object.hasOwn(ROLE_GROUP, role)) return "";
+  const peer = slug === "feral-druid-dps" ? "feral-druid" : RETAIL_SPEC_SLUGS.has(slug) ? slug : null;
+  const path = peer ? `specs/${peer}.html` : `roles/${role.toLowerCase()}.html`;
+  const text = slug && !peer ? `Retail ${role}` : "Retail";
+  const label = peer ? `Retail · ${name}` : `Retail ${role} rankings`;
+  return `<nav class="gameswitch" aria-label="Game version">` +
+    `<a href="https://wowspectracker.com/${esc(path)}" rel="noopener" aria-label="${esc(label)}" title="${esc(label)}">${esc(text)}</a>` +
+    `<span aria-current="page">Forever</span></nav>`;
+}
+
+/* Use the ranker's unrounded mean. For equally close alternatives prefer the
+   higher score, then the first slug, independently of roster or table order. */
+export function comparisonLink(entry, plan, compact = false) {
+  const { spec } = entry;
+  const score = s => s.consensus?.mean ?? s.consensus?.score;
+  const ranked = s => Number.isInteger(s.rank) && s.rank > 0 && s.consensus?.tier && SPEC_PAGE_SLUG.test(s.id ?? "") &&
+    Number.isFinite(score(s)) && score(s) >= 0 && score(s) <= 100;
+  if (!Object.hasOwn(ROLE_GROUP, spec.role) || !ranked(spec)) return "";
+  const gap = s => Math.abs(score(s) - score(spec));
+  const [peer] = plan.filter(({ spec: s }) => s.role === spec.role && s.id !== spec.id && ranked(s))
+    .sort((a, b) => gap(a.spec) - gap(b.spec) || score(b.spec) - score(a.spec) ||
+      a.slug.localeCompare(b.slug, "en"));
+  if (!peer) return "";
+  const title = `Compare ${entry.label} with ${peer.label}`;
+  const text = compact ? "Compare" : `Compare with ${peer.label}`;
+  const label = compact ? title : `${text} · ${entry.label}`;
+  return `<a class="pair-link" href="../index.html#compare=${esc(spec.id)},${esc(peer.spec.id)}" aria-label="${esc(label)}" title="${esc(title)}">${esc(text)}</a>`;
+}
+
 /* "A+" -> t-Ap: the template's letter colours, the same ones the tracker uses. An unknown
    letter gets the plain chip rather than another letter's colour. */
 const tierClass = tier => { const s = String(tier), key = s[0] + (s.endsWith("+") ? "p" : ""); return /^[A-Z]p?$/.test(key) ? ` t-${key}` : ""; };
@@ -313,7 +355,7 @@ export function specPageMeta(entry, payload, { siteUrl }) {
   const name = `${spec.spec} ${spec.class}`;
   const rank = spec.rank != null ? `, ranked ${spec.rank} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "";
   return {
-    name,
+    name, slug: entry.slug,
     title: `${name} ${spec.role} Tier List | WoW: Forever PvE`,
     previewTitle: `${name} · ${spec.role} · ${c ? c.tier + " tier · " + c.score + "/100" : "Unrated"}`,
     previewDescription: c
@@ -334,13 +376,15 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
   const { spec } = entry, c = spec.consensus;
   const meta = specPageMeta(entry, payload, { siteUrl });
   const more = onTheTracker(spec);
+  const pair = comparisonLink(entry, plan);
   const lede = `<p class="lede">${esc(meta.name)} is ` +
     (c ? `${letterChip(c.tier, "lede")} on the WoW: Forever PvE consensus, ${esc(c.score)} of 100` +
          (spec.rank != null ? `, ranked ${esc(spec.rank)} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
        : `not rated by any tier list yet`) +
     `.${listCheckDates(spec, payload)}</p>
 <p class="cta"><a class="open" href="${esc(meta.trackerHref)}">Open ${esc(meta.name)} in the tracker</a>` +
-    `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>`;
+    `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>` +
+    (pair ? `<p class="cta">${pair}<span>Closest consensus score among ${esc(roleGroup(spec.role))}.</span></p>` : "");
 
   const history = historySection(spec, payload), updates = updatesSection(spec, payload);
   const bugs = bugSection(spec, payload);
@@ -353,7 +397,7 @@ ${spec.logs?.length ? '<a href="#h-logs">Raid logs</a>' : ""}${safeHref(spec.arc
 
 /** Spec and role pages share the same navigation, privacy settings and script-free policy. */
 export function renderStaticPage(template, siteUrl, payload, meta, label, role, body) {
-  const parent = meta.url.startsWith(siteUrl + SPEC_PAGE_DIR + "/") ? `roles/${role.toLowerCase()}.html` : null;
+  const parent = meta.slug ? `roles/${role.toLowerCase()}.html` : null;
   const tokens = {
     __TITLE__: esc(meta.title),
     __PREVIEW_TITLE__: esc(meta.previewTitle),
@@ -361,6 +405,7 @@ export function renderStaticPage(template, siteUrl, payload, meta, label, role, 
     __DESCRIPTION__: esc(meta.description),
     __URL__: esc(meta.url),
     __SITE__: esc(siteUrl),
+    __GAME_SWITCH__: gameSwitch(meta, role),
     __SPEC__: esc(meta.name),
     __BREADCRUMB__: esc(label),
     __PARENT__: parent ? `<span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">

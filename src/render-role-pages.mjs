@@ -1,7 +1,7 @@
 /* A permanent address for each comparison. The tracker and these pages use the
    same ranks and scores, including ties, omitted lists and separate Feral roles. */
 import { ROLES } from "./normalize.mjs";
-import { dayText, esc, historyReason, letterChip, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes, specPagePlan } from "./render-spec-page.mjs";
+import { comparisonLink, dayText, esc, historyReason, letterChip, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes, specPagePlan } from "./render-spec-page.mjs";
 
 export const ROLE_DIR = "roles";
 export const rolePath = role => `${ROLE_DIR}/${role.toLowerCase()}.html`;
@@ -78,12 +78,12 @@ function roleHistory(role, rows, payload) {
   return `${title}<p class="note">${paired ? "No score changes among paired checks" : "No paired scores"} from ${esc(dayText(dates[0].date))} to ${esc(dayText(dates.at(-1).date))}.</p>`;
 }
 
-function rankingRow({ spec, name, label }, sources) {
+function rankingRow({ spec, name, label }, sources, pair) {
   const votes = sources.map(({ source }) =>
     `<span class="vote">${esc(source.name)} <b>${esc(spec.ratings[source.id] ?? "—")}</b></span>`).join(" ");
   const grade = spec.consensus;
   return `<tr data-spec="${esc(spec.id)}"><td>${spec.rank ?? "—"}</td>` +
-    `<th scope="row"><a href="../${esc(name)}">${esc(label)}</a>${grade?.split ? "<small>Lists disagree by two or more tiers</small>" : ""}</th>` +
+    `<th scope="row"><div class="rank-spec"><span><a href="../${esc(name)}">${esc(label)}</a>${grade?.split ? "<small>Lists disagree by two or more tiers</small>" : ""}</span>${pair}</div></th>` +
     `<td>${letterChip(grade?.tier, spec.id)}${grade ? `<small>${grade.score}/100</small>` : ""}</td><td>${votes}</td></tr>`;
 }
 
@@ -95,6 +95,7 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
       (a.spec.rank ?? Infinity) - (b.spec.rank ?? Infinity) || a.label.localeCompare(b.label, "en"));
     const sources = payload.sources.map(source => ({ source, page: source.pages.find(p => p.role === role) })).filter(x => x.page);
     const top = rows.filter(r => r.spec.rank === 1);
+    const pairs = rows.map(row => comparisonLink(row, rows, true));
     const names = top.map(r => esc(r.label)).join(", ");
     const intro = top.length === 1 ? `<b>${names}</b> leads the ${role} rankings at tier ${esc(top[0].spec.consensus.tier)}.`
       : top.length ? `Tied for first among ${role} specs — <b>${names}</b>.` : "No grades are available yet.";
@@ -118,9 +119,10 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
     const body = `<p class="lede">${intro}</p>
 <p class="note">${roleDateNotes(role, payload)}</p>
 <nav class="speclinks" aria-label="PvE lists">${history ? '<a href="#changes">Recent changes</a>' : ""}${hasLogs ? '<a href="#raid-logs">Compare raid logs</a>' : ""}${roleLinks("../",role)}</nav>
+${pairs.some(Boolean) ? '<p class="note"><b>Compare</b> shows a spec alongside the one closest in consensus score for this role.</p>' : ""}
 <table class="rank-list" aria-label="${role} PvE rankings">
 <thead><tr><th scope="col">Rank</th><th scope="col">Spec</th><th scope="col">Tier</th><th scope="col">Each list</th></tr></thead>
-<tbody>${rows.map(r => rankingRow(r, sources)).join("\n")}</tbody></table>
+<tbody>${rows.map((r, i) => rankingRow(r, sources, pairs[i])).join("\n")}</tbody></table>
 <p class="note">Every outlet that rates a spec gets one vote. A dash means no rating. Ranks use the exact average before rounding, so equal averages share a rank. A plus is a half step between grades.</p>
 <p class="cta"><a class="open" href="${trackerHref}">Open ${role} comparisons</a> Check hotfixes, bugs and notes in the tracker.</p>
 ${history}

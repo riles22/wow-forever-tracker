@@ -528,6 +528,16 @@ Search, sort and stars stay local to the view.)
   `#compare=<id>,<id>[,<id>]` in selection order, restored against current data. The
   Discord copy action includes grades as text because crawlers cannot read URL fragments.
   Neither action sends anything or includes personal filters or stars.
+  Spec and role pages pair a ranked spec with the closest ranked spec in its role
+  using the unrounded mean. Ties favor a higher score, then the first page slug.
+  Hide the comparison link if either grade is missing.
+- **Page weight and usability** (2026-12-12). Reserve standalone lines starting
+  with `// ` or `/* ` in authored style and script blocks for maintainer notes.
+  The build trims these before substitution and hashing. Build tests limit the
+  tracker to 288 KiB raw and 64 KiB gzipped, and spec and role pages to 80
+  and 16 KiB respectively. `test/landing-ui.test.mjs` checks keyboard and touch
+  navigation at 320px, rankings at DOM ready and the first role filter by the
+  next frame. Timings are local diagnostics.
 - **A page per role** (2026-12-12). `src/render-role-pages.mjs` builds a script-free
   comparison for DPS, Tank and Healer. Each links to its specs, the other roles and the
   filtered tracker. Reuse the tracker's ranks and votes. Compare raid medians,
@@ -595,12 +605,12 @@ Search, sort and stars stay local to the view.)
   read 0 while the retail tracker's read 11; the counter itself worked (one test load of
   a spec page showed on the dashboard two minutes later). One link on the web pointed
   here, the retail masthead switch. Two changes:
-  - **The retail tracker's spec pages link here.** Each of its 40 spec pages carries a
-    footer line linking to the page of the same name on this site (25 of them), else to
-    the home page. The list of names lives in that repository (`src/sister-site.mjs`).
-    `RETAIL_LINKED_PAGES` in `test/spec-pages.test.mjs` restates it, and the site-write
-    test builds every page it names, so renaming or dropping one of those pages fails
-    here before it is a dead link there. Change both lists together.
+  - **Switching versions on spec and role pages** (2026-12-12). Each page offers
+    a Retail link in the header. The 25 identical names link directly, as does
+    Feral DPS to Retail Feral. Feral Tank and Combat Rogue label their role
+    destinations explicitly. Role pages go to the same role. Keep the list in
+    `src/render-spec-page.mjs` and the `RETAIL_LINKED_PAGES` test aligned with
+    Retail's `src/sister-site.mjs` when changing the roster.
   - **IndexNow.** `src/indexnow.mjs`. After the served-page check, `deploy.yml`'s last
     job, `announce`, reads the live sitemap and posts every address in it to
     `api.indexnow.org`, which Bing takes (and through Bing's index DuckDuckGo and ChatGPT
