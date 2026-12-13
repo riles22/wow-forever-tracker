@@ -44,3 +44,17 @@ test("daily checks distinguish released posts, missing summaries, edits and bug 
   assert.match(status, /does not record the last scan time/);
   assert.ok(!status.includes(post.scopes.find(s => s.summary).summary));
 });
+
+test("creator coverage counts each spec once and includes written commentary", () => {
+  const d = loadData();
+  d.creators.takes = [];
+  const tank = d.specs.find(s => s.role === "Tank");
+  const date = "2026-12-12";
+  const creator = d.creators.creators.find(c => c.kind === "general").id;
+  const take = { spec: tank.id, creator, date, text: "A written assessment.", url: "https://www.wowhead.com/" };
+  d.creators.takes = [{ ...take, id: "one", supersededBy: "two" }, { ...take, id: "two" }];
+  const summary = dailyStatus(d, date);
+  assert.match(summary, /Tank 1\/3/);
+  assert.match(summary, /Healer 0\/5/);
+  assert.match(summary, /DPS 0\/20/);
+});

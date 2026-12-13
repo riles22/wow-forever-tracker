@@ -231,6 +231,11 @@ export function specPageMeta(entry, payload, { siteUrl }) {
   return {
     name,
     title: `${name} ${spec.role} Tier List | WoW: Forever PvE`,
+    previewTitle: `${name} · ${spec.role} · ${c ? c.tier + " tier · " + c.score + "/100" : "Unrated"}`,
+    previewDescription: c
+      ? `WoW: Forever PvE · ${spec.rank == null ? "" : "Rank " + spec.rank + " of " + rankedIn(payload, spec.role) + " " + roleGroup(spec.role) + " · "}Consensus across ${plural(c.count, "tier list")}.` +
+        (c.split ? " Lists disagree by at least two tiers." : " See individual grades and source dates.")
+      : "WoW: Forever PvE · No tracked tier list rates this spec yet. Check the sources for this role.",
     description: `${name} (${spec.role}) in WoW: Forever PvE — ` +
       (c ? `consensus ${c.tier}, ${c.score} of 100${rank}. Based on ${plural(c.count, "tier list")}.`
         : "no tracked tier list rates this spec yet. See the lists checked for this role."),
@@ -261,6 +266,8 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
 export function renderStaticPage(template, siteUrl, payload, meta, label, role, body) {
   const tokens = {
     __TITLE__: esc(meta.title),
+    __PREVIEW_TITLE__: esc(meta.previewTitle),
+    __PREVIEW_DESCRIPTION__: esc(meta.previewDescription),
     __DESCRIPTION__: esc(meta.description),
     __URL__: esc(meta.url),
     __SITE__: esc(siteUrl),

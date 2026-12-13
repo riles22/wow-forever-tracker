@@ -14,6 +14,10 @@ export function dailyStatus(data, today) {
   const read = p.logs?.readOn;
   const medians = p.specs.flatMap(s => s.logs);
   const pendingReads = [p.latestSnapshot !== today && "tier lists", read !== today && "Warcraft Logs"].filter(Boolean);
+  const creatorCoverage = p.roles.map(role => {
+    const rows = p.specs.filter(s => s.role === role);
+    return `${role} ${rows.filter(s => s.takes.length).length}/${rows.length}`;
+  });
   const lines = [
     `### Forever coverage on ${today} UTC`,
     `- Tier lists read on ${p.latestSnapshot ?? "no recorded date"} — ${current}/${total}. ${ratings.filter(Boolean).length}/${ratings.length} specs rated with ${ratings.reduce((a, b) => a + b, 0)} votes.`,
@@ -22,6 +26,7 @@ export function dailyStatus(data, today) {
     `- Warcraft Logs read on ${read ?? "no recorded date"} — ${medians.filter(m => m.score != null).length}/${medians.length} medians with scores.`,
     `- Newest hotfix entry — ${days[0]?.date ?? "none"}. Summaries needing review — ${review.map(d => d.date).join(", ") || "none"}.`,
     `- Discord scan through ${p.discord.through ?? "unknown"}. Bug review through ${p.discord.hotfixesThrough ?? "unknown"}. New hotfix dates pending — ${p.discord.hotfixesPending.join(", ") || "none"}.`,
+    `- Specs with current creator commentary — ${creatorCoverage.join(", ")}.`,
     `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. The log does not record the last scan time.`,
   ];
   if (pendingReads.length) lines.push(`- No read recorded for today yet — ${pendingReads.join(", ")}. The morning review may still be pending.`);

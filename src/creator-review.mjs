@@ -1,0 +1,145 @@
+/* Local, review-only collector. Only approved channel IDs are polled. The queue and
+   caption files live under ignored scratch/ and never mark a video as seen. */
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { ROOT } from "./load.mjs";
+
+const videoId = /^[A-Za-z0-9_-]{11}$/;
+const channelId = /^UC[A-Za-z0-9_-]{22}$/;
+const day = 86400000;
+
+export function feedEntries(xml, creator) {
+  const chunks = xml.split("<entry>");
+  // YouTube omits the UC prefix in some feed headers, but not in entries.
+  const header = chunks.shift().match(/<yt:channelId>([^<]+)<\/yt:channelId>/)?.[1];
+  if (!xml.includes("</feed>") || ![creator.channelId, creator.channelId.slice(2)].includes(header))
+    throw Error("Unexpected channel feed");
+  return chunks.map(entry => {
+    const id = entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1];
+    const published = entry.match(/<published>([^<]+)<\/published>/)?.[1];
+    if (!videoId.test(id ?? "") || !entry.includes("<yt:channelId>" + creator.channelId + "</yt:channelId>") ||
+        !Number.isFinite(Date.parse(published))) throw Error("Invalid feed entry");
+    return { id, creator: creator.id, published: new Date(published).toISOString() };
+  });
+}
+
+// A busy channel can push videos out of its feed before captions become available.
+export function pendingVideos(data, entries, now) {
+  const eligible = new Set(data.creators.filter(c => c.approved && channelId.test(c.channelId)).map(c => c.id));
+  const seen = new Set(data.seen.map(s => s.video));
+  const pending = new Map();
+  for (const v of entries) {
+    if (!v || typeof v.published !== "string" || typeof v.id !== "string" ||
+        !eligible.has(v.creator) || seen.has(v.id) || !videoId.test(v.id) ||
+        !Number.isFinite(Date.parse(v.published)) || Date.parse(v.published) > now ||
+        v.published.slice(0, 10) < data.watch.since) continue;
+    pending.set(v.id, { id: v.id, creator: v.creator, published: new Date(v.published).toISOString() });
+  }
+  return [...pending.values()].sort((a, b) => b.published.localeCompare(a.published) || a.id.localeCompare(b.id));
+}
+
+function checkBlock(message) {
+  if (/\b429\b|too many requests|rate.limited/i.test(message)) return "rate-limited";
+  if (/sign in|captcha|confirm you.re not a bot|bot check|\b403\b|login required/i.test(message)) return "blocked";
+  return null;
+}
+
+export function yt(args, url, spawn = spawnSync) {
+  const r = spawn("yt-dlp", ["--ignore-config", "--no-playlist", "--skip-download", "--no-cache-dir",
+    "--retries", "0", "--extractor-retries", "0", "--socket-timeout", "15", ...args, url],
+    { encoding: "utf8", timeout: 90000, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
+  if (r.error?.code === "ENOENT") throw Error("The local yt-dlp executable is unavailable");
+  const block = checkBlock(r.stderr ?? "");
+  if (block) return { status: block };
+  if (r.error || r.status !== 0) return { status: "fetch-failed" };
+  return { stdout: r.stdout };
+}
+
+export function collectOne(v, channel, dir, now, run = yt) {
+  const url = "https://www.youtube.com/watch?v=" + v.id;
+  const tracks = ["en-orig", "en", "en-US", "en-GB", "en-en"];
+  const valid = lang => {
+    const path = join(dir, v.id + "." + lang + ".vtt");
+    if (!existsSync(path)) return false;
+    const text = readFileSync(path, "utf8").replace(/\r/g, "");
+    return /^\uFEFF?WEBVTT\b/.test(text) && /\d\d:\d\d\.\d{3} --> [^\n]+\n[^\s]/.test(text);
+  };
+  if (tracks.some(valid)) return "ready";
+  const info = run(["--dump-single-json"], url);
+  if (info.status) return info.status;
+  let meta;
+  try { meta = JSON.parse(info.stdout); } catch { return "fetch-failed"; }
+  if (meta?.id !== v.id || meta.channel_id !== channel) return "unverified";
+  if (["is_live", "is_upcoming", "post_live"].includes(meta.live_status)) return "wait";
+  if (meta.live_status === "was_live" && meta.duration > 3600) return "stream";
+  if (!["not_live", "was_live"].includes(meta.live_status) || !(meta.duration > 0)) return "unverified";
+  // Prefer an English human track, then the original English automatic captions.
+  const choice = [["--write-subs", meta.subtitles], ["--write-auto-subs", meta.automatic_captions]]
+    .map(([flag, map]) => [flag, tracks.find(lang => Array.isArray(map?.[lang]) && map[lang].some(t => t?.ext === "vtt"))])
+    .find(([, lang]) => lang);
+  if (!choice) {
+    if ([meta.subtitles, meta.automatic_captions].some(m => !m || typeof m !== "object" || Array.isArray(m))) return "unverified";
+    if ([meta.subtitles, meta.automatic_captions].some(m => Object.keys(m).some(k => /^en(?:-|$)/.test(k)))) return "unverified";
+    return now - Date.parse(v.published) < 2 * day ? "wait" : "no-captions";
+  }
+  const [flag, lang] = choice;
+  const r = run([flag, "--sub-langs", lang, "--sub-format", "vtt", "--sleep-subtitles", "4",
+    "--force-overwrites", "-P", dir, "-o", "%(id)s.%(ext)s"], url);
+  return r.status ?? (valid(lang) ? "ready" : "fetch-failed");
+}
+
+export async function review(data, { collect = false, now = Date.now(), dir = join(ROOT, "scratch", "creator-review"),
+  get = fetch, download = collectOne } = {}) {
+  const state = join(dir, "pending.json");
+  const saved = existsSync(state) ? JSON.parse(readFileSync(state, "utf8")) : {};
+  const channels = new Map(data.creators.filter(c => c.approved && channelId.test(c.channelId)).map(c => [c.id, c]));
+  const fresh = [], errors = [], outcomes = [];
+  let retryAt = saved.retryAt ?? 0;
+  let checked = 0;
+  if (retryAt > now) return { checked, total: channels.size, errors, pending: saved.pending?.length ?? 0,
+    outcomes, pausedUntil: new Date(retryAt).toISOString() };
+  for (const c of channels.values()) {
+    try {
+      const res = await get("https://www.youtube.com/feeds/videos.xml?channel_id=" + c.channelId,
+        { redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw Error("HTTP " + res.status);
+      const xml = await res.text();
+      if (!xml.includes("</feed>") && checkBlock(xml)) throw Error("Blocked by CAPTCHA or sign in");
+      fresh.push(...feedEntries(xml, c));
+      checked++;
+    } catch (err) {
+      errors.push(c.id);
+      if (checkBlock(err.message)) { retryAt = now + day; break; }
+    }
+  }
+  const pending = pendingVideos(data, [...(saved.pending ?? []), ...fresh], now);
+  const save = () => {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(state + ".tmp", JSON.stringify({ pending, retryAt }, null, 2) + "\n");
+    renameSync(state + ".tmp", state);
+  };
+  save();
+  if (collect && retryAt <= now) {
+    for (const v of pending.slice(0, 12)) {
+      const status = download(v, channels.get(v.creator).channelId, dir, now);
+      outcomes.push({ ...v, status });
+      if (["rate-limited", "blocked"].includes(status)) {
+        retryAt = now + day;
+        save();
+        break;
+      }
+    }
+  }
+  return { checked, total: channels.size, errors, pending: pending.length, outcomes,
+    pausedUntil: retryAt > now ? new Date(retryAt).toISOString() : null };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const data = JSON.parse(readFileSync(join(ROOT, "data", "creators.json"), "utf8"));
+  const result = await review(data, { collect: process.argv.includes("--collect") });
+  console.log(JSON.stringify(result, null, 2));
+  if (result.errors.length || result.pausedUntil ||
+      result.outcomes.some(v => ["fetch-failed", "unverified"].includes(v.status))) process.exitCode = 1;
+}

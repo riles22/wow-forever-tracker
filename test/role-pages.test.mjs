@@ -20,6 +20,8 @@ test("role pages: each canonical sitemap address is linked from the tracker and 
     assert.ok(tracker.includes(`href="${name}"`), name);
     assert.ok(html.includes(`<link rel="canonical" href="${SITE_URL}${name}">`), name);
     assert.doesNotMatch(html, /<script\b/i);
+    assert.match(html, /property="og:title" content="WoW Forever · (DPS|Tank|Healer) tier list · Patch /);
+    assert.match(html, /property="og:description" content="[^"]*Compare \d+ specs across \d+ PvE lists/);
     for (const other of rendered) assert.equal(html.includes(`href="../${other.name}"`), other.name !== name);
   }
 });

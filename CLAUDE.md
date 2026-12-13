@@ -61,6 +61,10 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   page per spec in `dist/specs/` and per role in `dist/roles/`. Both output directories
   are rebuilt. The build refuses to run on any validation error.
 - `npm run validate`: data checks only. CLI builds also check for future dates.
+- `npm run creators:review` polls approved feeds into a local queue. Add `-- --collect`
+  to use the existing local yt-dlp for a single English transcript per eligible video.
+  The queue survives missing feeds. Blocked requests pause collection for a day.
+  Only a reviewed entry in `creators.json` marks a video seen. See the creator skill.
 - `npm run status` prints read coverage, scores on file and pending reviews, using UTC
   dates. The hotfix and pull request jobs append the report to their run summaries.
   A partial refresh names each page left behind. The early hotfix job may run before
@@ -488,6 +492,11 @@ spec pages, because each of those needs a way back to its row: `#spec=<id>`, und
   hidden table still counted as a shift. `booted()` runs before `revealSpec()`, because
   focus cannot land on a hidden row. A browser that does not know the `scripting` media
   feature shows the table for a moment, as it would without the hold.
+- **Sharing** (2026-12-12). Copy spec links from the build's page plan. Static previews
+  report grades by role, with the same rank and score as the tracker. Comparisons use
+  `#compare=<id>,<id>[,<id>]` in selection order, restored against current data. The
+  Discord copy action includes grades as text because crawlers cannot read URL fragments.
+  Neither action sends anything or includes personal filters or stars.
 - **A page per role** (2026-12-12). `src/render-role-pages.mjs` builds a script-free
   comparison for DPS, Tank and Healer. Each links to its specs, the other roles and the
   filtered tracker. Reuse the tracker's ranks and votes. Raid log leaders for DPS and

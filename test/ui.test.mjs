@@ -239,6 +239,114 @@ test("compare keeps the newest three picks and is a real dialog: focus in, Escap
   assert.equal(await page.evaluate(() => document.activeElement?.id), "cmpopen");
 }));
 
+// Never touch the user's clipboard. Exercise both the success and refusal paths.
+const fakeClipboard = (page, denied = false) => page.evaluate(blocked => {
+  window.copied = [];
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { async writeText(text) {
+    if (blocked) throw new DOMException("Refused", "NotAllowedError");
+    window.copied.push(text);
+  } } });
+}, denied);
+const shareIds = ["druid-feral-tank", "druid-feral-dps", "hunter-marksmanship-dps"];
+const comparisonHash = ids => "#compare=" + ids.join(",");
+
+test("sharing copies ordered picks and an optional Discord summary without any local settings", { skip },
+  using({ path: "?campaign=local" }, async ({ page, problems }) => {
+    await fakeClipboard(page);
+    await page.locator(`[data-star="${shareIds[0]}"]`).press("Enter");
+    for (const [i, id] of shareIds.entries()) {
+      await page.locator(`[data-cmp="${id}"]`).press("Enter");
+      await page.click("#cmpopen");
+      const button = page.getByRole("button", { name: "Copy comparison link" });
+      if (!i) assert.equal(await button.count(), 0, "one pick is not a comparison");
+      else {
+        const picks = shareIds.slice(0, i + 1);
+        const expected = SITE_URL + comparisonHash(picks);
+        await button.click();
+        assert.equal(await page.evaluate(() => window.copied.at(-1)), expected);
+        assert.match(await page.locator("#ov .copy-links").innerText(), /latest rankings/);
+        assert.equal(await page.locator("#ov [role=status]").innerText(), "Link copied.");
+        await page.getByRole("button", { name: "Copy for Discord" }).click();
+        const lines = picks.map(key => {
+          const s = P.specs.find(x => x.id === key);
+          return `${s.spec} ${s.class} (${s.role}) — ${s.consensus ? s.consensus.tier + " (" + s.consensus.score + "/100)" : "unrated"}`;
+        });
+        assert.equal(await page.evaluate(() => window.copied.at(-1)), [...lines, expected].join("\n"));
+      }
+      await page.keyboard.press("Escape");
+    }
+    assert.equal(await page.evaluate(() => location.hash), "", "picking and copying leaves the user's address alone");
+    assert.deepEqual(problems, []);
+  }));
+
+test("sharing opens the validated comparison on arrival, reload and history navigation", { skip },
+  using({ hash: comparisonHash(shareIds) }, async ({ page, problems }) => {
+    const check = async ids => {
+      await page.waitForSelector("#ov.open");
+      const headings = await page.locator(".cmp-table thead th i").allTextContents();
+      assert.deepEqual(headings, ["Druid · Tank", "Druid · DPS", "Hunter"].slice(0, ids.length));
+      assert.deepEqual(await page.locator("[data-uncmp]").evaluateAll(bs => bs.map(b => b.dataset.uncmp)), ids);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "ov-close");
+    };
+    await check(shareIds);
+    await page.reload();
+    await check(shareIds);
+    await page.goto(origin + "#healer");
+    await page.waitForSelector("#ov.open", { state: "hidden" });
+    await page.goto(origin + comparisonHash(shareIds.slice(0, 2)));
+    await check(shareIds.slice(0, 2));
+    await page.goBack();
+    await page.waitForSelector("#ov.open", { state: "hidden" });
+    assert.equal(await page.getAttribute('[data-role="Healer"]', "aria-pressed"), "true");
+    await page.goForward();
+    await check(shareIds.slice(0, 2));
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => location.hash), "");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "cmpopen");
+    assert.deepEqual(problems, []);
+  }));
+
+test("sharing rejects unknown, repeated, malformed and out-of-range picks as a whole", { skip },
+  using({}, async ({ page, problems }) => {
+    const [a, b] = shareIds;
+    for (const ids of [[a], [a, a], [a, "unknown"], [a, b, "constructor"], [a, b + "&stars=1"], [...shareIds, "mage-frost-dps"]]) {
+      await page.evaluate(hash => new Promise(resolve => {
+        window.addEventListener("hashchange", () => resolve(), { once: true });
+        location.hash = hash;
+      }), comparisonHash(ids));
+      assert.equal(await page.locator("#ov.open, [data-uncmp]").count(), 0);
+    }
+    assert.deepEqual(problems, []);
+  }));
+
+test("sharing gives both Feral roles their own spec page and offers selectable text on refusal", { skip },
+  using({ viewport: { width: 320, height: 620 }, touch: true }, async ({ page, problems }) => {
+    for (const id of shareIds.slice(0, 2)) {
+      await page.goto(origin + "#spec=" + id);
+      await fakeClipboard(page);
+      const box = page.locator(`#d-${id} .copy-links`);
+      const expected = SITE_URL + SPEC_PLAN.find(p => p.spec.id === id).name;
+      await box.locator("button").click();
+      assert.equal(await page.evaluate(() => window.copied.at(-1)), expected);
+      await fakeClipboard(page, true);
+      await box.locator("button").click();
+      const field = box.locator("textarea:visible");
+      assert.equal(await field.inputValue(), expected);
+      assert.ok(await field.evaluate(el => el.readOnly && el.selectionStart === 0 && el.selectionEnd === el.value.length));
+    }
+    await page.goto(origin + comparisonHash(shareIds));
+    await fakeClipboard(page, true);
+    await page.locator("#ov [data-discord]").click();
+    const field = page.locator("#ov textarea:visible");
+    assert.ok((await field.inputValue()).endsWith(SITE_URL + comparisonHash(shareIds)));
+    assert.ok(await field.evaluate(el => el === document.activeElement && el.selectionEnd === el.value.length));
+    assert.ok(await page.locator("#ov .ov-panel").evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.ok(await page.locator(".cmp-scroll").evaluate(el => el.clientHeight > 100));
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "cmpopen");
+    assert.deepEqual(problems, []);
+  }));
+
 test("a role button filters the tables and writes the hash; a hash on arrival picks the role", { skip }, using({ hash: "#healer" }, async ({ page }) => {
   const shown = () => page.evaluate(() => [...document.querySelectorAll("section.role:not([hidden]) > h2")].map(h => h.firstChild.textContent));
   assert.deepEqual(await shown(), ["Healer"]);

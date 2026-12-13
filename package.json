@@ -11,6 +11,7 @@
     "test": "node --test \"test/*.test.mjs\"",
     "validate": "node src/validate.mjs",
     "status": "node src/daily-status.mjs",
+    "creators:review": "node src/creator-review.mjs",
     "build": "node src/build.mjs",
     "apply": "node src/apply-ratings.mjs",
     "hotfixes": "node src/fetch-hotfixes.mjs",

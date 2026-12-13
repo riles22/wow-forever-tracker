@@ -1,0 +1,147 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { collectOne, feedEntries, pendingVideos, review, yt } from "../src/creator-review.mjs";
+
+const now = Date.parse("2026-12-12T12:00:00Z"), day = 86400000;
+const iso = t => new Date(t).toISOString();
+const creator = { id: "one", channelId: "UC" + "a".repeat(22), approved: "2026-12-01" };
+const other = { ...creator, id: "two", channelId: "UC" + "b".repeat(22) };
+const data = { watch: { since: "2026-12-01" }, creators: [creator], seen: [] };
+const video = i => ({ id: "example" + String(i).padStart(4, "0"), creator: creator.id, published: iso(now - i * 3600000) });
+const xml = (videos, channel = creator.channelId) => `<feed><yt:channelId>${channel.slice(2)}</yt:channelId>${videos.map(v =>
+  `<entry><yt:videoId>${v.id}</yt:videoId><yt:channelId>${channel}</yt:channelId><published>${v.published}</published></entry>`
+).join("")}</feed>`;
+const response = text => ({ ok: true, text: async () => text });
+function scratch(t) {
+  const dir = mkdtempSync(join(tmpdir(), "forever-creator-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+const saved = dir => JSON.parse(readFileSync(join(dir, "pending.json"), "utf8"));
+
+test("only approved channels are fetched; invalid feed identities, entries and saved candidates are rejected", async t => {
+  const v = video(0);
+  assert.deepEqual(feedEntries(xml([v]), creator), [v]);
+  for (const body of ["<html/>", xml([v], other.channelId), xml([v]).replace(creator.channelId, other.channelId),
+    xml([{ ...v, id: "bad" }]), xml([{ ...v, published: "invalid" }])]) assert.throws(() => feedEntries(body, creator));
+  assert.deepEqual(pendingVideos(data, [v, v, null, { ...video(1), published: 12 }, { ...video(2), creator: "unknown" },
+    { ...video(3), published: iso(now+1) }, video(999), { ...video(4), id: "invalid" }], now), [v]);
+  const requests = [];
+  const result = await review({ ...data, creators: [creator, { ...other, approved: null }, { ...other, channelId: "bad" }] },
+    { dir: scratch(t), now, get: async (url, options) => { requests.push([url, options]); return response("invalid"); } });
+  assert.deepEqual(result.errors, [creator.id]);
+  assert.equal(result.checked, 0);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0][0], "https://www.youtube.com/feeds/videos.xml?channel_id=" + creator.channelId);
+  assert.equal(requests[0][1].redirect, "error");
+  assert.ok(requests[0][1].signal instanceof AbortSignal);
+  assert.equal(requests[0][1].headers, undefined);
+});
+
+test("newest 12 in order, with the full backlog kept across feed changes and reviewed IDs removed", async t => {
+  const dir = scratch(t), list = Array.from({ length: 15 }, (_, i) => video(i));
+  const get = async () => response(xml([...list].reverse()));
+  const download = v => { assert.ok(list.some(x => x.id === v.id)); return "ready"; };
+  const scan = await review(data, { dir, now, get, download: () => assert.fail("scan only") });
+  assert.equal(scan.pending, 15);
+  assert.deepEqual(scan.outcomes, []);
+  const run = await review(data, { dir, now, get, download, collect: true });
+  assert.deepEqual(run.outcomes.map(v => v.id), list.slice(0, 12).map(v => v.id));
+  assert.deepEqual(saved(dir).pending, list);
+  const seen = list.slice(0, 12).map(v => ({ video: v.id }));
+  await review({ ...data, seen }, { dir, now, get: async () => response(xml([list[0]])), download, collect: true });
+  assert.deepEqual(saved(dir).pending, list.slice(12));
+  assert.deepEqual(data.seen, []);
+});
+
+for (const [code, status] of [[429, "rate-limited"], [403, "blocked"]]) {
+  test(`HTTP ${code} at either stage stops requests and persists the 24-hour pause`, async t => {
+    for (const stage of ["feed", "captions"]) {
+      const dir = scratch(t), calls = [];
+      const get = async () => {
+        calls.push("feed");
+        return stage === "feed" ? { ok: false, status: code } : response(xml([video(0), video(1)]));
+      };
+      const download = () => { calls.push("captions"); return status; };
+      const result = await review({ ...data, creators: stage === "feed" ? [creator, other] : [creator] },
+        { dir, now, get, download, collect: true });
+      assert.deepEqual(calls, stage === "feed" ? ["feed"] : ["feed", "captions"]);
+      assert.equal(result.pausedUntil, iso(now + day));
+      const pause = await review(data, { dir, now: now + day - 1, get, download, collect: true });
+      assert.equal(pause.pausedUntil, result.pausedUntil);
+      assert.deepEqual(calls, stage === "feed" ? ["feed"] : ["feed", "captions"]);
+      const resumed = await review(data, { dir, now: now + day, get: async () => response(xml([])), download });
+      assert.equal(resumed.checked, 1);
+      assert.equal(resumed.pausedUntil, null);
+      assert.equal(resumed.pending, stage === "feed" ? 0 : 2);
+    }
+  });
+}
+
+test("yt-dlp ignores config and cookies, suppresses retries and detects blocks even on exit zero", () => {
+  for (const [stderr, status] of [["HTTP Error 429", "rate-limited"], ["HTTP Error 403", "blocked"], ["Sign in", "blocked"]]) {
+    const result = yt(["--dump-single-json"], "https://example.invalid/", (exe, args, options) => {
+      assert.equal(exe, "yt-dlp");
+      assert.ok(args.includes("--ignore-config") && args.includes("--skip-download") && args.includes("--no-playlist"));
+      assert.doesNotMatch(args.join(" "), /cookie|password/i);
+      for (const key of ["--retries", "--extractor-retries"]) assert.equal(args[args.indexOf(key)+1], "0");
+      assert.ok(options.timeout > 0);
+      return { status: 0, stderr, stdout: "ignored" };
+    });
+    assert.deepEqual(result, { status });
+  }
+});
+
+const metadata = { id: video(0).id, channel_id: creator.channelId, live_status: "not_live", duration: 60,
+  subtitles: {}, automatic_captions: {} };
+test("wait for live and processing videos, defer empty tracks for 48h, skip only long former streams", t => {
+  const dir = scratch(t);
+  const read = (patch, age = 2 * day) => collectOne({ ...video(0), published: iso(now - age) }, creator.channelId,
+    dir, now, () => ({ stdout: JSON.stringify({ ...metadata, ...patch }) }));
+  for (const live_status of ["is_live", "is_upcoming", "post_live"]) assert.equal(read({ live_status }), "wait");
+  assert.equal(read({ live_status: "was_live", duration: 3601 }), "stream");
+  assert.equal(read({ live_status: "was_live", duration: 3600 }), "no-captions");
+  assert.equal(read({ duration: 5000 }), "no-captions");
+  assert.equal(read({}, 2 * day - 1), "wait");
+  for (const patch of [{ id: "wrong" }, { channel_id: "wrong" }, { duration: 0 }, { live_status: "unknown" },
+    { subtitles: null }, { subtitles: { en: {} } }, { automatic_captions: { en: [{ ext: "json3" }] } }])
+    assert.equal(read(patch), "unverified");
+  assert.equal(collectOne(video(0), creator.channelId, dir, now, () => ({ stdout: "{" })), "fetch-failed");
+});
+
+test("request exactly one preferred English VTT, replace incomplete files and reuse complete captions", t => {
+  const v = video(0), tracks = [{ ext: "vtt" }];
+  for (const [manual, lang, flag] of [[{ en: tracks }, "en", "--write-subs"], [{}, "en-orig", "--write-auto-subs"]]) {
+    const dir = scratch(t), calls = [];
+    const file = join(dir, v.id + "." + lang + ".vtt");
+    writeFileSync(file, "WEBVTT\n\n");
+    const run = (args, url) => {
+      calls.push(args);
+      assert.equal(url, "https://www.youtube.com/watch?v=" + v.id);
+      if (args.includes("--dump-single-json")) return { stdout: JSON.stringify({ ...metadata, subtitles: manual,
+        automatic_captions: { en: tracks, "en-orig": tracks, es: tracks } }) };
+      assert.equal(args[0], flag);
+      assert.equal(args[args.indexOf("--sub-langs")+1], lang);
+      assert.equal(args[args.indexOf("--sleep-subtitles")+1], "4");
+      assert.doesNotMatch(args.join(" "), /cookie|password/i);
+      writeFileSync(file, "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:02.000\r\nExample\r\n");
+      return {};
+    };
+    assert.equal(collectOne(v, creator.channelId, dir, now, run), "ready");
+    assert.equal(calls.length, 2);
+    assert.equal(collectOne(v, creator.channelId, dir, now, () => assert.fail("already cached")), "ready");
+  }
+});
+
+test("a sign-in interstitial stops the entire pass, including existing pending downloads", async t => {
+  const dir = scratch(t);
+  await review(data, { dir, now, get: async () => response(xml([video(0)])) });
+  const result = await review({ ...data, creators: [creator, other] }, { dir, now, collect: true,
+    get: async () => response("<html>Sign in</html>"), download: () => assert.fail("blocked") });
+  assert.deepEqual(result.errors, [creator.id]);
+  assert.equal(result.pending, 1);
+  assert.equal(result.pausedUntil, iso(now + day));
+});

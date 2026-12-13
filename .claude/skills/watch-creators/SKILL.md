@@ -87,20 +87,19 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    Logs pages, read in Riley's Brave, applied on this branch, with the dry run's diff in the
    pull request, and the two Archon pages its "Archon watch" checks. A browser that is not
    there skips this step only; the rest of the run goes on.
-5. **Feeds.** For each creator with a `channelId`, fetch
-   `https://www.youtube.com/feeds/videos.xml?channel_id=<channelId>` (a plain request). A
-   video is new when its id is not in `seen` and it was published on or after `watch.since`.
-   Do not filter by title: a title is a poor guide to what a video says, and the date bound
-   keeps the sweep small. More than 12 new videos in one run: take the newest 12 and say so.
-6. **Streams first.** `yt-dlp --skip-download --print "%(live_status)s %(duration)s" "<video
-   url>"`. A live-stream recording (`was_live`) longer than 60 minutes is not read: hours of
-   chat for almost no stated view. Record it in `seen` as `stream`. Several tracked channels
-   upload these almost daily.
-7. **Captions.** `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*"
-   --sub-format vtt -o "<scratchpad>/%(id)s" "<video url>"`. Captions only; never the video.
-   No captions on a video under two days old: leave it unseen, it may get them. Older:
-   record it in `seen` as `no-captions`. A blocked or rate-limited request is not an outcome:
-   leave the video unseen and report it.
+5. **Feeds.** Run `npm run creators:review -- --collect` once for steps 5–7. It polls the
+   approved channels, keeps unseen IDs from earlier feeds under ignored
+   `scratch/creator-review/`, and selects the newest 12 since `watch.since` without a
+   title filter. Report the number deferred and any failed feeds. Never commit scratch.
+6. **Streams first.** A `stream` result is a recording over 60 minutes. Record that
+   outcome in `seen`. Leave upcoming, live and still-processing videos unseen.
+7. **Captions.** The collector uses the existing yt-dlp for one English VTT per video.
+   Read each `ready` file in scratch. For a verified `no-captions` result at least two
+   days after publication, record it in `seen`. All other unfinished items stay unseen.
+   A block or rate limit stops collection and sets a 24-hour pause. Report the gap and
+   honor the pause. A nonzero exit can still include earlier ready items. Never retry
+   with credentials or another client. Read approved written guides when Riley asks,
+   and cite the page and its version date separately from video records.
 8. **Read and decide**, per video:
    - not about WoW: Forever (retail, another classic version, off-topic): `not-forever`;
    - about Forever but with no view of a spec's PvE standing: `none`;

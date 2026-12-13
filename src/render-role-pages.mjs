@@ -55,6 +55,10 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
     const meta = {
       name: "WoW Forever",
       title: `WoW Forever ${role} Tier List | PvE Spec Rankings`,
+      previewTitle: `WoW Forever · ${role} tier list · Patch ${payload.patch.label}`,
+      previewDescription: (top.length === 1 ? `${top[0].label} leads at tier ${top[0].spec.consensus.tier}. `
+        : top.length ? `${top.length} specs share first place. ` : "") +
+        `Compare ${rows.length} specs across ${sources.length} PvE lists with grades and source dates.`,
       url: siteUrl + name, trackerHref,
       description: `Compare ${rows.length} WoW Forever ${role} specs across ${sources.length} PvE tier lists. See each spec’s rank, score, individual grades and source dates for patch ${payload.patch.label}.`
     };

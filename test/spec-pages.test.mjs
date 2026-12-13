@@ -291,8 +291,13 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     }
     assert.equal(tag(html, /<link rel="canonical" href="([^"]*)">/), url);
     assert.equal(tag(html, /<meta property="og:url" content="([^"]*)">/), url);
-    assert.equal(tag(html, /<meta property="og:title" content="([^"]*)">/), title);
-    assert.equal(tag(html, /<meta property="og:description" content="([^"]*)">/), description);
+    assert.equal(spec.sharePath, name);
+    const preview = tag(html, /<meta property="og:title" content="([^"]*)">/);
+    assert.equal(unesc(preview), meta.previewTitle);
+    assert.ok(unesc(preview).startsWith(`${spec.spec} ${spec.class} · ${spec.role} · `));
+    if (spec.consensus) assert.ok(preview.endsWith(`${spec.consensus.tier} tier · ${spec.consensus.score}/100`));
+    assert.equal(unesc(tag(html, /<meta property="og:description" content="([^"]*)">/)), meta.previewDescription);
+    assert.equal(tag(html, /<meta name="twitter:title" content="([^"]*)">/), preview);
     assert.equal(tag(html, /<meta property="og:image" content="([^"]*)">/), SITE_URL + "og-card.png");
     assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'));
     assert.equal(html.match(/<link rel="canonical"/g).length, 1);

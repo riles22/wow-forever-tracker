@@ -201,6 +201,8 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     };
   });
   for (const role of ROLES) rankWithin(rows.filter(r => r.role === role));
+  // Use the page plan so Feral DPS and Tank always have separate public links.
+  for (const { spec, name } of specPagePlan({ specs: rows })) spec.sharePath = name;
   // A successful partial refresh must never re-date another outlet or role.
   const lists = tierSources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role, snapshot: p.snapshot })));
   const latestSnapshot = lists.map(p => p.snapshot).filter(Boolean).sort().at(-1) ?? null;
