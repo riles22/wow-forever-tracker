@@ -3,6 +3,36 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-14: 17 takes (7 live), tier read moved 1 letter
+
+Scheduled run. Seven feeds polled, all seven answered; 9 queued, all 9 taken (none
+deferred), and all 9 captions downloaded with no rate limit.
+
+- **Read, by outcome (9):** `takes` 6 (`kyaurzboGU8` MadSkillzzTV; `h49pediD_TA`,
+  `VzXWeh8ohbQ` doublezug; `_XsVNrTqSe8` Perfect Gaming Weather; `MtyUx1C94KY`,
+  `5kpT-sdNdJ0` Good Game Azeroth); `none` 3 (`9roIZpVwvMA`, `hdn8ha6-ahI`,
+  `BmabsA63iMI`, Perfect Gaming Weather dungeon quest guides with no view of a spec).
+- **Takes added (17, 7 live):** MadSkillzzTV 5 live (all five healers from their 12-14
+  raid healer-balance video, superseding their 12-02 dungeon takes); doublezug 1 live
+  (Restoration Shaman from the 12-13 Shaman-changes follow-up, superseding the same-day
+  sheet take) plus 5 healer takes from 12-02 (the stamina and mob-damage hotfix) already
+  superseded by their 12-13 takes; Perfect Gaming Weather 1 live (Retribution from the
+  12-13 Paladin build sims, superseding their 12-09 tier-list take); Good Game Azeroth 5
+  rogue takes from 12-01 and 12-02, already superseded by their 12-05 and 12-07 takes.
+- **Hotfixes:** `npm run hotfixes -- --dry` read 24 posts, no change; newest day still
+  2026-12-11 and every scope has a summary at its current version. Nothing written.
+- **Open bugs:** no hotfix day after `scan.hotfixesThrough` (2026-12-11), and every open
+  bug's `hotfixesChecked` is 2026-12-11, so the five open bugs were held against nothing
+  new. `data/discord.json` untouched.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+  1 letter moved: Archon DPS Arms Warrior B to C (it went C to B the day before; Archon's
+  14-day window churns). Consensus stays C+ (31 from 38), rank 18 to 19. Archon rebuilt
+  12-14 from 486,576 DPS and 157,265 healer parses; every other page date unchanged.
+  Patch 1.60.1. Warcraft Logs: all six pages read, all 75 rows changed (largest move
+  Assassination Rogue in Hyjal Summit, 73.95 to 72.21).
+- **Archon watch:** no new list (DPS, Tank and Healer for 20-player, DPS for 10-player
+  linked from the home page). All 28 build paths match `ARCHON_SLUGS` and `ARCHON_VIEW`.
+
 ## 2026-12-13: captions came through, 61 takes (23 live), tier read moved 4 letters
 
 Scheduled run. Seven feeds polled, all seven answered; 18 queued, the newest 12 taken
