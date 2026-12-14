@@ -393,6 +393,78 @@ test("a role button filters the tables and writes the hash; a hash on arrival pi
   assert.deepEqual(await shown(), P.roles);
 }));
 
+test("grouping changes the tables and keeps per-role ranks, filters and sorting independent", { skip },
+  using({}, async ({ page, problems }) => {
+    const group = page.getByRole("group", { name: "Group rankings" });
+    const active = () => group.locator('[aria-pressed="true"]').innerText();
+    const sections = page.locator("#tables section");
+    const headings = () => sections.locator("h2").evaluateAll(hs => hs.map(h => h.firstChild.textContent));
+    const specs = new Map(P.specs.map(s => [s.id, s]));
+    assert.equal(await active(), "By role");
+    assert.deepEqual(await headings(), P.roles);
+
+    await group.getByText("Rank all").press("Space");
+    assert.equal(await active(), "Rank all");
+    assert.equal(await sections.count(), 1);
+    const rows = await sections.locator(".row").evaluateAll(rs => rs.map(r => ({
+      id: r.dataset.id, role: r.querySelector(".row-role").textContent, rank: r.querySelector(".rank").textContent
+    })));
+    assert.deepEqual(rows.map(r => r.id).sort(), [...specs.keys()].sort());
+    const scores = rows.map(r => specs.get(r.id).consensus?.mean ?? -1);
+    assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+    for (const r of rows) {
+      assert.equal(r.role, specs.get(r.id).role);
+      assert.equal(Number(r.rank) || null, specs.get(r.id).rank);
+    }
+    await page.selectOption("#sortsel", "spec");
+    await group.getByText("By class").press("Enter");
+    assert.equal(await active(), "By class");
+    assert.equal(await page.locator("#sortsel").inputValue(), "spec");
+    const classes = [...new Set(P.specs.map(s => s.class))].sort();
+    assert.deepEqual(await headings(), classes);
+    const ids = await sections.evaluateAll(ss => ss.map(s => [...s.querySelectorAll(".row")].map(r => r.dataset.id)));
+    for (const [i, cls] of classes.entries()) {
+      const expected = P.specs.filter(s => s.class === cls);
+      assert.deepEqual(ids[i].map(id => specs.get(id).spec), expected.map(s => s.spec).sort(), cls);
+      assert.deepEqual(ids[i].sort(), expected.map(s => s.id).sort(), cls);
+    }
+    await page.locator("#h-Druid + .matrix [data-sort=spec]").press("Space");
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.sort), "spec");
+    await page.click('[data-role="Tank"]');
+    assert.deepEqual(await headings(), P.specs.filter(s => s.role === "Tank").map(s => s.class).sort());
+    await group.getByText("Rank all").press("Enter");
+    assert.equal(new URL(page.url()).hash, "#tank");
+    assert.equal(await sections.locator(".row").count(), P.specs.filter(s => s.role === "Tank").length);
+    await page.click("#brandhome");
+    assert.equal(await active(), "By role");
+    assert.deepEqual(await headings(), P.roles);
+    assert.deepEqual(problems, []);
+  }));
+
+test("320px grouped rows distinguish shared names and preserve selections and recalculated grades", { skip },
+  using({ path: "raid", viewport: { width: 320, height: 720 }, touch: true }, async ({ page, problems }) => {
+    const id = "druid-feral-tank";
+    await page.locator("#search").fill("Feral Druid");
+    await page.locator(`[data-star="${id}"]`).tap();
+    await page.locator(`[data-cmp="${id}"]`).tap();
+    await page.locator(`[data-open="${id}"]`).tap();
+    await page.locator("#exclude-outdated").press("Space");
+    for (const mode of ["class", "rank"]) {
+      await page.locator(`[data-g="${mode}"]`).tap();
+      assert.equal(await page.locator("#tables section").count(), 1);
+      assert.deepEqual((await page.locator(".row-role").allTextContents()).sort(), ["DPS", "Tank"]);
+      assert.ok(await page.locator(`#d-${id}`).isVisible());
+      assert.equal(await page.locator(`[data-cmp="${id}"]`).getAttribute("aria-pressed"), "true");
+      assert.equal(await page.locator(`[data-id="${id}"] .ovnum`).innerText(), String(RAID.withoutPreRaid[id].consensus.score));
+      assert.equal(await page.locator('.head [data-sort="archon"]').count(), 0, "unlisted or excluded for every visible role");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    }
+    await page.locator("#staronly").press("Space");
+    await page.locator('[data-g="class"]').tap();
+    assert.equal(await page.locator(".row").getAttribute("data-id"), id);
+    assert.deepEqual(problems, []);
+  }));
+
 test("sorting by an outlet orders each table by that outlet's own letters", { skip }, using({}, async ({ page }) => {
   const src = P.sources[0];
   await page.selectOption("#sortsel", src.id);

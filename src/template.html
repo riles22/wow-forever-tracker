@@ -68,7 +68,6 @@ button { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 4px; }
 [hidden] { display: none !important; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.grow { flex: 1 1 auto; }
 #search { flex: 1 1 84px; min-width: 0; width: 84px; max-width: 245px; margin-left: auto; border-radius: 8px; border: 1px solid var(--edge-2); color: var(--ink); background: var(--bg); padding: 0 8px; font: 16px var(--body); min-height: 40px; }
 #search::placeholder { color: var(--ink-dim); }
 .skiplink {
@@ -137,12 +136,13 @@ button { font-family: inherit; }
 
 /* ---------- controls ---------- */
 .controls { border-bottom: 1px solid var(--edge); padding: 10px 0; }
-.controls-row { max-width: 1120px; margin: 0 auto; padding: 0 20px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+.controls-row { max-width: 1120px; margin: 0 auto; padding: 0 20px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .seg { display: inline-flex; background: var(--bg-2); border: 1px solid var(--edge); border-radius: 9px; padding: 3px; gap: 2px; }
 .seg button { font-size: 13px; font-weight: 600; color: var(--ink-dim); background: transparent; border: 0; border-radius: 6px; padding: 6px 13px; cursor: pointer; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); margin-right: -6px; }
+.sorting { display: inline-flex; align-items: center; gap: 14px; }
 .sortsel { font-family: var(--body); font-size: 13px; color: var(--ink); background: var(--bg-2); border: 1px solid var(--edge); border-radius: 8px; padding: 7px 9px; cursor: pointer; }
 .toggle { display: inline-flex; align-items: center; min-height: 24px; gap: 8px; font-size: 13px; color: var(--ink-dim); cursor: pointer; user-select: none; position: relative; }
 .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -153,16 +153,16 @@ button { font-family: inherit; }
 .toggle input:focus-visible + .switch { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .toggle:has(:checked), .published, .excluded, #scenario b { color: var(--accent-2); }
 .excluded { font: 11px var(--mono); }
-.controls-row:has(#outdated-filter:not([hidden])) .grow { display: none; }
 @media (min-width: 760px) {
-  .controls-row:has(#outdated-filter:not([hidden])) .toolstatus { flex: 1 1 100px; margin-left: auto; }
+  .controls-row .seg button { padding-inline: 8px; }
+  .controls-row .toolstatus { flex: 1 1 100px; margin-left: auto; }
+  .ts-x { display: block; }
   #outdated-filter { min-height: 40px; }
 }
-@media (min-width: 760px) and (max-width: 939px) {
-  .controls-row:has(#outdated-filter:not([hidden])) { gap: 8px; }
-  .controls-row:has(#outdated-filter:not([hidden])) .toolstatus { flex-basis: 84px; }
-  .controls-row:has(#outdated-filter:not([hidden])) .ts-x { display: none; }
-  .controls-row:has(#outdated-filter:not([hidden])) .seg button { padding-inline: 8px; }
+@media (min-width: 760px) and (max-width: 1019px) {
+  .controls-row .seg { order: -2; flex: 1 0 calc(50% - 90px); }
+  .seg button { flex: 1; }
+  .controls-row .toolstatus { order: -1; flex: 0 0 164px; }
 }
 .toolstatus { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-align: right; min-width: 0; }
 
@@ -274,7 +274,7 @@ button { font-family: inherit; }
 
 /* ---------- the tables ---------- */
 section.role { margin-top: 18px; }
-#tables > section.role:first-child, #tables > section.role[hidden] + section.role { margin-top: 6px; }
+#tables > section.role:first-child { margin-top: 6px; }
 section.role > h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; }
 section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--ink-faint); }
 .role-dates { margin: 0 0 7px; color: var(--ink-dim); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -319,6 +319,8 @@ span.bugbadge { cursor: default; min-height: 0; }
 .notemark { font-size: 11px; color: var(--ink-faint); white-space: nowrap; }
 .row .speccell { flex-wrap: wrap; row-gap: 2px; }
 .clscell { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.row-role { color: var(--ink-dim); }
+@media (min-width: 860px) { .row-role { display: block; } }
 /* Fixed slots, so a mark beside one letter never shifts the letters in the rows around it
    (the split flag used to pull its row's badge 18px left of the column). */
 .conscell { display: inline-grid; grid-template-columns: 34px 22px 28px 11px 13px; align-items: center; column-gap: 4px; }
@@ -445,17 +447,16 @@ span.bugbadge { cursor: default; min-height: 0; }
      scale and the sample moves are one tap away, in How to read it and What changed. */
   .controls .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .seg button { padding-left: 11px; padding-right: 11px; }
-  .ts-x, .sn-x, .chchip, .controls .grow { display: none; }
+  .ts-x, .sn-x, .chchip { display: none; }
   .toolstatus { white-space: nowrap; flex: 1 0 auto; }
-  .controls-row { gap: 8px; }
   .controls-row .toggle { min-height: 40px; gap: 5px; }
   .seg { flex: 1 0 100%; }
   .seg button { flex: 1; }
   .ts-unit { display: none; }
   .sortsel { padding-inline: 5px; }
-  /* Put the result count beside the role buttons to leave the second line for sorting and filters. */
-  .controls-row:has(#outdated-filter:not([hidden])) .seg { order: -2; flex-basis: calc(100% - 76px); }
-  .controls-row:has(#outdated-filter:not([hidden])) .toolstatus { order: -1; flex: 0 0 68px; }
+  /* Keep both button groups intact and the count beside the role filter. */
+  #roles { order: -2; flex-basis: calc(100% - 76px); }
+  .controls-row .toolstatus { order: -1; flex: 0 0 68px; }
   #outdated-filter { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
   .strips { gap: 0 12px; justify-content: space-between; }
   .changes > summary { gap: 3px 5px; min-height: 44px; }
@@ -468,8 +469,12 @@ span.bugbadge { cursor: default; min-height: 0; }
   section.role { margin-top: 12px; }
 }
 
+@media (min-width: 560px) and (max-width: 759px) {
+  #roles, #groupseg { order: -2; flex-basis: calc(50% - 42px); }
+  .controls-row .seg button { padding-inline: 6px; }
+}
 @media (max-width: 415px) {
-  .controls-row:has(#outdated-filter:not([hidden])) .seg button { padding-inline: 5px; }
+  .controls-row .seg button { padding-inline: 5px; }
   #outdated-filter { flex: 1 1 80px; }
 }
 @media (max-width: 359px) {
@@ -634,11 +639,17 @@ p.fine { margin-top: 18px; }
 <div class="controls">
   <div class="controls-row">
     <div class="seg" role="group" aria-label="Show role" id="roles"></div>
-    <label class="lbl" for="sortsel">Sort</label>
-    <select class="sortsel" id="sortsel"></select>
+    <div class="seg" role="group" aria-label="Group rankings" id="groupseg">
+      <button type="button" data-g="role" aria-pressed="true">By role</button>
+      <button type="button" data-g="class" aria-pressed="false">By class</button>
+      <button type="button" data-g="rank" aria-pressed="false">Rank all</button>
+    </div>
+    <div class="sorting">
+      <label class="lbl" for="sortsel">Sort</label>
+      <select class="sortsel" id="sortsel"></select>
+    </div>
     <label class="toggle"><input type="checkbox" id="staronly"><span class="switch"></span>★<span class="star-text">Starred</span></label>
     <label class="toggle" id="outdated-filter" hidden><input type="checkbox" id="exclude-outdated" aria-controls="tables" aria-describedby="outdated-rule"><span class="switch"></span>Exclude outdated lists</label>
-    <span class="grow"></span>
     <span class="toolstatus" id="toolstatus" role="status" aria-live="polite"></span>
   </div>
 </div>
@@ -737,7 +748,7 @@ p.fine { margin-top: 18px; }
   })());
   const saveStars = () => { try { localStorage.setItem(STAR_KEY, JSON.stringify([...starred])); } catch { /* private mode: stars last for this visit */ } };
   const DEFAULT_SORT = { key: "consensus", dir: "desc" };
-  const state = { role: "All", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, excludeOutdated: false, cmp: [] };
+  const state = { role: "All", group: "role", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, excludeOutdated: false, cmp: [] };
 
   /* ---------- masthead and the lines above the tables ---------- */
   $("patch").innerHTML = `<span class="pc-full">Patch ${esc(P.patch.label)}</span><span class="pc-short">${esc(P.patch.label)}</span>`;
@@ -768,8 +779,8 @@ p.fine { margin-top: 18px; }
      has no tank list) is not counted there, so a page-wide count says "up to". */
   const excluded = (s, role) => state.excludeOutdated && s.pages.some(p => p.role === role && p.raid === "before");
   const outletsFor = role => P.sources.filter(s => !excluded(s, role) && s.pages.some(p => p.role === role)).length;
-  const outletCount = () => {
-    const counts = (state.role === "All" ? P.roles : [state.role]).map(outletsFor);
+  const outletCount = roles => {
+    const counts = roles.map(outletsFor);
     return Math.min(...counts) === Math.max(...counts)
       ? plural(counts[0], "outlet") : `${Math.min(...counts)}–${Math.max(...counts)} outlets`;
   };
@@ -833,10 +844,10 @@ p.fine { margin-top: 18px; }
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
     (plusBand ? `A plus marks a half step in the average. For example, S and A average to <b>A+</b>. A wider mix can give the same grade. ` : "") +
     `Only outlets that rate the spec count, once each. The letter and rank use the unrounded mean. The score shown is rounded to a whole number. Open a spec to see whether leaving out one list at a time changes its grade.</p>` +
-    `<p id="source-dates"></p>` +
+    `<p id="source-dates"></p><div id="group-dates"></div>` +
     `<p class="swatches">${P.bands.map(b => tierHtml(b.tier, "plate")).join("")}<span>the consensus letters, best to worst, coloured like item quality.</span></p>` +
     `<p><span class="flagc">⚑</span> marks a spec whose outlets are ${splitPhrase}; its notes line names the two lists furthest apart. ` +
-    `Each outlet ranks specs within a role, so compare DPS with DPS, not with tanks.</p>` +
+    `Each outlet ranks specs within a role. <b>Rank all</b> sorts the whole list together. Rank numbers still compare each spec with others in its role.</p>` +
     (RAID
       ? `<p><b>Raid unlock: ${esc(fmtDate(RAID.unlock))}</b> (<a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a>). ` +
         `The pre-raid tag means the last documented letter change predates the unlock. A page update does not establish that the grades changed. ` +
@@ -1060,13 +1071,20 @@ p.fine { margin-top: 18px; }
       early.length ? `<strong>${state.excludeOutdated ? "Excluded pre-raid lists" : "Pre-raid letter changes"}</strong> · ${early.join(" · ")}. ${effect}` : "",
       unknown.length ? `No letter-change date from ${listOf(unknown)}.` : ""
     ].filter(Boolean);
-    return notes.length ? `<p class="role-dates">${notes.join(" ")}</p>` : "";
+    const prefix = state.group !== "role" && state.role === "All" ? `<b>${esc(role)}</b> · ` : "";
+    return notes.length ? `<p class="role-dates">${prefix}${notes.join(" ")}</p>` : "";
   };
-  const headHtml = role => `<div class="head" role="row">
-    <span class="idcell" role="columnheader"><span aria-hidden="true">#</span><span class="vh">Star and rank</span></span>
+  // A mixed table cannot borrow a single role's list date or count.
+  const outletHead = (s, roles) => {
+    const labels = [...new Set(roles.map(role => qualFor(s, role)))];
+    const mixed = labels.every(q => q === "excluded" || q === "no list") ? "excluded" : "varies by role";
+    return hcol(s.id, s.name, labels.length === 1 ? labels[0] : mixed, "tcol-h");
+  };
+  const headHtml = roles => `<div class="head" role="row">
+    <span class="idcell" role="columnheader"><span aria-hidden="true">${state.group === "role" ? "#" : "Role #"}</span><span class="vh">Star and rank in role</span></span>
     ${hcol("spec", "Spec", "", "speccell")}
-    <span class="clscell" role="columnheader">Class</span>
-    <span class="metaline" role="none">${hcol("consensus", "Consensus", `of ${plural(outletsFor(role), "outlet")}`, "conscell-h")}${P.sources.map(s => hcol(s.id, s.name, qualFor(s, role), "tcol-h")).join("")}</span>
+    <span class="clscell" role="columnheader">${state.group === "class" ? "Role" : state.group === "rank" ? "Class<br>Role" : "Class"}</span>
+    <span class="metaline" role="none">${hcol("consensus", "Consensus", `of ${outletCount(roles)}`, "conscell-h")}${P.sources.map(s => outletHead(s, roles)).join("")}</span>
     <span class="notecell" role="columnheader">Notes</span>
     <span class="actcell" role="columnheader"><span class="vh">Compare and details</span></span>
   </div>`;
@@ -1134,7 +1152,9 @@ p.fine { margin-top: 18px; }
       `<span class="idcell" role="cell"><button type="button" class="starbtn${star ? " on" : ""}" data-star="${id}" aria-pressed="${star}" aria-label="${star ? "Unstar" : "Star"} ${name}">${star ? "★" : "☆"}</button>` +
       `<span class="rank">${r.rank == null ? "" : esc(String(r.rank).padStart(2, "0"))}</span></span>` +
       `<span class="speccell" role="cell"><i class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></i><span class="spec-txt">${esc(r.spec)}</span>${marks}</span>` +
-      `<span class="clscell" role="cell" style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}</span>` +
+      `<span class="clscell" role="cell" style="color:${CLASS_TEXT[r.class] || "inherit"}">` +
+      (state.group === "class" ? "" : esc(r.class)) +
+      (state.group === "role" ? "" : ` <span class="row-role">${esc(r.role)}</span>`) + `</span>` +
       `<span class="metaline" role="none">${cons}${srcCells}</span>` +
       `<span class="notecell" role="cell"${noteText ? ` title="${esc(noteText)}"` : ""}>${note}</span>` +
       `<span class="actcell" role="cell"><button type="button" class="cmpbtn${pinned ? " on" : ""}" data-cmp="${id}" aria-pressed="${pinned}" aria-label="${pinned ? `Remove ${name} from compare` : `Add ${name} to compare`}">${pinned ? "✓" : "＋"}</button>` +
@@ -1243,26 +1263,36 @@ p.fine { margin-top: 18px; }
     }
     let shown = 0;
     const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const html = P.roles.map(role => {
-      const all = P.specs.filter(s => s.role === role).map(viewRow);
+    const roles = state.role === "All" ? P.roles : [state.role];
+    const roster = P.specs.filter(s => roles.includes(s.role));
+    const groups = state.group === "role" ? roles : state.group === "class"
+      ? [...new Set(roster.map(s => s.class))].sort() : [null];
+    const html = groups.map(group => {
+      const all = group ? roster.filter(s => s[state.group] === group) : roster;
       const rows = all.filter(s => (!state.starOnly || starred.has(s.id)) &&
-        terms.every(term => (fullName(s) + " " + role).toLowerCase().includes(term)));
-      const hidden = (state.role !== "All" && state.role !== role) || rows.length === 0;
-      if (!hidden) shown += rows.length;
+        terms.every(term => (fullName(s) + " " + s.role).toLowerCase().includes(term))).map(viewRow);
+      if (!rows.length) return "";
+      shown += rows.length;
+      const heading = esc(group || (state.role === "All" ? "All roles" : state.role));
+      const id = "h-" + esc(group || "all");
       const count = rows.length === all.length ? plural(all.length, "spec") : `${rows.length} of ${plural(all.length, "spec")}`;
-      return `<section class="role" aria-labelledby="h-${esc(role)}"${hidden ? " hidden" : ""}>
-        <h2 id="h-${esc(role)}">${esc(role)}<span class="count">${esc(count)}</span></h2>
-        ${roleDateLine(role)}
-        <div class="matrix" role="table" aria-labelledby="h-${esc(role)}">${headHtml(role)}${sorted(rows).map(rowHtml).join("")}</div>
+      return `<section class="role" aria-labelledby="${id}">
+        <h2 id="${id}">${heading}<span class="count">${esc(count)}</span></h2>
+        ${state.group === "role" ? roleDateLine(group) : ""}
+        <div class="matrix" role="table" aria-labelledby="${id}">${headHtml([...new Set(rows.map(s => s.role))])}${sorted(rows).map(rowHtml).join("")}</div>
       </section>`;
     }).join("");
-    tables.innerHTML = html + (shown === 0
+    // Give the dates once instead of repeating a role's caveats above every class.
+    const dates = state.group !== "role" ? roles.map(roleDateLine).join("") : "";
+    $("group-dates").innerHTML = roles.length > 1 ? dates : "";
+    tables.innerHTML = (roles.length === 1 && shown ? dates : "") + html + (shown === 0
       ? `<div class="empty">${terms.length ? "No match with these filters." : state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
       : "");
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
+    for (const b of $("groupseg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.g === state.group));
     sortSel.value = state.sort.key;
     $("staronly").checked = state.starOnly;
-    $("toolstatus").innerHTML = `${shown} of ${P.specs.length} <span class="ts-unit">specs</span><span class="ts-x"> · consensus of ${esc(outletCount())} · ${partial ? readLabel : "lists read"} ${esc(fmtShort(P.latestSnapshot))}</span>`;
+    $("toolstatus").innerHTML = `${shown} of ${P.specs.length} <span class="ts-unit">specs</span> <span class="ts-x">${partial ? readLabel : "lists read"} ${esc(fmtShort(P.latestSnapshot))}</span>`;
   }
   const refocus = sel => tables.querySelector(sel)?.focus();
   const setRole = role => {
@@ -1274,6 +1304,10 @@ p.fine { margin-top: 18px; }
     const b = e.target.closest("button[data-role]");
     if (!b) return;
     setRole(b.dataset.role);
+    render();
+  });
+  for (const b of $("groupseg").querySelectorAll("button")) b.addEventListener("click", () => {
+    state.group = b.dataset.g;
     render();
   });
   sortSel.addEventListener("change", () => { state.sort = { key: sortSel.value, dir: sortSel.value === "spec" ? "asc" : "desc" }; render(); });
@@ -1289,7 +1323,7 @@ p.fine { margin-top: 18px; }
     if ((b = hit("button[data-star]"))) {
       const id = b.dataset.star;
       if (!starred.delete(id)) starred.add(id);
-      const visibleStars = () => [...tables.querySelectorAll('section:not([hidden]) button[data-star]')];
+      const visibleStars = () => [...tables.querySelectorAll('button[data-star]')];
       const index = visibleStars().indexOf(b);
       saveStars(); render();
       const stars = visibleStars();
@@ -1311,9 +1345,9 @@ p.fine { margin-top: 18px; }
       const key = b.dataset.sort;
       if (state.sort.key === key) state.sort.dir = state.sort.dir === "desc" ? "asc" : "desc";
       else state.sort = { key, dir: key === "spec" ? "asc" : "desc" };
-      const role = b.closest("section")?.getAttribute("aria-labelledby");
+      const heading = b.closest("section").getAttribute("aria-labelledby");
       render();
-      refocus(`section[aria-labelledby="${CSS.escape(role)}"] button[data-sort="${CSS.escape(key)}"]`);
+      refocus(`section[aria-labelledby="${CSS.escape(heading)}"] button[data-sort="${CSS.escape(key)}"]`);
     } else if (hit("#clearfilters")) {
       search.value = ""; state.starOnly = false; setRole("All"); render();
       rolesEl.querySelector('[aria-pressed="true"]').focus();
@@ -1326,7 +1360,7 @@ p.fine { margin-top: 18px; }
   $("brandhome").addEventListener("click", e => {
     e.preventDefault();
     search.value = ""; state.sort = { ...DEFAULT_SORT }; state.open.clear(); state.starOnly = false; state.excludeOutdated = false;
-    setRole("All"); render(); scrollTo(0, 0);
+    state.group = "role"; setRole("All"); render(); scrollTo(0, 0);
   });
   $("helpbtn").addEventListener("click", () => {
     const d = $("howto");
