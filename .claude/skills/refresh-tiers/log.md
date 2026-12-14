@@ -53,3 +53,6 @@
   Mobalytics DPS Arcane Mage A to B, Mobalytics Healer Holy Priest and Restoration Druid A
   to S (its healer page now says Dec 12; its DPS page Dec 12 too), Archon DPS Arms Warrior
   C to B (the 14-day window). Archon rebuilt 2026-12-13T12:00Z. Patch 1.60.1.
+- 2026-12-14 (morning scheduled run): all eleven lists read in Brave, 1 letter moved:
+  Archon DPS Arms Warrior B back to C (it rose the day before; Archon's 14-day window
+  churns). Archon rebuilt 2026-12-14T12:00Z; every other page date unchanged. Patch 1.60.1.

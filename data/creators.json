@@ -77,6 +77,152 @@
   ],
   "takes": [
     {
+      "id": "msz-shaman-restoration-2026-12-14",
+      "creator": "madskillzztv",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-14",
+      "url": "https://www.youtube.com/watch?v=kyaurzboGU8&t=30s",
+      "text": "Healing the new raids as Restoration Shaman they often felt like a passenger: logs put it far below Restoration Druid and Holy Priest, a little better in Hyjal than in Barrow Deeps, and Chain Heal's range struggles on spread-out fights. They welcome the announced buffs as band-aids and still want Riptide reworked. Raid experience and logs."
+    },
+    {
+      "id": "msz-paladin-holy-2026-12-14",
+      "creator": "madskillzztv",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-14",
+      "url": "https://www.youtube.com/watch?v=kyaurzboGU8&t=152s",
+      "text": "Raid logs put Holy Paladin, with Restoration Shaman and Discipline Priest, close to 50% behind Restoration Druid and Holy Priest on healing; a Barrow Deeps group bringing it should expect more wipes. They call the announced buffs substantial but would rather it got a beacon for the tank. Logs and opinion."
+    },
+    {
+      "id": "msz-priest-discipline-2026-12-14",
+      "creator": "madskillzztv",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-14",
+      "url": "https://www.youtube.com/watch?v=kyaurzboGU8&t=609s",
+      "text": "They count Discipline Priest among the healers the raids showed to be far behind. The announced Penance and Soul Warding buffs help, but Holy builds can take the same talents, so they do not expect Discipline to overtake Holy Priest. Opinion."
+    },
+    {
+      "id": "msz-priest-holy-2026-12-14",
+      "creator": "madskillzztv",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-14",
+      "url": "https://www.youtube.com/watch?v=kyaurzboGU8&t=275s",
+      "text": "In the new raids' logs Holy Priest and Restoration Druid dominate the healing meters. They call Prayer of Mending a busted capstone that partly carries the spec, and do not expect the announced Discipline buffs to put Discipline above it. Logs and opinion."
+    },
+    {
+      "id": "msz-druid-restoration-2026-12-14",
+      "creator": "madskillzztv",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-14",
+      "url": "https://www.youtube.com/watch?v=kyaurzboGU8&t=305s",
+      "text": "In the new raids' logs Restoration Druid and Holy Priest dominate the healing meters. They call Restoration Druid a complete healer, efficient across its kit and fun to play. Logs and opinion."
+    },
+    {
+      "id": "dz-shaman-restoration-2026-12-13-changes",
+      "creator": "doublezug",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=h49pediD_TA&t=1335s",
+      "text": "Before the announced changes they rate Restoration Shaman worse than its healing numbers suggest: tied to Chain Heal off Riptide, unable to burst heal, its totems covered by Enhancement in top raids. On their sheet the changes add about 30% raw healing (about 24% behind Restoration Druid), but they do not expect its place in raid comps to move much. Spreadsheet estimates."
+    },
+    {
+      "id": "pgw-paladin-retribution-2026-12-13",
+      "creator": "perfect-gaming-weather",
+      "spec": "paladin-retribution-dps",
+      "date": "2026-12-13",
+      "url": "https://www.youtube.com/watch?v=_XsVNrTqSe8&t=551s",
+      "text": "In their Dec 13 Paladin sims (MythicSim gear), the top Retribution builds tie at about 1,004 DPS on a two-minute boss and 1,171 on three targets, while the Shockadin hybrid (deep Holy for Holy Shock, no Unsealed Wrath) does about 2.5% more on that boss, 4.5% more over five minutes and 5.5% more on three targets. Sims, one gear set."
+    },
+    {
+      "id": "gga-rogue-assassination-2026-12-02",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-assassination-dps",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=5kpT-sdNdJ0&t=0s",
+      "text": "Short cut of their pre-raid rogue sims: Assassination wins on a single boss at about 996 DPS, so they would raid as Assassination on single-target bosses. Sims, not raid logs.",
+      "supersededBy": "gga-rogue-assassination-2026-12-07"
+    },
+    {
+      "id": "gga-rogue-combat-2026-12-02",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-combat-dps",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=5kpT-sdNdJ0&t=0s",
+      "text": "Short cut of their pre-raid rogue sims: Combat moves about 11% ahead of Assassination once there is a second target, so they would keep a Combat spec for anything with adds. Sims, not raid logs.",
+      "supersededBy": "gga-rogue-combat-2026-12-07"
+    },
+    {
+      "id": "gga-rogue-assassination-2026-12-01",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-assassination-dps",
+      "date": "2026-12-01",
+      "url": "https://www.youtube.com/watch?v=MtyUx1C94KY&t=63s",
+      "text": "Their pre-raid sims (pre-raid gear, full buffs) put Assassination top of the three rogue specs on a single boss at about 996 DPS, with Subtlety and Combat about 3.5% behind. They pick it for single-target bosses but advise keeping Combat as a second spec, since bleed- or poison-immune enemies hurt it. Sims, not raid logs.",
+      "supersededBy": "gga-rogue-assassination-2026-12-07"
+    },
+    {
+      "id": "gga-rogue-combat-2026-12-01",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-combat-dps",
+      "date": "2026-12-01",
+      "url": "https://www.youtube.com/watch?v=MtyUx1C94KY&t=101s",
+      "text": "In their pre-raid sims Combat sits about 3.5% behind Assassination on one boss but moves about 11% ahead with a second target, thanks to Blade Flurry, and stays about 10% ahead on five. Their pick for adds, cleave and trash. Sims, not raid logs.",
+      "supersededBy": "gga-rogue-combat-2026-12-07"
+    },
+    {
+      "id": "gga-rogue-subtlety-2026-12-01",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-01",
+      "url": "https://www.youtube.com/watch?v=MtyUx1C94KY&t=101s",
+      "text": "In their pre-raid sims Subtlety ties Combat about 3.5% behind Assassination on a single boss: not a bad spec, but never the top rogue spec in any fight they simmed. Sims, not raid logs.",
+      "supersededBy": "gga-rogue-subtlety-2026-12-05"
+    },
+    {
+      "id": "dz-druid-restoration-2026-12-02",
+      "creator": "doublezug",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=VzXWeh8ohbQ&t=972s",
+      "text": "Reading the stamina and mob-damage hotfix: Restoration Druid already does more than triple Holy Paladin's healing, and slower-moving health bars favour its heal-over-time style, so they expect the change to help it most before the raid. Opinion and spreadsheet.",
+      "supersededBy": "dz-druid-restoration-2026-12-13"
+    },
+    {
+      "id": "dz-priest-holy-2026-12-02",
+      "creator": "doublezug",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=VzXWeh8ohbQ&t=1155s",
+      "text": "Reading the stamina and mob-damage hotfix: Holy Priest is already far ahead of the weaker healers, about double Holy Paladin, and also gains from slower-moving health bars, though less than Restoration Druid. Opinion and spreadsheet.",
+      "supersededBy": "dz-priest-holy-2026-12-13"
+    },
+    {
+      "id": "dz-paladin-holy-2026-12-02",
+      "creator": "doublezug",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=VzXWeh8ohbQ&t=1002s",
+      "text": "Reading the stamina and mob-damage hotfix: Holy Paladin, already far behind on healing, loses the edge its quick spot heals had when health bars moved fast; they think it goes into the raid in an even worse state and needs buffs or a redesign. Opinion.",
+      "supersededBy": "dz-paladin-holy-2026-12-13"
+    },
+    {
+      "id": "dz-priest-discipline-2026-12-02",
+      "creator": "doublezug",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=VzXWeh8ohbQ&t=1185s",
+      "text": "Reading the stamina and mob-damage hotfix: Discipline Priest is in a poor state, and slower-moving health bars make its absorbs and focused tank healing worth less; they would rather see it buffed or redesigned than the top healers cut. Opinion.",
+      "supersededBy": "dz-priest-discipline-2026-12-13"
+    },
+    {
+      "id": "dz-shaman-restoration-2026-12-02",
+      "creator": "doublezug",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-02",
+      "url": "https://www.youtube.com/watch?v=VzXWeh8ohbQ&t=1245s",
+      "text": "Reading the stamina and mob-damage hotfix: Restoration Shaman is numerically not in too bad a state and, as a tank-healing profile, is little affected; its real problem is a playstyle they find poor. Opinion.",
+      "supersededBy": "dz-shaman-restoration-2026-12-13"
+    },
+    {
       "id": "riyani-druid-feral-tank-2026-12-09",
       "creator": "riyani",
       "spec": "druid-feral-tank",
@@ -355,7 +501,8 @@
       "spec": "paladin-retribution-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=757s",
-      "text": "Retribution scores 19 in their Dec 8 sim tier list, S tier and unchanged from Dec 5, with S in all four fights; it does more than Arms on short fights and less on long ones."
+      "text": "Retribution scores 19 in their Dec 8 sim tier list, S tier and unchanged from Dec 5, with S in all four fights; it does more than Arms on short fights and less on long ones.",
+      "supersededBy": "pgw-paladin-retribution-2026-12-13"
     },
     {
       "id": "pgw-warlock-demonology-2026-12-09",
@@ -521,7 +668,8 @@
       "spec": "shaman-restoration-healer",
       "date": "2026-12-13",
       "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=939s",
-      "text": "On their sheet Restoration Shaman gains a fair amount from the announced changes, to about 25% behind Restoration Druid from about 40%. They plan a separate look at the Shaman changes. Spreadsheet estimates."
+      "text": "On their sheet Restoration Shaman gains a fair amount from the announced changes, to about 25% behind Restoration Druid from about 40%. They plan a separate look at the Shaman changes. Spreadsheet estimates.",
+      "supersededBy": "dz-shaman-restoration-2026-12-13-changes"
     },
     {
       "id": "dz-druid-restoration-2026-12-12",
@@ -693,7 +841,8 @@
       "spec": "priest-holy-healer",
       "date": "2026-12-02",
       "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=95s",
-      "text": "Their level 60 dungeon healer list puts Holy Priest at the top of S, crediting Prayer of Mending as the strongest healer capstone: efficient and controllable. Dungeons only; their own play plus outside spreadsheets, and they say to play what you enjoy."
+      "text": "Their level 60 dungeon healer list puts Holy Priest at the top of S, crediting Prayer of Mending as the strongest healer capstone: efficient and controllable. Dungeons only; their own play plus outside spreadsheets, and they say to play what you enjoy.",
+      "supersededBy": "msz-priest-holy-2026-12-14"
     },
     {
       "id": "msz-druid-restoration-2026-12-02",
@@ -701,7 +850,8 @@
       "spec": "druid-restoration-healer",
       "date": "2026-12-02",
       "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=238s",
-      "text": "S tier for level 60 dungeons, just under Holy Priest: well balanced, efficient, with Innervate and flexible hybrid builds, and the most fun of the healers to them. They add that raid performance was still unknown."
+      "text": "S tier for level 60 dungeons, just under Holy Priest: well balanced, efficient, with Innervate and flexible hybrid builds, and the most fun of the healers to them. They add that raid performance was still unknown.",
+      "supersededBy": "msz-druid-restoration-2026-12-14"
     },
     {
       "id": "msz-shaman-restoration-2026-12-02",
@@ -709,7 +859,8 @@
       "spec": "shaman-restoration-healer",
       "date": "2026-12-02",
       "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=380s",
-      "text": "A tier for level 60 dungeons, with a clear gap below Holy Priest and Restoration Druid: mana trouble on reaching 60 and gameplay that can feel stale, offset by totems, interrupts and utility. They hope Chain Heal shines in stacked raid fights and admit that may be wishful."
+      "text": "A tier for level 60 dungeons, with a clear gap below Holy Priest and Restoration Druid: mana trouble on reaching 60 and gameplay that can feel stale, offset by totems, interrupts and utility. They hope Chain Heal shines in stacked raid fights and admit that may be wishful.",
+      "supersededBy": "msz-shaman-restoration-2026-12-14"
     },
     {
       "id": "msz-paladin-holy-2026-12-02",
@@ -717,7 +868,8 @@
       "spec": "paladin-holy-healer",
       "date": "2026-12-02",
       "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=614s",
-      "text": "B tier for level 60 dungeons: its group healing is expensive and needs setup, and it leans on Flash of Light. They think parts of the kit are poorly balanced, and that it could swap places with Restoration Shaman depending on the player."
+      "text": "B tier for level 60 dungeons: its group healing is expensive and needs setup, and it leans on Flash of Light. They think parts of the kit are poorly balanced, and that it could swap places with Restoration Shaman depending on the player.",
+      "supersededBy": "msz-paladin-holy-2026-12-14"
     },
     {
       "id": "msz-priest-discipline-2026-12-02",
@@ -725,7 +877,8 @@
       "spec": "priest-discipline-healer",
       "date": "2026-12-02",
       "url": "https://www.youtube.com/watch?v=gEIyAurR9_0&t=755s",
-      "text": "Left unranked in their dungeon healer list: in their few groups it seemed roughly level with the lower healers and short of Holy Priest or Restoration Druid, but they say their sample is too small to judge."
+      "text": "Left unranked in their dungeon healer list: in their few groups it seemed roughly level with the lower healers and short of Holy Priest or Restoration Druid, but they say their sample is too small to judge.",
+      "supersededBy": "msz-priest-discipline-2026-12-14"
     },
     {
       "id": "pgw-warrior-fury-2026-12-13",
@@ -952,6 +1105,15 @@
     }
   ],
   "seen": [
+    { "video": "kyaurzboGU8", "creator": "madskillzztv", "date": "2026-12-14", "outcome": "takes" },
+    { "video": "h49pediD_TA", "creator": "doublezug", "date": "2026-12-13", "outcome": "takes" },
+    { "video": "_XsVNrTqSe8", "creator": "perfect-gaming-weather", "date": "2026-12-13", "outcome": "takes" },
+    { "video": "5kpT-sdNdJ0", "creator": "good-game-azeroth", "date": "2026-12-02", "outcome": "takes" },
+    { "video": "VzXWeh8ohbQ", "creator": "doublezug", "date": "2026-12-02", "outcome": "takes" },
+    { "video": "MtyUx1C94KY", "creator": "good-game-azeroth", "date": "2026-12-01", "outcome": "takes" },
+    { "video": "9roIZpVwvMA", "creator": "perfect-gaming-weather", "date": "2026-12-01", "outcome": "none" },
+    { "video": "hdn8ha6-ahI", "creator": "perfect-gaming-weather", "date": "2026-12-01", "outcome": "none" },
+    { "video": "BmabsA63iMI", "creator": "perfect-gaming-weather", "date": "2026-12-01", "outcome": "none" },
     { "video": "fQGXP43zqlw", "creator": "perfect-gaming-weather", "date": "2026-12-13", "outcome": "takes" },
     { "video": "78GI7e_CpRs", "creator": "madskillzztv", "date": "2026-12-13", "outcome": "stream" },
     { "video": "LyW6Rp7KEyk", "creator": "doublezug", "date": "2026-12-13", "outcome": "takes" },
