@@ -2,9 +2,23 @@
    pre-raid ratings anticipate later editorial consensus, never combat performance.
    Read only the two dated cuts. Today's roster supplies identities, never letters. */
 import { baselineFrom } from "./changes.mjs";
-import { consensusFor } from "./normalize.mjs";
+import { consensusFor, matchesRating } from "./normalize.mjs";
 
 const dayAfter = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
+
+// Check the checkpoint itself, never current snapshots or carried-forward votes.
+// A publisher may omit a spec, but the read must explicitly record its null row.
+function completeCheckpoint(specs, outlets, scales, read) {
+  const pages = outlets.flatMap(o => o.pages.map(p => ({ source: o.id, role: p.role, scale: o.scale })));
+  if (read.pages?.length !== pages.length) return false;
+  return pages.every(({ source, role, scale }) => {
+    if (!read.pages.some(p => p.source === source && p.role === role)) return false;
+    const roster = specs.filter(s => s.role === role);
+    const rows = read.ratings.filter(r => r.source === source && r.role === role);
+    return rows.length === roster.length && roster.every(s => rows.some(r =>
+      matchesRating(s, r) && (r.tier === null || scales.scales[scale].tiers.includes(r.tier))));
+  });
+}
 
 function observed(specs, outlets, scales, read) {
   const rows = new Map();
@@ -40,6 +54,7 @@ export function raidBenchmark({ specs, sources, scales, reads = [] }, today) {
     const target = reads.find(r => r.readOn === date);
     const result = { days, date, status: date >= today ? "pending" : "missing" };
     if (date > today || !target?.ratings.length) return result;
+    if (!completeCheckpoint(specs, outlets, scales, target)) return { ...result, status: "partial" };
     const end = observed(specs, outlets, scales, target);
     const consensus = empty(), comparisons = [];
     for (const [id, before] of start) {
@@ -73,7 +88,7 @@ export function benchmarkLines(data, today) {
     const label = `- Raid +${c.days} (${c.date} UTC)`;
     if (c.status !== "observed") {
       lines.push(`${label} — ${{ pending: "pending", missing: "no rating read on file",
-        insufficient: "insufficient comparable ratings" }[c.status]}.`);
+        partial: "incomplete tier read, ungraded", insufficient: "insufficient comparable ratings" }[c.status]}.`);
       continue;
     }
     lines.push(`${label} — pre-raid consensus matched ${hits(c.consensus)}.`);
