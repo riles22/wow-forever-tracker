@@ -1,10 +1,10 @@
 /* Day-specific review evidence. Ratings, logs and the creator queue are independent.
-   A pending PR contributes a bounded data file only. Never load or run its code. */
+   A pending PR contributes bounded JSON only. Never load or run its code. */
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { applyRatings } from "./apply-ratings.mjs";
-import { WCL_ROLES } from "./warcraftlogs.mjs";
+import { validateWarcraftLogs, WCL_ROLES } from "./warcraftlogs.mjs";
 
 const fields = (obj, keys) => obj && typeof obj === "object" && !Array.isArray(obj) &&
   keys.length === Object.keys(obj).length && keys.every(key => Object.hasOwn(obj, key));
@@ -17,10 +17,10 @@ const totals = data => ({
   creators: data.creators?.creators.filter(c => c.approved && c.channelId).length ?? 0
 });
 
-function readReceipt(path) {
+function readReceipt(path, limit = 4096) {
   try {
     const info = lstatSync(path);
-    if (info.isFile() && info.size <= 4096) return JSON.parse(readFileSync(path, "utf8"));
+    if (info.isFile() && info.size <= limit) return JSON.parse(readFileSync(path, "utf8"));
   } catch { /* Do not echo fragments from invalid input into workflow output. */ }
   throw Error("Unreadable review receipt. Expected a small JSON file.");
 }
@@ -94,6 +94,36 @@ export function recordReview(root, data, now, wclChecked) {
 }
 
 const complete = part => part?.total > 0 && part.checked === part.total && (!part.outcome || part.outcome === "complete");
+export const EVIDENCE_LIMIT = 64 * 1024;
+// Only fixed, day-specific paths from trusted code. A full count needs the underlying batch.
+export function evidenceFiles(receipt, day) {
+  return {
+    ...(complete(receipt.tiers) && { read: `reads/${day}.json`, sources: "sources.json", specs: "specs.json" }),
+    ...(complete(receipt.wcl) && { logs: "warcraftlogs.json" })
+  };
+}
+
+function pendingReceipt(path, data, now) {
+  const receipt = checkReceipt(readReceipt(path), data, now);
+  const today = now.slice(0, 10);
+  const files = evidenceFiles(receipt, today);
+  const load = name => readReceipt(join(dirname(path), "..", name), EVIDENCE_LIMIT);
+  if (files.read) {
+    const read = load(files.read);
+    const result = applyRatings(data, read, { today });
+    if (read.readOn !== today || read.pages?.length !== receipt.tiers.total || result.errors.length ||
+        !isDeepStrictEqual(result.data.sources, load(files.sources)) || !isDeepStrictEqual(result.data.specs, load(files.specs)))
+      throw Error("Pending tier coverage differs from the dated read or applied data.");
+  }
+  if (files.logs) {
+    const logs = load(files.logs), errors = [];
+    validateWarcraftLogs(logs, data.specs, errors, today);
+    if (logs?.read?.on !== today || errors.length || !isDeepStrictEqual(logs.raids, data.warcraftlogs.raids))
+      throw Error("Pending Warcraft Logs coverage differs from the dated batch.");
+  }
+  return receipt;
+}
+
 const coverage = part => part ? `${part.checked}/${part.total}` : "no scan";
 export function scanLine(scan) {
   return scan ? `${coverage(scan)} feeds checked at ${scan.checkedAt} — ${scan.outcome}, ${scan.pending} queued at scan time`
@@ -102,7 +132,7 @@ export function scanLine(scan) {
 
 export function watchReview(root, data, now, pendingPath) {
   const main = currentReview(root, data, now);
-  const pending = pendingPath && checkReceipt(readReceipt(pendingPath), data, now);
+  const pending = pendingPath && pendingReceipt(pendingPath, data, now);
   const lines = [`### Forever morning review for ${now.slice(0, 10)} UTC`];
   let ok = true;
   for (const [key, name] of [["tiers", "Tier lists"], ["wcl", "Warcraft Logs"], ["creators", "Creator scan"]]) {
