@@ -104,21 +104,52 @@ test("the scheduled check reports pending work, rejects untrusted text and avoid
   const repo = "example/forever", project = { full_name: repo };
   const pr = { number: 17, state: "open", base: { ref: "main", repo: project },
     head: { ref: "claude/creator-watch", sha: "a".repeat(40), repo: project } };
-  let body = readFileSync(branch.receipt);
-  const get = async url => ({ ok: true, json: async () => url.includes("/pulls?") ? [pr] : {
-    type: "file", path: "data/reviews/" + today + ".json", encoding: "base64",
-    size: body.length, content: body.toString("base64")
-  } });
+  const files = new Map(), requests = [];
+  const get = async url => {
+    if (url.includes("/pulls?")) return { ok: true, json: async () => [pr] };
+    requests.push(url);
+    const path = new URL(url).pathname.split("/contents/")[1];
+    const body = files.has(path) ? files.get(path) : readFileSync(join(branch.root, path));
+    if (!body) return { ok: false, status: 404 };
+    return { ok: true, json: async () => ({
+      type: "file", path, encoding: "base64", size: body.length, content: body.toString("base64")
+    }) };
+  };
   const request = { repo, now, get, root: main.root };
   const report = await checkMorning(request);
   assert.equal(report.ok, true);
   assert.equal(report.text.match(/pending review/g).length, 3);
   assert.match(report.text, /example\/forever\/pull\/17/);
-  body = Buffer.from('{"note":"untrusted string"}');
+  const record = `data/reads/${today}.json`;
+  assert.deepEqual(requests, [`data/reviews/${today}.json`, record, "data/sources.json", "data/specs.json",
+    "data/warcraftlogs.json"].map(name => `https://api.github.com/repos/${repo}/contents/${name}?ref=${pr.head.sha}`));
+  const late = await checkMorning({ ...request, now: "2099-01-02T09:00:00.000Z", scheduled: true });
+  assert.deepEqual(late, report);
+  files.set(`data/reviews/${today}.json`, Buffer.from('{"note":"untrusted string"}'));
   const invalid = await checkMorning(request);
   assert.equal(invalid.ok, false);
   assert.doesNotMatch(invalid.text, /untrusted string/);
   assert.match(invalid.text, /Could not verify/);
+  files.clear();
+  const read = json(branch.record);
+  const { specs, sources, warcraftlogs } = loadData(branch.dir);
+  specs[0].ratings.wowhead = specs[0].ratings.wowhead === "A" ? "B" : "A";
+  sources.sources[0].pages[0].snapshot = "2098-12-31";
+  for (const [path, value] of [
+    [record, null], [record, { ...read, readOn: "2098-12-31" }],
+    [record, { ...read, pages: read.pages.slice(1), ratings: read.ratings.filter(r =>
+      r.source !== read.pages[0].source || r.role !== read.pages[0].role) }],
+    [record, { ...read, ratings: read.ratings.slice(1) }], [record, "x".repeat(65537)],
+    ["data/specs.json", specs], ["data/sources.json", sources],
+    ["data/warcraftlogs.json", { ...warcraftlogs, medians: warcraftlogs.medians.slice(1) }],
+    ["data/warcraftlogs.json", { ...warcraftlogs, read: { ...warcraftlogs.read, on: "2098-12-31" } }]
+  ]) {
+    files.set(path, value && Buffer.from(JSON.stringify(value)));
+    const failed = await checkMorning(request);
+    assert.equal(failed.ok, false, path);
+    assert.match(failed.text, /Could not verify pending coverage/);
+    files.clear();
+  }
   const merged = await checkMorning({ ...request, root: branch.root, get: null });
   assert.equal(merged.ok, true);
   assert.equal(merged.text.match(/verified on main/g).length, 3);

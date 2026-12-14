@@ -18,7 +18,7 @@ test("check the previous review after a delayed UTC midnight start, but manual r
   assert.equal(reviewDate("2026-12-14T01:50:00Z", false), "2026-12-14");
 });
 
-test("only read a receipt from the pinned head of the same repository's open morning PR", async () => {
+test("read evidence only from the pinned head of the same repository's open morning PR", async () => {
   for (const other of [{ state: "closed" }, { head: { ...pr.head, repo: { full_name: "other/tracker" } } },
     { base: { ...pr.base, ref: "other" } }, { head: { ...pr.head, ref: "other" } }]) {
     const urls = [];
@@ -33,7 +33,7 @@ test("only read a receipt from the pinned head of the same repository's open mor
     urls.push(url);
     return response(urls.length === 1 ? [pr] : file);
   });
-  assert.deepEqual(result, { number: 27, bytes: Buffer.from("{}") });
+  assert.deepEqual(result, { number: 27, bytes: Buffer.from("{}"), evidence: {} });
   assert.deepEqual(urls, [
     "https://api.github.com/repos/example/tracker/pulls?state=open&base=main&head=example%3Aclaude%2Fcreator-watch",
     "https://api.github.com/repos/example/tracker/contents/" + file.path + "?ref=" + pr.head.sha

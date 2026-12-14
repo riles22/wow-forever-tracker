@@ -87,10 +87,11 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   Only `creators:review -- --collect` writes a local scan result. Never commit scratch.
 - `node src/daily-status.mjs --watch` checks the local records for the UTC day.
   The scheduled check at 20:37 UTC runs `src/check-morning.mjs` from trusted
-  main code. It checks main first. If needed, it reads only the day's small
-  JSON record from the exact head of an open same-repository
-  `claude/creator-watch` pull request into main. Complete proposed checks
-  count as pending review. Missing, partial, paused and
+  main code. It checks main first. If needed, it reads bounded JSON from the
+  exact head of an open same-repository `claude/creator-watch` pull request.
+  Full tier counts must replay from the day's read into the submitted sources
+  and grades. Full log counts require the day's validated Warcraft Logs batch.
+  Complete proposed checks count as pending review. Missing, partial, paused and
   unverifiable checks fail the job. Inspect its summary, recover missing reads
   on the branch, then rerun the check manually. A late scheduled run starting
   before noon UTC checks the preceding day. Manual runs check the current UTC day.
@@ -472,7 +473,9 @@ unlock (UTC). Each end needs at least two votes for the spec, all observed that
 day. Compare each publisher with the starting consensus on identical specs.
 Main letters ignore a plus and exact grades keep it. The same publishers can
 contribute at both ends, so this measures agreement with later lists. A missing
-checkpoint stays ungraded. No benchmark input changes live scores.
+or partial checkpoint stays ungraded. Each configured page needs its own rows
+for every spec in its role, including explicit omissions. No benchmark input
+changes live scores.
 
 ## The page (rebuilt 2026-12-07 as a sibling of the retail tracker)
 

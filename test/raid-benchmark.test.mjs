@@ -7,10 +7,12 @@ import { dailyStatus } from "../src/daily-status.mjs";
 function sample() {
   const data = loadData();
   const specs = data.specs.filter(s => s.role === "DPS").slice(0, 2);
+  for (const source of data.sources.sources) source.pages = source.pages.filter(p => p.role === "DPS");
+  const pages = data.sources.sources.map(o => ({ source: o.id, role: "DPS" }));
   const read = (readOn, grades) => ({
-    readOn,
-    ratings: grades.flatMap((votes, i) => Object.entries(votes).map(([source, tier]) => ({
-      spec: specs[i].spec, class: specs[i].class, role: "DPS", source, tier
+    readOn, pages: grades.length ? pages : [],
+    ratings: grades.flatMap((votes, i) => pages.map(({ source }) => ({
+      spec: specs[i].spec, class: specs[i].class, role: "DPS", source, tier: votes[source] ?? null
     })))
   });
   data.sources.raids = { unlock: "2026-12-09" };
@@ -54,6 +56,31 @@ test("future, missing, adjacent and patch-only reads never substitute for a chec
   assert.equal(raidBenchmark(data, "2026-12-23").checkpoints[0].status, "pending");
   assert.equal(raidBenchmark(data, "2026-12-24").checkpoints[0].status, "missing");
   assert.equal(raidBenchmark({ ...data, reads: [] }, "2026-12-24"), null);
+});
+
+test("only complete dated reads can grade either raid checkpoint", () => {
+  const data = loadData();
+  const pages = data.sources.sources.flatMap(o => o.pages.map(({ role }) => ({ source: o.id, role })));
+  const full = { pages, ratings: pages.flatMap(({ source, role }) => data.specs.filter(s => s.role === role)
+    .map(s => ({ source, role, spec: s.spec, class: s.class, tier: s.ratings[source] ?? null }))) };
+  const dates = ["2026-12-23", "2027-01-06"];
+  const check = read => {
+    const reads = [...data.reads.filter(r => r.readOn < dates[0]), ...dates.map(readOn => ({ ...read, readOn }))];
+    const fixture = { ...data, reads };
+    const results = raidBenchmark(fixture, "2027-01-07").checkpoints;
+    if (read === full) return assert.deepEqual(results.map(c => c.status), ["observed", "observed"]);
+    for (const c of results) {
+      assert.equal(c.status, "partial");
+      assert.equal(c.consensus, undefined);
+    }
+    assert.equal(benchmarkLines(fixture, "2027-01-07").filter(line => line.includes("ungraded")).length, 2);
+  };
+  check(full);
+  check({ ...full, pages: full.pages.slice(1), ratings: full.ratings.filter(r =>
+    r.source !== full.pages[0].source || r.role !== full.pages[0].role) });
+  check({ ...full, pages: [full.pages[1], ...full.pages.slice(1)] });
+  check({ ...full, ratings: full.ratings.slice(1) });
+  check({ ...full, ratings: [full.ratings[1], ...full.ratings.slice(1)] });
 });
 
 test("the regular status report includes the benchmark without modifying rankings", () => {

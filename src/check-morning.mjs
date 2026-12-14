@@ -1,11 +1,12 @@
 /* Read-only check from main. A same-repository pull request can supply
-   a small receipt for review, never scripts, Markdown or an API address. */
-import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+   bounded JSON evidence for review, never scripts, Markdown or an API address. */
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "./load.mjs";
 import { statusCommand } from "./daily-status.mjs";
+import { EVIDENCE_LIMIT, evidenceFiles } from "./daily-review.mjs";
 
 export function reviewDate(now, scheduled) {
   // A delayed evening job can start after midnight UTC, before the next desktop run.
@@ -27,17 +28,27 @@ export async function pendingReview(repo, day, get) {
   if (!pr) return {};
   if (!/^[a-f0-9]{40}$/.test(pr.head.sha) || !Number.isSafeInteger(pr.number) || pr.number < 1)
     throw Error("Invalid review identity.");
-  const name = `data/reviews/${day}.json`;
-  const response = await get(`${base}/contents/${name}?ref=${pr.head.sha}`);
-  if (response.status === 404) return { number: pr.number };
-  if (!response.ok) throw Error("Could not inspect the pending receipt.");
-  const file = await response.json();
-  if (file.type !== "file" || file.path !== name || file.encoding !== "base64" ||
-      typeof file.content !== "string" || file.content.length > 6000 || file.target || file.submodule_git_url)
-    throw Error("Unexpected pending receipt.");
-  const bytes = Buffer.from(file.content, "base64");
-  if (bytes.length !== file.size || bytes.length > 4096) throw Error("Unexpected receipt size.");
-  return { number: pr.number, bytes };
+  async function read(name, limit) {
+    const response = await get(`${base}/contents/data/${name}?ref=${pr.head.sha}`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw Error("Could not inspect pending evidence.");
+    const file = await response.json();
+    // Allow for line-wrapped base64, then enforce the exact byte limit after decoding.
+    if (file.type !== "file" || file.path !== "data/" + name || file.encoding !== "base64" ||
+        typeof file.content !== "string" || file.content.length > limit * 1.5 || file.target || file.submodule_git_url)
+      throw Error("Unexpected pending evidence.");
+    const bytes = Buffer.from(file.content, "base64");
+    if (bytes.length !== file.size || bytes.length > limit) throw Error("Unexpected evidence size.");
+    return bytes;
+  }
+  const bytes = await read(`reviews/${day}.json`, 4096);
+  if (!bytes) return { number: pr.number };
+  const evidence = {};
+  for (const name of Object.values(evidenceFiles(JSON.parse(bytes), day))) {
+    evidence[name] = await read(name, EVIDENCE_LIMIT);
+    if (!evidence[name]) throw Error("Missing pending evidence.");
+  }
+  return { number: pr.number, bytes, evidence };
 }
 
 export async function checkMorning({ repo, now, scheduled, get, root = ROOT }) {
@@ -47,16 +58,19 @@ export async function checkMorning({ repo, now, scheduled, get, root = ROOT }) {
   if (main.ok) return main;
   const dir = mkdtempSync(join(tmpdir(), "morning-review-"));
   try {
-    const { number, bytes } = await pendingReview(repo, day, get);
+    const { number, bytes, evidence } = await pendingReview(repo, day, get);
     if (!number) return { ok: false, text: main.text + "\n\nNo open morning review." };
     const link = `[Review #${number}](https://github.com/${repo}/pull/${number})`;
     if (!bytes) return { ok: false, text: main.text + `\n\n${link} has no receipt for ${day}.` };
-    const path = join(dir, "pending.json");
+    mkdirSync(join(dir, "reviews"));
+    mkdirSync(join(dir, "reads"));
+    const path = join(dir, "reviews", day + ".json");
     writeFileSync(path, bytes, { flag: "wx" });
+    for (const [name, body] of Object.entries(evidence)) writeFileSync(join(dir, name), body, { flag: "wx" });
     const result = statusCommand([...args, "--pending", path], root, now);
     return { ok: result.ok, text: result.text + `\n\n${link} is awaiting review.` };
   } catch {
-    return { ok: false, text: main.text + "\n\nCould not verify pending coverage. Check the pull request and its dated receipt." };
+    return { ok: false, text: main.text + "\n\nCould not verify pending coverage. Check the dated receipt, applied tier read and log batch." };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
