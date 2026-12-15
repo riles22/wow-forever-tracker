@@ -12,9 +12,11 @@ const pr = {
 const response = (body, status = 200) => ({ ok: status === 200, status, json: async () => body });
 const file = { type: "file", path: "data/reviews/" + day + ".json", size: 2, content: "e30=", encoding: "base64" };
 
-test("check the previous review after a delayed UTC midnight start, but manual runs check today", () => {
+test("scheduled runs check the last 20:37 UTC deadline, while manual runs check today", () => {
   assert.equal(reviewDate(day + "T20:37:00Z", true), day);
   assert.equal(reviewDate("2026-12-14T01:50:00Z", true), day);
+  assert.equal(reviewDate("2026-12-15T15:06:24Z", true), "2026-12-14");
+  assert.equal(reviewDate("2027-01-01T20:36:59Z", true), "2026-12-31");
   assert.equal(reviewDate("2026-12-14T01:50:00Z", false), "2026-12-14");
 });
 

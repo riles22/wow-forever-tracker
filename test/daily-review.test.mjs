@@ -123,7 +123,7 @@ test("the scheduled check reports pending work, rejects untrusted text and avoid
   const record = `data/reads/${today}.json`;
   assert.deepEqual(requests, [`data/reviews/${today}.json`, record, "data/sources.json", "data/specs.json",
     "data/warcraftlogs.json"].map(name => `https://api.github.com/repos/${repo}/contents/${name}?ref=${pr.head.sha}`));
-  const late = await checkMorning({ ...request, now: "2099-01-02T09:00:00.000Z", scheduled: true });
+  const late = await checkMorning({ ...request, now: "2099-01-02T15:06:24.000Z", scheduled: true });
   assert.deepEqual(late, report);
   files.set(`data/reviews/${today}.json`, Buffer.from('{"note":"untrusted string"}'));
   const invalid = await checkMorning(request);
@@ -153,6 +153,8 @@ test("the scheduled check reports pending work, rejects untrusted text and avoid
   const merged = await checkMorning({ ...request, root: branch.root, get: null });
   assert.equal(merged.ok, true);
   assert.equal(merged.text.match(/verified on main/g).length, 3);
+  // Today's merge already replaced yesterday's snapshots before the next deadline.
+  assert.deepEqual(await checkMorning({ ...request, root: branch.root, get: null, scheduled: true }), merged);
 });
 
 test("partial and paused scans are visible even with zero new videos", async t => {
