@@ -1,6 +1,6 @@
 /* Read-only check from main. A same-repository pull request can supply
    bounded JSON evidence for review, never scripts, Markdown or an API address. */
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,9 +9,9 @@ import { statusCommand } from "./daily-status.mjs";
 import { EVIDENCE_LIMIT, evidenceFiles } from "./daily-review.mjs";
 
 export function reviewDate(now, scheduled) {
-  // A delayed evening job can start after midnight UTC, before the next desktop run.
+  // Use the last deadline in morning-review.yml even if Actions starts hours late.
   const time = new Date(now);
-  if (scheduled && time.getUTCHours() < 12) time.setUTCDate(time.getUTCDate() - 1);
+  if (scheduled && time.toISOString().slice(11, 16) < "20:37") time.setUTCDate(time.getUTCDate() - 1);
   return time.toISOString().slice(0, 10);
 }
 
@@ -52,7 +52,10 @@ export async function pendingReview(repo, day, get) {
 }
 
 export async function checkMorning({ repo, now, scheduled, get, root = ROOT }) {
-  const day = reviewDate(now, scheduled);
+  // A newer merge replaces the snapshots needed to verify yesterday's receipt.
+  const today = now.slice(0, 10);
+  const day = scheduled && existsSync(join(root, "data", "reviews", today + ".json"))
+    ? today : reviewDate(now, scheduled);
   const args = ["--watch", "--today", day];
   const main = statusCommand(args, root, now);
   if (main.ok) return main;

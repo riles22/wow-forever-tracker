@@ -93,8 +93,9 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   and grades. Full log counts require the day's validated Warcraft Logs batch.
   Complete proposed checks count as pending review. Missing, partial, paused and
   unverifiable checks fail the job. Inspect its summary, recover missing reads
-  on the branch, then rerun the check manually. A late scheduled run starting
-  before noon UTC checks the preceding day. Manual runs check the current UTC day.
+  on the branch, then run the check manually. Scheduled runs check the most
+  recent 20:37 UTC deadline. If today's review has already merged, check its
+  newer snapshots instead. Manual runs check the current UTC day.
   This is independent of the earlier hotfix job and has no publishing permission.
 - `node src/recover-read.mjs --plan` lists each tier page still due today and checks
   the Warcraft Logs batch independently. On the morning review branch, preview
