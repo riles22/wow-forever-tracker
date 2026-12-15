@@ -56,3 +56,7 @@
 - 2026-12-14 (morning scheduled run): all eleven lists read in Brave, 1 letter moved:
   Archon DPS Arms Warrior B back to C (it rose the day before; Archon's 14-day window
   churns). Archon rebuilt 2026-12-14T12:00Z; every other page date unchanged. Patch 1.60.1.
+- 2026-12-15 (morning scheduled run): all eleven lists read in Brave, 5 letters moved, all
+  Archon DPS: Assassination Rogue A to S; Survival Hunter, Marksmanship Hunter and Elemental
+  Shaman B to A; Arms Warrior C to B (its third flip in three days). No consensus grade
+  moved. Archon rebuilt 2026-12-15T12:00Z; every other page date unchanged. Patch 1.60.1.

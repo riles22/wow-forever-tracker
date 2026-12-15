@@ -3,6 +3,29 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-15: no new take, one Mage hotfix summarised, tier read moved 5 letters
+
+Scheduled run. Seven feeds polled, all seven answered; 1 queued, 0 read, 0 deferred.
+
+- **Videos (0 read):** `ThKdD_jwWyk` (Riyani) was a live stream in progress when checked,
+  so it stays out of `seen`. No take added.
+- **Hotfixes:** 25 posts read; the one unsummarised scope, Mage on 2026-12-14 (post 25), now
+  has a summary, direction `down`, and a day note. `reach`: Frost Mage only, because the
+  line is about Winter's Chill, which timesaver.gg's Forever Mage calculator (read in Brave
+  that day) lists in the Frost tree at 25 points.
+- **Open bugs:** the five open bugs held against 2026-12-14 (whole post read): nothing about
+  any of them, none fixed. They had already been held against every earlier day from their own
+  reports through 2026-12-11. `scan.hotfixesThrough` and each `hotfixesChecked` moved to
+  2026-12-14.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+  5 letters moved, all Archon DPS: Assassination Rogue A to S; Survival Hunter, Marksmanship
+  Hunter and Elemental Shaman B to A; Arms Warrior C to B. No consensus grade moved. Archon
+  rebuilt 12-15 from 606,791 DPS and 196,578 healer parses. Patch 1.60.1. Warcraft Logs: all
+  six pages read, all 75 rows changed (largest move Arms Warrior in Hyjal Summit, 53.78 to
+  55.87). No page skipped.
+- **Archon watch:** the home page links the same four lists as on 12-14. All 28 build paths
+  match `ARCHON_SLUGS` and `ARCHON_VIEW`.
+
 ## 2026-12-14: 17 takes (7 live), tier read moved 1 letter
 
 Scheduled run. Seven feeds polled, all seven answered; 9 queued, all 9 taken (none
