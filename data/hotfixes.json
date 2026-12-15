@@ -5,6 +5,9 @@
     "url": "https://us.forums.blizzard.com/en/wow/t/2403040"
   },
   "days": [
+    { "date": "2026-12-14", "post": 25, "version": 1, "general": 0, "scopes": [
+      { "class": "Mage", "lines": 1 }
+    ] },
     { "date": "2026-12-11", "post": 24, "version": 1, "general": 0, "note": "Blizzard frames the class lines as a leveling change: lower ranks of absorb spells and Drain Life get stronger to match higher player health, with the top ranks, and so level 60 power, left alone. The rest of the post eases one Hyjal Summit boss and makes raid consumables cheaper and longer-lasting.", "scopes": [
       { "class": "Mage", "lines": 3, "summary": "Lower ranks of Ice Barrier, Mana Shield, Fire Ward and Frost Ward absorb more (7 to 30% by rank); the top rank of each is unchanged, so this helps leveling and does not change a level 60 Mage.", "direction": "up", "summaryVersion": 1 },
       { "class": "Priest", "lines": 1, "summary": "Lower ranks of Power Word: Shield absorb more (7 to 30% by rank); the top rank is unchanged, so this helps leveling and does not change a level 60 Priest.", "direction": "up", "summaryVersion": 1 },
