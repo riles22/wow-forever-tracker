@@ -1362,8 +1362,10 @@ test("no spec name breaks mid-word, and no outlet letter drops a line beside mov
       sources: { [p.sources.at(-1).id]: { from: "B", to: "A", dir: "up" } }, rank: null, reason: "" };
   }
   PAGES["/moves"] = pageOf(p);
-  for (const viewport of [{ width: 860, height: 900 }, PHONE]) {
-    const o = await open({ path: "moves", viewport, touch: true });
+  // The runner and this PC fall back to different fonts, so both also try a wide one.
+  PAGES["/moves-wide"] = PAGES["/moves"].replace("</head>", "<style>:root { --body: Verdana, 'DejaVu Sans', sans-serif !important; }</style></head>");
+  for (const [path, viewport] of [["moves", 860], ["moves-wide", 860], ["moves-wide", 899], ["moves", 375], ["moves-wide", 375]].map(([a, w]) => [a, { width: w, height: 900 }])) {
+    const o = await open({ path, viewport, touch: true });
     try {
       const bad = await o.page.evaluate(() => [...document.querySelectorAll(".row")].flatMap(row => {
         const name = row.querySelector(".spec-txt"), lines = el => new Set([...el].map(r => Math.round(r.top / 10))).size;
@@ -1373,7 +1375,7 @@ test("no spec name breaks mid-word, and no outlet letter drops a line beside mov
           : lines([...row.querySelectorAll(".metaline > *")].map(x => x.getBoundingClientRect()));
         return [...(lines(range.getClientRects()) > 1 ? [word + " broke"] : []), ...(letters > 1 ? [word + " letters wrapped"] : [])];
       }));
-      assert.deepEqual(bad, [], "at " + viewport.width);
+      assert.deepEqual(bad, [], path + " at " + viewport.width);
     } finally { await o.ctx.close(); }
   }
 });

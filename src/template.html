@@ -606,8 +606,12 @@ p.fine { margin-top: 18px; }
 @media (pointer: coarse) and (min-width: 860px) and (max-width: 1019px) {
   .head, .row { grid-template-columns: 64px minmax(0, 1fr) 64px 124px repeat(var(--nsrc, 3), 78px) 84px; }
 }
-/* The narrowest table on a touch screen: the longest names broke mid-word. */
-@media (pointer: coarse) and (min-width: 860px) and (max-width: 889px) { .spec-txt { font-size: 12px; } }
+/* The narrowest table on a touch screen: the longest names broke mid-word. The bar repeats
+   the score beside it, so its room goes to the name. */
+@media (pointer: coarse) and (min-width: 860px) and (max-width: 899px) {
+  .head, .row { grid-template-columns: 64px minmax(0, 1fr) 64px 92px repeat(var(--nsrc, 3), 78px) 84px; }
+  .row .ovbar { display: none; }
+}
 @media (pointer: coarse) {
   .gameswitch > a { min-height: 40px; }
   .hsort { min-height: 44px; }
