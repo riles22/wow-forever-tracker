@@ -3,6 +3,34 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-16: 14 takes, six hotfix scopes summarised, tier read moved 1 letter
+
+Scheduled run. Seven feeds polled, all seven answered; 5 queued, none deferred, and all 4
+captions downloaded with no rate limit.
+
+- **Videos (5), by outcome:** `takes` 4 (`dSMseCbwpkU`, `7lHT9JPczEg` Perfect Gaming Weather;
+  `G7GwGck2jn8`, `e-ecaCIezD0` Good Game Azeroth); `stream` 1 (`ThKdD_jwWyk` Riyani, live
+  during the 12-15 run, now a recording over 60 minutes).
+- **Takes added (14, all live, 6 older ones superseded):** Perfect Gaming Weather 4 (Arms and
+  Fury re-simmed after the 12-15 tuning; Enhancement and Elemental from their Shaman build
+  sims); Good Game Azeroth 10 (Survival, Subtlety, Enhancement, Fury and Arms in week-one logs
+  against the sims; the five healers in week-one logs, from before the 12-15 buffs).
+- **Hotfixes:** 26 posts read, no change to the machine fields. The six scopes of 2026-12-15
+  (post 26) now have summaries, all `up`, and the day has a note. `reach`, with trees read in
+  timesaver.gg's Forever calculator that day: Paladin to Holy, Priest to Discipline, Shaman to
+  Restoration (every talent named sits in that tree). Arms and Fury scopes reach both Arms and
+  Fury: published Fury builds take Spearing Strike and Arms builds take Enrage.
+- **Open bugs:** the five open bugs held against 2026-12-15 (whole post read): nothing about
+  any of them, none fixed. They had already been held against every earlier day from their own
+  reports through 2026-12-14. `scan.hotfixesThrough` and each `hotfixesChecked` moved to
+  2026-12-15.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+  1 letter moved: Archon DPS Enhancement Shaman A to S. Archon rebuilt 12-16 from 781,679 DPS
+  and 252,526 healer parses. Patch 1.60.1. Warcraft Logs: all six pages read, all 75 rows
+  changed (largest move Discipline Priest in Barrow Deeps, 48.83 to 57.72). No page skipped.
+- **Archon watch:** the home page links the same four lists as on 12-15. All 28 build paths
+  match `ARCHON_SLUGS` and `ARCHON_VIEW`.
+
 ## 2026-12-15: no new take, one Mage hotfix summarised, tier read moved 5 letters
 
 Scheduled run. Seven feeds polled, all seven answered; 1 queued, 0 read, 0 deferred.
