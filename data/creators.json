@@ -77,6 +77,118 @@
   ],
   "takes": [
     {
+      "id": "pgw-warrior-arms-2026-12-16",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-arms-dps",
+      "date": "2026-12-16",
+      "url": "https://www.youtube.com/watch?v=dSMseCbwpkU&t=708s",
+      "text": "Re-simmed after the Dec 15 Warrior tuning, Arms gains the most and now leads the class on a single boss: about 1,100 DPS over two minutes, roughly 4% ahead of the best dual-wield Fury build and about 15% ahead of two-handed Fury on the same gear. On three targets it ties dual-wield Fury. Sims in a pre-raid gear set, not raid logs."
+    },
+    {
+      "id": "pgw-warrior-fury-2026-12-16",
+      "creator": "perfect-gaming-weather",
+      "spec": "warrior-fury-dps",
+      "date": "2026-12-16",
+      "url": "https://www.youtube.com/watch?v=dSMseCbwpkU&t=708s",
+      "text": "After the Dec 15 Warrior tuning their sims put the best dual-wield Fury builds at about 1,060 DPS on a two-minute boss, now about 4% behind Arms, and level with it on three targets at about 1,340. Two-handed Fury trails on one boss at about 960. Sims in a pre-raid gear set, not raid logs."
+    },
+    {
+      "id": "pgw-shaman-enhancement-2026-12-16",
+      "creator": "perfect-gaming-weather",
+      "spec": "shaman-enhancement-dps",
+      "date": "2026-12-16",
+      "url": "https://www.youtube.com/watch?v=7lHT9JPczEg&t=743s",
+      "text": "In their Dec 14 sims of 17 published Shaman builds, the top Enhancement build does about 1,087 DPS on a two-minute boss, about 30% ahead of the best Elemental build there and 22% ahead over five minutes. On three targets Elemental edges it by about 1.5%. Sims on one gear set, not raid logs."
+    },
+    {
+      "id": "pgw-shaman-elemental-2026-12-16",
+      "creator": "perfect-gaming-weather",
+      "spec": "shaman-elemental-dps",
+      "date": "2026-12-16",
+      "url": "https://www.youtube.com/watch?v=7lHT9JPczEg&t=743s",
+      "text": "In their Dec 14 sims, every published Elemental build lands within 2% on a two-minute boss, at about 827 to 839 DPS, well behind Enhancement. On three targets the best Elemental builds, the ones with Trial by Fire, edge past Enhancement by about 1.5%. Sims on one gear set, not raid logs."
+    },
+    {
+      "id": "gga-hunter-survival-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "hunter-survival-dps",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=22s",
+      "text": "Still first in the raid gear sims, but only fifteenth in the first week of Warcraft Logs and the lowest of the three Hunter specs there. The explanation given: the sim weaves melee hits between shots, a timing the sim site itself calls unproven in raids. Logs also reflect who plays a spec and how well."
+    },
+    {
+      "id": "gga-rogue-subtlety-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=1s",
+      "text": "First in the first week of Warcraft Logs and second in the raid gear sims, so its strength is taken as real. Week-one logs, which also reflect who plays a spec and how well."
+    },
+    {
+      "id": "gga-shaman-enhancement-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "shaman-enhancement-dps",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=1s",
+      "text": "Does better in real raids than in the sims: second of all DPS specs in the first week of Warcraft Logs. Week-one logs, which also reflect who plays a spec and how well."
+    },
+    {
+      "id": "gga-warrior-fury-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "warrior-fury-dps",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=22s",
+      "text": "Third of all DPS specs in the first week of Warcraft Logs. Week-one logs, which also reflect who plays a spec and how well."
+    },
+    {
+      "id": "gga-warrior-arms-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "warrior-arms-dps",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=22s",
+      "text": "Falls to twentieth in the first week of Warcraft Logs, well below its place in the sims. Those logs predate the Dec 15 tuning, which is expected to help through a harder Mortal Strike and a Spearing Strike that gives Rage instead of costing it."
+    },
+    {
+      "id": "gga-druid-restoration-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=G7GwGck2jn8&t=1s",
+      "text": "First of the five healers in the first week of raid logs, with Holy Priest close behind and a large gap to the other three. That is from before the Dec 15 buffs to those three; a re-sim of all five is promised once the buffs are live."
+    },
+    {
+      "id": "gga-priest-holy-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=G7GwGck2jn8&t=1s",
+      "text": "Close behind Restoration Druid at the top of the first week of raid logs, with a large gap to the other three healers. That is from before the Dec 15 buffs to those three; a re-sim of all five is promised once the buffs are live."
+    },
+    {
+      "id": "gga-shaman-restoration-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=G7GwGck2jn8&t=1s",
+      "text": "One of the three healers far behind in the first week of raid logs, and at the bottom of the sims too. The Dec 15 buffs to Riptide, the Chain Heal after it and Mana Tide target that; no new placing is given until the healers are re-simmed."
+    },
+    {
+      "id": "gga-paladin-holy-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=G7GwGck2jn8&t=1s",
+      "text": "One of the three healers far behind in the first week of raid logs, and at the bottom of the sims too. The Dec 15 buffs to Holy Shock, Oath of Light and Illumination target that; no new placing is given until the healers are re-simmed."
+    },
+    {
+      "id": "gga-priest-discipline-2026-12-15",
+      "creator": "good-game-azeroth",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=G7GwGck2jn8&t=1s",
+      "text": "One of the three healers far behind in the first week of raid logs, and at the bottom of the sims too. The Dec 15 buffs to Penance, Power Word: Shield's cost and Power Infusion target that; no new placing is given until the healers are re-simmed."
+    },
+    {
       "id": "msz-shaman-restoration-2026-12-14",
       "creator": "madskillzztv",
       "spec": "shaman-restoration-healer",
@@ -373,7 +485,8 @@
       "spec": "shaman-elemental-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=157s",
-      "text": "Their Dec 8 sim tier list puts Elemental at 13 points, right on the A-tier line and one down from Dec 5: A on boss fights, S on three-target fights. Their separate level-60 forecast letter for it is a C."
+      "text": "Their Dec 8 sim tier list puts Elemental at 13 points, right on the A-tier line and one down from Dec 5: A on boss fights, S on three-target fights. Their separate level-60 forecast letter for it is a C.",
+      "supersededBy": "pgw-shaman-elemental-2026-12-16"
     },
     {
       "id": "pgw-druid-balance-2026-12-09",
@@ -466,7 +579,8 @@
       "spec": "shaman-enhancement-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=631s",
-      "text": "Enhancement scores 18 in their Dec 8 sim tier list, on the S-tier line and unchanged from Dec 5, with S in all four fights and more damage than Combat Rogue in both three-target fights."
+      "text": "Enhancement scores 18 in their Dec 8 sim tier list, on the S-tier line and unchanged from Dec 5, with S in all four fights and more damage than Combat Rogue in both three-target fights.",
+      "supersededBy": "pgw-shaman-enhancement-2026-12-16"
     },
     {
       "id": "pgw-hunter-marksmanship-2026-12-09",
@@ -536,7 +650,8 @@
       "spec": "rogue-subtlety-dps",
       "date": "2026-12-07",
       "url": "https://www.youtube.com/watch?v=qGcOCS8wai4&t=62s",
-      "text": "His re-run sims, on the rogue buffs Blizzard scheduled for Dec 7, put Subtlety as the best rogue spec on single bosses, about 5% ahead of Assassination and second of all specs behind Survival Hunter. He favours the deep Subtlety build with a dagger in the main hand. His warning: much of its damage is bleeds, so a boss that cannot bleed costs it a lot. Sims, not raid logs."
+      "text": "His re-run sims, on the rogue buffs Blizzard scheduled for Dec 7, put Subtlety as the best rogue spec on single bosses, about 5% ahead of Assassination and second of all specs behind Survival Hunter. He favours the deep Subtlety build with a dagger in the main hand. His warning: much of its damage is bleeds, so a boss that cannot bleed costs it a lot. Sims, not raid logs.",
+      "supersededBy": "gga-rogue-subtlety-2026-12-15"
     },
     {
       "id": "gga-rogue-combat-2026-12-07",
@@ -560,7 +675,8 @@
       "spec": "hunter-survival-dps",
       "date": "2026-12-07",
       "url": "https://www.youtube.com/watch?v=qGcOCS8wai4&t=92s",
-      "text": "In his sims Survival Hunter is still the top DPS spec after the hunter nerf, but with the Dec 7 rogue buffs its lead over second place is under 5%. Sims, not raid logs."
+      "text": "In his sims Survival Hunter is still the top DPS spec after the hunter nerf, but with the Dec 7 rogue buffs its lead over second place is under 5%. Sims, not raid logs.",
+      "supersededBy": "gga-hunter-survival-2026-12-15"
     },
     {
       "id": "gga-rogue-subtlety-2026-12-05",
@@ -886,7 +1002,8 @@
       "spec": "warrior-fury-dps",
       "date": "2026-12-13",
       "url": "https://www.youtube.com/watch?v=fQGXP43zqlw&t=289s",
-      "text": "In their Dec 11 Warrior sims, dual-wield Fury builds top a single boss at about 1,040 DPS and lead on three targets at about 1,340; two-handed Fury is lower on one boss (about 970) but beats Arms on three targets. Sims, not raid logs."
+      "text": "In their Dec 11 Warrior sims, dual-wield Fury builds top a single boss at about 1,040 DPS and lead on three targets at about 1,340; two-handed Fury is lower on one boss (about 970) but beats Arms on three targets. Sims, not raid logs.",
+      "supersededBy": "pgw-warrior-fury-2026-12-16"
     },
     {
       "id": "pgw-warrior-arms-2026-12-13",
@@ -894,7 +1011,8 @@
       "spec": "warrior-arms-dps",
       "date": "2026-12-13",
       "url": "https://www.youtube.com/watch?v=fQGXP43zqlw&t=575s",
-      "text": "In their Dec 11 Warrior sims, Arms beats two-handed Fury on the same gear by about 2.5% over two minutes and 5% over five on one boss (about 995 DPS), but stays under the best dual-wield Fury builds and falls behind two-handed Fury on three targets. Sims."
+      "text": "In their Dec 11 Warrior sims, Arms beats two-handed Fury on the same gear by about 2.5% over two minutes and 5% over five on one boss (about 995 DPS), but stays under the best dual-wield Fury builds and falls behind two-handed Fury on three targets. Sims.",
+      "supersededBy": "pgw-warrior-arms-2026-12-16"
     },
     {
       "id": "pgw-warlock-affliction-2026-12-06",
@@ -1105,6 +1223,11 @@
     }
   ],
   "seen": [
+    { "video": "dSMseCbwpkU", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
+    { "video": "7lHT9JPczEg", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
+    { "video": "ThKdD_jwWyk", "creator": "riyani", "date": "2026-12-15", "outcome": "stream" },
+    { "video": "G7GwGck2jn8", "creator": "good-game-azeroth", "date": "2026-12-15", "outcome": "takes" },
+    { "video": "e-ecaCIezD0", "creator": "good-game-azeroth", "date": "2026-12-15", "outcome": "takes" },
     { "video": "kyaurzboGU8", "creator": "madskillzztv", "date": "2026-12-14", "outcome": "takes" },
     { "video": "h49pediD_TA", "creator": "doublezug", "date": "2026-12-13", "outcome": "takes" },
     { "video": "_XsVNrTqSe8", "creator": "perfect-gaming-weather", "date": "2026-12-13", "outcome": "takes" },

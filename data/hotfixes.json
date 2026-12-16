@@ -9,13 +9,14 @@
       "date": "2026-12-15", "post": 26,
       "version": 1,
       "general": 0,
+      "note": "Blizzard says the healer buffs, previewed on Dec 11, are for the three healing classes that fell behind in groups, and the Warrior changes are for PvP. The rest of the post eases Barrow Deeps and Hyjal Summit: ordinary enemies have 15% less health and many boss abilities hit less hard.",
       "scopes": [
-        { "class": "Paladin", "lines": 7 },
-        { "class": "Priest", "lines": 4 },
-        { "class": "Shaman", "lines": 6 },
-        { "class": "Warrior", "spec": "Arms", "lines": 4 },
-        { "class": "Warrior", "spec": "Fury", "lines": 1 },
-        { "class": "Warrior", "spec": "Protection", "lines": 1 }
+        { "class": "Paladin", "lines": 7, "summary": "Holy Shock's base healing is doubled, and Oath of Light costs no mana and adds far more to Holy Shock and Flash of Light. Illumination refunds 70% of base mana cost (was 50%), Light's Vigil costs 20% less, and Infusion of Light speeds every Holy Light for its full 15 seconds.", "direction": "up", "summaryVersion": 1, "reach": {"paladin-holy-healer":"up"} },
+        { "class": "Priest", "lines": 4, "summary": "Penance's base healing is doubled, and Soul Warding cuts Power Word: Shield's mana cost by 60% (was 15%). Power Infusion now always affects the Priest as well as the target, and strengthens Power Word: Shield.", "direction": "up", "summaryVersion": 1, "reach": {"priest-discipline-healer":"up"} },
+        { "class": "Shaman", "lines": 6, "summary": "Riptide's cooldown drops to 8 seconds (was 12), with an instant first tick, double the spell power per tick and a 50% Chain Heal bonus (was 25%). Purification also speeds Healing Wave and Chain Heal, Tidal Focus saves twice the healing mana, and Mana Tide Totem gives 25% more mana.", "direction": "up", "summaryVersion": 1, "reach": {"shaman-restoration-healer":"up"} },
+        { "class": "Warrior", "spec": "Arms", "lines": 4, "summary": "Mortal Strike deals 150% weapon damage (was 100%). Spearing Strike, which some Fury builds also take, now gives 15 Rage instead of costing it, has a 15-second cooldown (was 20) and deals its bonus damage to targets with a physical absorb up.", "direction": "up", "summaryVersion": 1, "reach": {"warrior-arms-dps":"up","warrior-fury-dps":"up"} },
+        { "class": "Warrior", "spec": "Fury", "lines": 1, "summary": "Enrage, a Fury talent that Arms builds take too, can now trigger from any damaging hit (30% chance, up to 10% more Physical damage) and always does from a critical hit taken (up to 25% more), for 12 seconds.", "direction": "up", "summaryVersion": 1, "reach": {"warrior-fury-dps":"up","warrior-arms-dps":"up"} },
+        { "class": "Warrior", "spec": "Protection", "lines": 1, "summary": "Iron Will gives its full 15% shorter Fears and Stuns for 3 talent points (was 5).", "direction": "up", "summaryVersion": 1 }
       ]
     },
     {

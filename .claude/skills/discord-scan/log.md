@@ -1,5 +1,36 @@
 # discord-scan log (newest first)
 
+## 2026-12-16: three expert notes, five open bugs re-checked, none fixed
+
+- **Scanned through:** 2026-12-16, in Brave, read only. Riley asked for it in a session and, the
+  same day, for a scan every morning.
+- **Read (8):** Classic Hunter Lodge, Druid Classic, Paladin Forever and Classic, Priest Classic,
+  Shadow Priest Classic, Rogue Classic, Warlock Classic and Fight Club: pins since 2026-09-01, with
+  the ones posted or edited since Dec 12 read in full, plus Druid's three compendiums and the
+  Hunter bug forum. The first page of results (about 25 pins) was read on each.
+- **Nothing to read (2):** Mage Classic shows no Forever channel. Shaman Classic's only pin since
+  September says to take a role for Forever content; Channels & Roles was not touched.
+- **Landed, notes (3):** oct-resto-2026-12-14 (supersedes oct-resto-2026-10-08; the guide was
+  rewritten on Dec 13), perseis-bear-2026-12-11 (supersedes perseis-bear-2026-10-13),
+  shiromar-shadow-2026-12-15 (gear; the October sim note stays). All three authors were already on
+  file; Resto Theorycrafter showed beside Oct's name. No popout role check was made.
+- **Open bugs, all five still open:**
+  - hunter-feign-death-threat, hunter-lone-wolf-resummon, hunter-pet-claw-autocast: no reply on any
+    of the three threads since the last scan, by the forum's own activity dates.
+  - druid-powershift-action-bars: the bear compendium, edited Dec 14, still says so.
+  - warrior-vanguard-charge-macro: described again by a player in Fight Club on Dec 14; another
+    suggested naming the rank of Charge in the macro, which is a workaround.
+  - Blizzard's hotfix days were already read through 2026-12-15 by that morning's run.
+- **Seen, not landed:** Oct's guide says Nature's Focus gives no pushback protection on Wild Growth,
+  less than intended (a bug candidate for Riley); a Hunter thread on pet melee and spell crit
+  looking swapped, unconfirmed and maybe only the tooltip; Fight Club's Arms and Fury gear lists,
+  whose author shows an unclear role (Haste Shill); gear links, macros, PvP sets and consumables.
+- **Content-filter gaps:** one Hunter thread on auto-shot timing, one slice of the Boomkin
+  compendium's macros, and one slice of Warlock Classic's pins (a log-review post and the start of
+  a gear-guide update). None was re-read another way.
+- **Learned:** a thrown error stops a browser batch, so the focus check can sit in the same batch
+  as the typing. A pin's second `<time>` is its last edit, which finds guides edited in place.
+
 ## 2026-12-13 UTC — class review after raid unlock
 
 - Reviewed pins in Druid Classic, Classic Hunter Lodge, Paladin Forever and Classic, Priest Classic, Shadow Priest Classic, Rogue Classic, Warlock Classic and Fight Club. Mage Classic had no visible Forever channels. Shaman Classic showed an Enhancement category without accessible Forever discussions. No access settings changed.
