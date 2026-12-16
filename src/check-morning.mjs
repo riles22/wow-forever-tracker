@@ -61,16 +61,21 @@ export async function checkMorning({ repo, now, scheduled, get, root = ROOT }) {
   if (main.ok) return main;
   const dir = mkdtempSync(join(tmpdir(), "morning-review-"));
   try {
-    const { number, bytes, evidence } = await pendingReview(repo, day, get);
+    /* Left open overnight, the review has moved on to the next day's read, and only that
+       one can be replayed. The same rule as a merged review, above. */
+    let reviewed = day, found = scheduled && day !== today ? await pendingReview(repo, today, get) : {};
+    if (found.bytes) reviewed = today;
+    else found = await pendingReview(repo, day, get);
+    const { number, bytes, evidence } = found;
     if (!number) return { ok: false, text: main.text + "\n\nNo open morning review." };
     const link = `[Review #${number}](https://github.com/${repo}/pull/${number})`;
     if (!bytes) return { ok: false, text: main.text + `\n\n${link} has no receipt for ${day}.` };
     mkdirSync(join(dir, "reviews"));
     mkdirSync(join(dir, "reads"));
-    const path = join(dir, "reviews", day + ".json");
+    const path = join(dir, "reviews", reviewed + ".json");
     writeFileSync(path, bytes, { flag: "wx" });
     for (const [name, body] of Object.entries(evidence)) writeFileSync(join(dir, name), body, { flag: "wx" });
-    const result = statusCommand([...args, "--pending", path], root, now);
+    const result = statusCommand(["--watch", "--today", reviewed, "--pending", path], root, now);
     return { ok: result.ok, text: result.text + `\n\n${link} is awaiting review.` };
   } catch {
     return { ok: false, text: main.text + "\n\nCould not verify pending coverage. Check the dated receipt, applied tier read and log batch." };

@@ -109,7 +109,8 @@ test("the scheduled check reports pending work, rejects untrusted text and avoid
     if (url.includes("/pulls?")) return { ok: true, json: async () => [pr] };
     requests.push(url);
     const path = new URL(url).pathname.split("/contents/")[1];
-    const body = files.has(path) ? files.get(path) : readFileSync(join(branch.root, path));
+    const local = join(branch.root, path);
+    const body = files.has(path) ? files.get(path) : existsSync(local) ? readFileSync(local) : null;
     if (!body) return { ok: false, status: 404 };
     return { ok: true, json: async () => ({
       type: "file", path, encoding: "base64", size: body.length, content: body.toString("base64")
@@ -207,4 +208,54 @@ test("reject stale, future, oversized or unsafe PR receipts without printing unt
     writeFileSync(unsafe, typeof value === "string" ? value : JSON.stringify(value));
     assert.throws(() => run("--watch", "--pending", unsafe), e => !e.message.includes("untrusted"));
   }
+});
+
+/* ---------- what used to fail when nothing was wrong (2026-12-15) ---------- */
+
+test("approving a creator after the morning receipt makes it partial, not invalid", async t => {
+  const { run, scan, dir } = fixture(t);
+  await scan();
+  run("--record");
+  const path = join(dir, "creators.json"), creators = json(path);
+  const first = creators.creators.find(c => c.approved && c.channelId);
+  creators.creators.push({ ...first, id: "test-late", name: "Test Late", channelId: "UC" + "z".repeat(22), links: { ...first.links } });
+  write(path, creators);
+  const check = run("--watch");
+  assert.equal(check.ok, false);
+  assert.match(check.text, /Creator scan — partial on main \(2\/3/);
+  assert.match(check.text, /Tier lists — verified/);
+});
+
+test("a late check of yesterday survives an evening refresh dated the next UTC day", async t => {
+  const { run, scan, dir, root } = fixture(t);
+  await scan();
+  run("--record");
+  const next = "2099-01-02", sources = json(join(dir, "sources.json")), read = json(join(dir, "reads", today + ".json"));
+  for (const s of sources.sources) for (const p of s.pages) p.snapshot = next;
+  write(join(dir, "sources.json"), sources);
+  write(join(dir, "reads", next + ".json"), { ...read, readOn: next });
+  const late = statusCommand(["--watch", "--today", today], root, next + "T01:50:00.000Z");
+  assert.equal(late.ok, true, late.text);
+  assert.equal(late.text.match(/verified on main/g).length, 3);
+});
+
+test("a review left open overnight is judged by its newest day", async t => {
+  const main = fixture(t, 0, false), branch = fixture(t);
+  await branch.scan();
+  branch.run("--record");
+  const repo = "example/forever", project = { full_name: repo }, asked = [];
+  const pr = { number: 17, state: "open", base: { ref: "main", repo: project },
+    head: { ref: "claude/creator-watch", sha: "a".repeat(40), repo: project } };
+  const get = async url => {
+    if (url.includes("/pulls?")) return { ok: true, json: async () => [pr] };
+    const path = new URL(url).pathname.split("/contents/")[1], local = join(branch.root, path);
+    asked.push(path);
+    if (!existsSync(local)) return { ok: false, status: 404 };
+    const body = readFileSync(local);
+    return { ok: true, json: async () => ({ type: "file", path, encoding: "base64", size: body.length, content: body.toString("base64") }) };
+  };
+  // The deadline being checked is the day before; the branch now holds only today's read.
+  const report = await checkMorning({ repo, now, scheduled: true, get, root: main.root });
+  assert.equal(report.ok, true, report.text);
+  assert.equal(asked[0], `data/reviews/${today}.json`);
 });

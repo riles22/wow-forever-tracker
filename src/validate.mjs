@@ -3,6 +3,7 @@
 import { ROLES, rosterName } from "./normalize.mjs";
 import { loadData } from "./load.mjs";
 import { validateWarcraftLogs } from "./warcraftlogs.mjs";
+import { HOTFIX_DIRECTIONS, changesPlay } from "./hotfixes.mjs";
 import { pathToFileURL } from "node:url";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -98,7 +99,7 @@ function validateSources(sources, scales, errors, today) {
       if (!url || url.protocol !== "https:") errors.push(`${pw}: url must be https`);
       else if (url.username || url.password || url.port) errors.push(`${pw}: url must not include credentials or a custom port`);
       else if (url.hostname !== s.host) errors.push(`${pw}: url host ${url.hostname} is not the outlet's host ${s.host}`);
-      for (const f of ["snapshot", "pageDate", "listChanged"]) {
+      for (const f of ["snapshot", "pageDate", "listChanged", "preRaidChange"]) {
         if (pg[f] !== null && pg[f] !== undefined && !isIsoDate(pg[f])) errors.push(`${pw}: ${f} must be null or a real YYYY-MM-DD date`);
       }
       if (isIsoDate(pg.pageDate) && isIsoDate(pg.snapshot) && pg.pageDate > pg.snapshot) errors.push(`${pw}: pageDate ${pg.pageDate} is after the snapshot ${pg.snapshot}`);
@@ -313,7 +314,6 @@ function validateDiscord(discord, specs, hotfixes, errors, today) {
    which version of the post it was written from. */
 export const HOTFIX_SUMMARY_MAX = 320;
 const HOTFIX_HOST = "us.forums.blizzard.com";
-const HOTFIX_DIRECTIONS = ["up", "down", "mixed", "fix"];
 const isCount = (v, min) => Number.isInteger(v) && v >= min;
 function validateHotfixes(hotfixes, specs, errors, today) {
   if (hotfixes === undefined || hotfixes === null) return;
@@ -324,6 +324,9 @@ function validateHotfixes(hotfixes, specs, errors, today) {
   if (!isCount(t?.topic, 1)) errors.push(`${where}: thread.topic must be the forum topic's number`);
   if (!url || url.protocol !== "https:" || url.hostname !== HOTFIX_HOST) errors.push(`${where}: thread.url must be an https address on ${HOTFIX_HOST}`);
   else if (!url.pathname.endsWith(`/t/${t.topic}`) || url.search || url.hash) errors.push(`${where}: thread.url must end with /t/${t.topic}`);
+  for (const [post, date] of Object.entries(hotfixes.dates ?? {})) {
+    if (!/^[1-9]\d*$/.test(post) || Number(post) < 2 || (date !== null && !isIsoDate(date))) errors.push(`${where}: dates maps a post number (2 or more) to a real YYYY-MM-DD date or null, not ${post} to ${date}`);
+  }
   if (!Array.isArray(hotfixes.days)) { errors.push(`${where}: days must be a list`); return; }
   const trees = new Map();
   const specById = new Map((specs ?? []).map(s => [s.id, s]));
@@ -373,8 +376,8 @@ function validateHotfixes(hotfixes, specs, errors, today) {
           if (specById.get(id)?.class !== s.class) errors.push(`${label}: reach names "${id}", which is not a ${s.class} spec id in the roster`);
           if (!HOTFIX_DIRECTIONS.includes(dir)) errors.push(`${label}: reach gives ${id} "${dir}"; a direction is one of ${HOTFIX_DIRECTIONS.join(", ")}`);
         }
-        const tuning = new Set(entries.map(([, dir]) => dir).filter(dir => dir !== "fix"));
-        const together = tuning.size === 0 ? "fix" : tuning.size === 1 ? [...tuning][0] : "mixed";
+        const tuning = new Set(entries.map(([, dir]) => dir).filter(changesPlay));
+        const together = tuning.size === 0 ? (entries.every(([, dir]) => dir === "leveling") ? "leveling" : "fix") : tuning.size === 1 ? [...tuning][0] : "mixed";
         if (entries.length && HOTFIX_DIRECTIONS.includes(s.direction) && s.direction !== together) errors.push(`${label}: direction is ${s.direction} but its reach adds up to ${together}`);
       }
       if (typeof s.summary !== "string" || s.summary.trim().length < 10) errors.push(`${label}: summary needs a sentence of text`);
@@ -396,7 +399,7 @@ const LINK_HOSTS = {
   guide: ["www.icy-veins.com", "www.wowhead.com"], x: ["x.com", "twitter.com"]
 };
 const TAKE_HOSTS = ["www.youtube.com", "youtu.be", "www.icy-veins.com", "www.wowhead.com"];
-const SEEN_OUTCOMES = ["takes", "none", "not-forever", "no-captions", "stream"];
+const SEEN_OUTCOMES = ["takes", "none", "not-forever", "no-captions", "stream", "unavailable"];
 const httpsOn = (v, hosts) => { try { const u = new URL(v); return u.protocol === "https:" && hosts.includes(u.hostname); } catch { return false; } };
 function validateCreators(creators, specs, errors, today) {
   if (creators === undefined || creators === null) return;

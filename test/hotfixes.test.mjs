@@ -119,6 +119,64 @@ test("a heading date far from the day of posting is refused, not published", () 
   assert.equal(errors.length, 1);
 });
 
+test("one post with a bad date is left out and named, the other days still land, and a person's date settles it", () => {
+  const body = d => `<p><strong>${d}</strong></p><p><strong>Classes</strong></p><ul><li><strong>Hunter</strong><ul><li>A.</li></ul></li></ul>`;
+  const posts = [post(2, body("December 4, 2025")), post(3, body("December 4, 2026"))];
+  const first = daysFromPosts(posts, roster);
+  assert.deepEqual(first.days.map(d => d.post), [3]);
+  assert.match(first.errors.join(), /post 2: heading date 2025-12-04/);
+  const settled = daysFromPosts(posts, roster, { 2: "2026-12-04" });
+  assert.deepEqual(settled.errors, []);
+  assert.deepEqual(settled.days.map(d => [d.post, d.date]), [[2, "2026-12-04"], [3, "2026-12-04"]]);
+});
+
+test("near misses of the Classes heading are read, and a class under an unknown heading is reported", () => {
+  const list = name => `<ul><li><strong>${name}</strong><ul><li>A.</li></ul></li></ul>`;
+  for (const heading of ["Class Changes", "Class", "CLASSES"])
+    assert.deepEqual(parseHotfixPost(`<p><strong>${heading}</strong></p>` + list("Druids"), roster).scopes, [{ class: "Druid", lines: 1 }], heading);
+  const odd = html => daysFromPosts([post(2, html)], roster).errors;
+  assert.match(odd("<p><strong>Combat Balance</strong></p>" + list("Mage")).join(), /"Mage" is named under a heading other than Classes/);
+  assert.match(odd("<p><strong>Mage</strong></p><ul><li>A.</li></ul>").join(), /"Mage" is named/);
+  const oddPost = post(2, "<p><strong>Combat Balance</strong></p>" + list("Mage"));
+  assert.deepEqual(daysFromPosts([oddPost], roster, { 2: null }), { days: [], warnings: [], errors: [] }, "null settles it for good");
+  for (const fine of ["Player versus Player", "Dungeons and Raids"]) assert.deepEqual(odd(`<p><strong>${fine}</strong></p>` + list("Mage")), [], fine);
+  assert.deepEqual(odd("<p><strong>Classes</strong></p>" + list("Mage") + "<p><strong>Quests</strong></p>" + list("Paladin")), [], "a class quest is not a tuning change");
+});
+
+test("a leveling-only change stays on file and never reads as tuning the lists have missed", () => {
+  const spec = data.specs.find(s => s.id === "hunter-survival-dps");
+  const of = direction => hotfixFeed({ days: [{ date: "2099-01-01", post: 2, version: 1, general: 0, scopes: [{ class: "Hunter", lines: 1, summary: "x", direction, summaryVersion: 1 }] }] },
+    data.specs, data.sources.sources.filter(s => s.kind === "tier-list")).forSpec(spec);
+  assert.ok(of("up").newer, "a buff newer than every list is flagged");
+  assert.equal(of("leveling").newer, null);
+  assert.equal(of("leveling").list.length, 1);
+});
+
+/* The nightly adds a day at the top while the morning's pull request is still adding a note
+   and summaries to the day under it. Both are ordinary, so git must be able to merge them. */
+test("a new day merges with summaries still waiting in a pull request", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const day = (date, p, extra = {}, scope = {}) => ({ date, post: p, version: 1, general: 0, ...extra, scopes: [{ class: "Hunter", lines: 1, ...scope }] });
+  const file = days => formatHotfixes({ _comment: "test", thread: FILE.thread, days });
+  const old = day("2026-12-11", 24, { note: "An older note." }, { summary: "Older.", direction: "up", summaryVersion: 1 });
+  const dir = mkdtempSync(join(tmpdir(), "forever-merge-"));
+  try {
+    const versions = {
+      base: file([day("2026-12-14", 25), old]),
+      pull: file([day("2026-12-14", 25, { note: "Written by the morning run." }, { summary: "Summarised.", direction: "down", summaryVersion: 1 }), old]),
+      main: file([day("2026-12-15", 26), day("2026-12-14", 25), old])
+    };
+    for (const [name, text] of Object.entries(versions)) writeFileSync(join(dir, name), text);
+    const r = spawnSync("git", ["merge-file", "-p", join(dir, "pull"), join(dir, "base"), join(dir, "main")], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout).days.map(d => [d.post, d.note ?? null, d.scopes[0].summary ?? null]),
+      [[26, null, null], [25, "Written by the morning run.", "Summarised."], [24, "An older note.", "Older."]]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 const FILE = {
   _comment: "test", thread: { topic: 2403040, url: "https://us.forums.blizzard.com/en/wow/t/2403040" },
   days: [
@@ -334,6 +392,7 @@ test("the hotfix workflow commits data/hotfixes.json alone, after validate, test
   assert.doesNotMatch(body, /git (add|commit) .*(-A|--all|\s-a\b|\s\.)\s*$/m);
   const order = ["node src/fetch-hotfixes.mjs", "npm run validate", "npm test", "npm run build", "git commit", "git push origin HEAD:main", "gh workflow run deploy.yml"].map(s => body.indexOf(s));
   assert.ok(order.every(i => i >= 0) && order.every((i, n) => n === 0 || i > order[n - 1]), "read, validate, test, build, commit, push, deploy, in that order");
+  assert.match(body.slice(order.at(-1)), /if: steps\.read\.outputs\.attention == 'true'[\s\S]*exit 1/, "a post nobody could place turns the run red only after the rest is published");
   const steps = body.split(/\n      - /).slice(1);
   for (const s of steps.filter(s => /npm run validate|npm test|npm run build|git commit|gh workflow run/.test(s)))
     assert.match(s, /if: steps\.diff\.outputs\.changed == 'true'/, "nothing after the read runs unless the file changed");

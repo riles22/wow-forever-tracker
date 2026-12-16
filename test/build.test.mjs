@@ -42,20 +42,35 @@ test("raids: the payload counts the lists last changed before the unlock and mar
   const data = structuredClone(loadData());
   data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
   const pages = data.sources.sources.flatMap(s => s.pages);
-  pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; });
+  pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; pg.pageDate = "2026-12-12"; delete pg.preRaidChange; });
   const p = buildPayload(data);
   assert.deepEqual(p.raids, { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08", before: pages.length - 2, unstated: 1, of: pages.length });
   const states = p.sources.flatMap(s => s.pages.map(pg => pg.raid));
   assert.deepEqual(states, pages.map((_, i) => (i === 0 ? "after" : i === 1 ? "unstated" : "before")));
 });
 
-test("raids: a page that does not say when its letters changed is unstated, never guessed from the page's own date", () => {
+test("raids: with no changelog, a page last updated before the unlock is pre-raid, and a later page date proves nothing", () => {
   const data = structuredClone(loadData());
   data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
-  for (const pg of data.sources.sources.flatMap(s => s.pages)) { pg.listChanged = null; pg.pageDate = "2026-12-01"; }
+  const pages = data.sources.sources.flatMap(s => s.pages);
+  pages.forEach((pg, i) => { pg.listChanged = null; pg.pageDate = i === 0 ? "2026-12-08" : i === 1 ? null : "2026-12-09"; });
   const p = buildPayload(data);
-  assert.equal(p.raids.before, 0);
-  assert.equal(p.raids.unstated, p.raids.of);
+  assert.equal(p.raids.before, 1);
+  assert.equal(p.raids.unstated, p.raids.of - 1);
+  const states = p.sources.flatMap(s => s.pages.map(pg => [pg.raid, pg.raidBasis]));
+  assert.deepEqual(states, pages.map((_, i) => (i === 0 ? ["before", "page"] : ["unstated", null])));
+});
+
+test("raids: a change the outlet itself calls pre-raid counts as pre-raid until a newer change is read", () => {
+  const data = structuredClone(loadData());
+  data.sources.raids = { unlock: "2026-12-09" };
+  for (const s of data.sources.sources) for (const pg of s.pages) Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-10", preRaidChange: undefined });
+  const page = data.sources.sources[0].pages[0];
+  Object.assign(page, { listChanged: "2026-12-09", preRaidChange: "2026-12-09" });
+  assert.equal(buildPayload(data).raids.before, 1);
+  assert.equal(buildPayload(data).sources[0].pages[0].raidBasis, "stated");
+  page.listChanged = "2026-12-20";
+  assert.equal(buildPayload(data).raids.before, 0, "the mark lapses by itself");
 });
 
 test("raids: without the entry the payload says nothing, and with it no letter, score or rank moves", () => {
@@ -76,7 +91,8 @@ test("excluding pre-raid lists re-ranks only their roles, retains unknown dates 
   for (const s of d.sources.sources) for (const pg of s.pages) {
     pg.listChanged = pg.role !== "Tank" ? "2026-12-09" : s.id === "wowhead" ? "2026-12-08" :
       s.id === "mobalytics" ? null : "2026-12-09";
-    pg.pageDate = pg.listChanged ?? "2026-11-01";
+    pg.pageDate = "2026-12-12";
+    delete pg.preRaidChange;
   }
   const tanks = d.specs.filter(s => s.role === "Tank");
   tanks[0].ratings = { wowhead: "S", icyveins: "B", mobalytics: "B" };
@@ -174,8 +190,34 @@ test("the rendered page embeds the payload once and round-trips it", () => {
     date: d.date, url: d.url, classWide: s.everySpec, lines: s.lines, summary: s.summary, edited: s.edited
   })));
   for (const spec of embedded.specs) spec.hotfixes = spec.hotfixes.map(([index, direction]) => ({ ...scopes[index], direction }));
+  for (const spec of embedded.specs) spec.takes = spec.takes.map(i => {
+    const { by, ...take } = embedded.takes[i], c = embedded.creators.creators[by];
+    return { ...take, who: c.name, credential: c.credential, general: c.kind === "general" };
+  });
+  for (const reads of Object.values(embedded.trends)) reads.forEach((read, i) => {
+    for (const id in read.rows) read.rows[id] = Object.fromEntries(embedded.trendFields.map((f, n) => [f, read.rows[id][n] ?? null]));
+    if (i) read.rows = { ...reads[i - 1].rows, ...read.rows };
+  });
+  for (const reads of Object.values(original.trends)) for (const read of reads) for (const row of Object.values(read.rows)) {
+    if (row.mean !== null) row.mean = Math.round(row.mean * 100) / 100;
+    row.changes ??= null; row.held ??= null;
+  }
+  delete embedded.takes;
+  delete embedded.trendFields;
   assert.deepEqual(embedded, original);
   if (p.specs.some(s => s.hotfixes.length)) assert.ok(embedJson(payloadOf(html)).length < embedJson(p).length);
+});
+
+/* 2026-12-15: each daily read added 2 KB whether or not a letter moved, and the page was two
+   weeks from its size limit, where the size test would have stopped every deploy. */
+test("two months of reads that change nothing add next to nothing to the page", () => {
+  const data = structuredClone(loadData());
+  const last = [...data.reads].filter(r => r.pages?.length).sort((a, b) => a.readOn.localeCompare(b.readOn)).at(-1);
+  const size = reads => Buffer.byteLength(renderHtml(template, buildPayload({ ...data, reads })));
+  const quiet = Array.from({ length: 60 }, (_, i) => ({ ...last, readOn: new Date(Date.UTC(2099, 0, 1 + i)).toISOString().slice(0, 10) }));
+  const before = size([...data.reads, quiet[0]]), after = size([...data.reads, ...quiet]);
+  assert.ok(after - before < 12 * 1024, `60 quiet reads added ${after - before} bytes`);
+  assert.equal(buildPayload({ ...data, reads: [...data.reads, ...quiet] }).trends.DPS.at(-1).date, quiet.at(-1).readOn, "every read keeps its date");
 });
 
 test("no data value can close the payload script element", () => {
@@ -301,7 +343,7 @@ test("the build ships /favicon.ico: the mark at 16, 32 and 48px, linked by no pa
 });
 
 test("the inline brand marks carry the colours of src/assets/brandmark.svg", () => {
-  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8");
   const colours = [...svg.matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map(m => m[1]);
   assert.ok(colours.length >= 5);
   const mark = template.match(/<svg class="brandmark"[\s\S]*?<\/svg>/)?.[0] ?? "";

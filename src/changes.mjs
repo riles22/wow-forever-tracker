@@ -8,7 +8,7 @@
 
    "Now" is always data/specs.json, never the replay, so a reviewed hand edit to the roster
    still shows as it is. Display only: nothing here feeds the consensus or a rank. */
-import { ROLES, consensusFor, matchesRating } from "./normalize.mjs";
+import { ROLES, consensusFor, matchesRating, meanChange } from "./normalize.mjs";
 import { movementReason } from "./grade-context.mjs";
 
 /* Returns null when no read on file changed a letter (one read, or none).
@@ -85,7 +85,6 @@ export function trendsFor({ specs, sources, scales, reads }) {
         if (held.length) row.held = held;
       }
       rankWithin(Object.values(rows));
-      for (const row of Object.values(rows)) delete row.mean;
       trends[role].push({ date, added, rows });
     }
   });
@@ -94,7 +93,7 @@ export function trendsFor({ specs, sources, scales, reads }) {
 
 /* { summary, bySpec }. summary is null when there is no baseline; its `joined` lists the
    outlets' lists ({ source, role }) the baseline read added, empty when it added none. bySpec maps a spec id to
-   { sources: { <id>: { from, to, dir } }, consensus: { from, to, fromScore, toScore, dir } | null,
+   { sources: { <id>: { from, to, dir } }, consensus: { from, to, fromScore, toScore, delta, dir } | null,
      rank: { from, to } | null, reason: string }, only for specs where something moved.
    dir: "up" | "down", or "added" / "removed" when a list started or stopped rating the spec. */
 export function movementFor({ specs, sources, scales, reads }) {
@@ -135,7 +134,7 @@ export function movementFor({ specs, sources, scales, reads }) {
   let consensusMoves = 0;
   for (const r of rows) {
     const consensus = r.then && r.now && r.then.mean !== r.now.mean
-      ? { from: r.then.tier, to: r.now.tier, fromScore: r.then.score, toScore: r.now.score, dir: r.now.mean > r.then.mean ? "up" : "down" }
+      ? { from: r.then.tier, to: r.now.tier, fromScore: r.then.score, toScore: r.now.score, delta: meanChange(r.then.mean, r.now.mean), dir: r.now.mean > r.then.mean ? "up" : "down" }
       : null;
     if (consensus) consensusMoves++;
     const rankNow = nowRanks.get(r.spec.id);

@@ -8,10 +8,12 @@ const dayAfter = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOStrin
 
 // Check the checkpoint itself, never current snapshots or carried-forward votes.
 // A publisher may omit a spec, but the read must explicitly record its null row.
-function completeCheckpoint(specs, outlets, scales, read) {
-  const pages = outlets.flatMap(o => o.pages.map(p => ({ source: o.id, role: p.role, scale: o.scale })));
-  if (read.pages?.length !== pages.length) return false;
-  return pages.every(({ source, role, scale }) => {
+// A list that joined the tracker later was never due, so it cannot ungrade the day.
+function completeCheckpoint(specs, outlets, scales, read, reads) {
+  const known = new Set(reads.filter(r => r.readOn <= read.readOn).flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
+  const pages = outlets.flatMap(o => o.pages.map(p => ({ source: o.id, role: p.role, scale: o.scale })))
+    .filter(p => known.has(p.source + "|" + p.role));
+  return pages.length > 0 && pages.every(({ source, role, scale }) => {
     if (!read.pages.some(p => p.source === source && p.role === role)) return false;
     const roster = specs.filter(s => s.role === role);
     const rows = read.ratings.filter(r => r.source === source && r.role === role);
@@ -54,7 +56,7 @@ export function raidBenchmark({ specs, sources, scales, reads = [] }, today) {
     const target = reads.find(r => r.readOn === date);
     const result = { days, date, status: date >= today ? "pending" : "missing" };
     if (date > today || !target?.ratings.length) return result;
-    if (!completeCheckpoint(specs, outlets, scales, target)) return { ...result, status: "partial" };
+    if (!completeCheckpoint(specs, outlets, scales, target, reads)) return { ...result, status: "partial" };
     const end = observed(specs, outlets, scales, target);
     const consensus = empty(), comparisons = [];
     for (const [id, before] of start) {

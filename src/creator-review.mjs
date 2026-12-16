@@ -9,6 +9,10 @@ import { ROOT } from "./load.mjs";
 const videoId = /^[A-Za-z0-9_-]{11}$/;
 const channelId = /^UC[A-Za-z0-9_-]{22}$/;
 const day = 86400000;
+/* Long enough that nothing retries the same day, short enough that the next morning's run
+   goes ahead. A full 24 hours from a block found minutes into one run was still in force
+   when the next one started, so each block cost two mornings. */
+const PAUSE = 20 * 3600000;
 
 export function feedEntries(xml, creator) {
   const chunks = xml.split("<entry>");
@@ -40,6 +44,11 @@ export function pendingVideos(data, entries, now) {
   return [...pending.values()].sort((a, b) => b.published.localeCompare(a.published) || a.id.localeCompare(b.id));
 }
 
+/* YouTube asks for a sign-in on ONE video that is private, age-restricted or for members,
+   and for a bot check on ALL of them. Only the second is a reason to stop the run. */
+const unavailable = message => !/not a bot|captcha/i.test(message) &&
+  /private video|confirm your age|age.restricted|inappropriate for some users|members.only|join this channel|video (is )?(unavailable|not available)|has been removed|account .{0,40}terminated/i.test(message);
+
 function checkBlock(message) {
   if (/\b429\b|too many requests|rate.limited/i.test(message)) return "rate-limited";
   if (/sign in|captcha|confirm you.re not a bot|bot check|\b403\b|login required/i.test(message)) return "blocked";
@@ -51,6 +60,7 @@ export function yt(args, url, spawn = spawnSync) {
     "--retries", "0", "--extractor-retries", "0", "--socket-timeout", "15", ...args, url],
     { encoding: "utf8", timeout: 90000, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
   if (r.error?.code === "ENOENT") throw Error("The local yt-dlp executable is unavailable");
+  if (r.status !== 0 && unavailable(r.stderr ?? "")) return { status: "unavailable" };
   const block = checkBlock(r.stderr ?? "");
   if (block) return { status: block };
   if (r.error || r.status !== 0) return { status: "fetch-failed" };
@@ -68,6 +78,8 @@ export function collectOne(v, channel, dir, now, run = yt) {
   };
   if (tracks.some(valid)) return "ready";
   const info = run(["--dump-single-json"], url);
+  // A new video can be private or unprocessed for a while. Give it the same two days.
+  if (info.status === "unavailable" && now - Date.parse(v.published) < 2 * day) return "wait";
   if (info.status) return info.status;
   let meta;
   try { meta = JSON.parse(info.stdout); } catch { return "fetch-failed"; }
@@ -125,18 +137,21 @@ export async function review(data, { collect = false, now = Date.now(), dir = jo
       checked++;
     } catch (err) {
       errors.push(c.id);
-      if (checkBlock(err.message)) { retryAt = now + day; break; }
+      if (checkBlock(err.message)) { retryAt = now + PAUSE; break; }
     }
   }
   const pending = pendingVideos(data, [...(saved.pending ?? []), ...fresh], now);
+  // The video a block was met on goes last next time, so one bad video cannot hold the rest.
+  let stoppedAt = pending.some(v => v.id === saved.stoppedAt) ? saved.stoppedAt : null;
+  const queue = [...pending].sort((a, b) => (a.id === stoppedAt) - (b.id === stoppedAt));
   const save = () => {
     mkdirSync(dir, { recursive: true });
-    writeFileSync(state + ".tmp", JSON.stringify({ pending, retryAt }, null, 2) + "\n");
+    writeFileSync(state + ".tmp", JSON.stringify({ pending, retryAt, ...(stoppedAt && { stoppedAt }) }, null, 2) + "\n");
     renameSync(state + ".tmp", state);
   };
   save();
   if (collect && retryAt <= now) {
-    for (const v of pending.slice(0, 12)) {
+    for (const v of queue.slice(0, 12)) {
       let status;
       try {
         status = download(v, channels.get(v.creator).channelId, dir, now);
@@ -148,7 +163,8 @@ export async function review(data, { collect = false, now = Date.now(), dir = jo
       }
       outcomes.push({ ...v, status });
       if (["rate-limited", "blocked"].includes(status)) {
-        retryAt = now + day;
+        retryAt = now + PAUSE;
+        stoppedAt = v.id;
         save();
         break;
       }

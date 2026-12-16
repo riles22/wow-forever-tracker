@@ -119,23 +119,32 @@ test("role pages: keep every tied leader and link dated changes to the matching 
   const [first, second] = p.sources;
   const read = (date, value) => ({
     date, added: [],
-    rows: Object.fromEntries(tanks.map(({ spec }) => [spec.id, { score: value }]))
+    rows: Object.fromEntries(tanks.map(({ spec }) => [spec.id, { score: value, mean: value }]))
   });
   const before = read("2026-12-06", 50), changed = read("2026-12-07", 60);
   changed.added = [first.id];
   changed.rows[tanks[0].spec.id].changes = { [first.id]: [null, "A"] };
   changed.rows[tanks[1].spec.id].changes = { [second.id]: ["B", "A"] };
-  changed.rows[tanks[2].spec.id] = { score: 40, changes: { [first.id]: [null, "C"] }, held: [second.id] };
+  changed.rows[tanks[2].spec.id] = { score: 40, mean: 40, changes: { [first.id]: [null, "C"] }, held: [second.id] };
   p.trends.Tank = [before, changed, { ...changed, date: "2026-12-08" }];
   const render = () => pages(p).find(x => x.name === "roles/tank.html").html;
   const html = render();
   assert.ok(html.includes("Dec 6, 2026 and Dec 7, 2026"));
   assert.equal(html.split("50 → 60 (+10)").length - 1, 2);
-  assert.ok(html.includes("50 → 40 (-10)"));
+  assert.ok(html.includes("50 → 40 (−10)"));
   assert.ok(html.includes(esc(first.name) + " joined at A"));
   assert.ok(html.includes(esc(second.name) + " B → A"));
   assert.ok(html.includes("Carried forward from " + esc(second.name)));
   for (const { name } of tanks) assert.ok(html.includes(`href="../${name}#history"`));
+  // The same 6.25 rise printed as +7 and +6 once the scores were rounded.
+  const rise = read("2026-12-07", 50);
+  rise.rows[tanks[0].spec.id] = { score: 57, mean: 56.25 };
+  rise.rows[tanks[1].spec.id] = { score: 75, mean: 75 };
+  const start = read("2026-12-06", 50);
+  start.rows[tanks[1].spec.id] = { score: 69, mean: 68.75 };
+  p.trends.Tank = [start, rise];
+  const even = render();
+  assert.ok(even.includes("50 → 57 (+6.3)") && even.includes("69 → 75 (+6.3)"), "both equal rises are listed");
   p.trends.Tank = [before, read("2026-12-07", 50)];
   assert.match(render(), /No score changes/);
   p.trends.Tank[1] = read("2026-12-07", null);

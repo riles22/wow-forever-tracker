@@ -25,9 +25,18 @@ function readReceipt(path, limit = 4096) {
   throw Error("Unreadable review receipt. Expected a small JSON file.");
 }
 
+/* A receipt counts what was configured when it was written. Approving a creator or adding a
+   list later that day leaves it true but incomplete, so it is carried to today's totals and
+   reads as partial. It used to be refused, which stopped the tests and the hotfix feed. */
+function carry(row, total) {
+  if (row.total === total) return row;
+  const checked = Math.min(row.checked, total);
+  return { ...row, checked, total, ...(row.outcome === "complete" && checked < total && { outcome: "partial" }) };
+}
+
 export function checkReceipt(receipt, data, now) {
   const expected = totals(data);
-  const valid = (name, row) => row.total === expected[name] && count(row.checked, row.total);
+  const valid = (name, row) => count(row.total, 1000) && count(row.checked, row.total);
   if (!fields(receipt, ["recordedAt", "tiers", "wcl", "creators"]) || !stamp(receipt.recordedAt, now))
     throw Error("Missing, invalid or out-of-date review receipt.");
   for (const key of ["tiers", "wcl"]) {
@@ -39,35 +48,42 @@ export function checkReceipt(receipt, data, now) {
     !stamp(c.checkedAt, receipt.recordedAt) || !valid("creators", c) || !count(c.pending, 1000000) ||
     !["complete", "partial", "paused"].includes(c.outcome) || (c.outcome === "complete" && c.checked !== c.total)))
     throw Error("Invalid or out-of-date creator scan.");
-  return receipt;
+  return { ...receipt, tiers: carry(receipt.tiers, expected.tiers), wcl: carry(receipt.wcl, expected.wcl),
+    creators: c && carry(c, expected.creators) };
 }
 
 // Report a tier page only when the dated record reproduces the applied grades
 // and page dates, even on a day no letters changed. WCL remains all or nothing.
 function applied(data, today) {
   const total = totals(data);
-  const tierCount = data.sources.sources.flatMap(s => s.pages).filter(p => p.snapshot === today).length;
+  const pages = data.sources.sources.flatMap(s => s.pages.map(p => ({ ...p, source: s.id })));
   const read = data.reads.find(r => r.readOn === today);
+  // An evening refresh carries the next UTC date. A check of the day before then finds its
+  // pages already re-read: its record still stands, and there is nothing left to replay.
+  const reread = pages.some(p => p.snapshot > today);
+  const tierCount = reread ? (read?.pages ?? []).filter(r => pages.some(p =>
+    p.source === r.source && p.role === r.role && p.snapshot >= today)).length : pages.filter(p => p.snapshot === today).length;
   if ((read?.pages.length ?? 0) !== tierCount) throw Error("Tier snapshots do not match the dated read.");
-  if (read) {
+  if (read && !reread) {
     const result = applyRatings(data, read, { today });
     if (result.errors.length || result.changes.length || !isDeepStrictEqual(result.data.sources, data.sources))
       throw Error("Check the dated tier read against the applied grades and page dates.");
   }
   return {
     tiers: { checked: tierCount, total: total.tiers },
-    wcl: { checked: data.warcraftlogs?.read.on === today ? total.wcl : 0, total: total.wcl }
+    wcl: { checked: data.warcraftlogs?.read.on === today ? total.wcl : 0, total: total.wcl },
+    newerLogs: data.warcraftlogs?.read.on > today
   };
 }
 
 export function currentReview(root, data, now) {
   const today = now.slice(0, 10);
   const file = join(root, "data", "reviews", today + ".json");
-  const local = applied(data, today);
+  const { newerLogs, ...local } = applied(data, today);
   if (!existsSync(file)) return { ...local, creators: null };
   const r = checkReceipt(readReceipt(file), data, now);
   if (r.tiers.checked !== local.tiers.checked ||
-      (r.wcl.checked === r.wcl.total) !== (local.wcl.checked === local.wcl.total))
+      (!newerLogs && (r.wcl.checked === r.wcl.total) !== (local.wcl.checked === local.wcl.total)))
     throw Error("Review receipt differs from the applied data. Recheck the morning review.");
   return r;
 }

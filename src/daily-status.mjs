@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { ROOT, loadData } from "./load.mjs";
 import { isIsoDate, validateData } from "./validate.mjs";
-import { buildPayload } from "./build.mjs";
+import { buildPayload, pageSize, PAGE_LIMIT } from "./build.mjs";
 import { recoveryPlan } from "./recover-read.mjs";
 import { benchmarkLines } from "./raid-benchmark.mjs";
 import { currentReview, recordReview, scanLine, watchReview } from "./daily-review.mjs";
@@ -18,6 +18,7 @@ export function dailyStatus(data, today, review) {
   const read = p.logs?.readOn;
   const medians = p.specs.flatMap(s => s.logs);
   const due = recoveryPlan(data, today);
+  const size = pageSize(p);
   const pendingReads = [p.latestSnapshot !== today && "tier lists", read !== today && "Warcraft Logs"].filter(Boolean);
   const creatorCoverage = p.roles.map(role => {
     const rows = p.specs.filter(s => s.role === role);
@@ -26,7 +27,7 @@ export function dailyStatus(data, today, review) {
   const lines = [
     `### Forever coverage on ${today} UTC`,
     `- Tier lists read on ${p.latestSnapshot ?? "no recorded date"} — ${current}/${total}. ${ratings.filter(Boolean).length}/${ratings.length} specs rated with ${ratings.reduce((a, b) => a + b, 0)} votes.`,
-    ...(p.raids ? [`- Raid unlock ${p.raids.unlock} — ${p.raids.before} of ${p.raids.of} lists last changed before launch. Change date unavailable for ${p.raids.unstated}.`] : []),
+    ...(p.raids ? [`- Raid unlock ${p.raids.unlock} — ${p.raids.before} of ${p.raids.of} lists are from before launch. Change date unavailable for ${p.raids.unstated}.`] : []),
     ...missing.map(m => `- Check ${m.source} ${m.role} — last read ${m.snapshot ?? "never"}.`),
     `- Warcraft Logs read on ${read ?? "no recorded date"} — ${medians.filter(m => m.score != null).length}/${medians.length} medians with scores.`,
     `- Newest hotfix entry — ${days[0]?.date ?? "none"}. Summaries needing review — ${unreviewed.map(d => d.date).join(", ") || "none"}.`,
@@ -35,6 +36,8 @@ export function dailyStatus(data, today, review) {
     `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. ${scanLine(review?.creators)}`,
     ...(review?.recordedAt ? [`- Morning review recorded at ${review.recordedAt}. Tier pages checked ${review.tiers.checked}/${review.tiers.total}. Warcraft Logs pages checked ${review.wcl.checked}/${review.wcl.total}.`] : []),
   ];
+  lines.push(`- Tracker page ${size.raw} of ${PAGE_LIMIT.raw} KiB, ${size.gzip} of ${PAGE_LIMIT.gzip} KiB compressed.` +
+    (size.near ? " NEAR ITS LIMIT. Past it nothing publishes, so tell Riley and trim the page now." : ""));
   if (pendingReads.length) lines.push(`- No read recorded for today yet — ${pendingReads.join(", ")}. The morning review may still be pending.`);
   if (due.pages.length) lines.push(`- Tier pages due for ${today} — ${due.pages.map(m => m.source + " " + m.role).join(", ")}.`);
   if (due.warcraftLogsDue) lines.push(due.warcraftLogs.length

@@ -150,7 +150,7 @@ test("the payload hangs notes and bugs on their spec; a class bug reaches every 
   assert.deepEqual(spec("druid-feral-dps").notes, []);
   /* `landed` is the servers with something on file: a live note's author marked there, or a
      bug citing it. Test Druids was read and has neither, so the footer must not count it. */
-  assert.deepEqual(p.discord, { servers: ["Test Warriors", "Test Druids"], landed: ["Test Warriors"], through: "2026-12-05", hotfixesThrough: null, hotfixesPending: [] });
+  assert.deepEqual(p.discord, { servers: ["Test Warriors", "Test Druids"], landed: ["Test Warriors"], through: "2026-12-05", hotfixesThrough: null, hotfixesPending: [], hotfixesRecheck: [] });
 });
 
 /* A made-up hotfix file, so these tests do not depend on which days the feed holds. */

@@ -48,6 +48,15 @@ test("pre-raid grades use recorded letters, match each publisher's sample and se
   assert.deepEqual(raidBenchmark(data, "2027-01-07"), report);
 });
 
+test("a list that joins the tracker after a checkpoint does not ungrade it", () => {
+  const data = sample();
+  const before = raidBenchmark(data, "2027-01-07");
+  data.sources.sources.push({ ...structuredClone(data.sources.sources[0]), id: "late-outlet", pages: [{ role: "DPS" }] });
+  assert.deepEqual(raidBenchmark(data, "2027-01-07").checkpoints[0].consensus, before.checkpoints[0].consensus);
+  data.reads[0].pages = data.reads[0].pages.slice(1);
+  assert.equal(raidBenchmark(data, "2027-01-07").checkpoints[0].status, "partial", "a known list left out still does");
+});
+
 test("future, missing, adjacent and patch-only reads never substitute for a checkpoint", () => {
   const data = sample();
   assert.equal(raidBenchmark(data, "2026-12-08"), null);

@@ -10,8 +10,10 @@
    from the thread reaches the repo, so nothing a post says can end up on the page.
 
    Exit codes: 0 read (changed or not), 1 the thread could not be read or parsed. A failure
-   writes nothing, so the file on disk stays the last good read. */
-import { readFileSync, writeFileSync } from "node:fs";
+   writes nothing, so the file on disk stays the last good read. One post this reader cannot
+   place is left out and the rest still lands: the workflow's last step then fails the run,
+   after publishing, so a person looks (a wrong date is answered in hotfixes.json's "dates"). */
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -112,9 +114,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const specs = JSON.parse(readFileSync(join(DATA, "specs.json"), "utf8"));
   try {
     const posts = await fetchThreadPosts(existing.thread, fetch, existing.days);
-    const { days, warnings, errors } = daysFromPosts(posts, rosterOf(specs));
+    const { days, warnings, errors } = daysFromPosts(posts, rosterOf(specs), existing.dates);
     for (const w of warnings) console.log("note: " + w);
-    if (errors.length) throw new Error(errors.join("; "));
+    for (const e of errors) console.log((process.env.GITHUB_ACTIONS ? "::warning::" : "needs a person: ") + e);
+    if (errors.length && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "attention=true\n");
     if (days.length === 0) throw new Error("no post with a Classes section was found; the thread's layout may have changed");
     const { file, changes } = mergeHotfixes(existing, days);
     const text = formatHotfixes(file);

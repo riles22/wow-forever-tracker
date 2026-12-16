@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { collectOne, feedEntries, pendingVideos, review, yt } from "../src/creator-review.mjs";
 
 const now = Date.parse("2026-12-12T12:00:00Z"), day = 86400000;
-const iso = t => new Date(t).toISOString();
+const iso = t => new Date(t).toISOString(), pause = 20 * 3600000;
 const creator = { id: "one", channelId: "UC" + "a".repeat(22), approved: "2026-12-01" };
 const other = { ...creator, id: "two", channelId: "UC" + "b".repeat(22) };
 const data = { watch: { since: "2026-12-01" }, creators: [creator], seen: [] };
@@ -58,7 +58,7 @@ test("newest 12 in order, with the full backlog kept across feed changes and rev
 });
 
 for (const [code, status] of [[429, "rate-limited"], [403, "blocked"]]) {
-  test(`HTTP ${code} at either stage stops requests and persists the 24-hour pause`, async t => {
+  test(`HTTP ${code} at either stage stops requests until the next morning's run`, async t => {
     for (const stage of ["feed", "captions"]) {
       const dir = scratch(t), calls = [];
       const get = async () => {
@@ -69,11 +69,11 @@ for (const [code, status] of [[429, "rate-limited"], [403, "blocked"]]) {
       const result = await review({ ...data, creators: stage === "feed" ? [creator, other] : [creator] },
         { dir, now, get, download, collect: true });
       assert.deepEqual(calls, stage === "feed" ? ["feed"] : ["feed", "captions"]);
-      assert.equal(result.pausedUntil, iso(now + day));
-      const pause = await review(data, { dir, now: now + day - 1, get, download, collect: true });
-      assert.equal(pause.pausedUntil, result.pausedUntil);
+      assert.equal(result.pausedUntil, iso(now + pause));
+      const held = await review(data, { dir, now: now + pause - 1, get, download, collect: true });
+      assert.equal(held.pausedUntil, result.pausedUntil);
       assert.deepEqual(calls, stage === "feed" ? ["feed"] : ["feed", "captions"]);
-      const resumed = await review(data, { dir, now: now + day, get: async () => response(xml([])), download });
+      const resumed = await review(data, { dir, now: now + day - 10 * 60000, get: async () => response(xml([])), download });
       assert.equal(resumed.checked, 1);
       assert.equal(resumed.pausedUntil, null);
       assert.equal(resumed.pending, stage === "feed" ? 0 : 2);
@@ -93,6 +93,33 @@ test("yt-dlp ignores config and cookies, suppresses retries and detects blocks e
     });
     assert.deepEqual(result, { status });
   }
+});
+
+test("one private, age-restricted or removed video is skipped; a bot check still stops the run", async t => {
+  const fail = stderr => yt(["--dump-single-json"], "https://example.invalid/", () => ({ status: 1, stderr, stdout: "" })).status;
+  for (const stderr of ["ERROR: [youtube] x: Private video. Sign in if you've been granted access to this video",
+    "ERROR: [youtube] x: Sign in to confirm your age. This video may be inappropriate for some users.",
+    "ERROR: [youtube] x: Join this channel to get access to members-only content like this video",
+    "ERROR: [youtube] x: Video unavailable. This video has been removed by the uploader"]) assert.equal(fail(stderr), "unavailable", stderr);
+  assert.equal(fail("ERROR: [youtube] x: Sign in to confirm you’re not a bot. Use --cookies"), "blocked");
+  const dir = scratch(t), closed = () => ({ status: "unavailable" });
+  assert.equal(collectOne(video(0), creator.channelId, dir, now, closed), "wait", "it may still open within two days");
+  assert.equal(collectOne({ ...video(0), published: iso(now - 2 * day) }, creator.channelId, dir, now, closed), "unavailable");
+  const list = [video(0), video(1)];
+  const run = await review(data, { dir, now, get: async () => response(xml(list)), collect: true,
+    download: v => v.id === list[0].id ? "unavailable" : "ready" });
+  assert.deepEqual(run.outcomes.map(v => v.status), ["unavailable", "ready"]);
+  assert.equal(run.pausedUntil, null);
+});
+
+test("the video a block was met on is tried last the next morning", async t => {
+  const dir = scratch(t), list = [video(0), video(1), video(2)], tried = [];
+  const get = async () => response(xml(list));
+  const download = v => { tried.push(v.id); return v.id === list[0].id ? "blocked" : "ready"; };
+  await review(data, { dir, now, get, download, collect: true });
+  assert.deepEqual(tried.splice(0), [list[0].id]);
+  await review(data, { dir, now: now + day, get, download, collect: true });
+  assert.deepEqual(tried, [list[1].id, list[2].id, list[0].id]);
 });
 
 const metadata = { id: video(0).id, channel_id: creator.channelId, live_status: "not_live", duration: 60,
@@ -143,7 +170,7 @@ test("a sign-in interstitial stops the entire pass, including existing pending d
     get: async () => response("<html>Sign in</html>"), download: () => assert.fail("blocked") });
   assert.deepEqual(result.errors, [creator.id]);
   assert.equal(result.pending, 1);
-  assert.equal(result.pausedUntil, iso(now + day));
+  assert.equal(result.pausedUntil, iso(now + pause));
 });
 
 test("a failed caption tool preserves the checked feed count without exposing diagnostics", async t => {

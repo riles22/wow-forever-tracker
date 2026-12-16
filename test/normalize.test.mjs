@@ -1,4 +1,6 @@
 import test from "node:test";
+import { shownScore, meanChange, consensusTier as bandOf } from "../src/normalize.mjs";
+import { loadData as committed } from "../src/load.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { scoreFor, consensusTier, consensusFor } from "../src/normalize.mjs";
@@ -77,4 +79,21 @@ test("only own, numeric scale entries and one vote per registered source can cou
   assert.throws(() => scoreFor(scales, "toString", "A"), /Unknown scale/);
   assert.equal(consensusFor(Object.create({ wowhead: "A" }), sources, scales), null);
   assert.throws(() => consensusFor({ wowhead: "A" }, [...sources, sources[0]], scales), /Duplicate tier-list source/);
+});
+
+test("the printed score never sits outside its own letter's band", () => {
+  const { scales } = committed();
+  for (let n = 0; n <= 1200; n++) {
+    const mean = n / 12, shown = shownScore(mean, scales);
+    assert.equal(bandOf(shown, scales), bandOf(mean, scales), `${mean} printed as ${shown}`);
+    assert.ok(Number.isInteger(shown) && Math.abs(shown - mean) < 1);
+  }
+  const edge = scales.consensus.bands.find(b => b.min % 1 === 0.25);
+  if (edge) assert.equal(shownScore(edge.min, scales), Math.ceil(edge.min));
+});
+
+test("equal moves stay equal whatever the scores round to", () => {
+  assert.equal(meanChange(81.25, 87.5), meanChange(68.75, 75));
+  assert.equal(meanChange(200 / 3, 75), meanChange(175 / 3, 200 / 3));
+  assert.equal(meanChange(75, 68.75), -6.25);
 });
