@@ -9,7 +9,9 @@
     { "name": "Shadow Priest Classic", "classes": ["Priest"], "counts": ["Expert", "Guide Writer"] },
     { "name": "Rogue Classic", "classes": ["Rogue"], "counts": [] },
     { "name": "Warlock Classic", "classes": ["Warlock"], "counts": ["Brain"] },
-    { "name": "Fight Club", "classes": ["Warrior"], "counts": ["Big Brained"] }
+    { "name": "Fight Club", "classes": ["Warrior"], "counts": ["Big Brained"] },
+    { "name": "Shaman Classic", "classes": ["Shaman"], "counts": ["Shaman Trainer", "Author (Sim/Sheet/Guide)"] },
+    { "name": "Mage Classic", "classes": ["Mage"], "counts": [] }
   ],
   "experts": [
     { "id": "sabby", "name": "sabby", "class": "Druid", "specs": ["druid-balance-dps"], "mark": { "server": "Druid Classic", "role": "Balance Theorycrafter", "verifiedDate": "2026-12-07" } },
@@ -20,9 +22,13 @@
     { "id": "sesam", "name": "Sesam", "class": "Warlock", "mark": { "server": "Warlock Classic", "role": "Brain", "verifiedDate": "2026-12-07" } },
     { "id": "zen", "name": "Zen_-", "class": "Warrior", "mark": { "server": "Fight Club", "role": "Big Brained", "verifiedDate": "2026-12-07" } },
     { "id": "marrow", "name": "Marrow", "class": "Warrior", "mark": { "server": "Fight Club", "role": "Big Brained", "verifiedDate": "2026-12-07" } },
-    { "id": "1337lutz", "name": "1337lutz", "class": "Warrior", "mark": { "server": "Fight Club", "role": "Big Brained", "verifiedDate": "2026-12-07" } }
+    { "id": "1337lutz", "name": "1337lutz", "class": "Warrior", "mark": { "server": "Fight Club", "role": "Big Brained", "verifiedDate": "2026-12-07" } },
+    { "id": "lucenia", "name": "Lucenia", "class": "Shaman", "specs": ["shaman-elemental-dps"], "mark": { "server": "Shaman Classic", "role": "Author (Sim/Sheet/Guide)", "verifiedDate": "2026-12-16" } },
+    { "id": "gambler-horse", "name": "Gambler|Horse", "class": "Shaman", "specs": ["shaman-enhancement-dps"], "mark": { "server": "Shaman Classic", "role": "Shaman Trainer", "verifiedDate": "2026-12-16" } }
   ],
   "notes": [
+    { "id": "lucenia-elemental-2026-12-05", "spec": "shaman-elemental-dps", "expert": "lucenia", "date": "2026-12-05", "channel": "#elemental-lavaburst-removed", "text": "The Dec 4 hotfixes cut Elemental's mana costs so far that the spec is much more viable, with little need to downrank or hold back casts; some of that saving is expected to be tuned down. Talent builds barely change. Mana Tide Totem is still the recommendation, for what it gives the group. On one target Chain Lightning is only just worth casting on cooldown while Lightning Mastery is not active." },
+    { "id": "gambler-enhancement-2026-12-07", "spec": "shaman-enhancement-dps", "expert": "gambler-horse", "date": "2026-12-07", "channel": "#enh-forever-faq", "text": "The recommended raid build is 17/34/0. The only real choice is two points: Improved Ghost Wolf, or Tidal Focus for 2% hit. Improved Ghost Wolf is the pick here, with the lost hit made up through gear." },
     { "id": "oct-resto-2026-12-14", "spec": "druid-restoration-healer", "expert": "oct-the-bloomer", "date": "2026-12-14", "channel": "#forever-resto-compendium", "text": "Rewritten for raids: still mostly a proactive healer, with very strong raid healing and the best mobility of any healer, but slow to ramp and with no Magic or Disease dispel. The default 18/0/33 build keeps its mana up by casting Wrath at the boss between heals, for Omen of Clarity and Judgement of Wisdom procs. Downranking pays off in raids but is not needed in dungeons. The author thinks sweeping changes to the spec are very likely soon." },
     { "id": "perseis-bear-2026-12-11", "spec": "druid-feral-tank", "expert": "perseis", "date": "2026-12-11", "channel": "#forever-bear-compendium", "text": "Since its buff to 10% Dodge, Natural Reactions is good enough to take in the main bear build. Thick Hide beats its vanilla version, but what it is worth still depends on boss damage and on how much defense gear there is. Tauren is the recommended Horde race, for the best all-round experience; Night Elf for Alliance, with more burst." },
     { "id": "shiromar-shadow-2026-12-15", "spec": "priest-shadow-dps", "expert": "shiromar", "date": "2026-12-15", "channel": "#shadow-check-pins-for-prebis", "text": "The raid gear list is updated for the Dec 14 item buffs. Its alternate sets are two tier pieces at the 17% hit cap, and four tier pieces, which come out slightly behind. Staves are still better than a one-hander even with Barrow Deeps' spell power weapons, but the gap is much closer. More changes are expected as new items drop and the sim's item data catches up." },
