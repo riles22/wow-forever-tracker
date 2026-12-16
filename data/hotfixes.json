@@ -5,6 +5,14 @@
     "url": "https://us.forums.blizzard.com/en/wow/t/2403040"
   },
   "days": [
+    { "date": "2026-12-15", "post": 26, "version": 1, "general": 0, "scopes": [
+      { "class": "Paladin", "lines": 7 },
+      { "class": "Priest", "lines": 4 },
+      { "class": "Shaman", "lines": 6 },
+      { "class": "Warrior", "spec": "Arms", "lines": 4 },
+      { "class": "Warrior", "spec": "Fury", "lines": 1 },
+      { "class": "Warrior", "spec": "Protection", "lines": 1 }
+    ] },
     { "date": "2026-12-14", "post": 25, "version": 1, "general": 0, "note": "Most of the post is outside classes: gear from the three raids is modestly improved, which Blizzard says is meant to fit the effort without much added player power, and one group of Hyjal Summit enemies hits much less hard.", "scopes": [
       { "class": "Mage", "lines": 1, "summary": "Frostbolt's chance to apply Winter's Chill now scales with cast time, so quick low ranks land it less often per cast. Blizzard's aim is that every rank takes about as long to reach five stacks as the top rank, which removes any gain from casting low ranks for stacks.", "direction": "down", "summaryVersion": 1, "reach": {"mage-frost-dps":"down"} }
     ] },
