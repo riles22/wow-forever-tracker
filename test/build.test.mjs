@@ -343,7 +343,7 @@ test("the build ships /favicon.ico: the mark at 16, 32 and 48px, linked by no pa
 });
 
 test("the inline brand marks carry the colours of src/assets/brandmark.svg", () => {
-  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8");
   const colours = [...svg.matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map(m => m[1]);
   assert.ok(colours.length >= 5);
   const mark = template.match(/<svg class="brandmark"[\s\S]*?<\/svg>/)?.[0] ?? "";

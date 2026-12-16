@@ -737,7 +737,7 @@ p.fine { margin-top: 18px; }
   const shortName = s => SHORT[s.id] || s.name.slice(0, 2).toUpperCase();
   // Changes come from the unrounded averages, so equal moves print the same number.
   const points = n => Number(Math.abs(n).toFixed(1));
-  const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  const plural = (n, one, many = one + "s") => `${esc(n)} ${n === 1 ? one : many}`;
   const dateOf = d => { const [y, m, day] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, day)); };
   const fmtDate = d => d ? dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "not stated";
   const fmtShort = d => d ? dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "not stated";
@@ -837,7 +837,7 @@ p.fine { margin-top: 18px; }
      is in What changed and the footer, and the count is in How to read it. Measured at
      360 to 430px wide: the line is shorter than the one it replaces at every width. */
   const partial = P.readCoverage.missing.length > 0;
-  const readLabel = partial ? `${P.readCoverage.current} of ${P.readCoverage.total} lists read` : "Lists last read";
+  const readLabel = partial ? `${esc(P.readCoverage.current)} of ${esc(P.readCoverage.total)} lists read` : "Lists last read";
 
   $("scorenote").innerHTML = `<b>Consensus 0–100</b> · Ranked within role`;
   // Show the selected role's own dates. One outlet may update its three lists weeks apart.
@@ -978,7 +978,7 @@ p.fine { margin-top: 18px; }
     const label = delta == null ? "No comparison" : delta === 0 ? "Level" : (delta > 0 ? "+" : "−") + plural(points(delta), "pt");
     const endpoints = [dates[0], dates.at(-1)].map(d => {
       const p = d.rows[r.id];
-      return p.rank == null ? "Unrated" : `#${p.rank} · ${p.score}`;
+      return p.rank == null ? "Unrated" : `#${esc(p.rank)} · ${esc(p.score)}`;
     });
     return `<details class="history" data-history="${esc(r.id)}"><summary><span>${overview ? esc(fullName(r)) : state.excludeOutdated ? "Published history" : "Score history"}</span>` +
       ` <span class="mvr-t">${endpoints.join(" → ")}</span> <b class="mvr-d ${delta > 0 ? "up" : delta < 0 ? "down" : ""}">${label}</b></summary></details>`;
@@ -995,9 +995,9 @@ p.fine { margin-top: 18px; }
         });
         if (!reasons.length) reasons.push(i ? "No grade change" : "First read");
         if (p.held) reasons.push("Carried forward from earlier reads · " + listOf(p.held.map(sourceName)));
-        const value = p.rank == null ? "Unrated" : `#${p.rank} · ${esc(p.tier)} ${p.score} · ${plural(p.count, "outlet")}`;
+        const value = p.rank == null ? "Unrated" : `#${esc(p.rank)} · ${esc(p.tier)} ${esc(p.score)} · ${plural(p.count, "outlet")}`;
         return `<li><time datetime="${esc(date)}">${fmtDate(date)}</time><strong>${value}</strong>` +
-          `<span class="track" aria-hidden="true"><i style="width:${p.score ?? 0}%"></i></span><span>${esc(reasons.join(" · "))}</span></li>`;
+          `<span class="track" aria-hidden="true"><i style="width:${esc(p.score ?? 0)}%"></i></span><span>${esc(reasons.join(" · "))}</span></li>`;
       }).reverse().join("") + "</ol>";
   };
   /* Build long histories on demand, including for specs without notes or a drawer. */

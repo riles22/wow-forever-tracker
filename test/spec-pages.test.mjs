@@ -495,7 +495,7 @@ test("spec pages: the page template is presentation only, with the tracker's bra
   }
   assert.ok(!/<script/i.test(pageTemplate));
   assert.ok(!pageTemplate.includes("prefers-color-scheme"), "dark only, like the tracker");
-  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const svg = readFileSync(new URL("../src/assets/brandmark.svg", import.meta.url), "utf8");
   const colours = [...svg.matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map(m => m[1]);
   const mark = pageTemplate.match(/<svg class="brandmark"[\s\S]*?<\/svg>/)?.[0] ?? "";
   const tab = pageTemplate.match(/<link rel="icon" href='data:image\/svg\+xml,[^']*'>/)?.[0] ?? "";

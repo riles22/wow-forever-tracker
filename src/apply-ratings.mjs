@@ -86,9 +86,9 @@ export function applyRatings(data, input, { today = null } = {}) {
     spec.ratings[r.source] = tier;
   }
 
-  for (const k of rowKeys) if (!pageKeys.has(k)) errors.push(`ratings for ${k.replace("|", " ")} have no pages entry (its dates)`);
+  for (const k of rowKeys) if (!pageKeys.has(k)) errors.push(`ratings for ${k.replaceAll("|", " ")} have no pages entry (its dates)`);
   for (const k of pageKeys) {
-    if (!rowKeys.has(k)) { errors.push(`pages entry ${k.replace("|", " ")} has no ratings`); continue; }
+    if (!rowKeys.has(k)) { errors.push(`pages entry ${k.replaceAll("|", " ")} has no ratings`); continue; }
     const [source, role] = k.split("|");
     for (const s of specs) {
       if (s.role === role && !seen.has(`${source}|${s.id}`)) errors.push(`${source} ${role}: no row for ${s.spec} ${s.class} (send tier null if the list leaves it out)`);
