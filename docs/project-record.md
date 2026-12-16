@@ -18,6 +18,13 @@
   December 7. Both had read as after the unlock or unstated, so "Exclude outdated lists" kept them.
 - **2026-12-15: workflow-tool updates and code scanning** (owner decision, "Turn on both"): at most
   one Dependabot pull request a week, and GitHub's own code scanning.
+- **2026-12-16: the class Discords are read every morning** (owner decision: "we should add it to
+  this run and just do it each morning"). Until then the scan was manual and the morning run was
+  told to leave Discord alone. The safety rules did not change: read only, in Riley's signed-in
+  Brave, with the search-box focus check before any typing. The check now throws, which stops a
+  browser batch before the typing step (tested that day). Riley accepted the account-flag risk on
+  2026-12-06 for scans started by hand; a daily scan is more frequent, so it makes one pass with no
+  retries and stops at any account warning.
 
 ---
 

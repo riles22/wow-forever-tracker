@@ -29,7 +29,7 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 3. For edits, run `npm run validate`, `npm test` and `npm run build`, and read the skip count.
 4. Check the [20:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
    checks are documented on an open pull request, not that they are live. Use
-   [discord-scan](.claude/skills/discord-scan/SKILL.md) for a separate Discord review.
+   [discord-scan](.claude/skills/discord-scan/SKILL.md) for a Discord scan outside the morning run.
 
 ## Commands
 
@@ -218,9 +218,9 @@ The browser tests pin most of this. Read the record before you restyle anything 
 | `deploy.yml` | pushes to `main` | the site; then compares the live pages with the build and tells IndexNow |
 
 - The morning run reads hotfix posts, compares the open bugs, reads the eleven lists and six
-  Warcraft Logs pages, scans the approved creators and opens one pull request. It never merges.
-  Its procedure is the `watch-creators` skill, which uses the `refresh-tiers` skill's "Scheduled
-  run" section.
+  Warcraft Logs pages, scans the class Discords and the approved creators and opens one pull
+  request. It never merges. Its procedure is the `watch-creators` skill, which uses the "Scheduled
+  run" sections of `refresh-tiers` and `discord-scan`.
 - A single closed video is skipped alone. A block or rate limit pauses caption collection for 20
   hours, so the next morning tries again. Never retry past a block or with credentials.
 - A failed `verify` job means the live pages differ from the build: read its log before looking at

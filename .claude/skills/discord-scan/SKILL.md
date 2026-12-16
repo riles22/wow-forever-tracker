@@ -1,6 +1,6 @@
 ---
 name: discord-scan
-description: Read the classic class Discords in Riley's signed-in Brave (through Claude in Chrome) for WoW: Forever expert notes and known bugs, and land what qualifies in data/discord.json. Use when Riley says "scan the Discords", "check Discord", "any new bugs?", or after a Forever hotfix or tuning post.
+description: Read the classic class Discords in Riley's signed-in Brave (through Claude in Chrome) for WoW: Forever expert notes and known bugs, and land what qualifies in data/discord.json. Use when Riley says "scan the Discords", "check Discord", "any new bugs?", or after a Forever hotfix or tuning post. The morning scheduled run also uses it, through the "Scheduled run" section.
 ---
 
 # Discord scan: the classic class servers, read in Riley's browser
@@ -136,11 +136,42 @@ hidden need Riley to opt in through their Channels & Roles; this skill never cha
      never later than the newest day in `data/hotfixes.json` (validation refuses that), and
      every open bug's `hotfixesChecked` the same day.
 7. **Verify**: `npm test && npm run build`, then open a row on the built page.
-8. **Show Riley the diff before committing** (hard rule: plan-first), as a clickable choice.
+8. **Show Riley the diff before committing** (hard rule: plan-first), as a clickable choice. The
+   morning run puts it in the pull request instead.
 9. **Log** (prepend to `log.md`): date, servers read and skipped, what landed by id, every
    open bug re-checked and what came of it (still open, fixed, not reachable), roles moved
    between columns, content-filter gaps. No post text and no unmarked player's name.
 10. Commit and push. Pushing publishes.
+
+## Scheduled run (every morning since 2026-12-16)
+
+Owner decision 2026-12-16: the `forever-creator-watch` task runs this scan every morning, as the
+last part of the `watch-creators` skill's step 4, on that skill's branch (`claude/creator-watch`)
+and in its pull request. Every safety rule above holds. What changes:
+
+- **Same Brave, after the lists.** Use the browser the tier read already checked. If Discord asks
+  for a sign-in, or shows a challenge or an account warning, stop the whole scan and put that first
+  in the pull request. Never sign in.
+- **One pass, no retries.** One pin search per server, then the staff-written channels and the bug
+  threads that show activity since `scan.through`. A server that does not load is skipped and named.
+- **The focus check must throw.** In a browser batch, put this between the click on the search box
+  and the typing. A thrown error stops the batch, so nothing is typed in the wrong box:
+  `const al=document.activeElement.getAttribute('aria-label')||'';if(!al.startsWith('Search'))throw new Error('FOCUS '+al); al`
+  If it stops, leave that server for the day and report it.
+- **Read what is new.** Search `pinned:true after:2026-09-01` and read in full only the pins whose
+  post or edit date is on or after `scan.through`. Each result's `<time>` elements give both: the
+  second is the last edit.
+- **Open bugs.** A forum thread with no activity since `scan.through` has nothing new; say so and do
+  not open it. Step 4's Blizzard half is already done by `watch-creators` step 3 that morning.
+- **A new name needs the popout role check** (step 5). If the popout cannot be read, land nothing
+  from that person and name the post's server and channel in the pull request. An expert already on
+  file keeps their mark.
+- **`scan.through` moves to today only when every server in the table that shows Forever channels
+  was read.** If one was skipped, leave the date, so the next morning covers the same days.
+- **Steps 8 and 10 become the pull request.** Give each note and bug that landed, each open bug's
+  result, what was seen and not landed, and the gaps. Never push `main`. Steps 7 and 9 stand; the
+  checks run once for the whole morning. A morning that lands nothing still moves the date and adds
+  a short log entry.
 
 ## Gotchas
 

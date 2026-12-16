@@ -1,6 +1,6 @@
 ---
 name: watch-creators
-description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, read the tier lists and Warcraft Logs medians (the refresh-tiers skill's scheduled run), and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the nightly scheduled run.
+description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, read the tier lists and Warcraft Logs medians (the refresh-tiers skill's scheduled run), scan the class Discords (the discord-scan skill's scheduled run), and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the nightly scheduled run.
 ---
 
 # Creator watch: approved creators, short cited takes, a pull request
@@ -85,7 +85,7 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    bug's `hotfixesChecked` to the same day; validation refuses an open bug whose date does
    not match, and its error names the report date to start from. A bug marked fixed keeps
    the `hotfixesChecked` it had. Never touch `scan.through`, a
-   note, an expert or a server here: this step reads Blizzard's post, not Discord. The pull
+   note, an expert or a server in this step: it reads Blizzard's post, and step 4 reads Discord. The pull
    request says which days were read and, per open bug, the days it was held against and
    the result (fixed, worth a look, or nothing), so a morning with no fix still leaves a
    record. No open bug on file: move the date and say so.
@@ -96,6 +96,11 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    retry pass and dry-run instructions there. Apply only on this branch. Include
    the preview, recovered pages and remaining gaps in the pull request or run report.
    If Brave is unavailable, skip only this step and report why.
+   **Then the class Discords** (owner decision 2026-12-16), in the same Brave: follow the
+   "Scheduled run" section of `.claude/skills/discord-scan/SKILL.md`. It goes after the lists, so
+   a problem there never costs the tier read. A sign-in page, a failed focus check or a missing
+   browser skips what it touches and the rest of the run goes on. What it lands and what it left
+   out go in the pull request.
 5. **Feeds.** Run `npm run creators:review -- --collect` once for steps 5–7. It polls the
    approved channels, keeps unseen IDs from earlier feeds under ignored
    `scratch/creator-review/`, and selects the newest 12 since `watch.since` without a
@@ -130,7 +135,8 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    Confirm the coverage in `npm run status`, then run
    `npm run validate && npm test && npm run build`. Read the test counts.
 10. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
-    (only when step 3 changed it), what step 4 wrote (`data/reads/<today>.json`,
+    (only when step 3 or the Discord scan changed it), `.claude/skills/discord-scan/log.md` when
+    the scan ran, what step 4 wrote (`data/reads/<today>.json`,
     `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`, and
     `.claude/skills/refresh-tiers/log.md` when it gained a line), step 9's
     `data/reviews/<today>.json` when written and this skill's `log.md` only.
@@ -142,7 +148,8 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 11. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
     hotfix scopes summarised, the hotfix days the open bugs were held against and what came
     of each bug, the tier read: pages read, letters moved, Warcraft Logs rows changed, pages
-    skipped and why, anything blocked). The report to Riley leads with the pull request
+    skipped and why, the Discord scan in one line, with the detail in its own log, anything
+    blocked). The report to Riley leads with the pull request
     link, or "nothing new", names any bug it proposes as fixed and any letter that moved.
 
 ## Rules that do not bend
@@ -156,6 +163,7 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
   any sign-in wall, CAPTCHA or bot check and record the gap. The one exception is step 4:
   the tier-list, Warcraft Logs and Archon pages are read as ordinary page loads in Riley's
   Brave, as the `refresh-tiers` skill always has, with no sign-in, stopping at any challenge.
+  The class Discords are read there too, in Riley's existing session, never by signing in.
 - **Twitch has no captions**, so a creator with only a Twitch link is listed and linked but
   not polled. The same goes for a creator with only a `guide` link: their pages are read
   when Riley asks, in the browser.
