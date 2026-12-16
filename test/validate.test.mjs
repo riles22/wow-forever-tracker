@@ -252,3 +252,18 @@ test("every notListed entry carries a reason and a date", () => {
   has(errors, /needs a name and a reason/);
   has(errors, /needs an asOf date/);
 });
+
+test("the hand-written fields of December 15: a pre-raid mark, a post's settled date, a leveling label", () => {
+  const d = fresh();
+  d.sources.sources[0].pages[0].preRaidChange = "2026-02-30";
+  d.hotfixes.dates = { 2: "soon" };
+  has(errorsOf(d), /preRaidChange must be null or a real/);
+  has(errorsOf(d), /dates maps a post number/);
+  const ok = fresh();
+  ok.hotfixes.dates = { 2: "2026-11-01", 3: null };
+  const day = ok.hotfixes.days[0];
+  day.scopes = [{ class: "Mage", lines: 1, summary: "Lower ranks only.", direction: "leveling", summaryVersion: day.version }];
+  assert.deepEqual(errorsOf(ok), []);
+  day.scopes[0].direction = "sideways";
+  has(errorsOf(ok), /direction/);
+});

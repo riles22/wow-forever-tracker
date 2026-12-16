@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, staticGridHtml, sitemapXml, sitemapDates, SITE_URL,
-  PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN, stripTemplateNotes } from "../src/build.mjs";
+  PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN, stripTemplateNotes, PAGE_LIMIT } from "../src/build.mjs";
 import { comparisonLink, specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, roleDateNotes, esc, dayText,
   SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
@@ -196,7 +196,7 @@ test("letter age uses the role's own check and changelog, never the page date or
   d.sources.raids = { unlock: "2026-12-09", name: "Raid post", url: "https://news.blizzard.com/x" };
   const sources = d.sources.sources;
   for (const src of sources) for (const pg of src.pages) {
-    Object.assign(pg, { snapshot: "2026-12-12", pageDate: "2026-12-09", listChanged: "2026-12-09" });
+    Object.assign(pg, { snapshot: "2026-12-12", pageDate: "2026-12-09", listChanged: "2026-12-09", preRaidChange: undefined });
   }
   const tank = sources.filter(s => s.pages.some(p => p.role === "Tank"));
   const first = tank[0].pages.find(p => p.role === "Tank");
@@ -209,6 +209,12 @@ test("letter age uses the role's own check and changelog, never the page date or
   assert.equal(roleDateNotes("DPS", payload), "", "unlock day is not pre-raid");
   first.listChanged = "2026-12-09";
   assert.equal(roleDateNotes("Tank", buildPayload(d)), `No letter-change date from ${tank[1].name}.`);
+  first.preRaidChange = "2026-12-09";
+  assert.match(roleDateNotes("Tank", buildPayload(d)), /calls its <time[^>]+>Dec 9, 2026<\/time> letter change pre-raid/);
+  tank[1].pages.find(p => p.role === "Tank").pageDate = "2026-12-07";
+  const early = roleDateNotes("Tank", buildPayload(d));
+  assert.match(early, /last updated its page on <time[^>]+>Dec 7, 2026/);
+  assert.doesNotMatch(early, /No letter-change date/);
 });
 
 test("a spec's list dates describe only its role, including partial refreshes", () => {
@@ -533,7 +539,7 @@ test("only standalone maintainer notes in authored style and script blocks are t
 // Leave room for scheduled data growth. Measure the real build on every platform
 // without depending on network or device timing.
 function checkSize(name, html) {
-  const [rawLimit, gzipLimit] = name === "index.html" ? [288, 64] : [80, 16];
+  const [rawLimit, gzipLimit] = name === "index.html" ? [PAGE_LIMIT.raw, PAGE_LIMIT.gzip] : [80, 16];
   const raw = Math.ceil(Buffer.byteLength(html) / 1024);
   const gzip = Math.ceil(gzipSync(html).length / 1024);
   assert.ok(raw <= rawLimit, `${name} is ${raw} KiB, above ${rawLimit} KiB`);

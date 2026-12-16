@@ -1,6 +1,6 @@
 /* A permanent address for each comparison. The tracker and these pages use the
    same ranks and scores, including ties, omitted lists and separate Feral roles. */
-import { ROLES } from "./normalize.mjs";
+import { ROLES, meanChange } from "./normalize.mjs";
 import { specPagePlan } from "./spec-page-plan.mjs";
 import { comparisonLink, dayText, esc, historyReason, letterChip, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
 
@@ -64,16 +64,17 @@ function roleHistory(role, rows, payload) {
       const a = prior.rows[spec.id], b = read.rows[spec.id];
       if (a.score == null || b.score == null) return [];
       paired = true;
-      return a.score === b.score ? [] : [{ label, name, a, b, delta: b.score - a.score }];
+      const delta = meanChange(a.mean, b.mean);
+      return delta === 0 ? [] : [{ label, name, a, b, delta }];
     });
     if (!differences.length) continue;
     const scores = differences.map(d => d.delta);
     const high = Math.max(0, ...scores), low = Math.min(0, ...scores);
     const leaders = differences.filter(d => d.delta === high || d.delta === low).sort((a, b) => b.delta - a.delta);
     const items = leaders.map(({ label, name, a, b, delta }) =>
-      `<li><a href="../${esc(name)}#history">${esc(label)}</a><b>${esc(a.score)} → ${esc(b.score)} (${delta > 0 ? "+" : ""}${esc(delta)})</b><span>${historyReason(b, read, payload)}</span></li>`);
+      `<li><a href="../${esc(name)}#history">${esc(label)}</a><b>${esc(a.score)} → ${esc(b.score)} (${delta > 0 ? "+" : "−"}${esc(Number(Math.abs(delta).toFixed(1)))})</b><span>${historyReason(b, read, payload)}</span></li>`);
     return `${title}
-<p class="note">Largest rises and falls between ${esc(dayText(prior.date))} and ${esc(dayText(read.date))}, the latest checks with a score change.${read.added.length ? " A new list can shift the average even if other outlets keep their grades." : ""}</p>
+<p class="note">Largest rises and falls between ${esc(dayText(prior.date))} and ${esc(dayText(read.date))}, the latest checks with a score change. Changes are worked out before scores are rounded.${read.added.length ? " A new list can shift the average even if other outlets keep their grades." : ""}</p>
 <ul class="readings">${items.join("\n")}</ul>`;
   }
   return `${title}<p class="note">${paired ? "No score changes among paired checks" : "No paired scores"} from ${esc(dayText(dates[0].date))} to ${esc(dayText(dates.at(-1).date))}.</p>`;

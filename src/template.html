@@ -244,7 +244,7 @@ button { font-family: inherit; }
 /* ---------- hotfixes: Blizzard's class changes by day ---------- */
 .hfdir { font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .hfdir.mixed { color: var(--v-mix); }
-.hfdir.fix, .hfdir.none { color: var(--ink-faint); font-weight: 400; }
+.hfdir.fix, .hfdir.leveling, .hfdir.none { color: var(--ink-faint); font-weight: 400; }
 .hf-days { list-style: none; margin: 0; padding: 0; }
 .hf-day { padding: 9px 0 5px; border-top: 1px solid var(--hair); }
 .hf-day h3 { margin: 0 0 4px; font-size: 13px; color: var(--ink); font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
@@ -347,7 +347,7 @@ span.bugbadge { cursor: default; min-height: 0; }
    row overflowed at 900px. The fixed columns are trimmed to their content instead. */
 @media (min-width: 860px) and (max-width: 1019px) {
   .head, .row { grid-template-columns: 50px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
-  .head .notecell, .row .notecell { display: none; }
+  .head > span.notecell:not(.metaline), .row .notecell { display: none; }
   .row .notecell:has(.published) { display: block; grid-column: 2 / -1; grid-row: 2; }
 }
 .empty { margin-top: 18px; padding: 22px; text-align: center; color: var(--ink-dim); border: 1px dashed var(--edge-2); border-radius: 12px; font-size: 14px; }
@@ -467,6 +467,11 @@ span.bugbadge { cursor: default; min-height: 0; }
   .readout { gap: 2px 10px; }
   .readout .note { font-size: 12px; }
   section.role { margin-top: 12px; }
+}
+/* Move arrows take the room the bar had, so the last outlet's letter stays on the line. */
+@media (max-width: 430px) {
+  .metaline { column-gap: 8px; }
+  .metaline:has(.mv:not(:empty)) .ovbar { display: none; }
 }
 
 @media (min-width: 560px) and (max-width: 759px) {
@@ -601,6 +606,8 @@ p.fine { margin-top: 18px; }
 @media (pointer: coarse) and (min-width: 860px) and (max-width: 1019px) {
   .head, .row { grid-template-columns: 64px minmax(0, 1fr) 64px 124px repeat(var(--nsrc, 3), 78px) 84px; }
 }
+/* The narrowest table on a touch screen: the longest names broke mid-word. */
+@media (pointer: coarse) and (min-width: 860px) and (max-width: 889px) { .spec-txt { font-size: 12px; } }
 @media (pointer: coarse) {
   .gameswitch > a { min-height: 40px; }
   .hsort { min-height: 44px; }
@@ -702,6 +709,15 @@ p.fine { margin-top: 18px; }
   })));
   for (const spec of P.specs) spec.hotfixes = spec.hotfixes.map(h =>
     Array.isArray(h) ? { ...scopes[h[0]], direction: h[1] } : h);
+  // A read carries only the history rows that changed since the one before it.
+  for (const reads of Object.values(P.trends)) reads.forEach((d, i) => {
+    for (const id in d.rows) d.rows[id] = Object.fromEntries(P.trendFields.map((f, n) => [f, d.rows[id][n] ?? null]));
+    if (i) d.rows = { ...reads[i - 1].rows, ...d.rows };
+  });
+  for (const spec of P.specs) spec.takes = spec.takes.map(i => {
+    const { by, ...take } = P.takes[i], c = P.creators.creators[by];
+    return { ...take, who: c.name, credential: c.credential, general: c.kind === "general" };
+  });
   const $ = id => document.getElementById(id);
   /* Class colours are the game's own. Shaman's blue misses 4.5:1 as small text on this
      background, so text uses a lighter blue and the 4px bar keeps the canonical one. */
@@ -715,6 +731,8 @@ p.fine { margin-top: 18px; }
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const shortName = s => SHORT[s.id] || s.name.slice(0, 2).toUpperCase();
+  // Changes come from the unrounded averages, so equal moves print the same number.
+  const points = n => Number(Math.abs(n).toFixed(1));
   const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
   const dateOf = d => { const [y, m, day] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, day)); };
   const fmtDate = d => d ? dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "not stated";
@@ -770,7 +788,9 @@ p.fine { margin-top: 18px; }
   const MEASURE_ROLE = { DPS: "DPS specs", Healer: "healers" };
   /* Blizzard's hotfixes. The labels are this tracker's reading of the change lines. */
   const HF = P.hotfixes && P.hotfixes.days.length ? P.hotfixes : null;
-  const DIR = { up: ["▲", "buff"], down: ["▼", "nerf"], mixed: ["◆", "mixed"], fix: ["", "fix"] };
+  const DIR = { up: ["▲", "buff"], down: ["▼", "nerf"], mixed: ["◆", "mixed"], fix: ["", "fix"], leveling: ["", "leveling only"] };
+  // Neither changes where a spec stands at 60 (src/hotfixes.mjs, changesPlay).
+  const changesPlay = d => d !== "fix" && d !== "leveling";
   const dirHtml = d => DIR[d]
     ? `<span class="hfdir ${esc(d)}">${DIR[d][0] ? `<span aria-hidden="true">${DIR[d][0]}</span> ` : ""}${DIR[d][1]}</span>`
     : `<span class="hfdir none">no summary</span>`;
@@ -785,13 +805,14 @@ p.fine { margin-top: 18px; }
       ? plural(counts[0], "outlet") : `${Math.min(...counts)}–${Math.max(...counts)} outlets`;
   };
   // A date alone cannot vouch for a post that was edited after the bug review.
-  const recheckDates = (HF?.days ?? []).filter(d => P.discord.hotfixesThrough && d.date <= P.discord.hotfixesThrough &&
-    d.scopes.some(s => s.edited || !s.summary)).map(d => fmtShort(d.date));
+  const recheckDates = P.discord.hotfixesRecheck.map(fmtShort);
   const hfBody = e => esc(e.summary ?? `${plural(e.lines, "change line")} in Blizzard's post, not summarised yet.`) +
     (e.edited ? ` <span class="aside">Blizzard edited the post after this was written.</span>` : "");
 
   /* A changelog dates the last reported revision. It can't establish when a
      list was last reviewed or whether an outlet made an undocumented edit. */
+  const earlyText = p => p.raidBasis === "page" ? `page dated ${fmtShort(p.pageDate)}`
+    : p.raidBasis === "stated" ? `${fmtShort(p.listChanged)}, called pre-raid in its changelog` : fmtShort(p.listChanged);
   const RAID = P.raids && P.raids.before > 0 ? P.raids : null;
   $("outdated-filter").hidden = !RAID;
   // The published rows stay untouched for history, shared links and restoring the default.
@@ -822,7 +843,7 @@ p.fine { margin-top: 18px; }
     const before = pagesForRole.filter(p => p.raid === "before").length;
     const readLine = before && !partial ? "" : `<span class="fn-read">${readLabel} ${esc(fmtDate(P.latestSnapshot))}.</span>`;
     const raidLine = RAID && before
-      ? ` <span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b><span class="sn-x">: ${before} of ${pagesForRole.length} lists last reported changes before it</span>.</span>`
+      ? ` <span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b><span class="sn-x">: ${before} of ${pagesForRole.length} lists are from before it</span>.</span>`
       : "";
     const dates = P.sources.flatMap(s => {
       const pages = s.pages.filter(p => all || p.role === state.role);
@@ -843,24 +864,24 @@ p.fine { margin-top: 18px; }
   $("howto-in").innerHTML =
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
     (plusBand ? `A plus marks a half step in the average. For example, S and A average to <b>A+</b>. A wider mix can give the same grade. ` : "") +
-    `Only outlets that rate the spec count, once each. The letter and rank use the unrounded mean. The score shown is rounded to a whole number. Open a spec to see whether leaving out one list at a time changes its grade.</p>` +
+    `Only outlets that rate the spec count, once each. The letter and rank use the unrounded mean. The score shown is a whole number kept inside its letter's range, and changes are worked out before rounding. Open a spec to see whether leaving out one list at a time changes its grade.</p>` +
     `<p id="source-dates"></p><div id="group-dates"></div>` +
     `<p class="swatches">${P.bands.map(b => tierHtml(b.tier, "plate")).join("")}<span>the consensus letters, best to worst, coloured like item quality.</span></p>` +
     `<p><span class="flagc">⚑</span> marks a spec whose outlets are ${splitPhrase}; its notes line names the two lists furthest apart. ` +
     `Each outlet ranks specs within a role. <b>Rank all</b> sorts the whole list together. Rank numbers still compare each spec with others in its role.</p>` +
     (RAID
       ? `<p><b>Raid unlock: ${esc(fmtDate(RAID.unlock))}</b> (<a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a>). ` +
-        `The pre-raid tag means the last documented letter change predates the unlock. A page update does not establish that the grades changed. ` +
-        `By their own changelogs that is ${RAID.before} of ${RAID.of} lists` +
-        (RAID.unstated ? `; ${RAID.unstated} more ${RAID.unstated === 1 ? "does" : "do"} not say when ${RAID.unstated === 1 ? "its" : "their"} letters last changed` : "") +
+        `The pre-raid tag marks a list from before that: its letters last changed earlier, its own changelog calls that change pre-raid, or the whole page was last updated earlier. ` +
+        `That is ${RAID.before} of ${RAID.of} lists` +
+        (RAID.unstated ? `; ${RAID.unstated} more ${RAID.unstated === 1 ? "does" : "do"} not say when ${RAID.unstated === 1 ? "its" : "their"} letters last changed, and a later page date does not settle it` : "") +
         `. The footer marks each one.</p>` +
-        `<p id="outdated-rule"><b>Exclude outdated lists</b> recalculates each role without lists whose last reported letter change came before ${esc(fmtDate(RAID.unlock))}. Lists with no change date stay in. A spec with no remaining ratings gets no grade or rank. History and shared links always use the published rankings.</p>`
+        `<p id="outdated-rule"><b>Exclude outdated lists</b> recalculates each role without the pre-raid lists. Lists that do not say when they changed stay in. A spec with no remaining ratings gets no grade or rank. History and shared links always use the published rankings.</p>`
       : "") +
     (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
     `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>.</p>` +
     (HF
       ? `<p><b>Hotfixes</b> lists Blizzard's class hotfixes by day, each with a short summary in this tracker's own words and a link to Blizzard's post. ` +
-        `${dirHtml("up")}, ${dirHtml("down")} and ${dirHtml("mixed")} are this tracker's reading of the change lines; ${dirHtml("fix")} is a bug or tooltip repair. ` +
+        `${dirHtml("up")}, ${dirHtml("down")} and ${dirHtml("mixed")} are this tracker's reading of the change lines; ${dirHtml("fix")} is a bug or tooltip repair, and ${dirHtml("leveling")} leaves level 60 alone. ` +
         `A row's notes line names a hotfix when it is newer than the date on at least one outlet's list, so that letter may not reflect it yet. A hotfix never changes a letter here.</p>`
       : "") +
     (hasLane
@@ -891,7 +912,7 @@ p.fine { margin-top: 18px; }
          is always 0, and its "AR 0" wrapped this line at 900px); the note below names all. */
       (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.filter(([, n]) => n).map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
       `</summary>` +
-      `<p class="mvr-note">Blizzard's class hotfixes, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the buff, nerf, mixed and fix labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
+      `<p class="mvr-note">Blizzard's class hotfixes, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
       `Specs with a buff, nerf or mixed change newer than the date on an outlet's page: ${behind.map(([s, n]) => `${esc(s.name)} ${n} of ${P.specs.length}`).join(", ")}. A page's date does not prove its letters were reviewed that day.</p>` +
       `<ul class="hf-days">${HF.days.map(dayHtml).join("")}</ul></details>`;
   }
@@ -900,13 +921,13 @@ p.fine { margin-top: 18px; }
   const ch = P.changes;
   if (ch) {
     const gradeChanged = s => s.moved.consensus.from !== s.moved.consensus.to;
-    const pointsMoved = s => Math.abs(s.moved.consensus.toScore - s.moved.consensus.fromScore);
+    const pointsMoved = s => Math.abs(s.moved.consensus.delta);
     const consMoves = P.specs.filter(s => s.moved?.consensus)
       .sort((a, b) => gradeChanged(b) - gradeChanged(a) || pointsMoved(b) - pointsMoved(a) || fullName(a).localeCompare(fullName(b)));
     const gradeCount = consMoves.filter(gradeChanged).length;
     const consRow = s => {
       const c = s.moved.consensus, rk = s.moved.rank;
-      const d = c.toScore != null && c.fromScore != null ? Math.abs(c.toScore - c.fromScore) : "";
+      const d = points(c.delta);
       return `<li class="mvr"><span class="mvr-n">${esc(fullName(s))} <i>${esc(s.role)}</i></span>` +
         `<span class="mvr-t">${esc(c.from ?? "—")} ${esc(c.fromScore ?? "")} → ${esc(c.to ?? "—")} ${esc(c.toScore ?? "")}${rk ? ` · #${esc(rk.from)} → #${esc(rk.to)}` : ""}</span>` +
         `<span class="mvr-d ${esc(c.dir)}">${MV_GLYPH[c.dir] || ""} ${esc(d)}</span></li>`;
@@ -943,14 +964,14 @@ p.fine { margin-top: 18px; }
   const sourceName = id => sourceById.get(id)?.name ?? id;
   const trendRoles = P.roles.filter(role => P.trends[role]?.length > 1);
   const difference = (r, dates) => {
-    const first = dates[0].rows[r.id].score, last = dates.at(-1).rows[r.id].score;
-    return first == null || last == null ? null : last - first;
+    const first = dates[0].rows[r.id].mean, last = dates.at(-1).rows[r.id].mean;
+    return first == null || last == null ? null : Math.round((last - first) * 10) / 10;
   };
   const scoreHistory = (r, overview = false) => {
     const dates = P.trends[r.role];
     if (dates.length < 2) return "";
     const delta = difference(r, dates);
-    const label = delta == null ? "No comparison" : delta === 0 ? "Level" : (delta > 0 ? "+" : "−") + plural(Math.abs(delta), "pt");
+    const label = delta == null ? "No comparison" : delta === 0 ? "Level" : (delta > 0 ? "+" : "−") + plural(points(delta), "pt");
     const endpoints = [dates[0], dates.at(-1)].map(d => {
       const p = d.rows[r.id];
       return p.rank == null ? "Unrated" : `#${p.rank} · ${p.score}`;
@@ -1049,7 +1070,7 @@ p.fine { margin-top: 18px; }
     const page = s.pages.find(p => p.role === role);
     if (!page) return "no list";
     if (excluded(s, role)) return "excluded";
-    return page.listChanged ? `changed ${fmtShort(page.listChanged)}` : "date unstated";
+    return page.listChanged ? `changed ${fmtShort(page.listChanged)}` : page.raidBasis === "page" ? `page ${fmtShort(page.pageDate)}` : "date unstated";
   };
   // Column headings disappear on phones. Keep the role's exceptions visible
   // beside its table at every width, including an outlet without a changelog.
@@ -1058,17 +1079,17 @@ p.fine { margin-top: 18px; }
     for (const source of P.sources) {
       const page = source.pages.find(p => p.role === role);
       if (!page) continue;
-      if (!page.listChanged) unknown.push(esc(source.name));
-      else if (page.raid === "before") {
-        const age = page.ageAtCheck == null ? "" : ` (${plural(page.ageAtCheck, "day")} before the ${esc(fmtShort(page.snapshot))} check)`;
-        early.push(`${esc(source.name)} ${esc(fmtShort(page.listChanged))}${age}`);
+      if (page.raid !== "before") { if (!page.listChanged) unknown.push(esc(source.name)); }
+      else {
+        const age = page.ageAtCheck == null || page.raidBasis !== "changed" ? "" : ` (${plural(page.ageAtCheck, "day")} before the ${esc(fmtShort(page.snapshot))} check)`;
+        early.push(`${esc(source.name)} ${esc(earlyText(page))}${age}`);
       }
     }
     const affected = P.specs.filter(s => s.role === role && P.withoutPreRaid[s.id] &&
       gradeAndRank(s) !== gradeAndRank(P.withoutPreRaid[s.id])).length;
     const effect = state.excludeOutdated ? `${plural(affected, "spec")} affected.` : `Excluding pre-raid lists would affect ${plural(affected, "spec")}.`;
     const notes = [
-      early.length ? `<strong>${state.excludeOutdated ? "Excluded pre-raid lists" : "Pre-raid letter changes"}</strong> · ${early.join(" · ")}. ${effect}` : "",
+      early.length ? `<strong>${state.excludeOutdated ? "Excluded pre-raid lists" : "Pre-raid lists"}</strong> · ${early.join(" · ")}. ${effect}` : "",
       unknown.length ? `No letter-change date from ${listOf(unknown)}.` : ""
     ].filter(Boolean);
     const prefix = state.group !== "role" && state.role === "All" ? `<b>${esc(role)}</b> · ` : "";
@@ -1187,7 +1208,7 @@ p.fine { margin-top: 18px; }
     const bug = b => `<li class="bug ${b.status === "fixed" ? "fixed" : "open"}"><p><b>${esc(b.title)}</b>${b.classWide ? ` <span class="aside">(every ${esc(r.class)} spec)</span>` : ""}</p>` +
       (b.detail ? `<p>${esc(b.detail)}</p>` : "") +
       `<span class="by">${b.status === "fixed" ? `Fixed ${esc(fmtDate(b.fixed))}: ${esc(b.fixedNote)} · reported` : "Open · reported"} ${esc(fmtDate(b.reported))} · ${esc(b.where)}</span></li>`;
-    const note = n => `<li><p>${esc(n.text)}</p><span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
+    const note = n => `<li><p>${esc(n.text)}</p>${P.raids && n.date < P.raids.unlock ? `<span class="timing">Written before raid unlock</span>` : ""}<span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
     /* Whether the open bugs have been compared with Blizzard's newest hotfix days. A day
        that arrived after the last check is named: a bug listed as open may be fixed in it. */
     const openN = r.bugs.filter(b => b.status === "open").length;
@@ -1231,7 +1252,7 @@ p.fine { margin-top: 18px; }
   const take = (t, r) => {
     // Publication day alone establishes ordering, not whether an opinion
     // still holds. Same-day evidence has no reliable order within the day.
-    const later = r.hotfixes.find(h => h.date > t.date && h.direction !== "fix");
+    const later = r.hotfixes.find(h => h.date > t.date && changesPlay(h.direction));
     const timing = [
       P.raids && t.date < P.raids.unlock ? "Published before raid unlock" : "",
       later ? `Later hotfix on ${fmtDate(later.date)}` : ""
@@ -1251,10 +1272,10 @@ p.fine { margin-top: 18px; }
     if (state.excludeOutdated) {
       const dropped = P.sources.flatMap(s => s.pages
         .filter(p => (state.role === "All" || p.role === state.role) && p.raid === "before")
-        .map(p => `${s.name} ${p.role} (${fmtShort(p.listChanged)})`));
+        .map(p => `${s.name} ${p.role} (${earlyText(p)})`));
       scenario.innerHTML = `<b>What if</b> · ${dropped.length
-        ? `Excluded ${esc(listOf(dropped))}, last changed before the ${esc(fmtShort(RAID.unlock))} raid unlock. Lists without change dates still count.`
-        : "No pre-raid lists for this role."} History and shared links show published grades.`;
+        ? `Excluded ${esc(listOf(dropped))}, from before the ${esc(fmtShort(RAID.unlock))} raid unlock. Other lists without change dates still count.`
+        : "No list for this role is known to be pre-raid."} History and shared links show published grades.`;
     }
     for (const option of sortSel.options) {
       const outlet = sourceById.get(option.value);
@@ -1270,7 +1291,7 @@ p.fine { margin-top: 18px; }
     const html = groups.map(group => {
       const all = group ? roster.filter(s => s[state.group] === group) : roster;
       const rows = all.filter(s => (!state.starOnly || starred.has(s.id)) &&
-        terms.every(term => (fullName(s) + " " + s.role).toLowerCase().includes(term))).map(viewRow);
+        terms.every(term => s.search.includes(term))).map(viewRow);
       if (!rows.length) return "";
       shown += rows.length;
       const heading = esc(group || (state.role === "All" ? "All roles" : state.role));
@@ -1284,10 +1305,13 @@ p.fine { margin-top: 18px; }
     }).join("");
     // Give the dates once instead of repeating a role's caveats above every class.
     const dates = state.group !== "role" ? roles.map(roleDateLine).join("") : "";
+    // Redrawing the table must not close what the reader opened inside a drawer.
+    const folds = [...tables.querySelectorAll(".drawer details[open]")].map(d => [d.closest(".drawer").id, d.className]);
     $("group-dates").innerHTML = roles.length > 1 ? dates : "";
     tables.innerHTML = (roles.length === 1 && shown ? dates : "") + html + (shown === 0
       ? `<div class="empty">${terms.length ? "No match with these filters." : state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
       : "");
+    for (const [id, name] of folds) tables.querySelector(`#${CSS.escape(id)} details.${CSS.escape(name)}`)?.setAttribute("open", "");
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
     for (const b of $("groupseg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.g === state.group));
     sortSel.value = state.sort.key;
@@ -1538,7 +1562,8 @@ p.fine { margin-top: 18px; }
   // Accept an entire comparison or none. A retired, repeated or malformed ID
   // must never silently turn a shared comparison into a different matchup.
   const compareFromHash = () => {
-    const match = /^#compare=([a-z0-9-]+(?:,[a-z0-9-]+){1,2})$/.exec(location.hash);
+    // Some apps encode the commas when a link is shared.
+    const match = /^#compare=([a-z0-9-]+(?:,[a-z0-9-]+){1,2})$/.exec(location.hash.replace(/%2c/gi, ","));
     if (!match) return null;
     const ids = match[1].split(",");
     return new Set(ids).size === ids.length && ids.every(id => specById.has(id)) ? ids : null;
@@ -1622,12 +1647,12 @@ p.fine { margin-top: 18px; }
     : "";
   const hotfixNote = HF
     ? `<h2>Hotfixes</h2><p>From Blizzard's ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">WoW: Forever hotfix thread</a>` : "WoW: Forever hotfix thread"}, checked automatically each night; the newest day on file is ${esc(fmtDate(HF.newest))}. ` +
-      `Which classes a day names, and how many change lines each has, are read from the post. The summaries and the buff, nerf, mixed and fix labels are this tracker's own. They sit beside the letters and never change one.</p>`
+      `Which classes a day names, and how many change lines each has, are read from the post. The summaries and their labels are this tracker's own. They sit beside the letters and never change one.</p>`
     : "";
   $("sources").innerHTML =
     `<div class="foot-grid"><div><h2>Sources and dates</h2>
        <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote. The patch label is ${esc(P.patch.label)}, as read ${esc(fmtDate(P.patch.asOf))}.` +
-       (RAID ? ` <span class="pretag">pre-raid</span> marks a list whose letters last changed before the raid unlock on ${esc(fmtDate(RAID.unlock))}, a date read from <a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a> on ${esc(fmtDate(RAID.asOf))}.` : "") + `</p>
+       (RAID ? ` <span class="pretag">pre-raid</span> marks a list from before the raid unlock on ${esc(fmtDate(RAID.unlock))}, a date read from <a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a> on ${esc(fmtDate(RAID.asOf))}.` : "") + `</p>
        ${outlets}</div>
      <div>${notListed}${logsNote}${hotfixNote}${discordNote}${creatorNote}</div></div>
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning. Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>

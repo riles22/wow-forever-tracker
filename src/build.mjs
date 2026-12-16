@@ -5,6 +5,7 @@
    same pages. */
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, loadData } from "./load.mjs";
@@ -143,6 +144,11 @@ function discordFor(discord, hotfixes) {
   const hotfixesThrough = d.scan?.hotfixesThrough ?? null;
   const hotfixesPending = hotfixesThrough === null ? []
     : (hotfixes?.days ?? []).map(x => x.date).filter(x => x > hotfixesThrough).sort().reverse();
+  /* A checked day Blizzard edited since, or a second post on one, needs another look. An
+     edit can sit in lines filed under no class, so it counts for every class's bugs. */
+  const hotfixesRecheck = hotfixesThrough === null ? []
+    : [...new Set((hotfixes?.days ?? []).filter(x => x.date <= hotfixesThrough &&
+      x.scopes.some(s => !s.summary || s.summaryVersion < x.version)).map(x => x.date))].sort().reverse();
   const experts = new Map((d.experts ?? []).map(e => [e.id, e]));
   const live = (d.notes ?? []).filter(n => !n.supersededBy);
   const newestFirst = (a, b) => b.localeCompare(a);
@@ -163,26 +169,44 @@ function discordFor(discord, hotfixes) {
          it. The footer names those, and says which servers were read with nothing on file. */
       const landed = new Set([...live.map(n => experts.get(n.expert)?.mark.server), ...(d.bugs ?? []).map(b => b.server)]);
       const servers = (d.servers ?? []).map(s => s.name);
-      return { servers, landed: servers.filter(n => landed.has(n)), through: d.scan?.through ?? null, hotfixesThrough, hotfixesPending };
+      return { servers, landed: servers.filter(n => landed.has(n)), through: d.scan?.through ?? null, hotfixesThrough, hotfixesPending, hotfixesRecheck };
     })()
   };
 }
 
-/* The raid unlock, and where each list stands against it. A list whose letters last changed
-   before the unlock was written before anyone had raided: `before`. A page with no changelog
-   does not say when its letters last changed, so it is `unstated`, never guessed from the
-   page's own date (Mobalytics' may be the day it is opened). Reads no clock. */
+/* The raid unlock, and where each list stands against it. A list is `before` (written before
+   anyone had raided) on one of three grounds, and `basis` says which:
+   - "changed": its letters last changed before the unlock;
+   - "stated": the outlet's changelog calls that last change pre-raid. A person sets
+     `preRaidChange` to the change's date, and it lapses when a newer change is read;
+   - "page": it has no changelog, and the whole page was last updated before the unlock, so
+     its letters cannot be newer (owner decision 2026-12-15).
+   A LATE page date proves nothing (Mobalytics' may be the day it is opened), so a page with
+   no changelog and a late date stays `unstated`. Reads no clock. */
 function raidsFor(sources, tierSources) {
   const r = sources.raids;
-  if (!r) return { summary: null, pageState: () => null };
-  const pageState = p => (p.listChanged ? (p.listChanged < r.unlock ? "before" : "after") : "unstated");
+  if (!r) return { summary: null, pageState: () => null, basis: () => null };
+  const basis = p => p.listChanged ? (p.listChanged < r.unlock ? "changed" : p.listChanged === p.preRaidChange ? "stated" : null)
+    : p.pageDate && p.pageDate < r.unlock ? "page" : null;
+  const pageState = p => (basis(p) ? "before" : p.listChanged ? "after" : "unstated");
   const states = tierSources.flatMap(s => s.pages.map(pageState));
   const count = k => states.filter(x => x === k).length;
   return {
     summary: { unlock: r.unlock, name: r.name, url: r.url, asOf: r.asOf, before: count("before"), unstated: count("unstated"), of: states.length },
-    pageState
+    pageState,
+    basis
   };
 }
+
+/* What people type for a spec besides its name. The roster's aliases are the outlets' own
+   spellings; these are the players'. They only feed the tracker's search box. */
+const NICKNAMES = {
+  "druid-balance-dps": "boomkin moonkin", "druid-feral-dps": "cat", "druid-feral-tank": "bear guardian",
+  "hunter-survival-dps": "sv"
+};
+const CLASS_NICKNAMES = { Paladin: "pally", Warlock: "lock" };
+const searchWords = s => [s.spec, s.class, s.role, s.role + "s", ...(s.aliases ?? []), NICKNAMES[s.id], CLASS_NICKNAMES[s.class]]
+  .filter(Boolean).join(" ").toLowerCase();
 
 /* Creator takes, per spec: each approved creator's live takes on the spec or on its whole
    class, newest first (a superseded take stays in the data and leaves the page). Display
@@ -218,7 +242,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
   const rows = specs.map(s => {
     const hf = feed.forSpec(s);
     return {
-      id: s.id, class: s.class, spec: s.spec, role: s.role,
+      id: s.id, class: s.class, spec: s.spec, role: s.role, search: searchWords(s),
       ratings: Object.fromEntries(tierSources.map(src => [src.id, s.ratings?.[src.id] ?? null])),
       consensus: scoreRow(s.ratings, tierSources, scales),
       moved: movement.bySpec.get(s.id) ?? null,
@@ -262,7 +286,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       pages: s.pages.map(p => ({ role: p.role, label: p.label, url: p.url, snapshot: p.snapshot, pageDate: p.pageDate, listChanged: p.listChanged,
         ageAtCheck: p.listChanged && p.snapshot && p.snapshot >= p.listChanged
           ? (Date.parse(p.snapshot) - Date.parse(p.listChanged)) / 86400000 : null,
-        raid: raids.pageState(p) }))
+        raid: raids.pageState(p), raidBasis: raids.basis(p) }))
     })),
     bands: scales.consensus.bands,
     spreadThreshold: scales.consensus.spreadThreshold,
@@ -275,6 +299,16 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     trends: trendsFor({ specs, sources, scales, reads }),
     specs: rows
   };
+}
+
+/* The tracker's size limit in KiB. The test suite enforces it, so a page past it stops
+   publishing. npm run status reports the size every day and says so from 85 percent, weeks
+   before that can happen. Raised from 288 and 64 on 2026-12-15, with the history packed. */
+export const PAGE_LIMIT = { raw: 384, gzip: 80 };
+export function pageSize(payload) {
+  const html = renderHtml(readFileSync(join(ROOT, "src", "template.html"), "utf8"), payload);
+  const raw = Math.ceil(Buffer.byteLength(html) / 1024), gzip = Math.ceil(gzipSync(html).length / 1024);
+  return { raw, gzip, near: raw > PAGE_LIMIT.raw * 0.85 || gzip > PAGE_LIMIT.gzip * 0.85 };
 }
 
 /* JSON inside a <script> block: escape "<" so no value can close the element, and the
@@ -302,6 +336,41 @@ function compactHotfixes(payload) {
     })
   })) };
 }
+
+/* Every read adds a full table to the history, changed or not: about 2 KB a day, which
+   would have taken the page past its size limit within weeks and stopped every deploy.
+   Ship a row only when it differs from the read before it, as a list in TREND_FIELDS
+   order. The page fills in the rest, so each read keeps its date and nothing is dropped. */
+export const TREND_FIELDS = ["rank", "tier", "score", "count", "mean", "changes", "held"];
+function compactTrends(payload) {
+  const pack = row => {
+    const list = TREND_FIELDS.map(f => f === "mean" && row.mean !== null ? Math.round(row.mean * 100) / 100 : row[f] ?? null);
+    while (list.length && list.at(-1) === null) list.pop();
+    return list;
+  };
+  return { ...payload, trendFields: TREND_FIELDS, trends: Object.fromEntries(Object.entries(payload.trends).map(([role, reads]) => {
+    const packed = reads.map(read => Object.fromEntries(Object.entries(read.rows).map(([id, row]) => [id, pack(row)])));
+    return [role, reads.map((read, i) => ({ ...read, rows: Object.fromEntries(Object.entries(packed[i]).filter(([id, row]) =>
+      i === 0 || JSON.stringify(packed[i - 1][id]) !== JSON.stringify(row))) }))];
+  })) };
+}
+
+/* A class-wide take sits in several drawers, and each one repeated its author. Ship a take
+   once, pointing at its author in the creators list the footer already carries. */
+function compactTakes(payload) {
+  const creators = payload.creators.creators;
+  const takes = [], index = new Map();
+  const specs = payload.specs.map(spec => ({ ...spec, takes: spec.takes.map(({ who, credential, general, ...take }) => {
+    const by = creators.findIndex(c => c.name === who && c.credential === credential && (c.kind === "general") === general);
+    if (by === -1) throw new Error(`a take's author "${who}" is not in the creators list`);
+    const key = JSON.stringify([by, take]);
+    if (!index.has(key)) index.set(key, takes.push({ ...take, by }) - 1);
+    return index.get(key);
+  }) }));
+  return { ...payload, takes, specs };
+}
+
+export const packPayload = payload => compactTakes(compactTrends(compactHotfixes(payload)));
 
 /* The template's slots. Three are filled from the one payload object: the JSON the page's
    script reads, the static table in the grid's mount, and the list of spec pages. Three
@@ -332,7 +401,7 @@ export function stripTemplateNotes(template) {
 export function renderHtml(template, payload) {
   template = stripTemplateNotes(template);
   const slots = {
-    [PAYLOAD_TOKEN]: () => embedJson(compactHotfixes(payload)),
+    [PAYLOAD_TOKEN]: () => embedJson(packPayload(payload)),
     [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),
     [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
     __ROLE_LINKS__: () => roleLinks(),

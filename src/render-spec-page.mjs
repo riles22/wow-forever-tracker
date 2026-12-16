@@ -93,11 +93,13 @@ const rankedIn = (payload, role) => (payload.specs ?? []).filter(s => s.role ===
 export function roleDateNotes(role, payload) {
   const lists = listsFor({ role }, payload);
   const early = lists.filter(({ page }) => page.raid === "before");
-  const missing = lists.filter(({ page }) => !page.listChanged).map(({ source }) => esc(source.name));
+  const missing = lists.filter(({ page }) => !page.listChanged && page.raid !== "before").map(({ source }) => esc(source.name));
   const parts = [];
   for (const { source, page } of early) {
     const age = page.ageAtCheck == null ? "" : `, ${plural(page.ageAtCheck, "day")} before the ${time(page.snapshot)} check`;
-    parts.push(`${esc(source.name)} last reported a letter change on ${time(page.listChanged)}${age}.`);
+    parts.push(page.raidBasis === "page" ? `${esc(source.name)} last updated its page on ${time(page.pageDate)}.`
+      : page.raidBasis === "stated" ? `${esc(source.name)} calls its ${time(page.listChanged)} letter change pre-raid.`
+      : `${esc(source.name)} last reported a letter change on ${time(page.listChanged)}${age}.`);
   }
   if (early.length && payload.raids) {
     parts.push(`Raid unlock was ${time(payload.raids.unlock)} (${link(payload.raids.url, esc(payload.raids.name))}).`);
@@ -283,6 +285,7 @@ function bugSection(spec, { discord }) {
   const open = spec.bugs.some(b => b.status === "open");
   const checked = open && discord?.hotfixesThrough;
   const pending = checked && discord.hotfixesPending?.[0];
+  const recheck = checked ? discord.hotfixesRecheck ?? [] : [];
   const reports = spec.bugs.map(b => {
     const status = b.status === "fixed" ? `Fixed ${time(b.fixed)}` : "Open";
     const scope = b.classWide ? ` · All ${esc(spec.class)} specs` : "";
@@ -292,7 +295,7 @@ Reported ${time(b.reported)} · ${esc(b.where)}${b.fixedNote ? "<br>Fix confirme
   });
   return `<section aria-labelledby="bugs">
 <h2 id="bugs">Known bugs and fixes</h2>
-<p class="note">These community reports do not affect tier scores.${open && discord?.through ? ` Latest Discord review ${time(discord.through)}.` : ""}${checked ? ` We checked open reports against Blizzard hotfixes through ${time(checked)}.` : ""}${pending ? ` Newer hotfixes through ${time(pending)} still need review.` : ""}</p>
+<p class="note">These community reports do not affect tier scores.${open && discord?.through ? ` Latest Discord review ${time(discord.through)}.` : ""}${checked ? ` We checked open reports against Blizzard hotfixes through ${time(checked)}.` : ""}${pending ? ` Newer hotfixes through ${time(pending)} still need review.` : ""}${recheck.length ? ` Hotfix notes for ${joinWords(recheck.map(time))} need another look.` : ""}</p>
 <ul class="updates">${reports.join("\n")}</ul>
 </section>`;
 }

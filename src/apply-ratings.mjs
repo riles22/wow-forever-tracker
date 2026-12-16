@@ -129,6 +129,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const local = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const utc = now.toISOString().slice(0, 10);
   const { errors, changes, data } = applyRatings(loadData(), input, { today: local > utc ? local : utc });
+  /* Compare these with the pages themselves: a misread date is the one mistake nothing else
+     here can catch. */
+  const old = new Map(loadData().sources.sources.flatMap(s => s.pages.map(p => [s.id + "|" + p.role, p])));
+  const shown = (a, b) => (a ?? "none") === (b ?? "none") ? `${b ?? "none"} (same)` : `${a ?? "none"} -> ${b ?? "none"}`;
+  for (const p of Array.isArray(input.pages) ? input.pages : []) {
+    const was = old.get(p.source + "|" + p.role);
+    console.log(`  ${String(p.source).padEnd(10)} ${String(p.role).padEnd(6)} page dated ${shown(was?.pageDate, p.pageDate)}, letters changed ${shown(was?.listChanged, p.listChanged)}`);
+  }
   if (errors.length) {
     console.error(`refused, nothing written. ${errors.length} problem(s):\n` + errors.map(e => "  - " + e).join("\n"));
     process.exit(1);

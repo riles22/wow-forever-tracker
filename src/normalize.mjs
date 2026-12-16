@@ -31,6 +31,18 @@ export function consensusTier(score, scales) {
   return scales.consensus.bands.at(-1).tier;
 }
 
+/* The letter comes from the exact mean, so the printed whole number must not cross into the
+   next band: 81.25 is an A+, and plain rounding printed 81, which is an A. At a band edge
+   the number steps to the nearest whole one its own letter covers (2026-12-15). */
+export function shownScore(mean, scales) {
+  const tier = consensusTier(mean, scales);
+  return [Math.round(mean), Math.floor(mean), Math.ceil(mean)].find(n => consensusTier(n, scales) === tier) ?? Math.round(mean);
+}
+
+/* How far a mean moved, free of float noise, so equal moves compare equal. The printed
+   scores are rounded, and their difference split five equal moves into 7s and 6s. */
+export const meanChange = (from, to) => Math.round((to - from) * 100) / 100;
+
 /* ratings: { [sourceId]: tier | null } for one spec.
    Returns null when no outlet has rated the spec. Every tier-list outlet that rated it
    counts once; the mean is unweighted. */
@@ -52,7 +64,7 @@ export function consensusFor(ratings, sources, scales) {
   const spread = Math.max(...scores) - Math.min(...scores);
   return {
     tier: consensusTier(mean, scales),
-    score: Math.round(mean),
+    score: shownScore(mean, scales),
     mean,
     spread,
     split: perSource.length > 1 && spread >= scales.consensus.spreadThreshold,

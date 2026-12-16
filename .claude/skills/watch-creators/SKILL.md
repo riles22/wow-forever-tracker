@@ -46,6 +46,13 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    `direction` and `summaryVersion` as `CLAUDE.md` describes, plus a day `note` when the
    post frames the day. Also re-read any scope whose `summaryVersion` is below the day's
    `version`. Our own words; Blizzard's text is never pasted.
+   `direction` is `up`, `down`, `mixed`, `fix` or `leveling`. Use `leveling` when Blizzard says
+   the change is for players below 60 or leaves level 60 as it was (the 2026-12-11 spell-rank
+   pass is the example): it stays on file, and the page never shows it as tuning the tier
+   lists have missed. When the post does not say, judge by what changes at level 60.
+   If `npm run hotfixes` or the Action warned that a post was left out, its heading date was
+   wrong. Read the post, and when the right day is plain, propose a top-level `dates` entry
+   (`"<post number>": "YYYY-MM-DD"`) in the pull request. Never guess a day.
    **Then decide whose play each scope changes** (owner request 2026-12-09). A line filed
    under "Priest" about Shadow Focus or Vampiric Embrace changes Shadow priests, not every
    priest. When the lines of a scope reach only some rows, write `reach` with the summary:
@@ -94,11 +101,14 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    `scratch/creator-review/`, and selects the newest 12 since `watch.since` without a
    title filter. Report the number deferred and any failed feeds. Never commit scratch.
 6. **Streams first.** A `stream` result is a recording over 60 minutes. Record that
-   outcome in `seen`. Leave upcoming, live and still-processing videos unseen.
+   outcome in `seen`. Leave upcoming, live and still-processing videos unseen. An
+   `unavailable` result is a private, removed, members-only or age-restricted video that
+   stayed closed for two days: record `unavailable` in `seen`. It never stops the others.
 7. **Captions.** The collector uses the existing yt-dlp for one English VTT per video.
    Read each `ready` file in scratch. For a verified `no-captions` result at least two
    days after publication, record it in `seen`. All other unfinished items stay unseen.
-   A block or rate limit stops collection and sets a 24-hour pause. Report the gap and
+   A block or rate limit stops collection and sets a 20-hour pause, so the next morning's
+   run tries again, with the video the block was met on last in line. Report the gap and
    honor the pause. A nonzero exit can still include earlier ready items. Never retry
    with credentials or another client. Read approved written guides when Riley asks,
    and cite the page and its version date separately from video records.
@@ -155,4 +165,9 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 
 ## Gotchas
 
-(Empty until the first run. Record what goes wrong here, with the date.)
+- **2026-12-15:** one video that asked for an age check was taken for a bot check. It stopped
+  the whole scan, and the 24-hour pause then swallowed the next morning too. Closed videos
+  are now told apart from a block and the pause ends before the next run.
+- **2026-12-15:** the nightly hotfix Action pushes to `main` while this branch may still hold
+  summaries for an older day. `formatHotfixes` writes each day's own fields on separate lines
+  so git merges the two. Always write the file through it, never by hand with another layout.

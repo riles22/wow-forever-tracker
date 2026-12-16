@@ -74,10 +74,12 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
 - `npm run validate`: data checks only. CLI builds also check for future dates.
 - `npm run creators:review` polls approved feeds into a local queue. Add `-- --collect`
   to use the existing local yt-dlp for a single English transcript per eligible video.
-  The queue survives missing feeds. Blocked requests pause collection for a day.
+  The queue survives missing feeds. Blocked requests pause collection for 20 hours, so the
+  next morning's run tries again. A private, removed or age-restricted video is skipped alone.
   Only a reviewed entry in `creators.json` marks a video seen. See the creator skill.
 - `npm run status` prints read coverage, scores on file and pending reviews, using UTC
-  dates. The hotfix and pull request jobs append the report to their run summaries.
+  dates, and the tracker page's size against its limit. The hotfix and pull request jobs
+  append the report to their run summaries.
   A partial refresh names each page left behind. The early hotfix job may run before
   the day's tier and log reads. Creator records alone cannot confirm a scan ran.
 - On the morning review branch, `node src/daily-status.mjs --record` saves
@@ -195,13 +197,18 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 - `raids` (optional, added 2026-12-08): the day the raids unlock, as Blizzard states it.
   `unlock` and `asOf` (the day the date was read) are real dates, `name` says where it was
   read and `url` is https on `news.blizzard.com` or `worldofwarcraft.blizzard.com`. A
-  reviewed hand edit, like `notListed`. The build counts the lists whose `listChanged` is
-  before `unlock` (`raidsFor` in build.mjs: `payload.raids` with `before`, `unstated` and
-  `of`, and `raid: "before" | "after" | "unstated"` on each page). A list changed on the
-  unlock day is `after`; a list with no `listChanged` is `unstated`, never guessed from the
-  page's own date. Nothing reads a clock, so the page's wording has no tense. Display only:
-  a test compares every letter, score and rank with and without it. Remove the entry, or
-  leave it, once every list has changed since: the page shows nothing when `before` is 0.
+  reviewed hand edit, like `notListed`. The build counts the lists from before `unlock`
+  (`raidsFor` in build.mjs: `payload.raids` with `before`, `unstated` and `of`, and
+  `raid: "before" | "after" | "unstated"` on each page, with its ground in `raidBasis`). A
+  list is pre-raid on any of three grounds (owner decision 2026-12-15): its `listChanged` is
+  before the unlock (`changed`); the outlet itself calls its newest change pre-raid, recorded
+  by a reviewed edit as `preRaidChange` with that change's date (`stated`, which lapses once
+  `listChanged` moves on); or it has no changelog and its whole page is dated before the
+  unlock (`page`). A list changed on the unlock day is otherwise `after`. A list with no
+  `listChanged` and a later page date is `unstated`: a newer page date proves nothing about
+  its letters. Nothing reads a clock, so the page's wording has no tense. Display only: a
+  test compares every letter, score and rank with and without it. Keep the entry: the
+  raid benchmark reads it, and the page shows nothing when `before` is 0.
 
 ### `data/scales.json`: letters to numbers
 - Every outlet letter sits on one 0-100 axis: S 100, A 75, B 50, C 25, D 0. **The same
@@ -211,8 +218,9 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 - Consensus is the unweighted mean of the outlets that rate the spec, mapped through
   `consensus.bands` to a half-step letter: S, A+, A, B+, B, C+, C, D+, D (owner decision
   2026-11-30). A plus marks a half step on the consensus scale and can come from
-  a wide range of letters. Grades and ranks use the unrounded mean. Only the displayed
-  score is rounded to a whole number.
+  a wide range of letters. Grades, ranks and change sizes use the unrounded mean. Only the
+  displayed score is a whole number, kept inside its own letter's band (`shownScore`: 81.25
+  is an A+ and shows 82, since 81 would read as the A below it).
 - `spreadThreshold` 50: a spec whose outlets are two or more letters apart is flagged as
   split (⚑ on the page).
 - Ranks are competition ranks within each role on the consensus mean (equal means share a
@@ -298,7 +306,7 @@ movement baseline alone. Commit each read so the letters can be traced to it.
   because a server's own name may hold one.
 
 ### `data/hotfixes.json`: Blizzard's class hotfixes (display only)
-`{ thread: { topic, url }, days: [{ date, post, version, dateFrom?, general, note?,
+`{ thread: { topic, url }, dates?: { <post>: <date> }, days: [{ date, post, version, dateFrom?, general, note?,
 scopes: [{ class, spec?, lines, summary?, direction?, summaryVersion?, reach? }] }] }`,
 newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
 
@@ -312,10 +320,17 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
   tree named, with its line count. **It stores no sentence from the thread**, only names
   already in the roster and numbers, which is what makes it safe to run unattended. A
   session writes the rest by hand, from the post, in the tracker's own words: per scope
-  `summary` (320 characters at most), `direction` (`up`, `down`, `mixed`, or `fix` when
-  every line is a bug, tooltip or interface repair) and `summaryVersion` (the `version` the
+  `summary` (320 characters at most), `direction` (`up`, `down`, `mixed`, `fix` when
+  every line is a bug, tooltip or interface repair, or `leveling` when Blizzard says the
+  change leaves level 60 as it was) and `summaryVersion` (the `version` the
   summary was written from), written together or not at all; per day an optional `note`.
   Never paste Blizzard's wording.
+- **One bad post never stops the feed** (2026-12-15). A post whose date cannot be right, or
+  that names a class under a heading nobody recognises, is left out and named; every other
+  day is still published, and the job ends red until a person settles the post in the
+  top-level `dates` map: post number to the right day, or to `null` once it is dealt with.
+- **Layout.** `formatHotfixes` puts each day's own fields on separate lines, so git can merge
+  a new day from the Action with summaries still waiting in the morning pull request.
 - **Re-reads keep the hand-written fields.** A day the thread no longer returns stays on
   file; a scope the post dropped is reported and removed. When Blizzard edits a post its
   `version` rises above `summaryVersion` and the page says "Blizzard edited the post after
@@ -357,8 +372,8 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
   post, not summarised yet" with a link. **Any session in this repo checks for scopes with
   no `summary`** (`npm run hotfixes -- --dry` first, then read each such post) and writes
   them. The local morning task (`forever-creator-watch`) does the same.
-- **"Newer than a list."** Per spec, the newest hotfix that is not a `fix` (an unsummarised
-  one counts) is compared with each outlet's `pageDate` for the spec's role. Outlets that
+- **"Newer than a list."** Per spec, the newest hotfix that changes play at 60 (not a `fix`
+  or `leveling`; an unsummarised one counts) is compared with each outlet's `pageDate` for the spec's role. Outlets that
   rate the spec and dated their page before that day are named in the row's notes line
   ("▼ Hotfix Dec 4") and in the drawer. A page's date does not prove its letters were
   reviewed that day, and the page says so. Mobalytics' "Updated on" may be today's date on
@@ -391,8 +406,8 @@ is published unattended), and never change a letter.
   published. A specialist is quoted only inside their class and specs. A superseded take
   stays in the file and leaves the page.
 - `seen[]`: `{ video, creator, date, outcome }`, one entry per video a run read (`takes`,
-  `none`, `not-forever`, `no-captions`, or `stream` for a long live-stream recording that
-  was not read), so no run reads a video twice. It never reaches the
+  `none`, `not-forever`, `no-captions`, `unavailable`, or `stream` for a long live-stream
+  recording that was not read), so no run reads a video twice. It never reaches the
   page.
 - `watch.since`: videos published before this day are not read.
 - On the page: a "Creator takes" section in the spec's drawer (text, who, why they are
@@ -486,7 +501,8 @@ Spec Tracker"; letters keep the item-quality colours; and the page gained starri
 and "What changed". Offered and not picked: every row opening, and search with full deep
 links. Do not add those unasked. (One link into the page was added on 2026-12-08 with the
 spec pages, because each of those needs a way back to its row: `#spec=<id>`, under
-**Links** below. Search matches class, spec and role. Enter jumps to the results.
+**Links** below. Search matches class, spec, role and common nicknames (`NICKNAMES` in
+build.mjs). Enter jumps to the results.
 Search, sort and stars stay local to the view.)
 
 - **Skin.** Retail's bar, mark, fonts (Cinzel wordmark, Inter, JetBrains Mono, loaded from
@@ -549,7 +565,7 @@ Search, sort and stars stay local to the view.)
   focus cannot land on a hidden row. A browser that does not know the `scripting` media
   feature shows the table for a moment, as it would without the hold.
 - **Exclude outdated lists** recalculates the consensus and ranks within a role
-  without pages whose most recent stated letter change predates raid unlock.
+  without the pre-raid pages (the three grounds under `raids` above).
   Unknown change dates stay eligible. A spec with no remaining votes has no grade
   or rank. History, copied links and the default view keep the published values.
   Static spec pages show the alternative where a score, grade or rank differs.
@@ -563,9 +579,11 @@ Search, sort and stars stay local to the view.)
   Hide the comparison link if either grade is missing.
 - **Page weight and usability** (2026-12-12). Reserve standalone lines starting
   with `// ` or `/* ` in authored style and script blocks for maintainer notes.
-  The build trims these before substitution and hashing. Build tests limit the
-  tracker to 288 KiB raw and 64 KiB gzipped, and spec and role pages to 80
-  and 16 KiB respectively. `test/landing-ui.test.mjs` checks keyboard and touch
+  The build trims these before substitution and hashing. `packPayload` in build.mjs
+  ships the history as changes only and each take once, and the page's script unpacks
+  them; a test holds two months of quiet reads to 12 KB. Tests limit the tracker to
+  `PAGE_LIMIT` (384 KiB raw, 80 KiB gzipped), and spec and role pages to 80 and 16 KiB.
+  `npm run status` warns from 85% of the limit, because a page past it stops publishing. `test/landing-ui.test.mjs` checks keyboard and touch
   navigation at 320px, rankings at DOM ready and the first role filter by the
   next frame. Timings are local diagnostics.
 - **A page per role** (2026-12-12). `src/render-role-pages.mjs` builds a script-free

@@ -88,14 +88,17 @@ export function rosterOf(specs) {
   return classes;
 }
 
+/* "Classes", and the near misses a person would read the same way. */
+const isClassesHeading = h => /^class(es)?( (changes|updates|tuning|adjustments))?$/i.test(h);
+
 /* One post -> { date, hasClasses, scopes, general, warnings }.
    scopes: [{ class, spec?, lines }] in the post's order, one per class (lines under the
    class itself) and one per talent tree it names. general counts Classes lines filed under
    no class. Only the first dated block is read, so the rolling first post of the thread,
    which stacks every day, would yield just its newest. */
 export function parseHotfixPost(cooked, roster) {
-  const out = { date: null, hasClasses: false, scopes: [], general: 0, warnings: [] };
-  const classByLower = new Map([...roster.keys()].map(c => [c.toLowerCase(), c]));
+  const out = { date: null, hasClasses: false, scopes: [], general: 0, warnings: [], unread: [] };
+  const classByLower = new Map([...roster.keys()].flatMap(c => [[c.toLowerCase(), c], [c.toLowerCase() + "s", c]]));
   const add = (cls, spec, lines) => {
     if (lines <= 0) return;
     const hit = out.scopes.find(s => s.class === cls && s.spec === spec);
@@ -118,7 +121,7 @@ export function parseHotfixPost(cooked, roster) {
       } else if (!isDevNote(li)) add(cls, undefined, 1);
     }
   };
-  let inClasses = false, cls = null;
+  let inClasses = false, cls = null, section = null;
   for (const n of parseHtml(cooked).children) {
     if (!n.tag) continue;
     const h = headingText(n);
@@ -126,11 +129,17 @@ export function parseHotfixPost(cooked, roster) {
       const date = parseHeadingDate(h);
       if (date) {
         if (out.date) break;
-        out.date = date; inClasses = false; cls = null;
-      } else if (h.toLowerCase() === "classes") { inClasses = true; cls = null; out.hasClasses = true; }
+        out.date = date; inClasses = false; cls = null; section = null;
+      } else if (isClassesHeading(h)) { inClasses = true; cls = null; out.hasClasses = true; section = null; }
       else if (inClasses && classByLower.has(h.toLowerCase())) cls = classByLower.get(h.toLowerCase());
-      else { inClasses = false; cls = null; }
+      else { inClasses = false; cls = null; section = h; }
       continue;
+    }
+    /* A class filed under a heading this reader does not know would otherwise vanish. PvP
+       and dungeon sections name classes as a matter of course, and are not PvE tuning. */
+    if (!inClasses && isList(n) && section && !/player versus player|pvp|dungeon|raid/i.test(section)) {
+      const named = [section, ...items(n).map(leadName)].find(x => x && classByLower.has(x.toLowerCase()));
+      if (named) out.unread.push(`"${classByLower.get(named.toLowerCase())}" is named under a heading other than Classes, and those lines were not read`);
     }
     if (!inClasses || !isList(n)) continue;
     if (cls) { classList(cls, n); continue; }
@@ -151,17 +160,24 @@ export const pacificDate = iso => new Intl.DateTimeFormat("en-CA", { timeZone: "
 /* Thread posts -> day records. Only staff posts after the first are read (the first is a
    rolling copy of the rest). A post with a Classes section and no date heading takes the
    Pacific day it was posted, and says so. A dated heading more than a week from its post
-   is refused: that is a misread or a typo, and either way not something to publish. */
-export function daysFromPosts(posts, roster) {
+   is refused: that is a misread or a typo, and either way not something to publish. Only
+   that post is left out, and `errors` names it for a person; every other day still goes
+   through. `dates` (post number -> date, from data/hotfixes.json) is how the person
+   answers: a date replaces what the heading says, and null means a person has dealt with
+   the post, so it is passed over (a day written by hand for it stays on file). */
+export function daysFromPosts(posts, roster, dates = {}) {
   const days = [], warnings = [], errors = [];
   for (const p of posts) {
     if (!p || p.post_number <= 1 || p.staff !== true || typeof p.cooked !== "string") continue;
+    if (dates[p.post_number] === null) continue;
     const r = parseHotfixPost(p.cooked, roster);
+    // A post with a Classes section names classes elsewhere too (a Paladin quest, say).
+    if (!r.hasClasses) for (const u of r.unread) errors.push(`post ${p.post_number}: ${u}`);
     if (!r.hasClasses || (r.scopes.length === 0 && r.general === 0)) continue;
     const posted = pacificDate(p.created_at);
-    const date = r.date ?? posted;
+    const date = dates[p.post_number] ?? r.date ?? posted;
     const gap = Math.abs(Date.parse(date + "T00:00:00Z") - Date.parse(posted + "T00:00:00Z")) / 864e5;
-    if (gap > 7) { errors.push(`post ${p.post_number}: heading date ${date} is ${gap} days from the day it was posted (${posted})`); continue; }
+    if (gap > 7 && !dates[p.post_number]) { errors.push(`post ${p.post_number}: heading date ${date} is ${gap} days from the day it was posted (${posted})`); continue; }
     for (const w of r.warnings) warnings.push(`post ${p.post_number}: ${w}`);
     days.push({ date, post: p.post_number, version: Number.isInteger(p.version) ? p.version : 1, ...(r.date ? {} : { dateFrom: "posted" }), general: r.general, scopes: r.scopes });
   }
@@ -204,24 +220,33 @@ export function mergeHotfixes(existing, readDays) {
   return { file: { ...existing, days }, changes };
 }
 
-/* The file as text: one day per block and one scope per line, so a diff reads as a table.
+/* The file as text: one scope per line, so a diff reads as a table, and each day's date and
+   post on a line of their own. That line is what lets git merge a new day above one whose
+   note and summaries an open morning pull request is still adding (2026-12-15: with the day
+   on one line, the two edits touched and the next morning's run stopped at the conflict).
    JSON.parse of the result gives the file back. */
 const inlineObj = o => "{ " + Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ") + " }";
 export function formatHotfixes(file) {
   const { days = [], ...rest } = file;
   const head = JSON.stringify(rest, null, 2).replace(/\n\}$/, "");
   const day = d => {
-    const { scopes = [], ...meta } = d;
-    const lead = Object.entries(meta).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ");
-    return `    { ${lead}, "scopes": [` + (scopes.length ? "\n" + scopes.map(s => "      " + inlineObj(s)).join(",\n") + "\n    " : "") + "] }";
+    const { scopes = [], date, post, ...meta } = d;
+    const pair = ([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`;
+    return `    {\n      "date": ${JSON.stringify(date)}, "post": ${JSON.stringify(post)},\n` +
+      Object.entries(meta).map(e => `      ${pair(e)},\n`).join("") +
+      `      "scopes": [` + (scopes.length ? "\n" + scopes.map(s => "        " + inlineObj(s)).join(",\n") + "\n      " : "") + "]\n    }";
   };
   return head + `,\n  "days": [` + (days.length ? "\n" + days.map(day).join(",\n") + "\n  " : "") + "]\n}\n";
 }
 
 /* ---------- for the page ---------- */
 
-const DIRECTIONS = ["up", "down", "mixed", "fix"];
-export const HOTFIX_DIRECTIONS = DIRECTIONS;
+/* "fix" is a bug or tooltip repair. "leveling" changes characters below 60 and leaves level
+   60 play alone (2026-12-15: the Dec 11 change was shown as a buff five specs never got). */
+export const HOTFIX_DIRECTIONS = ["up", "down", "mixed", "fix", "leveling"];
+const QUIET = new Set(["fix", "leveling"]);
+/* Whether a hotfix may have changed where a spec stands. One nobody has summarised may. */
+export const changesPlay = direction => !QUIET.has(direction);
 
 /* The rows a reach map names, as the page words them: the spec's name, with its role when
    two rows of the class share that name (Feral DPS and Feral Tank). */
@@ -238,7 +263,7 @@ function reachWords(reach, specs) {
    play it actually changes (owner request 2026-12-09: a Shadow Focus or Vampiric Embrace
    line sits under "Priest" but is about Shadow priests). `newer` answers one question per
    spec: which outlets dated their list before the newest hotfix that changed how the spec
-   plays (a "fix" is a bug or tooltip repair and is not counted; a line nobody has
+   plays at 60 (a "fix" and a "leveling" change are not counted; a line nobody has
    summarised yet is). Display only: nothing here reaches a letter. */
 export function hotfixFeed(hotfixes, specs, tierSources) {
   const h = hotfixes ?? {};
@@ -267,7 +292,7 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
     const list = days.flatMap(d => d.scopes
       .filter(s => reaches(s, spec))
       .map(s => ({ date: d.date, url: d.url, classWide: s.everySpec, lines: s.lines, summary: s.summary, direction: s.reach ? s.reach[spec.id] : s.direction, edited: s.edited })));
-    const tuning = list.find(e => e.direction !== "fix");
+    const tuning = list.find(e => changesPlay(e.direction));
     let newer = null;
     if (tuning) {
       const behind = tierSources.filter(src => {
@@ -275,7 +300,7 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
         return page?.pageDate && spec.ratings?.[src.id] != null && page.pageDate < tuning.date;
       }).map(src => src.id);
       /* A day can reach a spec twice, through its class and through its tree. */
-      const dirs = new Set(list.filter(e => e.date === tuning.date && e.direction !== "fix").map(e => e.direction));
+      const dirs = new Set(list.filter(e => e.date === tuning.date && changesPlay(e.direction)).map(e => e.direction));
       const direction = dirs.size === 1 ? [...dirs][0] : dirs.has(null) ? null : "mixed";
       if (behind.length) newer = { date: tuning.date, direction, sources: behind };
     }

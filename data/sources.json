@@ -24,6 +24,7 @@
           "role": "DPS",
           "label": "DPS PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/dps-pve-rankings",
+          "preRaidChange": "2026-12-09",
           "snapshot": "2026-12-15",
           "pageDate": "2026-12-09",
           "listChanged": "2026-12-09"

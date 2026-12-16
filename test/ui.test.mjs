@@ -64,7 +64,7 @@ const RAID_ON = { unlock: "2026-12-09", name: "A raid post", url: "https://news.
 const withRaids = (raids, changed) => {
   const d = structuredClone(data);
   if (raids) d.sources.raids = raids; else delete d.sources.raids;
-  d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); });
+  d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); pg.pageDate = "2026-12-12"; delete pg.preRaidChange; });
   // Ensure a disagreement for the filter test even if all the live lists later agree.
   d.specs.find(s => s.role === "Tank").ratings = { wowhead: "S", icyveins: "B", mobalytics: "C" };
   return JSON.parse(JSON.stringify(buildPayload(d)));
@@ -107,9 +107,12 @@ if (PAGES["/held"] === html) throw new Error("the /held fixture no longer finds 
 const partial = structuredClone(data);
 partial.sources.sources[0].pages[0].snapshot = null;
 PAGES["/partial"] = pageOf(buildPayload(partial));
-const edited = structuredClone(BUGCHECKED);
-edited.hotfixes.days[0].scopes = [{ class: "Warrior", who: "Warrior", lines: 1, edited: true, summary: "Earlier version" }];
-PAGES["/edited"] = pageOf(edited);
+const edited = structuredClone(data);
+edited.hotfixes.days = CHECK_DAYS.map((date, i) => ({ date, post: i + 2, version: i ? 1 : 2, general: 1,
+  scopes: i ? [] : [{ class: "Warrior", lines: 1, summary: "Earlier version", direction: "up", summaryVersion: 1 }] }));
+edited.discord.scan.hotfixesThrough = CHECK_DAYS[0];
+PAGES["/edited"] = pageOf(buildPayload(edited));
+for (const { name, html: body } of renderSpecPages(buildPayload(edited), { siteUrl: SITE_URL })) PAGES["/edited-pages/" + name] = body;
 PAGES["/broken"] = html.replace('<script id="payload" type="application/json">{', '<script id="payload" type="application/json">{{');
 /* /widefonts is the tracker on wide fallback faces with every letter spaced out as well,
    which no font file is needed for: wider than any face a phone is likely to fall back to. */
@@ -583,6 +586,8 @@ test("open bugs say how far they were checked against Blizzard's hotfixes, and n
   const revised = await noteOn("edited");
   assert.equal(revised.pending, true);
   assert.match(revised.text, /Dec 6 need review/);
+  const page = PAGES["/edited-pages/" + SPEC_PLAN.find(x => x.spec.id === bugged.id).name];
+  assert.match(page, /Hotfix notes for <time[^>]*>Dec 6, 2026<\/time> need another look/, "the spec page says the same");
   const done = await noteOn("bugchecked");
   assert.equal(done.pending, false);
   assert.match(done.text, /^Compared with Blizzard's hotfix notes through Dec 6: /);
@@ -738,7 +743,7 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
 
 test("raid unlock: the line above the tables names the day and the count, How to read it links Blizzard, and the footer tags each earlier list", { skip }, using({ path: "raid" }, async ({ page, problems }) => {
   const note = await page.locator("#freshnote").innerText();
-  assert.match(note, new RegExp(`Raid unlock Dec 9: ${RAID.raids.before} of ${RAID.raids.of} lists last reported changes before it\\.`));
+  assert.match(note, new RegExp(`Raid unlock Dec 9: ${RAID.raids.before} of ${RAID.raids.of} lists are from before it\\.`));
   assert.ok(!note.includes("Lists last read"), "the raid note takes the read date's place here");
   assert.match(await page.locator("#toolstatus").innerText(), /lists read /, "the status line still gives the read date");
   await page.click(".howto > summary");
@@ -837,7 +842,7 @@ test("raid unlock: no note once every dated list changed on or after it, and non
     try {
       assert.equal(await o.page.locator(".raidnote, .pretag").count(), 0, `/${path} shows no raid note`);
       assert.ok(await o.page.locator("#outdated-filter").isHidden());
-      assert.match(await o.page.locator("#freshnote").innerText(), /Lists last read /, `/${path} keeps the read date`);
+      assert.match(await o.page.locator("#freshnote").innerText(), /Lists last read |\d+ of \d+ lists read /, `/${path} keeps the read date, or the count on a partial day`);
       await o.page.click(".howto > summary");
       assert.ok(!(await o.page.locator("#howto-in").innerText()).includes("Raid unlock"));
       assert.deepEqual(o.problems, []);
@@ -1258,3 +1263,117 @@ test("partial refreshes disclose how many lists were read even on a phone", { sk
     assert.doesNotMatch(count, /Lists last read/);
     assert.match(await page.locator("#howto-in").textContent(), /unrounded mean/);
   }));
+
+/* ---------- the December 15 audit ---------- */
+
+test("search finds the names players use, and plural roles", { skip }, using({}, async ({ page }) => {
+  const found = async words => {
+    await page.fill("#search", words);
+    return page.evaluate(() => [...document.querySelectorAll(".row")].map(r => r.dataset.id).sort());
+  };
+  const ids = test => P.specs.filter(test).map(s => s.id).sort();
+  assert.deepEqual(await found("BM"), ["hunter-beast-mastery-dps"]);
+  assert.deepEqual(await found("mm"), ["hunter-marksmanship-dps"]);
+  for (const word of ["bear", "guardian"]) assert.deepEqual(await found(word), ["druid-feral-tank"], word);
+  assert.deepEqual(await found("tanks"), ids(s => s.role === "Tank"));
+  assert.deepEqual(await found("healers"), ids(s => s.role === "Healer"));
+  assert.deepEqual(await found("resto druid"), ["druid-restoration-healer"]);
+  assert.deepEqual(await found("frost mage"), ["mage-frost-dps"]);
+}));
+
+test("between 860 and 1019px the Notes heading goes with its column", { skip }, async () => {
+  for (const touch of [false, true]) for (const [width, shown] of [[860, false], [1019, false], [1100, true]]) {
+    const o = await open({ viewport: { width, height: 900 }, touch });
+    try {
+      assert.equal(await o.page.locator(".head .notecell").first().isVisible(), shown, width + (touch ? " touch" : ""));
+      const cells = await o.page.evaluate(() => {
+        const act = row => row.querySelector(".actcell").getBoundingClientRect().left;
+        return Math.abs(act(document.querySelector(".head")) - act(document.querySelector(".row")));
+      });
+      assert.ok(cells < 2, `the header's last column sits over the rows' at ${width}`);
+    } finally { await o.ctx.close(); }
+  }
+});
+
+test("a fold opened in a drawer stays open when the table is drawn again", { skip }, async () => {
+  const r = P.specs.find(s => P.trends[s.role].length > 1);
+  const o = await open({ hash: "#spec=" + r.id });
+  try {
+    const history = o.page.locator(`#d-${r.id} details.history`);
+    await history.locator("summary").click();
+    await history.locator("ol").waitFor();
+    await o.page.click(`button[data-star="${r.id}"]`);
+    await history.locator("ol").waitFor();
+    assert.equal(await history.getAttribute("open"), "");
+    assert.deepEqual(o.problems, []);
+  } finally { await o.ctx.close(); }
+});
+
+test("a shared comparison survives an app that encodes its commas", { skip }, async () => {
+  const ids = P.specs.slice(0, 2).map(s => s.id);
+  const o = await open({ hash: "#compare=" + ids.join("%2C") });
+  try {
+    assert.equal(await o.page.locator(".cmp-table thead th").count(), 3);
+    assert.deepEqual(o.problems, []);
+  } finally { await o.ctx.close(); }
+});
+
+test("an expert note from before the raids says so", { skip }, async () => {
+  const d = structuredClone(data);
+  d.sources.raids = RAID_ON;
+  const p = buildPayload(d), r = p.specs.find(s => s.notes.length);
+  if (!r) return;
+  r.notes = [{ ...r.notes[0], date: "2026-12-08" }, { ...r.notes[0], date: "2026-12-09" }];
+  PAGES["/notes"] = pageOf(p);
+  const o = await open({ path: "notes", hash: "#spec=" + r.id });
+  try {
+    const notes = o.page.locator(`#d-${r.id} .d-sec`).filter({ hasText: "Expert notes" }).locator("li");
+    assert.equal(await notes.count(), 2);
+    assert.match(await notes.nth(0).innerText(), /Written before raid unlock/);
+    assert.doesNotMatch(await notes.nth(1).innerText(), /before raid unlock/);
+  } finally { await o.ctx.close(); }
+});
+
+test("the pre-raid switch names why each list counts as pre-raid", { skip }, async () => {
+  const d = structuredClone(data);
+  d.sources.raids = RAID_ON;
+  const tanks = d.sources.sources.filter(s => s.pages.some(p => p.role === "Tank"));
+  for (const s of d.sources.sources) for (const pg of s.pages) Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-10", preRaidChange: undefined });
+  Object.assign(tanks[0].pages.find(p => p.role === "Tank"), { listChanged: "2026-12-09", pageDate: "2026-12-09", preRaidChange: "2026-12-09" });
+  Object.assign(tanks[1].pages.find(p => p.role === "Tank"), { listChanged: null, pageDate: "2026-12-07" });
+  PAGES["/grounds"] = pageOf(buildPayload(d));
+  const o = await open({ path: "grounds" });
+  try {
+    await o.page.locator("#exclude-outdated").press("Space");
+    const text = await o.page.locator("#scenario").innerText();
+    assert.ok(text.includes(`${tanks[0].name} Tank (Dec 9, called pre-raid in its changelog)`), text);
+    assert.ok(text.includes(`${tanks[1].name} Tank (page dated Dec 7)`), text);
+    await o.page.click('[data-role="DPS"]');
+    assert.match(await o.page.locator("#scenario").innerText(), /No list for this role is known to be pre-raid/);
+    assert.deepEqual(o.problems, []);
+  } finally { await o.ctx.close(); }
+});
+
+test("no spec name breaks mid-word, and no outlet letter drops a line beside move arrows", { skip }, async () => {
+  const p = structuredClone(P);
+  for (const s of p.specs) {
+    s.consensus.split = false;
+    s.moved = { consensus: { from: "A", to: s.consensus.tier, fromScore: 75, toScore: s.consensus.score, delta: 6.25, dir: "up" },
+      sources: { [p.sources.at(-1).id]: { from: "B", to: "A", dir: "up" } }, rank: null, reason: "" };
+  }
+  PAGES["/moves"] = pageOf(p);
+  for (const viewport of [{ width: 860, height: 900 }, PHONE]) {
+    const o = await open({ path: "moves", viewport, touch: true });
+    try {
+      const bad = await o.page.evaluate(() => [...document.querySelectorAll(".row")].flatMap(row => {
+        const name = row.querySelector(".spec-txt"), lines = el => new Set([...el].map(r => Math.round(r.top / 10))).size;
+        const range = document.createRange(), word = name.textContent.split(" ")[0];
+        range.setStart(name.firstChild, 0); range.setEnd(name.firstChild, word.length);
+        const letters = getComputedStyle(row.querySelector(".metaline")).display === "contents" ? 1
+          : lines([...row.querySelectorAll(".metaline > *")].map(x => x.getBoundingClientRect()));
+        return [...(lines(range.getClientRects()) > 1 ? [word + " broke"] : []), ...(letters > 1 ? [word + " letters wrapped"] : [])];
+      }));
+      assert.deepEqual(bad, [], "at " + viewport.width);
+    } finally { await o.ctx.close(); }
+  }
+});

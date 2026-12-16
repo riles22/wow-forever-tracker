@@ -43,6 +43,10 @@ run", below); a session can still run it whenever Riley asks.
 4. `npm run apply -- data/reads/<date>.json --dry-run`. It refuses the whole file on an
    unmatched, duplicate or off-scale row, a missing spec, or a page with no rows. Fix the
    reads file, never the check.
+   Compare each changelog's newest letter change with the raid unlock in `data/sources.json`.
+   If the outlet itself calls that change a pre-raid update, quote nothing, give its date, and
+   report it. `preRaidChange` on that page is set only by a reviewed edit, and it stops
+   applying by itself once `listChanged` moves past it.
 5. Show Riley the printed diff (letter changes, page dates) and ask before applying.
 6. `npm run apply -- data/reads/<date>.json`, then `npm test && npm run build`.
 7. **Warcraft Logs medians** (owner decision 2026-12-10, "Median per raid"; read in the same
