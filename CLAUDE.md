@@ -211,7 +211,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 
 | What | When | May write |
 |---|---|---|
-| `forever-creator-watch`, the desktop task | 8:19 am Pacific daily | branch `claude/creator-watch` and its pull request |
+| `forever-creator-watch`, the desktop task | 7:35 am Pacific daily | branch `claude/creator-watch` and its pull request |
 | `hotfixes.yml` | 09:17 UTC, usually many hours late | `data/hotfixes.json` on `main`, then starts the deploy |
 | `morning-review.yml` | 20:37 UTC | nothing: checks `main`, then the open morning pull request |
 | `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |

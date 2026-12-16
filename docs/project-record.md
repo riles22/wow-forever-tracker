@@ -16,6 +16,9 @@
 - **2026-12-15: which lists count as pre-raid** (owner decision, "Drop both"). Wowhead's DPS
   changelog calls its December 9 update pre-raid, and Mobalytics' tank page was last updated on
   December 7. Both had read as after the unlock or unstated, so "Exclude outdated lists" kept them.
+- **2026-12-16: the morning run moved from 8:19 to 7:35 am Pacific** (owner decision). It can now
+  overlap the Retail tracker's own morning run, which uses the same browser. The two overlapped on
+  December 12 and no page failed because of it.
 - **2026-12-15: workflow-tool updates and code scanning** (owner decision, "Turn on both"): at most
   one Dependabot pull request a week, and GitHub's own code scanning.
 - **2026-12-16: the class Discords are read every morning** (owner decision: "we should add it to
