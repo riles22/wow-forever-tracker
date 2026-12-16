@@ -1,915 +1,258 @@
 # Forever Spec Tracker (WoW: Forever, PvE)
 
-The [Forever tracker](https://forever.wowspectracker.com/) compares verified
-PvE tier lists and ranks specs within each role. See the
-[daily checklist](#daily-checklist) for routine checks. The interactive
-`dist/index.html` works offline. The build also writes static spec and role
-pages. Retail and Forever maintain separate data, rules and deployments.
-Do not write to the Retail repo during a Forever refresh.
+The [Forever tracker](https://forever.wowspectracker.com/) compares published PvE tier lists and
+ranks specs within each role. This file holds the current rules and loads in every session, so
+keep it short. **Why each rule exists, what was tried, what was measured and what Riley was
+offered and did not pick are in [docs/project-record.md](docs/project-record.md)**, the full guide
+as it stood on 2026-12-15 (same headings; search it by name). Read the matching part there before
+you change a rule, a scale, a layout or a source, or reopen something that looks like an
+oversight. When a rule changes, edit it here and add the reason to the record.
 
-**Public since 2026-12-07** (owner decision that day; it was local only until then): the
-repo is `riles22/wow-forever-tracker` and every push to `main` publishes the page at
-https://forever.wowspectracker.com/ (`.github/workflows/deploy.yml`: test, build,
-deploy; no outlet is read there). One workflow pushes to `main` by itself: the daily hotfix
-feed, `.github/workflows/hotfixes.yml`, which commits `data/hotfixes.json` and nothing else
-(see that file's section below). The game switch links the two homepages.
-On a role page it opens the corresponding Retail role. On a spec page it
-opens a mapped Retail spec when available, otherwise its role rankings.
-Only DPS Feral maps to Retail Feral. Keep the mapping and browser tests
-in sync with Retail's `src/sister-site.mjs`. The address is a custom domain since
-2026-12-07 (owner decision): `forever.wowspectracker.com` is a CNAME to `riles22.github.io`
-in the domain's DNS at Porkbun, and the domain is a Pages setting on this repo, not a
-`CNAME` file (a workflow-built site ignores that file). The old
-`riles22.github.io/wow-forever-tracker/` address redirects.
+`dist/index.html` is one page that works offline. The build also writes a static page per spec and
+per role. Retail and Forever keep separate data, rules and deployments: never write to the Retail
+repo during a Forever refresh, and never copy data between them.
 
-Because the repo is public: commits use the GitHub noreply address (set in this repo's
-local git config; the global one is a personal address, and the first three commits were
-rewritten for it before the first push), and nothing private goes in a commit: no
-credentials, no raw Discord text, no names of people an outlet or server does not itself
-put forward.
-
-**Deployment checks.** After Pages deploys, the read-only `verify` job compares
-the served homepage, every spec page and all three role pages with hashes
-from that build. It rejects missing, duplicate or malformed entries in the
-page list. If verification fails, check the job log for a changed page, a
-fetch error or a bad list before checking the domain and DNS. A successful
-upload alone leaves the served version unconfirmed. After verification the
-workflow attempts an IndexNow submission. Browser tests run separately.
-
-**Repository settings** (set 2026-12-08, read back that day; they live on GitHub, not in
-this tree). A ruleset, "Protect main history", blocks deleting `main` and force-pushing
-it, with no bypass; it does not stop an ordinary push, so the hotfix Action still commits.
-Dependabot alerts and security updates are on. The homepage field is the custom domain.
-Merged branches are deleted by hand after a merge (the repo does not auto-delete them).
+**This repo is public and a push to `main` publishes.** Commit only with the GitHub noreply
+address (set in this repo's local git config). Nothing private goes in a commit: no credentials,
+no raw Discord or caption text, no player names, no name an outlet or server does not itself put
+forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/original/`.
 
 ## Daily checklist
 
-1. Run `npm run status` for the checkout you are inspecting. Check tier pages,
-   Warcraft Logs and creator scans separately. Use `node src/recover-read.mjs --plan`
-   to identify missing tier or log reads without writing a new record.
-2. Review the [hotfix job](.github/workflows/hotfixes.yml) and the morning pull
-   request separately. Follow [watch-creators](.claude/skills/watch-creators/SKILL.md)
-   and [refresh-tiers](.claude/skills/refresh-tiers/SKILL.md) for recovery and
-   recording. Keep changes on the review branch until Riley approves them.
-3. For edits, run `npm run validate`, `npm test` and `npm run build`. Review
-   the diff, including the UTC day's `data/reviews/` record for a morning run.
-4. Check the [20:37 UTC monitor](.github/workflows/morning-review.yml). Pending
-   review means the checks are documented on the pull request. Confirm the
-   merge and deployment separately. Use [discord-scan](.claude/skills/discord-scan/SKILL.md)
-   for a separate Discord review.
+1. Run `npm run status` for the checkout you are inspecting. Check tier pages, Warcraft Logs,
+   creator scans and the page-size line separately. `node src/recover-read.mjs --plan` lists
+   missing tier or log reads without writing anything.
+2. Review the [hotfix job](.github/workflows/hotfixes.yml) and the morning pull request
+   separately. Follow [watch-creators](.claude/skills/watch-creators/SKILL.md) and
+   [refresh-tiers](.claude/skills/refresh-tiers/SKILL.md) for recovery and recording. Keep
+   changes on the review branch until Riley approves them.
+3. For edits, run `npm run validate`, `npm test` and `npm run build`, and read the skip count.
+4. Check the [20:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
+   checks are documented on an open pull request, not that they are live. Use
+   [discord-scan](.claude/skills/discord-scan/SKILL.md) for a separate Discord review.
 
 ## Commands
 
-- `npm test`: validation, engine, apply, movement and build tests (`node --test`, no
-  dependencies). `test/ui.test.mjs` and `test/landing-ui.test.mjs` exercise the page in
-  a browser and **skip without Playwright**. Read the skip count. To run
-  it: `npm i --no-save playwright@1.61.1 && npx playwright install chromium && npm test`,
-  or set `PLAYWRIGHT_PATH` to a `package.json` whose `node_modules` holds Playwright (the
-  retail checkout's works). `REQUIRE_UI=1` turns a missing browser into a failure.
-  `PLAYWRIGHT_BROWSER` selects chromium (default), firefox or webkit when installed.
-- `npm run build`: data and template are built into `dist/index.html`, with the two icon
-  files, the link-preview card, `robots.txt` and `sitemap.xml` written beside it and one
-  page per spec in `dist/specs/` and per role in `dist/roles/`. Both output directories
-  are rebuilt. The build refuses to run on any validation error.
-- `npm run validate`: data checks only. CLI builds also check for future dates.
-- `npm run creators:review` polls approved feeds into a local queue. Add `-- --collect`
-  to use the existing local yt-dlp for a single English transcript per eligible video.
-  The queue survives missing feeds. Blocked requests pause collection for 20 hours, so the
-  next morning's run tries again. A private, removed or age-restricted video is skipped alone.
-  Only a reviewed entry in `creators.json` marks a video seen. See the creator skill.
-- `npm run status` prints read coverage, scores on file and pending reviews, using UTC
-  dates, and the tracker page's size against its limit. The hotfix and pull request jobs
-  append the report to their run summaries.
-  A partial refresh names each page left behind. The early hotfix job may run before
-  the day's tier and log reads. Creator records alone cannot confirm a scan ran.
-- On the morning review branch, `node src/daily-status.mjs --record` saves
-  `data/reviews/YYYY-MM-DD.json` even for unchanged reads. The record contains
-  counts, UTC timestamps and scan outcome only. Use `--wcl-checked N` for the
-  verified page count of a partial batch when the previous batch was kept.
-  Only `creators:review -- --collect` writes a local scan result. Never commit scratch.
-- `node src/daily-status.mjs --watch` checks the local records for the UTC day.
-  The scheduled check at 20:37 UTC runs `src/check-morning.mjs` from trusted
-  main code. It checks main first. If needed, it reads bounded JSON from the
-  exact head of an open same-repository `claude/creator-watch` pull request.
-  Full tier counts must replay from the day's read into the submitted sources
-  and grades. Full log counts require the day's validated Warcraft Logs batch.
-  Complete proposed checks count as pending review. Missing, partial, paused and
-  unverifiable checks fail the job. Inspect its summary, recover missing reads
-  on the branch, then run the check manually. Scheduled runs check the most
-  recent 20:37 UTC deadline. If today's review has already merged, check its
-  newer snapshots instead. Manual runs check the current UTC day.
-  This is independent of the earlier hotfix job and has no publishing permission.
-- `node src/recover-read.mjs --plan` lists each tier page still due today and checks
-  the Warcraft Logs batch independently. On the morning review branch, preview
-  a partial recovery with `--dry-run scratch/addition.json`. The `--record` option
-  writes the validated combined read, leaving the registry and ratings for the usual
-  apply command. See the refresh skill for order, retries and approval.
-- `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
-- `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and update
-  `data/hotfixes.json` (the daily Action runs the same script).
-- `npm run serve`: preview at http://localhost:8318.
-
-Run `npm test && npm run build` after any data edit. Never edit `dist/index.html` by hand;
-`dist/` is gitignored and rebuilt.
+- `npm test`: validation, engine, build and browser tests (`node --test`, no dependencies). The
+  browser files (`test/ui.test.mjs`, `test/landing-ui.test.mjs`) **skip without Playwright**. Run
+  `npm i --no-save playwright@1.61.1 && npx playwright install chromium`, or set `PLAYWRIGHT_PATH`
+  to a `package.json` whose `node_modules` holds it. `REQUIRE_UI=1` turns a missing browser into a
+  failure. `PLAYWRIGHT_BROWSER` picks `chromium`, `firefox` or `webkit`: run changed browser tests
+  in all three before pushing.
+- `npm run build` writes all of `dist/` (gitignored, never edited by hand) and refuses to run on a
+  validation error. `npm run serve` previews it at http://localhost:8318.
+- `npm run validate`: data checks only.
+- `npm run status`: read coverage, scores, pending reviews and page size, in UTC dates.
+- `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh.
+- `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread into `data/hotfixes.json`.
+- `npm run creators:review [-- --collect]`: poll the approved feeds, and with `--collect` fetch one
+  caption file per eligible video into ignored `scratch/`.
+- `node src/recover-read.mjs --plan | --dry-run <file> | --record <file>`: recover a partial read.
+- `node src/daily-status.mjs --record [--wcl-checked N]`: write the day's receipt,
+  `data/reviews/<date>.json`, on the morning branch. `--watch` checks the receipts.
 
 ## Hard rules
 
-1. **Every letter and date comes from a live read of the outlet's page, never from model
-   memory.** WoW: Forever postdates every model's training. Unreadable means the letter stays
-   as it was and the page's snapshot does not move; it never means a guessed letter.
-2. **One outlet, one vote.** An outlet that publishes several lists for a role (Mobalytics'
-   "by Progress" guild lists) contributes only its main list. Adding a second list from the
-   same outlet would double its weight; that is an owner decision, not a refresh step.
-3. **Only real tier-list outlets.** Most other "WoW Forever tier list" search hits are
-   boosting or gold-selling sites; they are never sources. A new outlet is a reviewed edit to
-   `data/sources.json` and `data/scales.json`, with its host pinned, and is recorded under
-   `notListed` when rejected.
-4. **The template is presentation only.** `src/template.html` holds no Forever data; tests
-   check it for spec names, the patch label, dates, and any Discord server or expert name.
-5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
-   applies only after that. The apply step refuses the whole file on any problem. The one
-   unattended write is the hotfix feed (owner decision 2026-12-07), and it can write only
-   dates, post numbers, roster names and counts; the words on the page about a hotfix are
-   still written in a session. The morning scheduled run reads the lists every day (owner
-   decision 2026-12-11) and applies the read on its own branch, never `main`: the dry run's
-   diff goes in its pull request, and Riley's merge is the approval, so this rule holds
-   and nothing is published unattended.
-6. **Warcraft Logs**: read-only. Pages are read in Riley's Brave through Claude in Chrome
-   (ordinary page loads; stop at any challenge, never try to get past one). Ask Riley before
-   using the local WCL API client, and never print or copy its credentials (they live in the
-   retail project's local config; refer to them by location only).
-7. **Numbers are never letters.** WCL numbers (`data/warcraftlogs.json`, since 2026-12-10)
-   show as numbers with their own label, sample and date, and never feed the consensus or
-   get turned into a tier letter (the retail tracker's honest-source-typing rule).
-8. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
-   or restore them.
-9. **Discord is read only through the `discord-scan` skill** (owner decision 2026-12-07,
-   "Expert notes + known bugs"): a local, signed-in, read-only pass over the classic class
-   servers in Riley's own Brave, never an API, a bot or a token. What it reads lands in
-   `data/discord.json` as short distilled notes and bugs, and **never moves a letter, the
-   consensus or a rank**. Only a person their server marks as an expert is named; anyone
-   else's bug report is cited by server and channel. Admin and Moderator are not expert
-   marks (owner decision 2026-12-07, the retail tracker's rule). Raw post text stays in the
-   session scratchpad.
+1. **Every letter and date comes from a live read of the outlet's page, never from model memory.**
+   WoW: Forever postdates every model's training. An unreadable page keeps its letters and its old
+   snapshot date. Never guess a letter.
+2. **One outlet, one vote.** A second list from the same outlet is an owner decision.
+3. **Only real tier-list outlets.** Most other search hits are boosting or gold-selling sites. A
+   new outlet is a reviewed edit to `data/sources.json` and `data/scales.json` with its host
+   pinned. A rejected one is recorded under `notListed`.
+4. **The template is presentation only.** `src/template.html` and `src/spec-page-template.html`
+   hold no Forever data; tests check for spec names, dates, the patch label and people's names.
+5. **Plan first.** A refresh writes a reads file, dry-runs it and shows Riley the diff before it is
+   applied. The morning run applies it on its own branch: the diff goes in the pull request and
+   Riley's merge is the approval. The one unattended write to `main` is the hotfix feed, which can
+   write only dates, post numbers, roster names and counts.
+6. **Warcraft Logs is read only**, as ordinary page loads in Riley's Brave. Stop at any challenge.
+   Ask Riley before using the local API client, and never print or copy its credentials.
+7. **Numbers are never letters.** Warcraft Logs medians show as numbers with their sample and date.
+   They never feed the consensus.
+8. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse them.
+9. **Discord is read only through the `discord-scan` skill**, in Riley's signed-in Brave: never an
+   API, a bot or a token. Only a person their server marks as an expert is named; Admin and
+   Moderator are not expert marks. Raw text stays in the session scratchpad.
+10. **Code, test, workflow and docs changes go through a pull request** (owner decision
+    2026-12-15), whichever agent wrote them, and Riley approves the merge. The hotfix Action still
+    publishes by itself, the morning run still opens its own pull request, and a refresh Riley
+    approved in a session may still push its data. Never enable auto-merge.
+
+**Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians, the raid
+date and movement never change a letter, a score or a rank. Tests compare the page with and without
+each lane.
 
 ## Data model
 
-### `data/specs.json`: the roster, one spec per line
-`{ "id", "class", "spec", "role", "aliases"?, "ratings": { "<sourceId>": "<letter>" | null } }`
+Validation (`src/validate.mjs`) enforces the shapes; the record has each field's full history.
 
-- 28 role-specs as read from the three outlets' lists on 2026-11-30: 20 DPS, 3 Tank,
-  5 Healer. Feral Druid appears twice, once as DPS and once as Tank; each is its own row.
-- `id` is `class-spec-role` slugged (`hunter-beast-mastery-dps`); validation enforces it.
-- `aliases` are the other names outlets print (`Feral Combat`, `BM`, `Prot`, `Resto`,
-  `Disc`). Matching is class + role + spec name or alias, case-insensitive; an alias that
-  matches two specs fails validation.
-- `ratings` carries one key per outlet that has a page for that role. `null` means the
-  outlet's list leaves the spec off. Once a role page has been read, every spec of that role
-  must carry an explicit key; a missing key fails validation.
-- The roster is what the lists show, not a game-data dump. If an outlet lists a spec that is
-  not here, the apply step refuses and the spec is added as a reviewed edit.
+### `data/specs.json`
+- `{ id, class, spec, role, aliases?, ratings }`, one spec per line: 28 role-specs (20 DPS, 3 Tank,
+  5 Healer). Feral Druid is two rows, DPS and Tank. `id` is the slug of class, spec and role.
+- `aliases` are the other names outlets print. The search box's player nicknames are `NICKNAMES` in
+  `src/build.mjs`, not here.
+- `ratings` has one key per outlet with a page for the role. `null` means the list leaves the spec
+  off. A spec an outlet lists and the roster lacks is added by a reviewed edit.
 
-### `data/sources.json`: the outlets
-`{ patch: { label, readFrom, asOf }, raids?: { unlock, name, url, asOf }, sources: [...], notListed: [...] }`
+### `data/sources.json`
+- Four outlets, eleven pages: Wowhead, Icy Veins and Mobalytics (DPS, Tank, Healer) and Archon
+  (Hyjal Summit **Throughput**, DPS and Healer; no tank page, because it ranks tanks by damage).
+- `apply-ratings.mjs` writes the dates, never a hand: `snapshot` is the day we read the page,
+  `pageDate` the date the page gives itself, `listChanged` the newest changelog entry that moved
+  letters (`null` where there is no changelog). `listChanged <= pageDate <= snapshot`.
+- `patch` is the label the named outlet prints. The apply step writes it from the reads file.
+- `raids` is the day the raids unlocked, as Blizzard states it. **A list counts as pre-raid** when
+  its `listChanged` is before that day, when the outlet itself calls its newest change pre-raid
+  (`preRaidChange`, a reviewed edit that lapses once `listChanged` moves on), or when it has no
+  changelog and the whole page is dated earlier. A later page date proves nothing, so such a list
+  is `unstated`. Keep the entry: the raid benchmark reads it.
+- `notListed` records every outlet looked at and left out, with the reason.
 
-- Each source: `id`, `name`, `kind: "tier-list"` (the only kind in v1), `scale`, `host`,
-  `notes`, and `pages[]` with `role`, `label`, `url`, `snapshot`, `pageDate`, `listChanged`.
-- Dates per page, all written by `apply-ratings.mjs`, never by hand:
-  - `snapshot`: the day we read the page;
-  - `pageDate`: the date the page gives itself ("Updated on", the newest changelog row);
-  - `listChanged`: the newest changelog entry that moved letters. A changelog row that only
-    tidied navigation or headings does not count. `null` when the page has no changelog
-    (Mobalytics), which the page shows as "not stated".
-  - Order is enforced: `listChanged <= pageDate <= snapshot`, and no snapshot in the future.
-    The apply command also refuses a `readOn` after today (it passes its own clock; until
-    2026-12-07 a read dated 2099 applied with no error).
-- `url` must be https on the outlet's `host`.
-- `notListed[]`: `{ name, reason, asOf }` for every outlet or data source looked at and left
-  out, so the next session does not re-investigate it. Shown in the page footer.
-- `patch.label` is the live Forever patch as the named outlet prints it, `readFrom` that
-  outlet's id and `asOf` the day it was read. **The apply step writes all three, never a
-  hand edit**: a reads file carries `"patch": { "label", "readFrom" }` and the date is its
-  `readOn` (a read may carry `patch` alone, with empty `pages` and `ratings`). Until
-  2026-12-08 nothing wrote it, so the date stayed at the first read's (2026-11-30) through a
-  full refresh on 12-07. A patch entry is refused when its outlet is unknown, when the
-  label is not a dotted version, or when the file on disk already holds a label read later.
-  The footer prints the label with its read date.
-- `raids` (optional, added 2026-12-08): the day the raids unlock, as Blizzard states it.
-  `unlock` and `asOf` (the day the date was read) are real dates, `name` says where it was
-  read and `url` is https on `news.blizzard.com` or `worldofwarcraft.blizzard.com`. A
-  reviewed hand edit, like `notListed`. The build counts the lists from before `unlock`
-  (`raidsFor` in build.mjs: `payload.raids` with `before`, `unstated` and `of`, and
-  `raid: "before" | "after" | "unstated"` on each page, with its ground in `raidBasis`). A
-  list is pre-raid on any of three grounds (owner decision 2026-12-15): its `listChanged` is
-  before the unlock (`changed`); the outlet itself calls its newest change pre-raid, recorded
-  by a reviewed edit as `preRaidChange` with that change's date (`stated`, which lapses once
-  `listChanged` moves on); or it has no changelog and its whole page is dated before the
-  unlock (`page`). A list changed on the unlock day is otherwise `after`. A list with no
-  `listChanged` and a later page date is `unstated`: a newer page date proves nothing about
-  its letters. Nothing reads a clock, so the page's wording has no tense. Display only: a
-  test compares every letter, score and rank with and without it. Keep the entry: the
-  raid benchmark reads it, and the page shows nothing when `before` is 0.
+### `data/scales.json`
+- S 100, A 75, B 50, C 25, D 0. The same letter has the same value at every outlet.
+- Consensus is the plain mean of the outlets that rate the spec, mapped to half-step letters. A
+  plus is a half step on that scale. **Letters, ranks, ties and change sizes use the unrounded
+  mean.** The printed score is a whole number kept inside its letter's band (`shownScore`).
+- A spread of 50 or more flags the spec as split. Ranks are competition ranks (1, 1, 3).
 
-### `data/scales.json`: letters to numbers
-- Every outlet letter sits on one 0-100 axis: S 100, A 75, B 50, C 25, D 0. **The same
-  letter has the same value at every outlet**; a test pins that. Wowhead and Icy Veins have a
-  D row (Icy Veins gained its own on the 2026-12-07 read, holding Arms Warrior; owner-approved
-  scale edit that day); Mobalytics and Archon stop at C.
-- Consensus is the unweighted mean of the outlets that rate the spec, mapped through
-  `consensus.bands` to a half-step letter: S, A+, A, B+, B, C+, C, D+, D (owner decision
-  2026-11-30). A plus marks a half step on the consensus scale and can come from
-  a wide range of letters. Grades, ranks and change sizes use the unrounded mean. Only the
-  displayed score is a whole number, kept inside its own letter's band (`shownScore`: 81.25
-  is an A+ and shows 82, since 81 would read as the A below it).
-- `spreadThreshold` 50: a spec whose outlets are two or more letters apart is flagged as
-  split (⚑ on the page).
-- Ranks are competition ranks within each role on the consensus mean (equal means share a
-  rank: 1, 1, 3).
+### `data/reads/<date>.json` and `data/reviews/<date>.json`
+- A read is `{ readOn, readBy, patch?: { label, readFrom }, pages: [{ source, role, pageDate,
+  listChanged, note }], ratings: [{ source, role, class, spec, tier }] }`: every page read, with the
+  role's full block of ratings (`tier: null` for a spec left off), and `pageDate` and `listChanged`
+  given explicitly, `null` where the outlet gives none. Commit every read, changed or not. Movement and trends replay these files.
+- A review is the morning's receipt: counts, UTC times and the scan outcome only.
 
-### `data/reads/<date>.json`: one refresh's input, kept as the record
-`{ readOn, readBy, patch?: { label, readFrom }, pages: [{ source, role, pageDate,
-listChanged, note }], ratings: [{ source, role, class, spec, tier }] }`. Every (source, role) in `pages` needs its full
-block of ratings, with `tier: null` for a spec the list leaves off. Supply `pageDate`
-and `listChanged` explicitly, using null where the outlet gives no date. The importer
-rejects older snapshots and missing values as a unit. A patch-only read leaves the
-movement baseline alone. Commit each read so the letters can be traced to it.
+### `data/discord.json`
+- `servers[]`, `experts[]` (each with a verified `mark: { server, role, verifiedDate }`), `notes[]`
+  `{ id, spec | class, expert, date, channel, text, supersededBy? }` (500 characters, our words) and
+  `bugs[]` `{ id, spec | specs | class, title, detail?, reported, server, channel, expert?, status,
+  fixed?, fixedNote?, hotfixesChecked? }`. Nothing is deleted: a note is superseded, a bug is
+  marked fixed.
+- File a bug on the rows it really hits: `spec`, `specs` or `class`. A talent's tree is evidence,
+  not the answer.
+- A bug is fixed only when Blizzard's notes or its own server say so. Every open bug is compared
+  with every hotfix day from its own `reported` date. `scan.hotfixesThrough` and each open bug's
+  `hotfixesChecked` must agree.
 
-### `data/discord.json`: expert notes and known bugs (display only)
-`{ scan: { through, hotfixesThrough? }, servers: [...], experts: [...], notes: [...], bugs: [...] }`
+### `data/hotfixes.json`
+- The Action (`src/fetch-hotfixes.mjs`, 09:17 UTC, often much later) writes the machine fields:
+  `date`, `post`, `version`, `general` and one scope per class or tree with its line count (`{ class, spec?, lines }`). It
+  stores no sentence from the thread.
+- A session writes the rest in our own words: `summary` (320 characters), `direction`,
+  `summaryVersion`, optional `reach` and a day `note`. `direction` is `up`, `down`, `mixed`, `fix`
+  (a bug or tooltip repair) or `leveling` (Blizzard says level 60 is unchanged). The last two never
+  count as tuning a list has missed.
+- `reach` maps the only spec ids a line changes to a direction each; the scope's `direction` is what
+  they add up to. Evidence, in order: Blizzard's words, the ability's
+  tree read live, then who plays it. What you cannot back stays class-wide.
+- A `version` above `summaryVersion` means Blizzard edited the post: re-read it.
+- **One bad post never stops the feed.** It is left out and named, the other days publish, and the
+  job ends red until a person settles the post in the top-level `dates` map: post number to the
+  right day, or to `null` once it is dealt with.
+- Write the file only through `formatHotfixes`. Its layout lets git merge a new day with summaries
+  still waiting in the morning pull request.
 
-- `servers[]`: `{ name, classes[], counts[] }`. `counts` is the list of roles that mark an
-  expert on that server, as the scan skill's table records them. An empty list means nobody
-  there can be named yet.
-- `experts[]`: `{ id, name, class, specs?, mark: { server, role, verifiedDate } }`. The role
-  must be on that server's `counts`, and the server must be one for the expert's class.
-  `specs` narrows what they may be quoted on; without it they cover the class.
-- `notes[]`: `{ id, spec | class, expert, date, channel, text, supersededBy? }`. Exactly one
-  of `spec` (one row) or `class` (every row of the class). `text` is a distillation in the
-  tracker's words, 500 characters at most. A superseded note stays in the file and leaves
-  the page.
-- `bugs[]`: `{ id, spec | specs | class, title, detail?, reported, server, channel, expert?,
-  status: "open" | "fixed", fixed?, fixedNote?, hotfixesChecked? }`. `expert` only when the
-  reporter is marked. A fixed bug needs both fix fields and is never deleted.
-- **File a bug on the rows it really hits** (owner request 2026-12-09). Exactly one of
-  `spec` (one row), `specs` (two or more rows of one class, not all of them) or `class`
-  (every row of the class). A bug in a class ability is not a class bug when only some
-  specs play it: the power-shift macro bug is Feral DPS and Feral Tank, not Balance or
-  Restoration. A talent tree does not settle it the other way either: the Vanguard
-  charge-macro bug is filed on `class`, because Vanguard is a Protection talent that Arms
-  and Fury builds take too (owner, 2026-12-09). Only `class` puts "(every … spec)" beside the bug in a drawer.
-  Validation refuses a `specs` list of one row, of two classes, with an id not in the
-  roster, or naming every row of the class.
-- **Open bugs are watched, not left standing** (owner request 2026-12-08; until then
-  nothing looked at a bug again after it was filed). Two checks, and a bug is marked fixed
-  only when Blizzard's hotfix notes or its own server say so:
-  - *Against Blizzard's hotfixes.* `scan.hotfixesThrough` is the newest day in
-    `data/hotfixes.json` the open bugs were compared with; validation refuses a date after
-    the newest day on file. The morning `watch-creators` run reads each newer day's whole
-    post, proposes `fixed` in its pull request when the post plainly says so, and moves the
-    date (its step 3). The no-AI hotfix Action never touches it, so a day it adds reads as
-    unchecked until that pull request is merged.
-  - *Back to the report, per bug* (owner request 2026-12-09). The cursor alone said the
-    newest days had been read, not that each bug had been held against every day since it
-    was reported: a bug filed after the cursor moved, with an older report date, was never
-    compared with the days in between. Each bug now carries `hotfixesChecked`, the day it
-    was compared through, and that comparison covers every hotfix day dated on or after its
-    own `reported` date. While `scan.hotfixesThrough` is set, validation requires every open
-    bug's `hotfixesChecked` to equal it, so a new bug cannot land, and the cursor cannot
-    move, until each open bug has been walked back to its report. The error names the
-    bug's report date and the day to reach. A fixed bug keeps the date it last had. First
-    per-bug check 2026-12-09: each of the seven open bugs against every day from its own
-    report (the oldest 2026-11-18) through 2026-12-08, none fixed.
-  - *In the Discord.* Every `discord-scan` goes back to where each open bug was reported
-    (its step 4) and logs what came of it.
-  `payload.discord` carries `hotfixesThrough` and `hotfixesPending` (the days on file after
-  it, newest first). In a drawer with an open bug, "Known bugs" opens with one line: the
-  date they were compared through, or, when days are pending, "Not yet checked against
-  Blizzard's … hotfixes", so a reader is told a listed bug may be fixed already. The footer
-  gives the date too. With no check on file the page claims nothing. First check
-  2026-12-08: the seven open bugs against every day through 2026-12-07, none listed as
-  fixed.
-- Dates are the UTC dates Discord gives the posts, real and not in the future.
-- On the page: a row with notes or bugs opens (the ▸ button at its end, or a click on the
-  row) to show "Known bugs" (open first, then fixed) and "Expert notes" (newest first, each
-  with author, role, server, channel and date). A red **BUG** mark (`BUG·2` for two) counts
-  the row's open bugs and opens the row on that list. A row with nothing from its Discord
-  does not open (owner decision 2026-12-07: "every row opens" was offered and not picked).
-  "How to read it" and the footer explain the lane only when it holds something.
-- `buildPayload` hangs `notes` and `bugs` on each spec and reads nothing from them for
-  the consensus; `test/discord.test.mjs` compares every letter, score and rank with and
-  without the lane.
-- **The footer counts the servers with something on file, not the servers read**
-  (2026-12-08). `payload.discord.landed` is the servers where a live note's author is marked
-  or that a bug cites; the footer names those as the sources and lists the rest after
-  "Also read, with nothing on file:". Until then it said "8 class Discords" while two of
-  the eight had landed nothing. Names are joined with commas and semicolons, never "and",
-  because a server's own name may hold one.
+### `data/creators.json`
+- Creators are added, removed or re-scoped only by Riley (`approved` is the date). `takes[]` are
+  `{ id, creator, spec | class, date, url, text, supersededBy? }`: 400 characters at most, our
+  words, cited to the video or page, and superseded, never deleted. A specialist is quoted only
+  inside their class and `specs`.
+- `seen[]` has one `{ video, creator, date, outcome }` per video read: `takes`, `none`, `not-forever`, `no-captions`,
+  `unavailable` or `stream`.
 
-### `data/hotfixes.json`: Blizzard's class hotfixes (display only)
-`{ thread: { topic, url }, dates?: { <post>: <date> }, days: [{ date, post, version, dateFrom?, general, note?,
-scopes: [{ class, spec?, lines, summary?, direction?, summaryVersion?, reach? }] }] }`,
-newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
+### `data/warcraftlogs.json`
+- WCL's normalized score at the **50th percentile** per raid (`dataset=50`; the default view is a
+  different, higher number): damage for DPS specs, healing for healers, nothing for tanks. One read
+  replaces the last, all six pages or none.
 
-- **Source.** Blizzard's WoW: Forever hotfix thread on the US forums (`thread.url`, a public
-  Discourse topic read as JSON with a plain request). Post 1 is a rolling copy and is
-  ignored; each later staff reply is one hotfix day.
-- **Two writers, two sets of fields.** `src/fetch-hotfixes.mjs` (the parser is
-  `src/hotfixes.mjs`) writes the machine fields: `date` (the post's own heading; when it has
-  none, the Pacific day it was posted and `dateFrom: "posted"`), `post`, `version` (the
-  forum's edit count), `general` (lines under no class), and one scope per class or talent
-  tree named, with its line count. **It stores no sentence from the thread**, only names
-  already in the roster and numbers, which is what makes it safe to run unattended. A
-  session writes the rest by hand, from the post, in the tracker's own words: per scope
-  `summary` (320 characters at most), `direction` (`up`, `down`, `mixed`, `fix` when
-  every line is a bug, tooltip or interface repair, or `leveling` when Blizzard says the
-  change leaves level 60 as it was) and `summaryVersion` (the `version` the
-  summary was written from), written together or not at all; per day an optional `note`.
-  Never paste Blizzard's wording.
-- **One bad post never stops the feed** (2026-12-15). A post whose date cannot be right, or
-  that names a class under a heading nobody recognises, is left out and named; every other
-  day is still published, and the job ends red until a person settles the post in the
-  top-level `dates` map: post number to the right day, or to `null` once it is dealt with.
-- **Layout.** `formatHotfixes` puts each day's own fields on separate lines, so git can merge
-  a new day from the Action with summaries still waiting in the morning pull request.
-- **Re-reads keep the hand-written fields.** A day the thread no longer returns stays on
-  file; a scope the post dropped is reported and removed. When Blizzard edits a post its
-  `version` rises above `summaryVersion` and the page says "Blizzard edited the post after
-  this was written" beside that summary: re-read the post, fix the summary, and set `summaryVersion` to the new version.
-- **`reach`: whose play a line really changes** (owner request 2026-12-09: "while
-  technically the Shadow Focus and Vampiric Embrace updates impact the whole class, they are
-  really impacting shadow priests"). Blizzard files a line under a class or a talent tree,
-  and without `reach` a class scope reaches every row of the class and a tree scope every
-  row with that tree's name. `reach` maps spec ids to a direction (`{ "priest-shadow-dps":
-  "up", "priest-holy-healer": "fix" }`): the scope then reaches those rows only, each with
-  its own direction, and the strip names them ("Shadow Priest", "Feral Tank Druid" when two
-  rows share a name) where it said "Priest *every spec*". It is hand-written with the
-  summary (validation refuses it on an unsummarised scope), carried across re-reads like
-  the summary, holds ids of the scope's class only, and the scope's `direction` must be
-  what its reach adds up to (all `fix` is `fix`, one tuning direction is that direction,
-  two are `mixed`). A tree scope may reach a row of another tree: Twilight Focus is a Holy
-  talent whose line is about Shadowform, so it reaches Shadow, and the strip names the tree it
-  was filed under ("Shadow Priest (Holy tree)").
-  **What counts as evidence**, in this order: Blizzard's own words in the line (a talent
-  "in Shadowform", a "bear form" ability); the ability's place in the Forever talent trees
-  (read live, from timesaver.gg's Forever calculator or another that shows the Forever
-  trees, never from memory: Forever's trees are not retail's or Classic's); then who plays
-  it. A talent's tree is evidence, not the answer: Vanguard sits in the Protection tree and
-  Arms and Fury builds take it too. Baseline abilities every spec uses, and talents that hybrid builds take
-  across specs, stay class-wide with no `reach`. First written 2026-12-09 on 15 scopes from
-  Nov 6 to Dec 7 (Priest's Shadow Focus, Vampiric Embrace and Shadowform lines, the bear
-  lines under Druid, Protection's lines under Paladin, and others); Mind Vision, Divine
-  Spirit, the Hunter pet lines, the Shaman imbues and Hurricane stay class-wide.
-- **The Action** (`.github/workflows/hotfixes.yml`, daily at 09:17 UTC and by dispatch): no
-  AI, no secret. It runs the script; if the file changed it runs validate, the tests and a
-  build, commits `data/hotfixes.json` alone as github-actions[bot], pushes to `main` and
-  dispatches `deploy.yml` (a `GITHUB_TOKEN` push does not start `on: push`). A thread it
-  cannot read or parse fails the run red and writes nothing. Ordinary transient network
-  failures and HTTP 500, 502, 503 or 504 get up to two retries on the failed request
-  only. Access blocks, HTML challenges and server-requested pauses stop immediately.
-  A test pins that shape. GitHub
-  switches scheduled workflows off after 60 days without repository activity.
-- **A new day arrives unsummarised.** The page shows it as "N change lines in Blizzard's
-  post, not summarised yet" with a link. **Any session in this repo checks for scopes with
-  no `summary`** (`npm run hotfixes -- --dry` first, then read each such post) and writes
-  them. The local morning task (`forever-creator-watch`) does the same.
-- **"Newer than a list."** Per spec, the newest hotfix that changes play at 60 (not a `fix`
-  or `leveling`; an unsummarised one counts) is compared with each outlet's `pageDate` for the spec's role. Outlets that
-  rate the spec and dated their page before that day are named in the row's notes line
-  ("▼ Hotfix Dec 4") and in the drawer. A page's date does not prove its letters were
-  reviewed that day, and the page says so. Mobalytics' "Updated on" may be today's date on
-  every load (open question), which would mean it never reads as behind.
-- On the page: a folded **Hotfixes** strip under "What changed" (every day and scope, with
-  the buff / nerf / mixed / fix label and a link to Blizzard's post), a **Hotfixes** section
-  in the drawer of every spec the feed reaches (three newest open, the rest folded), a
-  "Newest hotfix" row in Compare and a paragraph in the footer. With hotfixes on file every
-  spec's row opens.
-- `buildPayload` hangs `hotfixes` and `hotfixNewer` on each spec and reads nothing from
-  them for a letter; `test/hotfixes.test.mjs` compares every letter, score and rank with
-  and without the file.
+### Computed by the build
+- **Movement** compares today's letters with the lists just before the newest read that changed
+  one. A list that joins counts as a change. **Trends** replay every read. Neither fills a gap.
+- **Pre-raid benchmark** (`src/raid-benchmark.mjs`, shown by `npm run status`): the last read
+  before the unlock against reads made exactly 14 and 28 days after it (2026-12-23 and 2027-01-06,
+  UTC). **Every page must be read on those two days**, or the checkpoint stays ungraded for good.
 
-### `data/creators.json`: creator takes (display only)
-`{ watch: { since }, creators: [...], takes: [...], seen: [...] }`. Owner decisions
-2026-12-07: takes come from **creators Riley approved**, are written by the
-`watch-creators` skill on a local run that **opens a pull request** (Riley merges; nothing
-is published unattended), and never change a letter.
+## Page rules
 
-- `creators[]`: `{ id, name, kind: "specialist" | "general", class?, specs?, credential,
-  links: { youtube?, twitch?, guide?, x? }, channelId?, approved }`. A specialist has a
-  roster class and may be narrowed to `specs`; a general creator has neither. `credential`
-  says in 200 characters why they are tracked, and the page prints it beside every take.
-  `approved` is the day Riley approved them: **no creator is added, removed or re-scoped
-  without Riley.** Links are https on their own hosts (`guide` is Icy Veins or Wowhead), and
-  a `youtube` link needs the channel's `channelId`, or its feed is never read.
-- `takes[]`: `{ id, creator, spec | class, date, url, text, supersededBy? }`. `text` is a
-  distillation in the tracker's words, 400 characters at most, never a quotation; `url` is
-  the video or page it came from (YouTube, Icy Veins or Wowhead) and `date` the day it was
-  published. A specialist is quoted only inside their class and specs. A superseded take
-  stays in the file and leaves the page.
-- `seen[]`: `{ video, creator, date, outcome }`, one entry per video a run read (`takes`,
-  `none`, `not-forever`, `no-captions`, `unavailable`, or `stream` for a long live-stream
-  recording that was not read), so no run reads a video twice. It never reaches the
-  page.
-- `watch.since`: videos published before this day are not read.
-- On the page: a "Creator takes" section in the spec's drawer (text, who, why they are
-  tracked, date, a link), an "N takes" count in the row, a Compare row, and a "Creators"
-  paragraph in the footer naming everyone tracked. All of it appears only when a take or a
-  creator is on file.
-- `buildPayload` hangs `takes` on each spec and reads nothing from them for a letter;
-  `test/creators.test.mjs` compares every letter, score and rank with and without the file.
-  The tests use made-up creators (`test/fixtures/creators.mjs`), never a real person's words.
+The browser tests pin most of this. Read the record before you restyle anything here.
 
-### `data/warcraftlogs.json`: median log scores per raid (display only)
-`{ read: { on, by }, raids: [{ id, zone, name }], medians: [{ raid, spec, score, parses }] }`.
-Owner decision 2026-12-10, "Median per raid", the day after the raids unlocked: for each
-raid, WCL's normalized score at the 50th percentile and its parse count, **damage for DPS
-specs and healing for healers**, read with each tier refresh. **Tanks carry none**: WCL ranks
-tanks on the damage they deal, which says little about tanking. `src/warcraftlogs.mjs` holds
-the reasons, the statistics address per raid and role, and the validator.
+- Same structure and type as Retail in Forever's own warm colours, dark only. The name stays
+  "Forever Spec Tracker". Every text colour measures at least 5.5:1.
+- Wide rows from 860px, cards below. The Notes column and its heading go from 860 to 1019px. Four
+  outlets must fit at every width with no sideways scroll, no spec name breaking mid-word, and all
+  five letters on one line of a 375px card.
+- Anything a `title` explains also has visible text. Under `pointer: coarse` main controls are 40px.
+  Motion follows the OS setting.
+- A row opens when its drawer has something to show. Search matches class, spec, role, aliases and
+  nicknames. Search, sort, stars and the outdated-list filter stay local to the view.
+- Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
+- **Exclude outdated lists** re-ranks a role without its pre-raid lists. It is a view: history,
+  shared links and the default page keep the published grades.
+- **Page start.** The static table stays hidden until the script has drawn the grid or failed. Hold
+  the mount, not the table, or the page shifts.
+- The static table and the spec and role pages carry no script and must fit any fallback font at
+  320px. Their letters come from the payload the same build wrote.
+- **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 80 KiB
+  compressed); spec and role pages are held to 80 and 16 KiB. Past a limit the tests fail and
+  nothing publishes, so `npm run status` warns from 85%. `packPayload` ships each repeated row or
+  take once, and the page's script unpacks it.
+- The policy `finishHtml` writes allows only the template's own script, by hash, and the pinned
+  visit counter. Any new outside request is a reviewed edit. Escape everything data-driven.
+- `src/analytics.mjs` is the only place the visit counter is written, with this site's own code and
+  never Retail's. **Every browser test wraps its browser in `withoutVisitCounting`.**
+- The two footers carry the same fan-site notice. If the mark changes, redraw every icon from the
+  SVGs in `src/assets/`, and `og-card.png` from `og-card.html`.
+- Keep the Retail links in `src/render-spec-page.mjs` in step with Retail's `src/sister-site.mjs`.
+- Standalone template lines starting `// ` or `/* ` are maintainer notes and are trimmed from the
+  built page.
 
-- One read per file: a new read replaces it and git keeps the old ones. `read.on` is the day
-  the pages were read and `read.by` says who read them and how (hard rule 6).
-- `raids[]`: WCL's zone number and the raid's name as WCL prints it. `medians[]` holds a row
-  for **every DPS and healer spec in every raid**; a spec WCL does not list gets `parses: 0`
-  and `score: null`, so a missing row is a misread and fails validation. A score is WCL's
-  number as printed (two decimals), at most 200 (a sanity bound; a median sits far under it).
-- What the number is: the default view of `zone/statistics/<zone>` aggregates normalized
-  scores over WCL's two-week window, counting a boss only after 50 public kills of it are
-  logged (the page says so). `dataset=50` picks the median; **the default "All Percentiles"
-  score is not the median** (Subtlety Rogue in Hyjal read 87.31 by default and 78.59 at the
-  median on 12-10). Healers are `?metric=hps&class=Healers`.
-- On the page: a "Warcraft Logs" section in a DPS or healer spec's drawer and on its spec
-  page (raid, median, parses, rank among the role in that raid, each raid linked to the page
-  it was read from); a tank's spec page says why it has none. "How to read it" and a footer
-  paragraph explain it and link every raid's two statistics pages. All of it appears only
-  when the file is on record. Not built: a Compare row or a column in the grid.
-- `buildPayload` hangs `logs` on each spec and a `logs` summary on the payload, and reads
-  nothing from them for a letter; `test/build.test.mjs` compares every letter, score, rank
-  and change with and without the file. The tests use made-up numbers
-  (`test/fixtures/warcraftlogs.mjs`), never a day's real read.
+## Automation
 
-### Computed at build time (never hand-written)
+| What | When | May write |
+|---|---|---|
+| `forever-creator-watch`, the desktop task | 8:19 am Pacific daily | branch `claude/creator-watch` and its pull request |
+| `hotfixes.yml` | 09:17 UTC, usually many hours late | `data/hotfixes.json` on `main`, then starts the deploy |
+| `morning-review.yml` | 20:37 UTC | nothing: checks `main`, then the open morning pull request |
+| `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |
+| `deploy.yml` | pushes to `main` | the site; then compares the live pages with the build and tells IndexNow |
 
-- **Movement** (`src/changes.mjs`, added 2026-12-07): the build replays `data/reads/*.json`
-  oldest first and compares today's letters with the lists as they stood just before the
-  NEWEST read that changed a letter. A refresh that finds nothing new therefore leaves the
-  last real change on the page. Each spec gets `moved` (`sources: { <id>: { from, to, dir } }`,
-  `consensus: { from, to, fromScore, toScore, dir }`, `rank: { from, to }`, or `null`), and the
-  payload gets `changes: { from, to, letters, of, consensus }` (`null` with fewer than two
-  differing reads). `dir` is `up` / `down`, or `added` / `removed` when a list starts or stops
-  rating a spec. "Now" is always `data/specs.json`, never the replay. Display only: a test
-  compares every letter, score and rank with and without the reads. **Committing each
-  refresh's reads file is what feeds this**; a refresh applied without its file on disk
-  shows no movement.
-  **A list joining is a change too** (2026-12-12, when Archon was added). The first read
-  that carries an outlet's list for a role, after the first read on file, moves every
-  consensus mean of that role without changing a letter that was there before; counting
-  only letter changes left the baseline on the read before it, and "What changed" credited
-  those consensus moves to that older read. That read is now the baseline, and
-  `changes.joined` lists `{ source, role }` for each list it added (empty otherwise). The
-  strip then reads "Archon joined, moving N consensus scores" (on a phone, "+Archon"), and
-  its note names the lists. A newly read list has nothing to compare against, so it adds no
-  per-outlet move.
-- **Ranking trends** (`trendsFor` in `src/changes.mjs`) replays those same reads by
-  role with the current scales and roster. Each dated snapshot keeps ties on the unrounded
-  consensus, grades that changed, newly added lists and any carried-forward votes. A
-  patch-only read adds no point. The overview compares the first and latest recorded
-  scores and each expandable history shows every rating read, including unchanged ones.
-  The same history appears in existing spec drawers. Nothing is interpolated or taken
-  from the live roster to fill a missing read.
-- `finishHtml` (`src/build.mjs`): the built page is LF, and carries a Content-Security-Policy
-  that allows exactly the template's one script by hash, styles inline and from Google Fonts,
-  fonts from gstatic, same-origin or `data:` images, and the visit counter's three sources
-  (**Visit counting**, below). The build refuses a page with more
-  script tags than the template has. Any new outside request (an image host, an analytics
-  script) is blocked until the policy in `finishHtml` names it, which is a reviewed edit.
+- The morning run reads hotfix posts, compares the open bugs, reads the eleven lists and six
+  Warcraft Logs pages, scans the approved creators and opens one pull request. It never merges.
+  Its procedure is the `watch-creators` skill, which uses the `refresh-tiers` skill's "Scheduled
+  run" section.
+- A single closed video is skipped alone. A block or rate limit pauses caption collection for 20
+  hours, so the next morning tries again. Never retry past a block or with credentials.
+- A failed `verify` job means the live pages differ from the build: read its log before looking at
+  DNS. A failed `announce` job is IndexNow only and harms nothing.
+- A `GITHUB_TOKEN` push starts no workflow, so the hotfix job dispatches the deploy itself.
+- GitHub turns scheduled workflows off after 60 days without activity in the repository.
 
-**Pre-raid benchmark.** `npm run status` and the daily workflow summary compare
-the last rating read before raid unlock with reads exactly 14 and 28 days after
-unlock (UTC). Each end needs at least two votes for the spec, all observed that
-day. Compare each publisher with the starting consensus on identical specs.
-Main letters ignore a plus and exact grades keep it. The same publishers can
-contribute at both ends, so this measures agreement with later lists. A missing
-or partial checkpoint stays ungraded. Each configured page needs its own rows
-for every spec in its role, including explicit omissions. No benchmark input
-changes live scores.
+**Repository settings** (on GitHub, not in this tree): a ruleset blocks deleting `main` and
+force-pushing it. Dependabot alerts and security updates are on, and
+[`.github/dependabot.yml`](.github/dependabot.yml) proposes workflow-tool updates in at most one
+pull request a week. The address is a Pages setting plus a CNAME at Porkbun, not a `CNAME` file.
+Merged branches are deleted by hand.
 
-## The page (rebuilt 2026-12-07 as a sibling of the retail tracker)
+## Left out on purpose
 
-Owner decisions of 2026-12-07, after an audit against the retail page: **the same structure
-and type as Retail, in Forever's own colours** ("sibling skin"); the name stays "Forever
-Spec Tracker"; letters keep the item-quality colours; and the page gained starring, Compare
-and "What changed". Offered and not picked: every row opening, and search with full deep
-links. Do not add those unasked. (One link into the page was added on 2026-12-08 with the
-spec pages, because each of those needs a way back to its row: `#spec=<id>`, under
-**Links** below. Search matches class, spec, role and common nicknames (`NICKNAMES` in
-build.mjs). Enter jumps to the results.
-Search, sort and stars stay local to the view.)
-
-- **Skin.** Retail's bar, mark, fonts (Cinzel wordmark, Inter, JetBrains Mono, loaded from
-  Google Fonts by the page script) and "Console" row, on a warm brown-black palette with a
-  gold accent where Retail is violet. Letters: S orange, A purple, B blue, C green, D grey,
-  and a lighter shade for a plus. **Dark only**, like Retail; the light theme was removed
-  and a build test refuses `prefers-color-scheme`. Every text colour measures at least
-  5.5:1 on all three backgrounds (the old `--faint` was 4.08:1). Shaman's class blue is
-  lifted for text (`CLASS_TEXT`); the 4px bar keeps the game's colour.
-- **Brand mark and icons.** Retail's three tier bars on a warm tile with a gold ring, the
-  bars in the S, A and B letter colours. `src/assets/brandmark.svg` is the source;
-  `favicon-192.png` is that file at 192px and `apple-touch-icon.png` is `apple-touch.svg`
-  (the same bars, opaque and full-bleed) at 180px. The template carries two inline copies,
-  the tab icon and the masthead mark, and a build test holds their colours to the SVG. To
-  redraw the PNGs, render the two SVGs in a browser at those sizes (transparent background
-  for the favicon only). `favicon.ico` (2026-12-08) is `brandmark.svg` again, at 16, 32 and
-  48px, packed as 32-bit BMP entries: no page links it, and it is there for the crawlers
-  and link-preview tools that ask the site's root for `/favicon.ico` without reading the
-  page, which got a 404. Redraw it with the PNGs if the mark changes; a build test pins
-  its three sizes. The head also carries a description, canonical link, and Open
-  Graph and Twitter tags, patch-agnostic so nothing there goes stale.
-- **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
-  site. The build writes both (`robotsTxt`, `sitemapDates`, `sitemapXml` in build.mjs). The sitemap is
-  the tracker page and every role and spec page the build wrote. For each role, `lastmod`
-  uses the latest patch label check, relevant list checks and applicable raid log check.
-  Each spec also includes its hotfix and commentary dates. Only the tracker aggregates
-  dates across all roles. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
-  where the 192px icon drew a thumbnail. Its source is `src/assets/og-card.html`, which is
-  not published: edit it, screenshot it at 1200x630 with web fonts loaded, and save over
-  `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever PvE Tier
-  List Consensus — Forever Spec Tracker". Build tests pin all of it. Until the static grid
-  and the spec pages (the next three items) the HTML before the script ran named no spec.
-- **Static grid** (2026-12-08; `staticGridRows` and `staticGridHtml` in build.mjs). The
-  build writes a plain table into the grid's mount, `<div id="tables">`, from the same
-  payload object it serialises for the script: one row per spec in the page's default
-  order (roles in `payload.roles` order, consensus mean high to low, then name), with
-  spec, class, role, and the consensus letter and score. Each spec name links its spec
-  page. The script's first `render()` replaces the table, so with scripts on the page is
-  the one it was; with scripts off the table is the grid, and it fits a 375px and a 320px
-  phone with no sideways scroll. **It must fit on any fallback font**: the first version
-  fit at 320px on Windows and was wider than the page on the Linux CI runner, whose
-  fallback faces are wider. Under 420px the cells are tighter, and a word may break as the
-  last resort; the browser test checks the table on deliberately wide fonts too
-  (`/widefonts`). `renderHtml` fills three slots in one pass
-  (`__PAYLOAD__`, `__STATIC_GRID__`, `__SPEC_PAGE_LINKS__`), each of which the template
-  must hold exactly once, so data that happens to spell a slot's name stays data. The
-  template still holds no data. The controls row and "How to read it" are script-drawn and
-  stay empty with scripts off (not fixed; a follow-up if Riley wants it).
-- **Page-start hold** (2026-12-08). The static table is a different height from the grid
-  the script draws, so showing it first moved the page: measured in Chromium on the
-  gzipped page, layout shift went from 0.0079 to 0.1249 at 1440x900 and from 0.0043 to
-  0.681 on a 1440x1600 window (a slow-4G phone at 4x CPU stayed 0.0682, a fast-4G phone 0).
-  So one CSS rule, inside `@media (scripting: enabled)`, keeps `#tables` and the spec-page
-  list `visibility: hidden` until the script adds `booted` to `<html>`, which it does
-  after its first render and also on any script error, so a failed start shows the static
-  table instead of a blank page. With the hold every figure is back to the one before
-  (0.0682 / 0 / 0.0079 / 0.0043, five runs each). No head script and no change to the
-  Content-Security-Policy. **Hold the mount, not the table**: a visible box around a
-  hidden table still counted as a shift. `booted()` runs before `revealSpec()`, because
-  focus cannot land on a hidden row. A browser that does not know the `scripting` media
-  feature shows the table for a moment, as it would without the hold.
-- **Exclude outdated lists** recalculates the consensus and ranks within a role
-  without the pre-raid pages (the three grounds under `raids` above).
-  Unknown change dates stay eligible. A spec with no remaining votes has no grade
-  or rank. History, copied links and the default view keep the published values.
-  Static spec pages show the alternative where a score, grade or rank differs.
-- **Sharing** (2026-12-12). Copy spec links from the build's page plan. Static previews
-  report grades by role, with the same rank and score as the tracker. Comparisons use
-  `#compare=<id>,<id>[,<id>]` in selection order, restored against current data. The
-  Discord copy action includes grades as text because crawlers cannot read URL fragments.
-  Neither action sends anything or includes personal filters or stars.
-  Spec and role pages pair a ranked spec with the closest ranked spec in its role
-  using the unrounded mean. Ties favor a higher score, then the first page slug.
-  Hide the comparison link if either grade is missing.
-- **Page weight and usability** (2026-12-12). Reserve standalone lines starting
-  with `// ` or `/* ` in authored style and script blocks for maintainer notes.
-  The build trims these before substitution and hashing. `packPayload` in build.mjs
-  ships the history as changes only and each take once, and the page's script unpacks
-  them; a test holds two months of quiet reads to 12 KB. Tests limit the tracker to
-  `PAGE_LIMIT` (384 KiB raw, 80 KiB gzipped), and spec and role pages to 80 and 16 KiB.
-  `npm run status` warns from 85% of the limit, because a page past it stops publishing. `test/landing-ui.test.mjs` checks keyboard and touch
-  navigation at 320px, rankings at DOM ready and the first role filter by the
-  next frame. Timings are local diagnostics.
-- **A page per role** (2026-12-12). `src/render-role-pages.mjs` builds a script-free
-  comparison for DPS, Tank and Healer. Each links to its specs, the other roles and the
-  filtered tracker. Reuse the tracker's ranks and votes. Compare raid medians,
-  sample sizes and within-role ranks for DPS and healers. Tank damage cannot
-  establish survival rankings, so tank pages omit those numbers. Show the read
-  date, stated page date and last known letter change separately. A recently checked
-  list can still predate the raid, and an unknown change date stays unknown.
-  Among the last five checks for the role, show the latest adjacent pair with
-  a score change. Link the largest rise and fall, including ties, to the matching
-  spec histories. Skip unpaired scores and label gaps.
-- **A page per spec** (2026-12-08; `src/render-spec-page.mjs`,
-  `src/spec-page-template.html`). One static, script-free page per spec in `dist/specs/`,
-  28 today, named spec first: `frost-mage.html`. Feral Druid is two rows, so those two
-  carry their role, `feral-druid-dps.html` and `feral-druid-tank.html`; a role is added
-  only where two rows share a spec and class, and `specPagePlan` throws if two pages would
-  still share a name. Each page has its own title ("Frost Mage DPS Tier List | WoW: Forever
-  PvE"), description, role-specific read dates, breadcrumb markup, canonical link and Open Graph tags, and a
-  policy that allows no script at all (`default-src 'none'`, inline and Google Fonts
-  styles, gstatic fonts, same-origin and `data:` images, and the visit counter's endpoint
-  as an image). Everything on it is read off the
-  payload: the consensus letter, score and rank, then one row per outlet that has a list
-  for the role, with its letter (or "not on this list"), the day its letters last changed,
-  the page's own date, the day it was read, the **pre-raid** tag and a link to the list.
-  The raid-unlock and newer-hotfix paragraphs appear on the same conditions as on the
-  tracker. Breadcrumbs lead through the matching role. The last five recorded checks
-  show rank, grade, score, new lists, changed grades and carried votes. Each page
-  includes the newest Blizzard hotfix day for that spec and its last targeted change
-  if a class-wide fix came later. Edited and unsummarised posts link back for review.
-  The newest active creator take and expert note retain their dates, scope and
-  attribution. Mark pre-raid context. Include applicable bug reports, review dates,
-  pending checks and confirmed fixes. The full history stays in the tracker
-  (`../index.html#spec=<id>`). The tracker links every page twice: from the static
-  table, and from a folded "Spec pages" list in a `<nav>` under the footer, which the
-  script does not redraw. `writeSite` in build.mjs writes the whole of `dist/`, and the
-  sitemap is built from the list of pages it wrote. The spec-page template is presentation
-  only, like `template.html`, and a test holds its mark and letter colours to the
-  tracker's. At launch each page was about 16 KB. The tracker page grew from 185,280 to 198,226 bytes
-  (38,624 to 41,099 gzipped) and is 26px taller on a desktop and 41px on a phone, all of
-  it under the footer.
-- **Visit counting** (2026-12-08, owner choice: GoatCounter, which sets no cookie). This
-  tracker has its own GoatCounter site, `wowspectracker-forever`, separate from the retail
-  tracker's, because GoatCounter records only a page's path; never use the retail code
-  here. `src/analytics.mjs` is the only place the site code, the script's address and its
-  hash are written, and it holds the reasons. The tracker page loads the pinned
-  `count.v5.js` with its `sha384` hash, injected by its own script so the count of
-  authored script tags is unchanged; its policy gains exactly that script file in
-  `script-src` and the endpoint in `connect-src` and `img-src`. Each spec page stays
-  script-free and carries a 1x1 image for its own path and link name (`visitPixelHTML`),
-  pinned to the page's top-left corner so it adds no height; its `img-src` gains the
-  endpoint and nothing else. Every counted page says so in its footer. **Every browser
-  test wraps its browser in `withoutVisitCounting`, and a new browser test file must do
-  the same**, because a pixel fires wherever its page is opened; the "visit counter"
-  browser test proves the block. A spec page previewed locally in an ordinary browser
-  does record a visit (the script on the tracker page declines localhost; a pixel does
-  not). Not verified until the site is live: a visit appearing on the dashboard.
-- **Fan-site notice** (2026-12-08, owner go-ahead). Both footers already said the site is
-  a personal project, not affiliated with Blizzard or any outlet listed. Each now ends
-  with one more paragraph: World of Warcraft and Blizzard Entertainment are Blizzard's
-  trademarks, and a correction or removal request goes to this repository's public issues
-  page. The paragraph is written out in `src/template.html` and in
-  `src/spec-page-template.html`; a build test holds the two to the same words, once each.
-  Left out on purpose: terms of use (no accounts, nothing sold), a cookie notice (no
-  cookies) and a privacy page (the visit-counting line is the whole of it).
-- **Getting found** (2026-12-09, owner go-ahead). On that day this site's visit counter
-  read 0 while the retail tracker's read 11; the counter itself worked (one test load of
-  a spec page showed on the dashboard two minutes later). One link on the web pointed
-  here, the retail masthead switch. Two changes:
-  - **Switching versions on spec and role pages** (2026-12-12). Each page offers
-    a Retail link in the header. The 25 identical names link directly, as does
-    Feral DPS to Retail Feral. Feral Tank and Combat Rogue label their role
-    destinations explicitly. Role pages go to the same role. Keep the list in
-    `src/render-spec-page.mjs` and the `RETAIL_LINKED_PAGES` test aligned with
-    Retail's `src/sister-site.mjs` when changing the roster.
-  - **IndexNow.** `src/indexnow.mjs`. After the served-page check, `deploy.yml`'s last
-    job, `announce`, reads the live sitemap and posts every address in it to
-    `api.indexnow.org`, which Bing takes (and through Bing's index DuckDuckGo and ChatGPT
-    search). Google does not take IndexNow; it reads the sitemap. The build writes the
-    key file to the site root: the key and nothing else. The key is public on purpose
-    (it only proves the sender can put a file on this host), so it is a constant in the
-    module and not a repository secret. The job checks the live key file before it
-    sends, sends only this site's own addresses, refuses a sitemap past
-    `INDEXNOW_MAX_URLS`, makes one attempt, may read the repository and nothing more,
-    and is `continue-on-error`: a refusal or an outage shows as a failed `announce` job
-    in a run that still passes. Its one log line says what happened. The `verify` job
-    is unchanged and still holds no permission. `test/indexnow.test.mjs` runs the
-    submission against stand-in fetches, and `test/workflows.test.mjs` pins the job's
-    shape; no test talks to the network.
-- **Masthead.** One 60px bar: mark, name, patch chip, the Retail / Forever switch (in the
-  same place as Retail's; under 1100px only the link shows, as a chip), then Compare and
-  `?` (opens "How to read it"). On a phone it is two lines.
-- **Above the tables.** Keep the ranking scale and raid timing close to the controls.
-  The all-role view puts outlet dates in "How to read it". A role filter shows that
-  role's dates directly. Always surface partial reads. What changed and Hotfixes share
-  one line until opened. Lead with changes to consensus grades before score-only moves.
-- **Spec drawers.** `src/grade-context.mjs` names changed votes and new lists from the
-  published comparison, separately from hotfixes. Recompute the grade without each
-  counted list in turn. The filtered view uses its remaining votes and hides movement.
-- **Raid unlock.** When a list predates the unlock, keep the date in view, explain
-  pre-raid predictions in "How to read it" with the Blizzard link and tag those lists
-  in the footer. Keep missing and pre-raid lists visible by role.
-- **Rows.** A CSS grid with ARIA table roles: star and rank, spec (class bar, BUG mark, note
-  count), class, consensus (bar, score, letter, move arrow and ⚑ in fixed slots so a mark
-  never shifts a letter), one column per outlet with its "changed" date under the header,
-  a notes line (the two lists furthest apart on a split spec, then each moved letter), and
-  ＋ compare and ▸ open. The notes column drops from 860 to 1019px; under 860px rows are
-  cards, the column headers are hidden and every letter carries its own label (Cons, WH,
-  IV, MB, AR). Anything explained by a `title` also has visible text. The Consensus header
-  says how many outlets that role's table averages ("of 3 outlets" for tanks, which Archon
-  does not rate).
-- **Starred**: ☆ per row, kept in `localStorage` (`fst-starred`), and a Starred filter.
-  **Compare**: ＋ picks up to three specs (a fourth replaces the oldest); the sheet is a
-  focus-trapped dialog with role, rank, consensus, each outlet, spread, what moved, open
-  bugs and note count. Mixed roles get a line saying ranks are within a role.
-  The tray distinguishes roles that share a name. The comparison table keeps its
-  row and column labels visible while scrolling. The dialog returns focus to its opener.
-- **Links.** `#dps`, `#tank` and `#healer` pick a role, on arrival and on Back.
-  `#spec=<id>` (2026-12-08, the link each spec page uses) shows every role, clears the
-  Starred filter, opens that spec's row when it has something to open, scrolls it to just
-  under the sticky column header and puts focus on its ▸ or ☆ button; an id that is not
-  in the roster is ignored. The comparison link preserves two or three IDs
-  in selection order (`#compare=<id>,<id>[,<id>]`). Sort, stars and the
-  outdated-list filter stay local.
-- **Touch.** Under `pointer: coarse` every control is at least 24px both ways and the main
-  ones 40px. Motion follows the OS reduced-motion setting.
-
-**Asked for on 2026-12-07.** The hotfix feed is built (`data/hotfixes.json` above), and so
-is the creator-take lane (`data/creators.json` above, `.claude/skills/watch-creators/`):
-wanted most once the raids open on 2026-12-09. Owner decisions for it, same day: a scheduled
-Claude run on Riley's PC (not an Action) distils new creator videos into short cited takes
-and opens a pull request, which Riley merges, so nothing is published unattended; takes are
-display only; and the creators to track are proposed to Riley as a list and approved before
-anyone is tracked. **Riley approved seven on 2026-12-08** (three guide authors and four
-general channels; the list is `data/creators.json`, each with its `approved` date), and the
-scheduled task `forever-creator-watch` on Riley's PC runs the skill each morning after the
-hotfix Action. Names Riley was shown and did not pick stay out until Riley says otherwise.
-**Since 2026-12-11 (owner decision) the same morning run reads the tier lists and the
-Warcraft Logs medians** (step 4 of the skill, through the `refresh-tiers` skill's
-"Scheduled run" section) and puts the read in the same pull request.
-
-## Sources (as of 2026-11-30; Archon added 2026-12-12)
-
-| Outlet | Pages | Scale | Dates | Access |
-|---|---|---|---|---|
-| Wowhead | DPS, Tank, Healer PvE rankings | S-D | "Updated" line + changelog table | plain fetch and Chrome both work |
-| Icy Veins | PvE (raid) DPS, Tank, Healer | S-D | changelog ("15 Nov. 2026: ...") | HTTP 403 to automated fetch; read in Chrome |
-| Mobalytics | DPS, Tanking, Healing | S-C | "Updated on" only, no changelog | client-rendered; read in Chrome |
-| Archon | Hyjal Summit DPS, Healer (Throughput); no tank page | S-C | daily rebuild time, no changelog | `__NEXT_DATA__` in Brave |
-
-Left out (recorded in `notListed`): Mobalytics "by Progress" lists (one vote per outlet),
-wow.gg (no Forever list found), PvP lists (out of v1 scope, owner decision), boosting or
-gold-selling sites, and Archon's other lists (Popularity, Barrow Deeps, tanks; below).
-(Warcraft Logs numbers sat on this list until they were added on 2026-12-10; see below.)
-
-**Archon as an outlet, owner decision 2026-12-12** ("Add as recommended", after a read of
-all six of its lists in Brave and a simulation of each against the consensus).
-- **What it publishes**: DPS, Tank and Healer lists for Hyjal Summit (20-player) and Barrow
-  Deeps (10-player), each by two metrics, Popularity (the view a page opens on) and
-  Throughput, built from Warcraft Logs Forever data over the last 14 days and rebuilt daily
-  at 12:00 UTC. Letters S to C. No Onyxia list and, despite a "Dungeon tier lists" heading,
-  no dungeon list. The data is in each page's `__NEXT_DATA__`; the procedure and the traps
-  are in the refresh-tiers skill, "Archon".
-- **What counts**: Hyjal's Throughput lists for DPS and healers. Throughput because
-  Popularity measures what is played, not how it performs (it matched today's consensus
-  letter on 8 of 25 specs; Throughput on 20 of 25). Hyjal because one outlet gets one vote
-  (hard rule 2) and it is Archon's default and its largest sample (218,562 DPS parses that
-  day against Barrow's 143,078). **No tank page**: Archon's tank Throughput list ranks tanks
-  by the damage they deal, which is why the Warcraft Logs lane shows tanks nothing.
-- **What it moved on landing**: 2 consensus letters (Frost Mage D+ to C, Restoration Druid
-  A+ to S) and 4 ranks; 22 consensus scores shifted within their letters.
-- **Two things to know**. It is log-derived like the Warcraft Logs lane, but that lane is
-  display only, so nothing is counted twice; it is still a data-driven vote beside three
-  hand-written lists. And it has no changelog, so "letters changed" reads "not stated"
-  and its page date is the day of its newest rebuild, which means it never reads as older
-  than a hotfix.
-- **The page with four outlets** (measured with web fonts against the three-outlet build,
-  same data otherwise): the first row sits where it did at 1440x900, 1024x768, 1020 and
-  375x812, 2px higher at 860 to 900 and 19 to 49px higher at 800 and 360. To get there:
-  the grid's fixed columns were trimmed (id 46px, class 64px, outlets 82px, actions 56px,
-  gap 8px; spec keeps a 180px floor from 1020px, where the notes column is 8px narrower
-  than before), and at 860 to 1019px every row had overflowed by about 40px until the
-  same trim; the phone card's letter line has narrower gaps and a 20px bar, so all five
-  letters stay on one line; outlets with no changelog are named together on the "Letters
-  last changed" line, and under 1020px that clause folds away (column headers say "no
-  changelog" from 860px, and the footer gives it everywhere); the Hotfixes chip leaves off
-  outlets at 0 (Archon always is); the status line gives the read date short and the
-  outlet count per role ("3–4 outlets" with every role shown). Left as it is: at 860 to
-  1019px, two more long spec names end in an ellipsis than before.
-
-**Archon's build pages, as read 2026-12-11** (in Brave, after Riley pointed at
-`https://www.archon.gg/wow-forever`).
-- No tier list: `/wow-forever/tier-list` answered 404, and its 12-09 news post on the
-  raids announced none. Its Forever section is "Meta builds for every spec": one dungeon
-  page per spec, the most popular talents, gear and consumables from Warcraft Logs data over
-  the last 14 days (the top 50% of parses). There is no raid build mode. Its "Class & Spec
-  Balance" and "Raid Rankings" links go to Warcraft Logs' Forever statistics and rankings
-  pages, which the WCL lane already reads.
-- 28 build pages, one per talent tree plus **Guardian** (the bear tank; "feral" is the cat).
-  The short address `/builds/<spec>/<class>` answered 404, so a link names the full view
-  the class page links: `/builds/<spec>/<class>/leveling-dungeons/overview/dungeon/endgame-dungeons`
-  until 2026-12-12 (the raid view since; below).
-- **Owner decision 2026-12-11, "Link per spec + watch".** Each spec's drawer (its last
-  line) and spec page (a "Builds" section) link that spec's Archon page. `src/archon.mjs`
-  holds the slugs, read off Archon's Classes & Specs page that day, and the reasons; the
-  payload carries the address as `spec.archon`, which nothing reads for a letter or a
-  number. The morning run checks whether its 28 build addresses still match (refresh-tiers,
-  "Scheduled run"). (Until 2026-12-12 Archon was in `notListed` and the watch looked for a
-  tier list; it found one that morning, and the outlet above followed.)
-- **Owner decision 2026-12-12, "Switch to raid view".** That day the class page linked a
-  Hyjal Summit (20-player) view instead of the dungeon view above, so `ARCHON_VIEW` is now
-  `20-player/overview/normal/all-bosses` and every link is the spec's "Hyjal Build" page:
-  the most popular talents, consumables, enchants, professions, race and crafted gear in
-  Hyjal over 14 days. All 28 answered with their own "<Spec> <Class> Hyjal Build" title.
-  Archon answers 200 for an address it does not know (with a generic title), so the title
-  is the check. The drawer and the spec page call it "Archon's Hyjal Summit build page" and
-  say it is "not Archon's tier list"; a build test pins the view.
-
-**Warcraft Logs, as read 2026-11-30.**
-- *Website (read in Brave, no challenge).* WCL runs a Forever site at
-  `https://forever.warcraftlogs.com/` (linked from the www front page). Its zones: 3000
-  Dungeons, 3001 Onyxia, 3002 Hyjal Summit, 3003 Barrow Deeps. URL shapes:
-  `/zone/rankings/<zone>` (damage by default; `?metric=hps` healers, `?class=Tanks`, `?boss=`,
-  `?region=`), `/zone/statistics/<zone>` (class balance), `/zone/reports?zone=<zone>`. On
-  2026-11-30 the Hyjal Summit rankings and the raid zones' report lists read "No data available
-  in table". Its spec menu names the bear spec **Guardian**, which maps to this tracker's
-  Feral Druid tank row.
-- *Raids unlock 2026-12-09.* Blizzard's raid overview (news.blizzard.com article 24303009,
-  read 2026-11-30): "Barrow Deeps, Hyjal Summit, and Onyxia's Lair unlock on December 9"
-  (10, 20 and 40 players; weekly resets planned). Rankings cannot exist before then.
-- *API (earlier the same day).* A read-only probe with the local-tools client got a token, but
-  the www, classic, fresh, sod and vanilla API hosts listed no Forever expansion or zone, and
-  `forever.warcraftlogs.com/api/v2/client` returned a 404 HTML page. So the website has Forever
-  zones that the API hosts tried do not list. Whether the API serves zones 3000-3003 at all is
-  not known; ask Riley before probing again.
-- **Owner decision 2026-11-30: add WCL numbers after the 12-09 unlock.** v1 ships with the
-  letters only. Once the raids are open (and only when Riley asks), a session reads WCL's
-  Forever pages in Brave and proposes which numbers to show, plan-first, under hard rule 7.
-  The local API client is used only if Riley OKs it at that point.
-
-**Warcraft Logs, as read 2026-12-10** (the day after the unlock, Riley's go-ahead that day).
-- All six statistics pages (three raids, damage and healing) loaded in Brave with no
-  challenge, and each listed every DPS and healer spec. The API was not used.
-- Defaults on `zone/statistics/<zone>`: "All Percentiles", "Over a Range of 2 Weeks",
-  "Current Standings", "Aggregate Using Normalized Scores". The median is `dataset=50`.
-- Tanks appear only under damage, so the tracker shows them nothing (the data model section).
-  The DPS bear is "Feral"; "Guardian" is the tank.
-- **Owner decision 2026-12-10: "Median per raid"**, read with each tier refresh (every
-  morning since 2026-12-11). The procedure is step 7 of the `refresh-tiers` skill.
-
-## Refresh
-
-Every morning in the scheduled run, since 2026-12-11 (owner decision), and in Claude in
-Chrome whenever Riley asks: `.claude/skills/refresh-tiers/SKILL.md` is the procedure, with
-the per-outlet extraction scripts and their traps. Its "Scheduled run" section says what the
-morning run does differently: Brave picked by device id, the diff in the pull request
-instead of the chat, the apply on the branch, and Warcraft Logs all or nothing.
-
-The class Discords are a separate pass, `.claude/skills/discord-scan/SKILL.md`: the server
-table (guild ids, Forever channels, which roles count, which servers open on a ban-trap
-channel), the safety rules and the reading recipe. First run 2026-12-07: eight servers read, ten
-notes, seven bugs.
-
-Creators are a third pass, `.claude/skills/watch-creators/SKILL.md`: approved creators'
-YouTube feeds, captions through yt-dlp, takes into `data/creators.json`, any unsummarised
-hotfix day filled in, the open bugs held against each new hotfix day, the morning tier read
-(since 2026-12-11), and a pull request for Riley. It never pushes to `main`.
-
-## Left out of v1 on purpose
-
-PTR tracking, forecasts, WCL numbers beyond the per-raid medians (per boss, per bracket, tank
-damage, the API), and a refresh that publishes letters without review, with the retail
-tracker's gates. (The morning read since 2026-12-11 is not one: it lands in a pull request,
-and Riley's merge is the review.)
-Add any of them only when Riley asks. (A GitHub remote and hosting were on this list until
-Riley asked for them on 2026-12-07; the Discord lane, the hotfix feed, whose daily Action
-reads no outlet and moves no letter, and the creator-take lane were added the same day.
-Takes are display only: they are not an expert panel and feed no forecast.) The community
-bug tracker several servers point to, `github.com/ClassicWoWCommunity/forever-bugs`, is not
-a source; adding it is an owner decision.
+PTR tracking, forecasts, Warcraft Logs beyond the per-raid medians, Archon's other lists
+(Popularity, Barrow Deeps, tanks), Mobalytics' "by Progress" lists, PvP, and any refresh that
+publishes letters without review. Add one only when Riley asks. The community bug tracker
+`ClassicWoWCommunity/forever-bugs` is not a source.
 
 ## Layout
 
 ```
-data/     specs.json · sources.json · scales.json · reads/<date>.json ·
-          reviews/<date>.json (morning checks, including unchanged reads) ·
-          discord.json (expert notes and known bugs from the class Discords, display only) ·
-          hotfixes.json (Blizzard's class hotfixes by day, display only) ·
-          creators.json (approved creators and their takes, display only) ·
-          warcraftlogs.json (median log score per raid for DPS and healers, display only)
-src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-ratings.mjs ·
-          warcraftlogs.mjs (the log lane's addresses, validator and per-spec view) ·
-          archon.mjs (each spec's Archon build page: the slugs and the address) ·
-          load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
-          merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
-          the static table, writeSite) · template.html ·
-          spec-page-plan.mjs (page addresses and closest ranked peer by role) ·
-          render-spec-page.mjs + render-role-pages.mjs + spec-page-template.html ·
-          analytics.mjs (counter settings and visit pixel) ·
-          daily-status.mjs · check-morning.mjs · recover-read.mjs ·
-          serve.mjs (preview the tracker, assets and generated spec and role pages) ·
-          indexnow.mjs (the IndexNow key, its key file's name, and the deploy's last job:
-          post the live sitemap's addresses to api.indexnow.org, never failing a deploy) ·
-          assets/ (brandmark.svg, apple-touch.svg, the two PNGs and favicon.ico drawn from them;
-          og-card.html and the og-card.png drawn from it)
-test/     normalize · validate · apply-ratings · changes · build · discord · hotfixes · indexnow ·
-          workflows (action pins, the deploy check's shape, README and LICENSE) ·
-          creators (+ fixtures/creators.mjs, made-up creators for the tests) ·
-          fixtures/warcraftlogs.mjs (made-up log medians for the validate, build, spec-page
-          and browser tests) ·
-          spec-pages (one table row and one page per spec, every letter against the
-          payload, the sitemap against the files written, hostile names as text) · serve ·
-          ui and landing-ui (browser tests of the interactive tracker and landing pages) ·
-          daily-review and morning-check (morning branch receipts and scheduled verification)
-.claude/  skills/refresh-tiers/, skills/discord-scan/ and skills/watch-creators/ (each
-          SKILL.md + log.md) ·
-          launch.json (serve on 8318)
-README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test holds the
-          README to the live address and the commands)
-.github/  workflows/deploy.yml (push to main, test, build, publish, verify home,
-          spec and role pages, then attempt IndexNow) ·
-          workflows/ci.yml (Chromium, Firefox and WebKit on pull requests, main pushes
-          and manual runs. The regular suite runs in deploy.yml on main pushes.) ·
-          workflows/morning-review.yml (daily independent coverage check, read only) ·
-          workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
-          when it changed, start the deploy; the one workflow that pushes to main)
-dist/     index.html + favicon-192.png + apple-touch-icon.png + favicon.ico + og-card.png + robots.txt + the IndexNow key file +
-          sitemap.xml + specs/<slug>.html + roles/<role>.html (generated, gitignored)
+data/     specs · sources · scales · reads/ · reviews/ · discord · hotfixes · creators · warcraftlogs
+src/      normalize (scores, bands) · changes (movement, trends) · grade-context · build (payload,
+          policy, static table, sizes) · template.html · render-spec-page · render-role-pages ·
+          spec-page-plan · spec-page-template.html · validate · apply-ratings · recover-read ·
+          hotfixes + fetch-hotfixes · creator-review · warcraftlogs · archon · raid-benchmark ·
+          daily-status · daily-review · check-morning · analytics · indexnow · serve · assets/
+test/     one file per module, plus ui and landing-ui (browsers) and workflows (job shapes)
+docs/     project-record.md: the full history of these rules, never instructions
+.claude/  skills/<name>/ with SKILL.md (the procedure) and log.md
+AGENTS.md the entry point for Codex; it links here
+dist/     generated, gitignored
 ```

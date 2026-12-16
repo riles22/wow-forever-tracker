@@ -1,0 +1,14 @@
+# Keeps the pinned workflow actions current. One grouped pull request a week at most, so the
+# updates arrive together and Riley reviews them once (owner decision 2026-12-15). The project
+# itself has no dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      workflow-actions:
+        patterns:
+          - "*"
