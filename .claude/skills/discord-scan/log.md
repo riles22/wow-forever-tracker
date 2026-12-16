@@ -1,5 +1,23 @@
 # discord-scan log (newest first)
 
+## 2026-12-16, later the same day: Shaman Classic and Mage Classic, two notes
+
+- **Why:** Riley picked the Forever roles on both servers, so their channels are visible for the
+  first time. Owner decisions that day: Shaman Trainer and Author (Sim/Sheet/Guide) count on Shaman
+  Classic, and Mage Classic may be read as long as its bait channel is left alone.
+- **Shaman Classic:** two pages' worth of pins since 2026-09-01 (listed, and the Elemental and
+  Enhancement ones read), the four spec FAQ forums and the list of threads in the discussion forum.
+  The Restoration FAQ is still a placeholder, and the Warden one shows no posts.
+- **Mage Classic:** the FAQ channel and every pin since 2026-09-01.
+- **Landed, notes (2):** lucenia-elemental-2026-12-05, gambler-enhancement-2026-12-07. Both roles
+  were read from the profile popout that day.
+- **Not landed:** Mage Classic's raid pins come almost all from one guide writer whose roles there
+  are Moderator and self-assigned ones, so nobody on that server can be named. Gear lists,
+  consumables, macros, PvP and leveling pins on both. No bug was found that met the rules.
+- **Learned:** on Mage Classic the first click on the search box missed twice and the focus check
+  stopped both times before any typing. The cause was the browser tool's click scale after a
+  reduced screenshot; one full-size screenshot first fixes it.
+
 ## 2026-12-16: three expert notes, five open bugs re-checked, none fixed
 
 - **Scanned through:** 2026-12-16, in Brave, read only. Riley asked for it in a session and, the

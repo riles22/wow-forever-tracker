@@ -38,8 +38,8 @@ server does not mark is never named in the repo: this repo is public.
 - **Read only.** Never post, react, reply, DM, join or leave a server, accept an invite, click
   a link inside a post, or change a setting (that includes Channels & Roles). Close the tab
   this run opened and collapse any server folder it expanded.
-- **Three servers open on a ban trap** (table below), and Paladin Forever and Classic has one
-  further down. Anything typed there gets the account banned. On **every** server, click the
+- **Three servers open on a ban trap** (table below), and Paladin Forever and Classic and Mage
+  Classic have one further down. Anything typed there gets the account banned. On **every** server, click the
   search box, then check `document.activeElement.getAttribute("aria-label")` starts with
   `Search` before typing. If it reads `Message …` or anything else, do not type: stop on that
   server and report it.
@@ -62,12 +62,12 @@ validation enforces it. **Unclear** roles never count until Riley decides.
 |---|---|---|---|---|---|---|
 | Druid | Druid Classic ⚠ opens on a honeypot | 253205420225724416 | forever-general, -feral-dps, -feral-tank, -boomkin, -restoration, -pvp, and three staff-written compendiums (-bear-, -boomkin-, -resto-compendium) | "<Spec> Theorycrafter" (Balance, Feral, Resto) | Moonglade Security (moderators), form and game roles | Face of the Moonkin Community |
 | Hunter | Classic Hunter Lodge | 253213664708919296 | forever-pve, -bm, -mm, -sv, -pvp, -game-updates, and the **forever-bug-reporting forum** | Theorycrafter | Moderator, Big Game Hunter (owner), Top Weaver | Data Science Lab Rat |
-| Mage | Mage Classic | 253212375790911489 | No Forever channels visible at last check. Recheck for new channels or pins before skipping. | — | — | — |
+| Mage | Mage Classic ⚠ has `do-not-post-here-spam-bot-bait` | 253212375790911489 | forever-useful-info (the FAQ), -pve, -theorycrafting, -general, and the sim channels. Open `forever-useful-info` directly (channel 1549461522991022160), never the bare server address | none seen | Admin, Moderator, theorycrafter (self-assigned: it opens the theorycrafting channel), game roles | Archmage (Valuable Contributor), Instant food CHEF |
 | Paladin | Paladin Forever and Classic ⚠ has `do-not-text-here` | 253215035613118467 | wf-general, wf-dps, wf-holy, wf-protection, wf-leveling, wf-gold-farming | none seen | Admin, Moderator, spec roles (self-assigned) | — |
 | Priest | Priest Classic ⚠ opens on `do-not-talk-in-here` | 253201874683953162 | general-forever, shadow-check-pins-for-prebis, healing-forever, pvping-forever | Expert | Mod, spec and faction roles | — |
 | Priest (Shadow) | Shadow Priest Classic ⚠ opens on `do-not-post-here-spam-bait` | 893677259905437717 | forever-faq, -pve, -offspec, -pvp, -sim-updates, -theorycraft | Expert, Guide Writer | Owner, Admin | Trusted Content Creator, Contributor |
 | Rogue | Rogue Classic | 253211161850281995 | forever-pve, -pvp, -faq-guides, -sim-updates, -tc-and-research | none seen | Admin, Moderator, spec roles | — |
-| Shaman | Shaman Classic | 260297137554849794 | Start at [#wowhead-webhook](https://discord.com/channels/260297137554849794/564129734431342603). Check server pins and visible Forever channels, including Enhancement Forever. The news feed alone does not count as a review. | — | — | — |
+| Shaman | Shaman Classic | 260297137554849794 | general-4ever, elemental-lavaburst-removed, enhorsement-4ever, resto-4ever, tanksham-4never, the four spec FAQ forums (ele-, enh-, resto-, warden-forever-faq) and the forever-serious-discussion forum | Shaman Trainer, Author (Sim/Sheet/Guide) | Farseer, Moderator, spec and joke roles | Community Figure |
 | Warlock | Warlock Classic | 253210018697052162 | forever-pve, -sims-and-numbers, -resources, -questions, -research | Brain | Doomguard (Admin), Infernal (Moderator) | Warlock Trainer, Contributor |
 | Warrior | Fight Club | 383596811517952002 | forever-faq, -fury, -arms, -prot, -mechanics, -sims-info, -weekly-patch-notes | Big Brained | Dad Gamer, Fight Club Premium | the Shill roles (Useful, Haste, Strength, Data, Defense, Agi) |
 
@@ -157,7 +157,9 @@ and in its pull request. Every safety rule above holds. What changes:
 - **The focus check must throw.** In a browser batch, put this between the click on the search box
   and the typing. A thrown error stops the batch, so nothing is typed in the wrong box:
   `const al=document.activeElement.getAttribute('aria-label')||'';if(!al.startsWith('Search'))throw new Error('FOCUS '+al); al`
-  If it stops, leave that server for the day and report it.
+  If it stops, leave that server for the day and report it. **Take one full-size screenshot in the
+  tab before the first click**: without one, a click uses the scale of the last reduced screenshot
+  and lands left of the box (seen twice on Mage Classic, 2026-12-16; the check stopped both).
 - **Read what is new.** Search `pinned:true after:2026-09-01` and read in full only the pins whose
   post or edit date is on or after `scan.through`. Each result's `<time>` elements give both: the
   second is the last edit.

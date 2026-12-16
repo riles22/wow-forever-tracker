@@ -25,6 +25,11 @@
   browser batch before the typing step (tested that day). Riley accepted the account-flag risk on
   2026-12-06 for scans started by hand; a daily scan is more frequent, so it makes one pass with no
   retries and stops at any account warning.
+- **2026-12-16: Shaman Classic and Mage Classic joined the scan.** Riley picked the Forever roles
+  that open their channels. Owner decision, "Count both": Shaman Trainer and Author
+  (Sim/Sheet/Guide) are expert marks on Shaman Classic. Mage Classic counts no role yet: its guide
+  writer there holds only Moderator and self-assigned roles, and Archmage (Valuable Contributor)
+  is undecided.
 
 ---
 
