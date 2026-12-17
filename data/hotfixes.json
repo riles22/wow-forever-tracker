@@ -9,8 +9,9 @@
       "date": "2026-12-16", "post": 27,
       "version": 1,
       "general": 0,
+      "note": "Only one class line. The rest of the post is a broad easing of Barrow Deeps, Hyjal Summit and Onyxia: most bosses lose health, hit less hard or both.",
       "scopes": [
-        { "class": "Warrior", "lines": 1 }
+        { "class": "Warrior", "lines": 1, "summary": "Bug fix: Enrage, a Fury talent that Arms builds take too, now gives the right damage increase when the Warrior is hit by a critical strike.", "direction": "fix", "summaryVersion": 1, "reach": {"warrior-fury-dps":"fix","warrior-arms-dps":"fix"} }
       ]
     },
     {

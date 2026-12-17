@@ -3,6 +3,18 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-17, later the same day: Dec 16 hotfix summarised, the morning's gaps closed
+
+By hand, at Riley's request; no feed was polled and no list read.
+
+- **Hotfix scopes summarised (1):** 2026-12-16 (post 27): Warrior `fix`, with a day note. `reach`: Arms
+  and Fury. Blizzard names the talent as Fury's Enrage, and the 2026-12-15 entry already records that
+  Arms builds take it.
+- **Open bugs:** all five held against 2026-12-16 (whole post read): nothing, none fixed.
+  `scan.hotfixesThrough` and each `hotfixesChecked` moved to 2026-12-16.
+- **Procedure:** step 0 starts the hotfix Action when a day is missing, and the wait for checks has a
+  limit. The Discord changes are in that skill.
+
 ## 2026-12-17: 2 takes, tier read moved 3 letters, Dec 16 hotfix waiting for the feed
 
 Scheduled run. Seven feeds polled, all seven answered; 1 queued, 1 read, none deferred.

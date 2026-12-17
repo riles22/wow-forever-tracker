@@ -217,6 +217,8 @@ The browser tests pin most of this. Read the record before you restyle anything 
 | `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |
 | `deploy.yml` | pushes to `main` | the site; then compares the live pages with the build and tells IndexNow |
 
+- The morning run starts `hotfixes.yml` itself when Blizzard has posted a day that is not on `main`
+  yet, and waits for it: a new day reaches `main` only through the Action, never on the review branch.
 - The morning run reads hotfix posts, compares the open bugs, reads the eleven lists and six
   Warcraft Logs pages, scans the class Discords and the approved creators and opens one pull
   request. It never merges. Its procedure is the `watch-creators` skill, which uses the "Scheduled
