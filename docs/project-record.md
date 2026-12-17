@@ -33,6 +33,16 @@
   (Sim/Sheet/Guide) are expert marks on Shaman Classic. Mage Classic counts no role yet: its guide
   writer there holds only Moderator and self-assigned roles, and Archmage (Valuable Contributor)
   is undecided.
+- **2026-12-17: the first 7:35 am run left gaps, and the skills were changed** (owner request: "lets
+  fix the gaps so that doesnt happen again"). Blizzard's Dec 16 post was up, but the hotfix Action
+  had not run; it added the day four minutes after the pull request opened. The run could not add it
+  itself, because the same day on both sides is a merge conflict, so it now starts the Action and
+  waits. Moving the Action's own time was not enough: GitHub had started it 15 to 21 hours late.
+  In the Discord scan, two servers were missed because a banner closed and moved the search box, one
+  because its results were still loading, and two were left half read. The box is now clicked by its
+  element reference, both waits watch the page, and one second try is allowed when nothing was typed.
+  All of that was tried on five servers the same day. The rule against working around the content
+  filter did not change.
 
 ---
 

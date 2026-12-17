@@ -1,5 +1,20 @@
 # discord-scan log (newest first)
 
+## 2026-12-17, later the same day: the missed servers read, nothing landed
+
+- **Scanned through:** 2026-12-17. Riley asked for the morning's gaps to be closed.
+- **Read:** Rogue Classic, Priest Classic, Shadow Priest Classic, Warlock Classic and Fight Club: the
+  first page of pins on each, and every pin posted or edited since Dec 16 to its end.
+- **Not landed:** gear lists and links (Rogue, Shadow, Arms, dual-wield Warrior), a race comparison
+  link and a channel-rules notice. The Shadow gear post was edited on Dec 16, and its view on staves
+  and the hit cap is already in shiromar-shadow-2026-12-15.
+- **Open bugs, all five still open:** no new Fight Club pin names the Vanguard macro; its
+  patch-notes channel was not opened. Blizzard's Dec 16 post says nothing about any of the five.
+- **Content-filter gaps:** the start of Priest Classic's new pins, and the three Druid Classic pins
+  from the morning. Neither was read another way.
+- **Learned:** clicking the box by its element reference worked on all five servers. Fight Club
+  needed longer than seven seconds to load, so the wait now watches for the box.
+
 ## 2026-12-17: partial scheduled scan, nothing landed
 
 - **`scan.through` stays at 2026-12-16**, so the next scan covers the same days.

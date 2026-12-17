@@ -35,6 +35,16 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 
 ## Each run
 
+0. **Hotfix feed first** (owner request 2026-12-17). GitHub starts the daily Action hours late, so a
+   post from the night before may not be on `main` yet. On `main`, before any branch work, run
+   `npm run hotfixes -- --dry`. If it names a new or edited day, start the Action once:
+   `gh workflow run hotfixes.yml --ref main`. Check about every 15 seconds, for at most 8 minutes,
+   until that run has finished, then `git fetch origin`, fast-forward `main` and repeat the dry
+   run: it should name nothing. The Action validates, tests and commits its one file, as it does
+   on its own schedule; this skill still pushes nothing to `main`. If the run fails, is not done in
+   8 minutes or leaves a post out, go on without it and name the gap in the pull request. **Never add
+   a new day on the review branch**: the Action would add the same day to `main` and git could not
+   merge the two.
 1. **State.** `git fetch origin`. `gh pr list --state open` first: if a pull request from the
    branch `claude/creator-watch` is still open, check that branch out and add to it (merge
    `origin/main` into it if `main` moved). Otherwise start `claude/creator-watch` fresh from
@@ -142,7 +152,10 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
     `data/reviews/<today>.json` when written and this skill's `log.md` only.
     Use the repo's noreply address. Push `claude/creator-watch` by name.
     Open the pull request, or leave a comment on the open one saying what this run added.
-    Wait for `test` and all three `ui` jobs. **Never merge it.** A dated receipt
+    Wait for `test` and all three `ui` jobs, 15 minutes at most and never with an open-ended
+    `--watch`. If a job still reads pending, look at the run itself
+    (`gh run view <id> --json status,conclusion,jobs`) and report what its steps say.
+    **Never merge it.** A dated receipt
     belongs in the review even when grades and commentary did not change.
     If no tracked file changed, skip the commit and pull request.
 11. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
@@ -173,6 +186,10 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 
 ## Gotchas
 
+- **2026-12-17:** GitHub kept the `test` job on "pending" for over ten minutes after every step in it
+  had passed, and an open-ended `gh pr checks --watch` hung on it.
+- **2026-12-17:** the Dec 16 hotfix day reached `main` four minutes after the pull request opened, so
+  the morning's summaries missed it. Step 0 is the answer.
 - **2026-12-15:** one video that asked for an age check was taken for a bot check. It stopped
   the whole scan, and the 24-hour pause then swallowed the next morning too. Closed videos
   are now told apart from a block and the pause ends before the next run.
