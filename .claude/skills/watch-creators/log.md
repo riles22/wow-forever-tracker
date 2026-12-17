@@ -3,6 +3,27 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-17: 2 takes, tier read moved 3 letters, Dec 16 hotfix waiting for the feed
+
+Scheduled run. Seven feeds polled, all seven answered; 1 queued, 1 read, none deferred.
+
+- **Videos (1):** `takes` 1 (`rcRTW6na6BU`, Perfect Gaming Weather, sims of 13 Druid builds).
+- **Takes added (2):** Feral DPS and Balance, replacing that creator's Dec 9 takes on both.
+- **Hotfixes:** `npm run hotfixes -- --dry` read 27 posts and found one new day, 2026-12-16
+  (post 27, one Warrior line), that the Action had not yet written to `main`. It was left out
+  here: if this branch and the Action both add the day, git cannot merge them. No scope on file
+  lacks a summary. Next run: that line is a bug fix to Fury's Enrage talent.
+- **Open bugs:** post 27 was read whole; nothing in it touches any of the five open bugs.
+  `scan.hotfixesThrough` stays at 2026-12-15, the newest day on file. None fixed.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+  3 letters moved, all Archon: Arms Warrior B to A, Destruction Warlock C to B, Discipline
+  Priest C to B; each takes its consensus from C+ to B. Archon still prints 2026-12-16T12:00Z
+  but counts more parses than on 12-16 (1,080,120 DPS, 346,295 healer). Patch 1.60.1. Warcraft
+  Logs: all six pages read, all 75 rows changed (largest move Discipline Priest in Hyjal
+  Summit, 45.96 to 51.32). No page skipped.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** partial, nothing landed, `scan.through` left at 2026-12-16 (its own log).
+
 ## 2026-12-16: 14 takes, six hotfix scopes summarised, tier read moved 1 letter
 
 Scheduled run. Seven feeds polled, all seven answered; 5 queued, none deferred, and all 4

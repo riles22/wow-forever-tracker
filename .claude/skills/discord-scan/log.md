@@ -1,5 +1,27 @@
 # discord-scan log (newest first)
 
+## 2026-12-17: partial scheduled scan, nothing landed
+
+- **`scan.through` stays at 2026-12-16**, so the next scan covers the same days.
+- **Read:** Classic Hunter Lodge (pins and the bug forum's list), Paladin Forever and Classic, Mage
+  Classic (pins and the FAQ channel's dates), Shaman Classic (pins, and the Elemental and Enhancement
+  FAQ lists). First page of pin results on each. Only Shaman Classic had a pin dated on or after
+  Dec 16: player-versus-player set bonuses, not landed.
+- **Read in part:** Druid Classic (three pins from Dec 16 withheld by the content filter; the three
+  compendiums' edit dates were checked, and the one edit since Dec 16 was a thank-you line), Warlock
+  Classic (the first of two new pins, a channel-rules notice) and Fight Club (the first of three new
+  pins, an Arms gear-guide link from a Big Brained author). The rest of those two was cut short by
+  this run's read length and not searched again.
+- **Not read:** Priest Classic and Shadow Priest Classic (the focus check stopped both before any
+  typing) and Rogue Classic (the results had not loaded when the run moved on).
+- **Open bugs, all five still open:** no activity since Dec 16 on the three Hunter threads;
+  the bear compendium still carries the power-shift warning; nothing seen on the Vanguard macro, in a
+  part-read server.
+- **Seen, not landed:** a new Hunter thread, one line and no replies, says auto shot can interrupt
+  Feign Death when the two are timed together.
+- **Learned:** Discord's download banner pushes the search box down about 30 pixels, and it
+  closed partway through the run. Check the box's position on each server before the click.
+
 ## 2026-12-16, later the same day: Shaman Classic and Mage Classic, two notes
 
 - **Why:** Riley picked the Forever roles on both servers, so their channels are visible for the

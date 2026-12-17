@@ -77,6 +77,22 @@
   ],
   "takes": [
     {
+      "id": "pgw-druid-feral-2026-12-17",
+      "creator": "perfect-gaming-weather",
+      "spec": "druid-feral-dps",
+      "date": "2026-12-17",
+      "url": "https://www.youtube.com/watch?v=rcRTW6na6BU&t=824s",
+      "text": "In their Dec 16 sims of 13 published Druid builds, pure cat builds do about 1,005 to 1,045 DPS on a two-minute boss, and bear-cat hybrids about 900. The best Feral build beats the best Balance build by about 22% there, 21% over five minutes and 17% on three targets. Sims on one pre-raid gear set per spec, not raid logs."
+    },
+    {
+      "id": "pgw-druid-balance-2026-12-17",
+      "creator": "perfect-gaming-weather",
+      "spec": "druid-balance-dps",
+      "date": "2026-12-17",
+      "url": "https://www.youtube.com/watch?v=rcRTW6na6BU&t=824s",
+      "text": "In their Dec 16 sims, six published Balance builds land within about 1% of each other: 850 to 860 DPS on a two-minute boss, and 885 to 890 on three targets. That leaves the spec well behind Feral, though the gap narrows on three targets. Sims on one pre-raid gear set per spec, not raid logs."
+    },
+    {
       "id": "pgw-warrior-arms-2026-12-16",
       "creator": "perfect-gaming-weather",
       "spec": "warrior-arms-dps",
@@ -494,7 +510,8 @@
       "spec": "druid-balance-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=190s",
-      "text": "Balance scores 14 in their Dec 8 sim tier list, low A tier and up three points from Dec 5: A on boss fights, B on three-target fights. They put it about 150 to 180 DPS behind Feral in every fight."
+      "text": "Balance scores 14 in their Dec 8 sim tier list, low A tier and up three points from Dec 5: A on boss fights, B on three-target fights. They put it about 150 to 180 DPS behind Feral in every fight.",
+      "supersededBy": "pgw-druid-balance-2026-12-17"
     },
     {
       "id": "pgw-warlock-destruction-2026-12-09",
@@ -528,7 +545,8 @@
       "spec": "druid-feral-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=378s",
-      "text": "Feral scores 16 in their Dec 8 sim tier list, two short of S and unchanged from Dec 5: S on both boss fights, weaker on three targets (B short, A long), and 150 to 180 DPS ahead of Balance in every fight."
+      "text": "Feral scores 16 in their Dec 8 sim tier list, two short of S and unchanged from Dec 5: S on both boss fights, weaker on three targets (B short, A long), and 150 to 180 DPS ahead of Balance in every fight.",
+      "supersededBy": "pgw-druid-feral-2026-12-17"
     },
     {
       "id": "pgw-warlock-affliction-2026-12-09",
@@ -1223,6 +1241,7 @@
     }
   ],
   "seen": [
+    { "video": "rcRTW6na6BU", "creator": "perfect-gaming-weather", "date": "2026-12-17", "outcome": "takes" },
     { "video": "dSMseCbwpkU", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
     { "video": "7lHT9JPczEg", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
     { "video": "ThKdD_jwWyk", "creator": "riyani", "date": "2026-12-15", "outcome": "stream" },
