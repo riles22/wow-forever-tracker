@@ -6,6 +6,14 @@
   },
   "days": [
     {
+      "date": "2026-12-16", "post": 27,
+      "version": 1,
+      "general": 0,
+      "scopes": [
+        { "class": "Warrior", "lines": 1 }
+      ]
+    },
+    {
       "date": "2026-12-15", "post": 26,
       "version": 1,
       "general": 0,
