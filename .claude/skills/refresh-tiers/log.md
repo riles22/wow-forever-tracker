@@ -60,6 +60,11 @@
   Archon DPS: Assassination Rogue A to S; Survival Hunter, Marksmanship Hunter and Elemental
   Shaman B to A; Arms Warrior C to B (its third flip in three days). No consensus grade
   moved. Archon rebuilt 2026-12-15T12:00Z; every other page date unchanged. Patch 1.60.1.
+- 2026-12-17 (morning scheduled run): all eleven lists read in Brave, 3 letters moved, all
+  Archon: Arms Warrior B to A, Destruction Warlock C to B, Discipline Priest C to B. Each takes
+  its consensus from C+ to B. Archon's `lastUpdated` was still 2026-12-16T12:00Z, as on the 12-16
+  read, while its parse counts and letters had changed: the stamp can lag the data. Every other
+  page date unchanged. Patch 1.60.1.
 - 2026-12-16 (morning scheduled run): all eleven lists read in Brave, 1 letter moved: Archon
   DPS Enhancement Shaman A to S, which takes its consensus from A+ to S. Archon rebuilt
   2026-12-16T12:00Z; every other page date
