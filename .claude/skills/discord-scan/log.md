@@ -1,5 +1,27 @@
 # discord-scan log (newest first)
 
+## 2026-12-18: scheduled scan, all ten servers read, nothing landed
+
+- **Scanned through:** 2026-12-18. The box was found by element on every server and the focus
+  check passed first time on all ten.
+- **Read:** the first page of pin results on each server (both pages on Classic Hunter Lodge), and
+  every pin posted or edited since Dec 17 to its end; the Hunter bug forum's list; the three Druid
+  compendiums; Mage Classic's FAQ channel dates; Fight Club's patch-notes channel.
+- **Not landed:** gear-list updates (Shadow on Priest Classic, Elemental on Shaman Classic, the
+  Balance compendium's FAQ), a link list in Priest Classic's healing channel, a channel-rules notice
+  on Warlock Classic, and two short Fight Club pins (a title with an image, a one-line gear remark).
+  No new pin since Dec 17 on Hunter, Mage, Paladin, Shadow Priest or Rogue.
+- **Open bugs, all five still open:** the three Hunter threads show no activity since Dec 17; the
+  bear compendium still carries the power-shift warning; no Fight Club pin or patch-notes post
+  names the Vanguard macro.
+- **Seen, not landed:** new Hunter forum threads, each from one unmarked player with at most one
+  reply: Expose Prey on another hunter's mark, a new arrow's listed damage range, the stable master
+  in one city. The Feign Death and auto shot thread from Dec 16 is unchanged.
+- **Content-filter gaps:** the start of the two Balance compendium posts edited Dec 17 and Dec 18
+  (about 950 characters, including all of the Dec 18 one). Not read another way.
+- **Learned:** a pin search and the read of its new pins belong in one batch. Priest Classic's two
+  edited pins were read afterwards from each channel's own pinned panel, with no second search.
+
 ## 2026-12-17, later the same day: the missed servers read, nothing landed
 
 - **Scanned through:** 2026-12-17. Riley asked for the morning's gaps to be closed.
