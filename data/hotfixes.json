@@ -6,6 +6,15 @@
   },
   "days": [
     {
+      "date": "2026-12-17", "post": 28,
+      "version": 2,
+      "general": 0,
+      "scopes": [
+        { "class": "Mage", "spec": "Arcane", "lines": 2 },
+        { "class": "Warlock", "lines": 1 }
+      ]
+    },
+    {
       "date": "2026-12-16", "post": 27,
       "version": 1,
       "general": 0,
