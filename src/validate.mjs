@@ -31,7 +31,9 @@ function validateScales(scales, errors) {
       if (!tiers.includes(t)) errors.push(`scales.json: scale "${id}" has a value for "${t}", which is not in its tiers`);
     }
     for (let i = 1; i < tiers.length; i++) {
-      if (!(scale.values?.[tiers[i - 1]] > scale.values?.[tiers[i]])) {
+      /* Two letters may share a value only at the floor: an outlet's F sits at 0 with D. */
+      const above = scale.values?.[tiers[i - 1]], below = scale.values?.[tiers[i]];
+      if (!(above > below) && !(above === 0 && below === 0)) {
         errors.push(`scales.json: scale "${id}" values must fall from best to worst tier ("${tiers[i - 1]}" then "${tiers[i]}")`);
       }
     }

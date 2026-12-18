@@ -134,6 +134,12 @@ test("scales: values fall from best to worst and bands are sorted down to 0", ()
   const d = fresh();
   d.scales.scales.wowhead.values.A = 100;
   has(errorsOf(d), /values must fall from best to worst/);
+  /* Only the floor may be shared: D and F at 0 pass, two letters at 25 do not. */
+  const tie = fresh();
+  assert.equal(tie.scales.scales.icyveins.values.F, 0);
+  assert.deepEqual(errorsOf(tie).filter(e => /fall from best to worst/.test(e)), []);
+  tie.scales.scales.icyveins.values.D = 25;
+  has(errorsOf(tie), /"C" then "D"/);
   const d2 = fresh();
   d2.scales.consensus.bands.reverse();
   has(errorsOf(d2), /sorted by descending min/);

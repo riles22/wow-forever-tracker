@@ -110,7 +110,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - `notListed` records every outlet looked at and left out, with the reason.
 
 ### `data/scales.json`
-- S 100, A 75, B 50, C 25, D 0. The same letter has the same value at every outlet.
+- S 100, A 75, B 50, C 25, D 0. The same letter has the same value at every outlet. Icy Veins'
+  F row is shown as F and counts 0, with D: only letters at the floor may share a value.
 - Consensus is the plain mean of the outlets that rate the spec, mapped to half-step letters. A
   plus is a half step on that scale. **Letters, ranks, ties and change sizes use the unrounded
   mean.** The printed score is a whole number kept inside its letter's band (`shownScore`).

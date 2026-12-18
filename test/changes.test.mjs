@@ -48,6 +48,18 @@ test("two reads that differ: each changed letter is counted once, with its direc
   assert.equal(m.summary.consensus, [...m.bySpec.values()].filter(x => x.consensus).length);
 });
 
+test("two letters that share the floor still move in the scale's own order", () => {
+  /* Icy Veins' D and F are both worth 0, so the direction cannot come from the values. */
+  for (const [was, now, dir] of [["D", "F", "down"], ["F", "D", "up"]]) {
+    const d = data();
+    const s = d.specs.find(x => Object.hasOwn(x.ratings, "icyveins"));
+    s.ratings.icyveins = now;
+    const m = movement(d, [readOf(d, "2026-12-01", { [s.id]: { icyveins: was } }), readOf(d, "2026-12-05")]);
+    assert.deepEqual(m.bySpec.get(s.id).sources.icyveins, { from: was, to: now, dir });
+    assert.equal(m.bySpec.get(s.id).consensus, null, "a move between two letters at the floor leaves the mean alone");
+  }
+});
+
 test("a later read that changes nothing keeps the last real change on the page", () => {
   const d = data();
   const s = d.specs[0], src = tierSources(d)[0];

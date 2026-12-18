@@ -96,8 +96,8 @@ test("pages and ratings must pair up, and letters must be on the outlet's scale"
   noRows.pages.push({ source: "wowhead", role: "Tank", pageDate: "2026-12-01" });
   assert.ok(applyRatings(d, noRows).errors.some(e => /pages entry wowhead Tank has no ratings/.test(e)));
   const offScale = tankBlock(d);
-  offScale.ratings[0].tier = "F";
-  assert.ok(applyRatings(d, offScale).errors.some(e => /tier "F" is not in scale "icyveins"/.test(e)));
+  offScale.ratings[0].tier = "E";
+  assert.ok(applyRatings(d, offScale).errors.some(e => /tier "E" is not in scale "icyveins"/.test(e)));
 });
 
 test("duplicate rows and a bad read date are refused", () => {

@@ -117,8 +117,10 @@ export function movementFor({ specs, sources, scales, reads }) {
       const from = before[src.id], to = s.ratings[src.id] ?? null;
       if (from === to) continue;
       letters++;
-      const values = scales.scales[src.scale].values;
-      moved[src.id] = { from, to, dir: from === null ? "added" : to === null ? "removed" : values[to] > values[from] ? "up" : "down" };
+      /* Letters that share a value (D and F, both 0) still have an order: the scale's own. */
+      const { values, tiers } = scales.scales[src.scale];
+      const rose = values[to] > values[from] || (values[to] === values[from] && tiers.indexOf(to) < tiers.indexOf(from));
+      moved[src.id] = { from, to, dir: from === null ? "added" : to === null ? "removed" : rose ? "up" : "down" };
     }
     const then = consensusFor(before, tierSources, scales), now = consensusFor(s.ratings, tierSources, scales);
     return { spec: s, moved, then, now, mean: then ? then.mean : null, rank: null };
