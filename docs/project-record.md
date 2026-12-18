@@ -263,7 +263,7 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
   letter has the same value at every outlet**; a test pins that. Wowhead and Icy Veins have a
   D row (Icy Veins gained its own on the 2026-12-07 read, holding Arms Warrior; owner-approved
   scale edit that day); Mobalytics and Archon stop at C.
-- **Icy Veins' F row** (proposed 2026-12-18, waiting for Riley's approval in the pull request).
+- **Icy Veins' F row** (owner decision 2026-12-18: F counts 0, the same as D).
   Its healer list, updated 2026-12-16, reads S, A, B, C, F with Holy Paladin in F, while its DPS
   list still ends in D; one scale serves both. F is recorded and shown as F and is worth 0, the
   same as D, because the axis has nothing below 0. Validation lets two letters share a value
