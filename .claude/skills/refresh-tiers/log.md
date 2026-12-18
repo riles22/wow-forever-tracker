@@ -69,3 +69,11 @@
   DPS Enhancement Shaman A to S, which takes its consensus from A+ to S. Archon rebuilt
   2026-12-16T12:00Z; every other page date
   unchanged. Patch 1.60.1.
+- 2026-12-18 (morning scheduled run): ten of eleven lists recorded, 9 letters moved. Icy Veins
+  DPS was updated 12-16 ("Week 1 results"): Retribution S to A, Survival B to A, Arms D to B, and
+  Fire, Elemental, Demonology, Marksmanship and Beast Mastery A to B; each was checked against
+  the "Current Tier" line of the spec's own write-up. Archon DPS Elemental A to B (rebuilt
+  2026-12-17T12:00Z). **Icy Veins Healer now has an F row** (Holy Paladin; also Discipline C to
+  B and Restoration Shaman alone in C): F is not on the `icyveins` scale, so the page was left
+  out of the read and keeps its 12-17 letters until a reviewed edit to `data/scales.json`.
+  Patch 1.60.1.

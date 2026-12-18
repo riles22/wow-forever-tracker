@@ -3,6 +3,36 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-18: 3 takes, Dec 17 hotfix summarised, tier read moved 9 letters, one list held back
+
+Scheduled run. Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
+
+- **Hotfix feed first:** the dry run named one new day, 2026-12-17 (post 28). `hotfixes.yml` was
+  started once on `main`, finished green in under a minute, and the second dry run named nothing.
+- **Hotfix scopes summarised (2):** 2026-12-17 (post 28, version 2): Arcane Mage `fix` and Warlock
+  `fix`, with a day note. No `reach`: the Arcane lines sit in an Arcane scope already, and Rain of
+  Fire is not tied to one Warlock spec by the post.
+- **Open bugs:** all five held against 2026-12-17 (whole post read): nothing, none fixed.
+  `scan.hotfixesThrough` and each `hotfixesChecked` moved to 2026-12-17.
+- **Tier read:** ten of eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+  **Icy Veins Healer was read but left out:** its 12-16 update puts Holy Paladin in a new F row,
+  and F is not on the scale, so the page keeps its 12-17 letters until a reviewed edit. 9 letters
+  moved: eight on Icy Veins DPS (its 12-16 "Week 1 results" update) and Archon DPS Elemental
+  Shaman A to B. Consensus letters: Survival A to A+, Retribution A+ to A, Elemental B+ to B,
+  Demonology A to B+, Arms B to B+. Patch 1.60.1. Warcraft Logs: all six pages read, 74 of 75
+  rows changed (largest move Arms Warrior on Onyxia, 48.77 to 51.18).
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** all ten servers read, nothing landed, `scan.through` moved to 2026-12-18 (its
+  own log).
+- **Videos (2), by outcome:** `takes` 1 (`n6JOg-y2qSA`, DoubleZug, healing after the raid nerfs);
+  `none` 1 (`ljXGevTjoH0`, Perfect Gaming Weather: Shadow and Smite builds compared with each
+  other, no view of where the spec stands).
+- **Takes added (3, replacing that creator's Dec 13 takes):** Restoration Druid, Holy Priest and
+  Holy Paladin. Left out: the same video's view of Priests who spam Power Word: Shield, because
+  it never names the spec.
+- **Blocked:** `qdWiXOA_Hi0` (Riyani, published 12-18) came back `fetch-failed`; it stays unseen
+  for the next run. No rate limit, no pause set.
+
 ## 2026-12-17, later the same day: Dec 16 hotfix summarised, the morning's gaps closed
 
 By hand, at Riley's request; no feed was polled and no list read.

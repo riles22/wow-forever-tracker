@@ -9,9 +9,10 @@
       "date": "2026-12-17", "post": 28,
       "version": 2,
       "general": 0,
+      "note": "Both class entries are bug fixes. The rest of the post is raid and holiday fixes (one Hyjal Summit damage change from the day before is taken back), twice the herbs per node, a small chance of a bonus Black Lotus from high-level herbs, and more mana potions from enemies.",
       "scopes": [
-        { "class": "Mage", "spec": "Arcane", "lines": 2 },
-        { "class": "Warlock", "lines": 1 }
+        { "class": "Mage", "spec": "Arcane", "lines": 2, "summary": "Bug fixes: Arcane Wrath now gains from the Arcane Subtlety talent and from the Gnome racial Eureka!, and Counterspell now gains from Arcane Subtlety.", "direction": "fix", "summaryVersion": 2 },
+        { "class": "Warlock", "lines": 1, "summary": "Bug fix: Rain of Fire's channel no longer gains from Haste.", "direction": "fix", "summaryVersion": 2 }
       ]
     },
     {

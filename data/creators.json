@@ -77,6 +77,30 @@
   ],
   "takes": [
     {
+      "id": "dz-druid-restoration-2026-12-17",
+      "creator": "doublezug",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-17",
+      "url": "https://www.youtube.com/watch?v=n6JOg-y2qSA&t=610s",
+      "text": "After Blizzard's broad raid nerfs they expect top groups to drop to about two healers: one carrying the raid healing and one brought for utility. For the carry slot they rate Restoration Druid the best, well ahead of Holy Priest. Opinion, from their own raid night and one top log."
+    },
+    {
+      "id": "dz-priest-holy-2026-12-17",
+      "creator": "doublezug",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-17",
+      "url": "https://www.youtube.com/watch?v=n6JOg-y2qSA&t=610s",
+      "text": "After Blizzard's broad raid nerfs they expect top groups to drop to about two healers, and name Holy Priest as one of only two picks for the slot that carries the raid healing, though clearly behind Restoration Druid there. Opinion, from their own raid night and one top log."
+    },
+    {
+      "id": "dz-paladin-holy-2026-12-17",
+      "creator": "doublezug",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-17",
+      "url": "https://www.youtube.com/watch?v=n6JOg-y2qSA&t=640s",
+      "text": "After Blizzard's broad raid nerfs they call Holy Paladin the best utility healer: with DPS Shamans so strong, raids want its third blessing, so they expect top groups to pair one Holy Paladin, healing the tanks, with a Restoration Druid or Holy Priest. They find that job dull, and say it still cannot heal on the move. Opinion."
+    },
+    {
       "id": "pgw-druid-feral-2026-12-17",
       "creator": "perfect-gaming-weather",
       "spec": "druid-feral-dps",
@@ -778,7 +802,8 @@
       "spec": "priest-holy-healer",
       "date": "2026-12-13",
       "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=47s",
-      "text": "With Restoration Druid, the healer that carried raw healing for the race teams. Their sheet puts it about 17% behind Druid on a 5-minute fight, and they expect the announced Priest changes to keep it ahead of Discipline. Spreadsheet estimates plus the race teams' setups."
+      "text": "With Restoration Druid, the healer that carried raw healing for the race teams. Their sheet puts it about 17% behind Druid on a 5-minute fight, and they expect the announced Priest changes to keep it ahead of Discipline. Spreadsheet estimates plus the race teams' setups.",
+      "supersededBy": "dz-priest-holy-2026-12-17"
     },
     {
       "id": "dz-druid-restoration-2026-12-13",
@@ -786,7 +811,8 @@
       "spec": "druid-restoration-healer",
       "date": "2026-12-13",
       "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=939s",
-      "text": "The top healer on their spreadsheet; they measure every other healer as a percentage behind it. They note Restoration Druid and Holy Priest were well ahead of the rest in the raid race."
+      "text": "The top healer on their spreadsheet; they measure every other healer as a percentage behind it. They note Restoration Druid and Holy Priest were well ahead of the rest in the raid race.",
+      "supersededBy": "dz-druid-restoration-2026-12-17"
     },
     {
       "id": "dz-paladin-holy-2026-12-13",
@@ -794,7 +820,8 @@
       "spec": "paladin-holy-healer",
       "date": "2026-12-13",
       "url": "https://www.youtube.com/watch?v=LyW6Rp7KEyk&t=939s",
-      "text": "On their sheet Holy Paladin is last on a 5-minute fight even after the announced changes, about 37% behind Restoration Druid (about 55% before), and it climbs on very short fights. Spreadsheet estimates."
+      "text": "On their sheet Holy Paladin is last on a 5-minute fight even after the announced changes, about 37% behind Restoration Druid (about 55% before), and it climbs on very short fights. Spreadsheet estimates.",
+      "supersededBy": "dz-paladin-holy-2026-12-17"
     },
     {
       "id": "dz-shaman-restoration-2026-12-13",
@@ -1241,6 +1268,8 @@
     }
   ],
   "seen": [
+    { "video": "ljXGevTjoH0", "creator": "perfect-gaming-weather", "date": "2026-12-18", "outcome": "none" },
+    { "video": "n6JOg-y2qSA", "creator": "doublezug", "date": "2026-12-17", "outcome": "takes" },
     { "video": "rcRTW6na6BU", "creator": "perfect-gaming-weather", "date": "2026-12-17", "outcome": "takes" },
     { "video": "dSMseCbwpkU", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
     { "video": "7lHT9JPczEg", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
