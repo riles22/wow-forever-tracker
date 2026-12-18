@@ -20,6 +20,9 @@ test("scoreFor maps letters through the outlet's scale and passes null through",
   assert.equal(scoreFor(scales, "icyveins", null), null);
   assert.equal(scoreFor(scales, "icyveins", "D"), 0);
   assert.throws(() => scoreFor(scales, "mobalytics", "D"), /not defined/);
+  /* Icy Veins' F row sits at the floor with D; no other outlet has one. */
+  assert.equal(scoreFor(scales, "icyveins", "F"), 0);
+  assert.throws(() => scoreFor(scales, "wowhead", "F"), /not defined/);
   assert.throws(() => scoreFor(scales, "nope", "S"), /Unknown scale/);
 });
 
@@ -33,6 +36,8 @@ test("the same letter means the same value at every outlet", () => {
 test("unanimous letters keep their letter", () => {
   for (const t of ["S", "A", "B", "C"]) assert.equal(tierOf({ wowhead: t, icyveins: t, mobalytics: t }), t);
   assert.equal(tierOf({ wowhead: "D" }), "D");
+  assert.equal(tierOf({ icyveins: "F" }), "D", "the consensus has no F: the floor reads D");
+  assert.equal(tierOf({ wowhead: "C", icyveins: "F" }), "D+");
 });
 
 test("a split between two adjacent letters reads as the lower letter with a plus", () => {

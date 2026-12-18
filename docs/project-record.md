@@ -263,6 +263,14 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
   letter has the same value at every outlet**; a test pins that. Wowhead and Icy Veins have a
   D row (Icy Veins gained its own on the 2026-12-07 read, holding Arms Warrior; owner-approved
   scale edit that day); Mobalytics and Archon stop at C.
+- **Icy Veins' F row** (owner decision 2026-12-18: F counts 0, the same as D).
+  Its healer list, updated 2026-12-16, reads S, A, B, C, F with Holy Paladin in F, while its DPS
+  list still ends in D; one scale serves both. F is recorded and shown as F and is worth 0, the
+  same as D, because the axis has nothing below 0. Validation lets two letters share a value
+  only at the floor, and movement takes the direction of a D-to-F move from the scale's own
+  order. A consensus can never read F: its lowest band is D. Offered and not picked: writing
+  the F down as D (the page would show a letter the outlet does not print), and re-spacing the
+  axis for six letters (every score, band and stored trend would change for one row).
 - Consensus is the unweighted mean of the outlets that rate the spec, mapped through
   `consensus.bands` to a half-step letter: S, A+, A, B+, B, C+, C, D+, D (owner decision
   2026-11-30). A plus marks a half step on the consensus scale and can come from

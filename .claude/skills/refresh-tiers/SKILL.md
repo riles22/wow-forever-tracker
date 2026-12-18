@@ -186,6 +186,8 @@ JSON.stringify({updated:t.slice(a,a+60), list:t.slice(i+k.length,j), changelog:c
 - The changelog does not record every move. On 2026-12-07 Arms Warrior had gone from C to a
   new D row while the changelog and "Last Updated" still said Nov 15. Compare the letters
   themselves every read; keep the page's stated dates and say so in the note.
+- **The healer list has an F row since its 2026-12-16 update** (Holy Paladin that day), and no
+  D row. Record the letter as F; the `icyveins` scale carries it at 0, with D.
 - **Since the page's 2026-12-05 format change the list no longer stops at "S-Tier".** It runs
   on into the per-spec write-ups, which open with a bare class line ("Druid", then "Balance
   Druid"). Cut after the last spec of the lowest row and check the count against the roster
