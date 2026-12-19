@@ -69,7 +69,8 @@ Owner decision 2026-12-11: the `forever-creator-watch` task on Riley's PC reads 
 lists (nine until Archon joined on 2026-12-12) and the six Warcraft Logs pages every morning, as a step of the `watch-creators` skill,
 on that skill's branch (`claude/creator-watch`) and in its pull request. Plan-first still
 holds (hard rule 5): the pull request is where Riley sees the diff, and merging it is the
-approval. Nothing is pushed to `main`. What changes from the steps above:
+approval. On an ordinary day the run may merge it by itself (hard rule 11, the `watch-creators`
+skill's step 11). Nothing is pushed to `main`. What changes from the steps above:
 
 - **Plan on the updated review branch.** Run `node src/recover-read.mjs --plan`.
   Use its UTC `readOn`. Read only the listed outlet and role pairs in `pages`.

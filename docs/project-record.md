@@ -43,6 +43,16 @@
   element reference, both waits watch the page, and one second try is allowed when nothing was typed.
   All of that was tried on five servers the same day. The rule against working around the content
   filter did not change.
+- **2026-12-19: the morning run may merge an ordinary day by itself** (owner request: "can we have
+  these merge automatically going forward?"). Until then every morning waited for Riley's merge, and
+  auto-merge was ruled out. The conditions are a script with tests, not the run's judgement, because a
+  merge publishes the site with nobody watching. Replayed on the eight morning pull requests before
+  it, the check would have merged #23, #33, #40 and #41 and held #24, #28, #36 and #38: #38 for nine
+  letters and a list held back, the others for a Discord scan that was partial or not yet daily. The
+  limit of five letters is the number that already made a page stand out in the pull request. A video
+  that will not download does not hold a morning, because the next run picks it up. A pull request left
+  for Riley is never merged by a later run, so a hold cannot lapse overnight. GitHub's own auto-merge
+  stays off: it looks at the jobs only, never at what the data says.
 
 ---
 
