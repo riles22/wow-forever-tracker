@@ -77,6 +77,14 @@
   ],
   "takes": [
     {
+      "id": "msz-shaman-restoration-2026-12-19",
+      "creator": "madskillzztv",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-19",
+      "url": "https://www.youtube.com/watch?v=YUMJ8Xg1yVU&t=462s",
+      "text": "After testing the buffs they put Restoration Shaman in a better position, though still not the top healer on output. It feels much stronger in five-player dungeons, Ubers and raid fights where people stack up. On bosses too big or spread out to bounce Chain Heal off a Riptide target the gain is limited, and mana can still run short. Play experience, with Barrow Deeps not retested."
+    },
+    {
       "id": "dz-druid-restoration-2026-12-17",
       "creator": "doublezug",
       "spec": "druid-restoration-healer",
@@ -234,7 +242,8 @@
       "spec": "shaman-restoration-healer",
       "date": "2026-12-14",
       "url": "https://www.youtube.com/watch?v=kyaurzboGU8&t=30s",
-      "text": "Healing the new raids as Restoration Shaman they often felt like a passenger: logs put it far below Restoration Druid and Holy Priest, a little better in Hyjal than in Barrow Deeps, and Chain Heal's range struggles on spread-out fights. They welcome the announced buffs as band-aids and still want Riptide reworked. Raid experience and logs."
+      "text": "Healing the new raids as Restoration Shaman they often felt like a passenger: logs put it far below Restoration Druid and Holy Priest, a little better in Hyjal than in Barrow Deeps, and Chain Heal's range struggles on spread-out fights. They welcome the announced buffs as band-aids and still want Riptide reworked. Raid experience and logs.",
+      "supersededBy": "msz-shaman-restoration-2026-12-19"
     },
     {
       "id": "msz-paladin-holy-2026-12-14",
@@ -1268,6 +1277,7 @@
     }
   ],
   "seen": [
+    { "video": "YUMJ8Xg1yVU", "creator": "madskillzztv", "date": "2026-12-19", "outcome": "takes" },
     { "video": "qdWiXOA_Hi0", "creator": "riyani", "date": "2026-12-18", "outcome": "stream" },
     { "video": "ljXGevTjoH0", "creator": "perfect-gaming-weather", "date": "2026-12-18", "outcome": "none" },
     { "video": "n6JOg-y2qSA", "creator": "doublezug", "date": "2026-12-17", "outcome": "takes" },
