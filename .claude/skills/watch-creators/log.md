@@ -3,6 +3,23 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-19, the morning run: 1 take, lists already read that UTC day
+
+Scheduled run (15:36 UTC). Seven feeds polled, all seven answered; one queued, one read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing, so `hotfixes.yml` was not started. Every scope has
+  a current summary.
+- **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
+- **Tier read:** the plan was empty. The evening run had read all eleven lists and all six Warcraft Logs
+  pages at about 02:57 UTC the same day, so none was opened again, and Archon's 12:00 UTC rebuild waits
+  for the next read. No letter moved.
+- **Archon watch:** the home page now links three Hyjal Summit lists and one Barrow Deeps list (DPS); no
+  kind of list the outlet entry does not know. All 28 build paths match.
+- **Discord scan:** all ten servers opened, nothing landed (its own log).
+- **Videos (1), by outcome:** `takes` 1 (`YUMJ8Xg1yVU`, MadSkillzzTV, published 12-19).
+- **Takes added (1):** Restoration Shaman, replacing that creator's Dec 14 take.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-19 (UTC; the evening of Dec 18 Pacific): Dec 18 hotfix summarised, tier read moved 3 letters
 
 A second run of the scheduled task, started by hand. Seven feeds polled, all seven answered; one
