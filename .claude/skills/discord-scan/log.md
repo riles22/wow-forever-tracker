@@ -1,5 +1,26 @@
 # discord-scan log (newest first)
 
+## 2026-12-19, the morning run: all ten servers opened, nothing landed
+
+- **Scanned through:** 2026-12-19 (unchanged; the evening run had already set it). The box was found by
+  element on every server and the focus check passed first time on all ten.
+- **Read:** the first page of pin results on each server (both pages on Classic Hunter Lodge), and the
+  pins posted or edited on Dec 19 UTC; the Hunter bug forum's list and one active thread; the three Druid
+  compendiums' edit dates; Mage Classic's FAQ channel dates; Fight Club's patch-notes channel.
+- **Not landed:** Priest Classic's Shadow gear post, edited again (a removed item; the gear view is
+  already in shiromar-shadow-2026-12-15). No pin dated Dec 19 on Hunter, Paladin, Mage, Shadow
+  Priest, Rogue, Shaman, Warlock or Fight Club.
+- **Seen, not landed:** the Hunter thread on a new arrow's damage range has new replies. A second player
+  sees the same low minimum on the character sheet, but nobody has tested real shots and the listed
+  damage per second still goes up, so it may be display only. Both are unmarked.
+- **Open bugs, all five still open:** none of the three Hunter bug threads is among the forum's recently
+  active ones; the bear compendium still carries the power-shift warning; nothing new names the Vanguard
+  macro.
+- **Content-filter gap:** two Druid Classic pins dated Dec 19 (about 950 of 966 characters). Not read
+  another way.
+- **Learned:** Classic Hunter Lodge's forum page has no `main` element, so step 2's way of reading a
+  thread list fails there; the list was read from a screenshot.
+
 ## 2026-12-19: scheduled scan (second run of the day, started by hand), all ten servers read, nothing landed
 
 - **Scanned through:** 2026-12-19. The box was found by element on every server and the focus
