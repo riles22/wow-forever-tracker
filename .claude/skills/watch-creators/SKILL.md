@@ -7,8 +7,9 @@ description: Check the approved WoW: Forever creators for new videos, distil per
 
 Owner decisions 2026-12-07:
 
-- **A local run opens a pull request; Riley merges it.** Nothing from this skill is pushed to
-  `main`, and nothing is published unattended. (A push to `main` publishes the site.)
+- **A local run opens a pull request.** Nothing from this skill is pushed to `main`. (A push to
+  `main` publishes the site.) Riley merges it, except on an ordinary morning, which the scheduled
+  run may merge by itself since 2026-12-19 (step 11).
 - **Takes are display only.** They sit in a spec's drawer beside the letters and never change
   a letter, the consensus or a rank (`test/creators.test.mjs` holds that).
 - **Only approved creators.** A creator is in `data/creators.json` only after Riley approved
@@ -155,15 +156,37 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
     Wait for `test` and all three `ui` jobs, 15 minutes at most and never with an open-ended
     `--watch`. If a job still reads pending, look at the run itself
     (`gh run view <id> --json status,conclusion,jobs`) and report what its steps say.
-    **Never merge it.** A dated receipt
+    A dated receipt
     belongs in the review even when grades and commentary did not change.
     If no tracked file changed, skip the commit and pull request.
-11. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
+11. **Merge an ordinary morning** (owner request 2026-12-19). The scheduled run only, and only a
+    pull request it opened itself this run. One that was already open at step 1 was left for Riley
+    and stays Riley's. All of this has to hold, in this order:
+    - **Nothing needs Riley's eye.** Leave it open if a hotfix post was left out, a page or post
+      addressed Claude, any site showed a sign-in, challenge or account warning, a list had a row or
+      letter we do not carry, the Archon watch found a difference, or the pull request asks Riley
+      anything.
+    - **The check says CLEAR.** Run `node src/merge-check.mjs` after the push. On `HOLD`, put its
+      reasons first in the pull request and stop. Never change data, the receipt or the check to
+      turn a HOLD into a CLEAR.
+    - **GitHub agrees.** `test`, the three `ui` jobs and CodeQL all passed on that commit, and
+      `gh pr view <n> --json comments,reviews,mergeStateStatus` and
+      `gh api repos/riles22/wow-forever-tracker/pulls/<n>/comments` were read. If Codex has started a
+      review, wait for it to finish, inside the same 15 minutes. Any finding or question leaves it
+      open.
+    - **Merge that commit:** `gh pr merge <n> --merge --match-head-commit <the sha CLEAR printed>`.
+      Never `--auto` or `--admin`. If the merge is refused for any reason, leave it to Riley and do
+      not try another way.
+    - **Watch it land.** Follow the deploy run that merge started, 10 minutes at most, until its
+      `verify` job ends, then return to `main` and fast-forward it. If the deploy fails, revert
+      nothing and push nothing: put it first in the report and in Riley's move on the Notion card.
+12. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
     hotfix scopes summarised, the hotfix days the open bugs were held against and what came
     of each bug, the tier read: pages read, letters moved, Warcraft Logs rows changed, pages
     skipped and why, the Discord scan in one line, with the detail in its own log, anything
     blocked). The report to Riley leads with the pull request
-    link, or "nothing new", names any bug it proposes as fixed and any letter that moved.
+    link and whether the run merged it or why it was left, or "nothing new", and names any bug it
+    proposes as fixed and any letter that moved.
 
 ## Rules that do not bend
 

@@ -25,7 +25,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 2. Review the [hotfix job](.github/workflows/hotfixes.yml) and the morning pull request
    separately. Follow [watch-creators](.claude/skills/watch-creators/SKILL.md) and
    [refresh-tiers](.claude/skills/refresh-tiers/SKILL.md) for recovery and recording. Keep
-   changes on the review branch until Riley approves them.
+   changes on the review branch until Riley approves them. The morning run alone may merge an
+   ordinary day by itself (hard rule 11).
 3. For edits, run `npm run validate`, `npm test` and `npm run build`, and read the skip count.
 4. Check the [20:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
    checks are documented on an open pull request, not that they are live. Use
@@ -50,6 +51,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 - `node src/recover-read.mjs --plan | --dry-run <file> | --record <file>`: recover a partial read.
 - `node src/daily-status.mjs --record [--wcl-checked N]`: write the day's receipt,
   `data/reviews/<date>.json`, on the morning branch. `--watch` checks the receipts.
+- `node src/merge-check.mjs`: may the morning run merge its own branch? Prints `CLEAR` or `HOLD`
+  with the reasons. Changes nothing.
 
 ## Hard rules
 
@@ -63,9 +66,9 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 4. **The template is presentation only.** `src/template.html` and `src/spec-page-template.html`
    hold no Forever data; tests check for spec names, dates, the patch label and people's names.
 5. **Plan first.** A refresh writes a reads file, dry-runs it and shows Riley the diff before it is
-   applied. The morning run applies it on its own branch: the diff goes in the pull request and
-   Riley's merge is the approval. The one unattended write to `main` is the hotfix feed, which can
-   write only dates, post numbers, roster names and counts.
+   applied. The morning run applies it on its own branch and puts the diff in the pull request.
+   Riley's merge is the approval, except on an ordinary day (rule 11). The hotfix feed is the only
+   other unattended write to `main`, and can write only dates, post numbers, roster names and counts.
 6. **Warcraft Logs is read only**, as ordinary page loads in Riley's Brave. Stop at any challenge.
    Ask Riley before using the local API client, and never print or copy its credentials.
 7. **Numbers are never letters.** Warcraft Logs medians show as numbers with their sample and date.
@@ -77,7 +80,13 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 10. **Code, test, workflow and docs changes go through a pull request** (owner decision
     2026-12-15), whichever agent wrote them, and Riley approves the merge. The hotfix Action still
     publishes by itself, the morning run still opens its own pull request, and a refresh Riley
-    approved in a session may still push its data. Never enable auto-merge.
+    approved in a session may still push its data. GitHub's auto-merge stays off.
+11. **The morning run may merge its own pull request on an ordinary day** (owner request
+    2026-12-19), and nothing else ever merges unattended. Ordinary is what `src/merge-check.mjs`
+    passes: every list, log page, creator feed and Discord read that day, at most five letters
+    moved, no bug marked fixed, and no change to code, rules, the roster, outlets, scales, creators
+    or named experts. Every GitHub job must pass and no review comment may be open. Anything else
+    waits for Riley. Loosening it is an owner decision, never a run's.
 
 **Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians, the raid
 date and movement never change a letter, a score or a rank. Tests compare the page with and without
@@ -212,7 +221,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 
 | What | When | May write |
 |---|---|---|
-| `forever-creator-watch`, the desktop task | 7:35 am Pacific daily | branch `claude/creator-watch` and its pull request |
+| `forever-creator-watch`, the desktop task | 7:35 am Pacific daily | branch `claude/creator-watch` and its pull request, which it may merge (hard rule 11) |
 | `hotfixes.yml` | 09:17 UTC, usually many hours late | `data/hotfixes.json` on `main`, then starts the deploy |
 | `morning-review.yml` | 20:37 UTC | nothing: checks `main`, then the open morning pull request |
 | `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |
@@ -222,7 +231,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
   yet, and waits for it: a new day reaches `main` only through the Action, never on the review branch.
 - The morning run reads hotfix posts, compares the open bugs, reads the eleven lists and six
   Warcraft Logs pages, scans the class Discords and the approved creators and opens one pull
-  request. It never merges. Its procedure is the `watch-creators` skill, which uses the "Scheduled
+  request. It merges only under hard rule 11. Its procedure is the `watch-creators` skill, which uses the "Scheduled
   run" sections of `refresh-tiers` and `discord-scan`.
 - A single closed video is skipped alone. A block or rate limit pauses caption collection for 20
   hours, so the next morning tries again. Never retry past a block or with credentials.
@@ -241,7 +250,7 @@ Merged branches are deleted by hand.
 
 PTR tracking, forecasts, Warcraft Logs beyond the per-raid medians, Archon's other lists
 (Popularity, Barrow Deeps, tanks), Mobalytics' "by Progress" lists, PvP, and any refresh that
-publishes letters without review. Add one only when Riley asks. The community bug tracker
+publishes letters without review, apart from the morning run's own (hard rule 11). Add one only when Riley asks. The community bug tracker
 `ClassicWoWCommunity/forever-bugs` is not a source.
 
 ## Layout
@@ -252,7 +261,7 @@ src/      normalize (scores, bands) · changes (movement, trends) · grade-conte
           policy, static table, sizes) · template.html · render-spec-page · render-role-pages ·
           spec-page-plan · spec-page-template.html · validate · apply-ratings · recover-read ·
           hotfixes + fetch-hotfixes · creator-review · warcraftlogs · archon · raid-benchmark ·
-          daily-status · daily-review · check-morning · analytics · indexnow · serve · assets/
+          daily-status · daily-review · check-morning · merge-check · analytics · indexnow · serve · assets/
 test/     one file per module, plus ui and landing-ui (browsers) and workflows (job shapes)
 docs/     project-record.md: the full history of these rules, never instructions
 .claude/  skills/<name>/ with SKILL.md (the procedure) and log.md
