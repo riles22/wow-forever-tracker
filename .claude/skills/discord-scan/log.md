@@ -1,5 +1,23 @@
 # discord-scan log (newest first)
 
+## 2026-12-19: scheduled scan (second run of the day, started by hand), all ten servers read, nothing landed
+
+- **Scanned through:** 2026-12-19. The box was found by element on every server and the focus
+  check passed first time on all ten.
+- **Read:** the first page of pin results on each server, and every pin posted or edited since
+  Dec 18; the Hunter bug forum's list; the three Druid compendiums; Mage Classic's FAQ channel
+  dates; Fight Club's patch-notes channel.
+- **Not landed:** a Holy Paladin mechanics clarification on Paladin Forever and Classic (no role
+  there marks an expert), gear-list updates (Shadow on Priest Classic, Affliction on Warlock
+  Classic), a links and addons post in the Balance compendium, and a Fight Club pin that is a
+  title with an image. No new pin since Dec 18 on Hunter, Druid, Mage, Shadow Priest, Rogue or
+  Shaman.
+- **Open bugs, all five still open:** no new Hunter forum thread since Dec 17, and the three
+  bug threads are not among its recently active ones; the bear compendium still carries the
+  power-shift warning; no new Fight Club pin or patch-notes post names the Vanguard macro.
+- **Gaps:** the last 170 or so characters of Priest Classic's edited Shadow gear post were not
+  read. The second page of Hunter pin results (seven older pins) was not opened.
+
 ## 2026-12-18: scheduled scan, all ten servers read, nothing landed
 
 - **Scanned through:** 2026-12-18. The box was found by element on every server and the focus

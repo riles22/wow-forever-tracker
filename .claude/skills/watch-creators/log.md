@@ -3,6 +3,31 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-19 (UTC; the evening of Dec 18 Pacific): Dec 18 hotfix summarised, tier read moved 3 letters
+
+A second run of the scheduled task, started by hand. Seven feeds polled, all seven answered; one
+video queued, none deferred.
+
+- **Hotfix feed first:** the dry run named one new day, 2026-12-18 (post 29). `hotfixes.yml` was
+  started once on `main`, finished green, and the second dry run named nothing.
+- **Hotfix scopes summarised (1):** 2026-12-18 (post 29, version 1): Warrior `fix` (Iron Will), with
+  a day note. No `reach`: the post ties the talent to no spec and its tree was not read.
+- **Open bugs:** all five held against 2026-12-18 (whole post read): nothing, none fixed.
+  `scan.hotfixesThrough` and each `hotfixesChecked` moved to 2026-12-18.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). 3 letters
+  moved. Icy Veins Healer is recorded for the first time since its F row went on the scale:
+  Holy Paladin C to F and Discipline Priest C to B, both from the page's 12-16 update. Archon DPS
+  Elemental Shaman B to A, back where it was on 12-17. Consensus letters: Elemental B to B+, Holy
+  Paladin C+ to C; Discipline stays B. Patch 1.60.1. Warcraft Logs: all six pages read, 0 of 75
+  rows changed since the morning's read.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** all ten servers read, nothing landed, `scan.through` moved to 2026-12-19 (its
+  own log).
+- **Videos (1), by outcome:** `stream` 1 (`qdWiXOA_Hi0`, Riyani, published 12-18), the video the
+  morning's run could not fetch.
+- **Takes added:** none.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-18: 3 takes, Dec 17 hotfix summarised, tier read moved 9 letters, one list held back
 
 Scheduled run. Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.

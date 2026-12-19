@@ -77,3 +77,9 @@
   B and Restoration Shaman alone in C): F is not on the `icyveins` scale, so the page was left
   out of the read and keeps its 12-17 letters until a reviewed edit to `data/scales.json`.
   Patch 1.60.1.
+- 2026-12-19: second scheduled run of Dec 18 Pacific, started by hand, all eleven pages
+  (`data/reads/2026-12-19.json`). 3 letters moved. Icy Veins Healer recorded for the first time
+  with its F row on the scale: Holy Paladin C to F, Discipline Priest C to B. Archon DPS
+  Elemental B to A: the page was stamped 2026-12-18T12:00Z with the same parse count
+  (1,494,740) the 12-18 read saw under a 12-17 stamp, so its stamp and its counts do not move
+  together. Patch 1.60.1.
