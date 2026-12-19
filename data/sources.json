@@ -3,7 +3,7 @@
   "patch": {
     "label": "1.60.1",
     "readFrom": "wowhead",
-    "asOf": "2026-12-18"
+    "asOf": "2026-12-19"
   },
   "raids": {
     "unlock": "2026-12-09",
@@ -25,7 +25,7 @@
           "label": "DPS PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/dps-pve-rankings",
           "preRaidChange": "2026-12-09",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-09",
           "listChanged": "2026-12-09"
         },
@@ -33,7 +33,7 @@
           "role": "Tank",
           "label": "Tank PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-09",
           "listChanged": "2026-11-13"
         },
@@ -41,7 +41,7 @@
           "role": "Healer",
           "label": "Healer PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-10",
           "listChanged": "2026-12-10"
         }
@@ -59,7 +59,7 @@
           "role": "DPS",
           "label": "PvE DPS tier list",
           "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-dps-specs",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-16",
           "listChanged": "2026-12-16"
         },
@@ -67,7 +67,7 @@
           "role": "Tank",
           "label": "PvE tank tier list",
           "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-tank-specs",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-10",
           "listChanged": "2026-12-10"
         },
@@ -75,9 +75,9 @@
           "role": "Healer",
           "label": "PvE healer tier list",
           "url": "https://www.icy-veins.com/wow-forever/pve-tier-list-healer-specs",
-          "snapshot": "2026-12-17",
-          "pageDate": "2026-12-10",
-          "listChanged": "2026-12-10"
+          "snapshot": "2026-12-19",
+          "pageDate": "2026-12-16",
+          "listChanged": "2026-12-16"
         }
       ]
     },
@@ -93,7 +93,7 @@
           "role": "DPS",
           "label": "DPS tier list",
           "url": "https://mobalytics.gg/wow-forever/tier-lists/dps",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-12",
           "listChanged": null
         },
@@ -101,7 +101,7 @@
           "role": "Tank",
           "label": "Tanking tier list",
           "url": "https://mobalytics.gg/wow-forever/tier-lists/tanking",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-07",
           "listChanged": null
         },
@@ -109,7 +109,7 @@
           "role": "Healer",
           "label": "Healing tier list",
           "url": "https://mobalytics.gg/wow-forever/tier-lists/healing",
-          "snapshot": "2026-12-18",
+          "snapshot": "2026-12-19",
           "pageDate": "2026-12-12",
           "listChanged": null
         }
@@ -127,16 +127,16 @@
           "role": "DPS",
           "label": "DPS rankings, Hyjal Summit (Throughput)",
           "url": "https://www.archon.gg/wow-forever/tier-list/dps-rankings/20-player/normal/all-bosses",
-          "snapshot": "2026-12-18",
-          "pageDate": "2026-12-17",
+          "snapshot": "2026-12-19",
+          "pageDate": "2026-12-18",
           "listChanged": null
         },
         {
           "role": "Healer",
           "label": "Healer rankings, Hyjal Summit (Throughput)",
           "url": "https://www.archon.gg/wow-forever/tier-list/healer-rankings/20-player/normal/all-bosses",
-          "snapshot": "2026-12-18",
-          "pageDate": "2026-12-17",
+          "snapshot": "2026-12-19",
+          "pageDate": "2026-12-18",
           "listChanged": null
         }
       ]

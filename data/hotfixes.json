@@ -9,8 +9,9 @@
       "date": "2026-12-18", "post": 29,
       "version": 1,
       "general": 0,
+      "note": "The one class entry is a bug fix. The rest of the post changes how Camping buffs sit beside similar buffs, fixes some set bonuses that left out ranged attack power, and repairs dungeon, raid loot and holiday problems.",
       "scopes": [
-        { "class": "Warrior", "lines": 1 }
+        { "class": "Warrior", "lines": 1, "summary": "Bug fix: Iron Will now grants its reduction to fears and stuns, which it was failing to do.", "direction": "fix", "summaryVersion": 1 }
       ]
     },
     {
