@@ -429,13 +429,14 @@ span.bugbadge { cursor: default; min-height: 0; }
      than they were with four, so a move arrow does not push the last letter to a new line. */
   .metaline { grid-column: 2 / 4; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 2px 10px 9px 0; }
   .conscell { display: inline-flex; gap: 4px; }
-  .metaline:has(.single-source) { align-items: baseline; column-gap: 5px; }
-  .metaline:has(.single-source) .tcol { gap: 2px; }
-  .metaline:has(.single-source) .mtag { letter-spacing: 0; }
+  /* Stack each outlet code over its grade or exclusion. A wide fallback font can then
+     use the space beneath the grade without pushing the last outlet onto another line. */
+  .metaline:has(.single-source) { align-items: flex-start; column-gap: clamp(4px, 10vw - 28px, 10px); }
+  .metaline:has(.single-source) .tcol { flex-direction: column; gap: 0; min-width: max-content; }
   .metaline:has(.single-source) .excluded { font: 11px var(--body); }
-  .conscell:has(.single-source) { display: inline-grid; grid-template-columns: repeat(5, auto); gap: 1px 3px; }
-  /* The source name has the next line to itself, so keep the first line sized to the grade. */
-  .conscell .single-source { contain: inline-size; white-space: nowrap; }
+  .conscell:has(.single-source) { display: inline-grid; flex: 1 0 66px; max-width: 116px; grid-template-columns: auto auto auto 1fr; gap: 0 4px; }
+  .conscell:has(.single-source) .ovbar { display: none; }
+  .conscell .single-source { overflow-wrap: normal; }
   .publisher-key:not(:empty) { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 6px 0; font-size: 12px; }
   .ovnum { min-width: 22px; }
   .conscell .ovbar { width: 20px; }

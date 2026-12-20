@@ -833,8 +833,16 @@ test("the pre-raid list switch recalculates grades, ranks and comparisons but co
       assert.ok(await tankRow.locator(".published").isVisible());
       assert.ok(await sole.isVisible());
       if (width === 375) {
-        const tops = await tankRow.locator(".conscell .ovnum, .tcol").evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().top));
-        assert.ok(Math.max(...tops) - Math.min(...tops) < 6, "the source label leaves all four outlets on the grade line");
+        // The default Linux fallback needs more room for “Excluded” than the Windows one.
+        for (const font of ["", "monospace"]) {
+          await tankRow.evaluate((row, font) => row.style.setProperty("--body", font), font);
+          const cells = await tankRow.locator(".conscell .ovnum, .tcol").evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
+          const tops = cells.map(cell => cell.top);
+          assert.equal(cells.length, RAID.sources.length + 1);
+          assert.ok(Math.max(...tops) - Math.min(...tops) < 6, "the source label leaves all four outlets on the grade line");
+          assert.ok(cells.every((cell, i) => !i || cell.left >= cells[i - 1].right), "outlet columns do not overlap");
+        }
+        await tankRow.evaluate(row => row.style.removeProperty("--body"));
       }
     }
     await page.click('[data-role="Healer"]');
