@@ -52,10 +52,14 @@ const RETAIL_SPEC_SLUGS = new Set([
   "shadow-priest", "subtlety-rogue", "survival-hunter",
 ]);
 
+export function retailPath(slug, role) {
+  const peer = slug === "feral-druid-dps" ? "feral-druid" : RETAIL_SPEC_SLUGS.has(slug) ? slug : null;
+  return peer ? `specs/${peer}.html` : `roles/${role.toLowerCase()}.html`;
+}
+
 function gameSwitch({ slug, name }, role) {
   if (!Object.hasOwn(ROLE_GROUP, role)) return "";
-  const peer = slug === "feral-druid-dps" ? "feral-druid" : RETAIL_SPEC_SLUGS.has(slug) ? slug : null;
-  const path = peer ? `specs/${peer}.html` : `roles/${role.toLowerCase()}.html`;
+  const path = retailPath(slug, role), peer = path.startsWith("specs/");
   const text = slug && !peer ? `Retail ${role}` : "Retail";
   const label = peer ? `Retail · ${name}` : `Retail ${role} rankings`;
   return `<nav class="gameswitch" aria-label="Game version">` +

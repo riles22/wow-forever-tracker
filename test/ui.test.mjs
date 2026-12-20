@@ -258,20 +258,42 @@ test("a star survives a reload, and Starred shows only starred specs", { skip },
   assert.equal(await page.locator("section.role:not([hidden]) .row").count(), P.specs.length);
 }));
 
-test("compare keeps the newest three picks and is a real dialog: focus in, Escape out, focus back", { skip }, using({}, async ({ page }) => {
+test("a fourth pick requires a choice, allows cancellation and returns keyboard focus", { skip }, using({}, async ({ page }) => {
   const ids = P.specs.slice(0, 4).map(s => s.id);
   for (const id of ids) await page.click(`button[data-cmp="${id}"]`);
+  const picks = () => page.locator("#cmptray [data-uncmp]").evaluateAll(bs => bs.map(b => b.dataset.uncmp));
   assert.equal(await page.textContent("#cmpcount"), "(3)");
-  assert.equal(await page.getAttribute(`button[data-cmp="${ids[0]}"]`, "aria-pressed"), "false", "the oldest pick made way");
+  assert.equal(await page.innerText("#cmpgo"), "Compare 3/3");
+  assert.match(await page.innerText("#ov-title"), /3\/3/);
+  assert.deepEqual(await picks(), ids.slice(0, 3));
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await picks(), ids.slice(0, 3));
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.cmp), ids[3]);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.replace), ids[1]);
+  await page.keyboard.press("Space");
+  const selected = [ids[0], ids[3], ids[2]];
+  assert.deepEqual(await picks(), selected);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.cmp), ids[3]);
+  assert.match(await page.textContent("#cmpstatus"), /Replaced .+ with .+\. 3 of 3 selected/);
+  assert.equal(await page.getAttribute(`button[data-cmp="${ids[1]}"]`, "aria-pressed"), "false");
   await page.click("#cmpopen");
   const dialog = page.locator('#ov.open [role="dialog"][aria-modal="true"]');
   assert.equal(await dialog.count(), 1);
   assert.equal(await page.evaluate(() => document.activeElement?.id), "ov-close");
   assert.equal(await page.locator(".cmp-table thead th").count(), 4);
+  assert.deepEqual(await page.locator(".cmp-table .grade-link").evaluateAll(as => as.map(a => a.getAttribute("href"))),
+    selected.map(id => P.specs.find(s => s.id === id).sharePath + "#h-ratings"));
   const labels = await page.locator(".cmp-table tbody th").allTextContents();
   for (const src of P.sources) assert.ok(labels.includes(src.name), `compare has a ${src.name} row`);
   for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
-  assert.ok(await page.evaluate(() => document.getElementById("ov").contains(document.activeElement)), "Tab stays inside the dialog");
+  assert.equal(await page.evaluate(() => document.activeElement.className), "grade-link");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "ov-close", "Tab stays inside the dialog");
+  await page.keyboard.press("Shift+Tab");
+  assert.ok(await page.locator("#ov .grade-link").last().evaluate(a => document.activeElement === a));
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#ov.open").count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement?.id), "cmpopen");
@@ -497,9 +519,11 @@ test("published changes and the effect of one list stay in the open spec drawer"
     await page.locator(`[data-open="${r.id}"]`).press("Enter");
     const drawer = page.locator(`#d-${r.id}`);
     assert.ok((await drawer.locator("[data-grade-check]").innerText()).includes(r.consensus.check));
+    assert.equal(await drawer.getByRole("link", { name: /See grades by outlet/ }).getAttribute("href"), r.sharePath + "#h-ratings");
     if (r.moved?.reason) {
       const note = await drawer.locator("[data-grade-change]").innerText();
       assert.ok(note.includes(r.moved.reason));
+      if (r.moved.consensus) assert.match(note, /Change in unrounded average [−+]\d/);
       if (changed.length) assert.ok(note.includes(`${r.moved.consensus.from} → ${r.moved.consensus.to}`));
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), PHONE.width);
@@ -532,6 +556,11 @@ test("ranking trends and the drawer share dated, keyboard-accessible outlet hist
     await page.locator("#trends > summary").press("Enter");
     await page.click(`[data-open="${r.id}"]`);
     const drawer = page.locator(`#d-${r.id} .history`);
+    const summary = await drawer.locator("summary").innerText();
+    for (const item of [dates[0], dates.at(-1)]) {
+      assert.ok(summary.includes(new Date(item.date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })));
+    }
+    assert.match(summary, /Average|No comparison/);
     await drawer.locator("summary").press("Enter");
     assert.equal(await drawer.locator("ol").textContent(), body);
     assert.deepEqual(problems, []);
@@ -552,6 +581,10 @@ test("what changed lists every moved letter the payload carries, and the rows ma
   assert.equal(await page.locator("#changesbox .mvr-cols > div:last-child .mvr").count(), moved);
   assert.equal(await page.locator(".row .tcol .mv:not(:empty)").count(), moved);
   const consensusMoves = P.specs.filter(s => s.moved?.consensus).length;
+  assert.match(await page.innerText("#changesbox .mvr-note"), /unrounded averages/);
+  const deltas = await page.locator("#changesbox .mvr-cols > div:first-child .mvr-d").allInnerTexts();
+  assert.equal(deltas.length, consensusMoves);
+  for (const delta of deltas) assert.match(delta, /^Average [−+]\d/);
   assert.equal(await page.locator(".row .conscell .mv:not(:empty)").count(), consensusMoves);
 }));
 
@@ -916,6 +949,34 @@ test("the Discord footer counts the servers with something on file, and names th
     assert.equal(/Also read, with nothing on file: /.test(rest), empty.length > 0);
   } finally { await c.ctx.close(); }
 });
+
+test("Retail follows the visible role, opened spec and explicit Feral and Combat destinations", { skip },
+  using({ hash: "#tank", viewport: { width: 320, height: 640 }, touch: true }, async ({ page, problems }) => {
+    const link = page.locator(".gameswitch a");
+    const path = async value => assert.equal(await link.getAttribute("href"), "https://wowspectracker.com/" + value);
+    await path("roles/tank.html");
+    await page.locator('[data-open="druid-feral-tank"]').press("Enter");
+    await path("roles/tank.html");
+    assert.match(await link.innerText(), /Retail Tank/);
+    await page.locator('[data-role="DPS"]').click();
+    await path("roles/dps.html");
+    await page.locator('[data-open="druid-feral-dps"]').press("Enter");
+    await path("specs/feral-druid.html");
+    await page.locator('[data-open="rogue-combat-dps"]').press("Enter");
+    await path("roles/dps.html");
+    assert.match(await link.innerText(), /Retail DPS/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.goto(origin + "#spec=warrior-arms-dps");
+    await page.locator("#d-warrior-arms-dps").waitFor();
+    await path("specs/arms-warrior.html");
+    await page.locator("#brandhome").press("Enter");
+    await path("");
+    await page.locator('[data-open="warrior-arms-dps"]').press("Enter");
+    await page.locator("#d-warrior-arms-dps .grade-link").press("Enter");
+    await page.waitForURL("**/specs/arms-warrior.html#h-ratings");
+    assert.ok(await page.locator("#h-ratings").isVisible());
+    assert.deepEqual(problems, []);
+  }));
 
 test("the masthead: one link to the retail tracker, this page as plain text, icons that load", { skip }, using({}, async ({ page }) => {
   const nav = page.locator("nav.gameswitch");

@@ -130,8 +130,8 @@ test("role pages: keep every tied leader and link dated changes to the matching 
   const render = () => pages(p).find(x => x.name === "roles/tank.html").html;
   const html = render();
   assert.ok(html.includes("Dec 6, 2026 and Dec 7, 2026"));
-  assert.equal(html.split("50 → 60 (+10)").length - 1, 2);
-  assert.ok(html.includes("50 → 40 (−10)"));
+  assert.equal(html.split("50 → 60 (average +10)").length - 1, 2);
+  assert.ok(html.includes("50 → 40 (average −10)"));
   assert.ok(html.includes(esc(first.name) + " joined at A"));
   assert.ok(html.includes(esc(second.name) + " B → A"));
   assert.ok(html.includes("Carried forward from " + esc(second.name)));
@@ -144,7 +144,8 @@ test("role pages: keep every tied leader and link dated changes to the matching 
   start.rows[tanks[1].spec.id] = { score: 69, mean: 68.75 };
   p.trends.Tank = [start, rise];
   const even = render();
-  assert.ok(even.includes("50 → 57 (+6.3)") && even.includes("69 → 75 (+6.3)"), "both equal rises are listed");
+  assert.ok(even.includes("50 → 57 (average +6.3)") && even.includes("69 → 75 (average +6.3)"), "both equal rises are listed");
+  assert.match(even, /Point changes use unrounded averages/);
   p.trends.Tank = [before, read("2026-12-07", 50)];
   assert.match(render(), /No score changes/);
   p.trends.Tank[1] = read("2026-12-07", null);

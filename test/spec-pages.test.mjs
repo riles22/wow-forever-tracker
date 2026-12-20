@@ -295,6 +295,7 @@ test("game switch links each ranking to Retail, with explicit role fallbacks for
     const entry = plan.find(p => p.name === name);
     const fallback = entry && !RETAIL_LINKED_PAGES.includes(entry.slug) && entry.slug !== "feral-druid-dps";
     const path = fallback ? `roles/${entry.spec.role.toLowerCase()}.html` : name.replace("feral-druid-dps", "feral-druid");
+    if (entry) assert.equal(entry.spec.retailPath, path, "the tracker and the static page use the same Retail destination");
     const navs = [...html.matchAll(/<nav class="gameswitch" aria-label="Game version">([\s\S]*?)<\/nav>/g)];
     assert.equal(navs.length, 1, name);
     const nav = navs[0][1];

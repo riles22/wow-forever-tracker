@@ -197,6 +197,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 - A row opens when its drawer has something to show. Search matches class, spec, role, aliases and
   nicknames. Search, sort, stars and the pre-raid filter stay local to the view.
 - Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
+- Compare holds three specs. A fourth pick asks which one to replace. Closing keeps all three.
 - **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
   shared links and the default page keep the published grades.
 - **Page start.** The static table stays hidden until the script has drawn the grid or failed. Hold

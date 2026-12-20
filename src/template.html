@@ -188,6 +188,7 @@ button { font-family: inherit; }
 .grade-context p { margin: 2px 0; }
 .grade-context strong { font-weight: 600; color: var(--ink); margin-right: .4em; }
 .grade-context [data-grade-change] { color: var(--accent-2); }
+.grade-link { display: inline-flex; align-items: center; min-height: 24px; text-decoration: underline; text-underline-offset: 2px; font: 13px/1.4 var(--body); }
 .flagc { color: var(--v-mix); font-family: var(--mono); font-weight: 700; }
 
 /* ---------- ranking history ---------- */
@@ -238,6 +239,10 @@ button { font-family: inherit; }
 .mvr-n i { font-style: normal; color: var(--ink-faint); font-size: 11.5px; }
 .mvr-t { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
 .mvr-d { font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; min-width: 30px; text-align: right; }
+@media (max-width: 479px) {
+  .mvr-cols > div:first-child .mvr { grid-template-columns: auto 1fr; gap: 0 6px; margin-bottom: 6px; }
+  .mvr-cols > div:first-child .mvr-n { grid-column: 1 / -1; }
+}
 .up { color: var(--v-pos); } .down { color: var(--v-neg); } .added, .removed { color: var(--v-mix); }
 
 /* ---------- hotfixes: Blizzard's class changes by day ---------- */
@@ -584,6 +589,8 @@ p.fine { margin-top: 18px; }
 .cmp-table tbody th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); white-space: nowrap; font-weight: 500; }
 .cmp-table td { font-family: var(--mono); font-size: 12px; color: var(--ink); }
 .cmp-table td small { display: block; font-size: 11px; color: var(--ink-faint); font-family: var(--body); margin-top: 2px; }
+.cmp-table .grade-link { display: flex; font-size: 12px; }
+.replace-pick { display: block; margin-top: 8px; min-height: 40px; white-space: normal; text-align: left; }
 .ov-note { font-size: 12.5px; color: var(--ink-dim); margin: 12px 0 0; }
 @media (max-width: 759px) {
   .ov-panel { margin: 12px; padding: 14px 12px; max-height: calc(100dvh - 24px); }
@@ -648,7 +655,7 @@ p.fine { margin-top: 18px; }
   <div class="topbar">
     <a id="brandhome" class="brandlink" href="#" title="Back to the default view"><svg class="brandmark" viewBox="0 0 64 64" role="img" aria-label="Forever Spec Tracker: back to the default view"><rect x="3" y="3" width="58" height="58" rx="13" fill="#19120C" stroke="#E3A63C" stroke-width="4"/><rect x="13" y="14" width="38" height="9" rx="4.5" fill="#FF8C2E"/><rect x="13" y="27.5" width="28" height="9" rx="4.5" fill="#B57BF2"/><rect x="13" y="41" width="18" height="9" rx="4.5" fill="#559FEF"/></svg></a>
     <h1 class="brandname">Forever Spec Tracker<span class="vh"> — WoW: Forever PvE tier lists</span></h1>
-    <nav class="gameswitch" aria-label="Spec trackers"><a href="https://wowspectracker.com/" title="The retail (Midnight) spec tracker"><span class="gs-go" aria-hidden="true">‹</span>Retail</a><span aria-current="page" title="This page: WoW: Forever">Forever</span></nav>
+    <nav class="gameswitch" aria-label="Spec trackers"><a href="https://wowspectracker.com/" title="The retail (Midnight) spec tracker"><span class="gs-go" aria-hidden="true">‹</span><span id="retail-target">Retail</span></a><span aria-current="page" title="This page: WoW: Forever">Forever</span></nav>
     <div class="top-tools">
       <span class="patchchip" id="patch"></span>
       <input type="search" id="search" enterkeyhint="search" placeholder="Find…" aria-label="Search by class, spec or role" aria-controls="tables" autocomplete="off">
@@ -694,6 +701,7 @@ p.fine { margin-top: 18px; }
   <nav class="specnav" aria-label="Spec pages">__SPEC_PAGE_LINKS__</nav>
 </main>
 <div class="cmp-tray" id="cmptray" role="region" aria-label="Specs picked to compare"></div>
+<div class="vh" id="cmpstatus" role="status" aria-atomic="true"></div>
 <div class="ov" id="ov"><div class="ov-panel" role="dialog" aria-modal="true" aria-labelledby="ov-title"><div class="ov-top"><h2 id="ov-title"></h2><button type="button" class="ov-close" id="ov-close">Close</button></div><div id="ov-body"></div></div></div>
 
 <script id="payload" type="application/json">__PAYLOAD__</script>
@@ -748,10 +756,12 @@ p.fine { margin-top: 18px; }
   const shortName = s => SHORT[s.id] || s.name.slice(0, 2).toUpperCase();
   // Changes come from the unrounded averages, so equal moves print the same number.
   const points = n => Number(Math.abs(n).toFixed(1));
+  const averageChange = (n, label = "Average") => n === 0 ? "Average unchanged" : `${label} ${n > 0 ? "+" : "−"}${points(n)}`;
   const plural = (n, one, many = one + "s") => `${esc(n)} ${n === 1 ? one : many}`;
   const dateOf = d => { const [y, m, day] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, day)); };
   const fmtDate = d => d ? dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "not stated";
   const fmtShort = d => d ? dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "not stated";
+  const dateRange = (from, to) => (from.slice(0, 4) === to.slice(0, 4) ? fmtShort(from) : fmtDate(from)) + " – " + fmtDate(to);
   const listOf = a => a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
   const specById = new Map(P.specs.map(s => [s.id, s]));
   const fullName = r => `${r.spec} ${r.class}`;
@@ -782,6 +792,18 @@ p.fine { margin-top: 18px; }
   const saveStars = () => { try { localStorage.setItem(STAR_KEY, JSON.stringify([...starred])); } catch { /* private mode: stars last for this visit */ } };
   const DEFAULT_SORT = { key: "consensus", dir: "desc" };
   const state = { role: "All", group: "role", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, excludeOutdated: false, cmp: [] };
+  const retail = document.querySelector(".gameswitch a"), retailHome = retail.href;
+  let currentSpec = null;
+  function updateRetail() {
+    const spec = currentSpec && tables.querySelector(`.row[data-id="${CSS.escape(currentSpec)}"]`) ? specById.get(currentSpec) : null;
+    const role = spec?.role ?? state.role;
+    const path = spec?.retailPath ?? (role === "All" ? "" : `roles/${role.toLowerCase()}.html`);
+    const peer = path.startsWith("specs/");
+    retail.href = retailHome + path;
+    $("retail-target").textContent = spec && !peer ? `Retail ${role}` : "Retail";
+    retail.title = peer ? "Retail · " + pickName(spec) : path ? `Retail ${role} rankings` : "The retail (Midnight) spec tracker";
+    retail.setAttribute("aria-label", retail.title);
+  }
 
   /* ---------- masthead and the lines above the tables ---------- */
   $("patch").innerHTML = `<span class="pc-full">Patch ${esc(P.patch.label)}</span><span class="pc-short">${esc(P.patch.label)}</span>`;
@@ -893,7 +915,7 @@ p.fine { margin-top: 18px; }
         `<p id="outdated-rule"><b>Exclude pre-raid lists</b> recalculates each role without the pre-raid lists. If the last letter change is unknown, the list stays in unless the whole page predates raid unlock. A spec with no remaining ratings gets no grade or rank. History and shared links always use the published rankings.</p>`
       : "") +
     (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
-    `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>.</p>` +
+    `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>. When full, you choose which pick to replace.</p>` +
     (HF
       ? `<p><b>Hotfixes</b> lists Blizzard's class hotfixes by day, each with a short summary in this tracker's own words and a link to Blizzard's post. ` +
         `${dirHtml("up")}, ${dirHtml("down")} and ${dirHtml("mixed")} are this tracker's reading of the change lines; ${dirHtml("fix")} is a bug or tooltip repair, and ${dirHtml("leveling")} leaves level 60 alone. ` +
@@ -942,10 +964,9 @@ p.fine { margin-top: 18px; }
     const gradeCount = consMoves.filter(gradeChanged).length;
     const consRow = s => {
       const c = s.moved.consensus, rk = s.moved.rank;
-      const d = points(c.delta);
       return `<li class="mvr"><span class="mvr-n">${esc(fullName(s))} <i>${esc(s.role)}</i></span>` +
         `<span class="mvr-t">${esc(c.from ?? "—")} ${esc(c.fromScore ?? "")} → ${esc(c.to ?? "—")} ${esc(c.toScore ?? "")}${rk ? ` · #${esc(rk.from)} → #${esc(rk.to)}` : ""}</span>` +
-        `<span class="mvr-d ${esc(c.dir)}">${MV_GLYPH[c.dir] || ""} ${esc(d)}</span></li>`;
+        `<span class="mvr-d ${esc(c.dir)}">${averageChange(c.delta)}</span></li>`;
     };
     const outletBlock = src => {
       const rows = P.specs.filter(s => s.moved?.sources?.[src.id]);
@@ -970,7 +991,7 @@ p.fine { margin-top: 18px; }
         : `${esc(ch.letters)} of ${esc(ch.of)} outlet letters moved, ${plural(ch.consensus, "consensus score")}${joinedBy.length ? `; ${esc(listOf(joinedBy.map(j => j.name)))} joined` : ""}.`) +
       `</span>` +
       `</summary>` +
-      `<p class="mvr-note">${joinedBy.length ? `${esc(joinedText)} joined on ${esc(fmtShort(ch.to))}. ` : ""}${gradeCount ? `${plural(gradeCount, "consensus grade")} changed. ` : ""}These are the published results. Filtering leaves this history unchanged.</p>` +
+      `<p class="mvr-note">${joinedBy.length ? `${esc(joinedText)} joined on ${esc(fmtShort(ch.to))}. ` : ""}${gradeCount ? `${plural(gradeCount, "consensus grade")} changed. ` : ""}Point changes use unrounded averages. Scores are shown as whole numbers. Filtering leaves this published history unchanged.</p>` +
       `<div class="mvr-cols"><div><h3>Consensus</h3><ul>${consMoves.map(consRow).join("") || `<li class="mvr"><span class="mvr-n">No consensus score moved.</span></li>`}</ul></div>` +
       `<div><h3>Outlet letters</h3>${P.sources.map(outletBlock).join("")}</div></div></details>`;
   }
@@ -980,23 +1001,24 @@ p.fine { margin-top: 18px; }
   const trendRoles = P.roles.filter(role => P.trends[role]?.length > 1);
   const difference = (r, dates) => {
     const first = dates[0].rows[r.id].mean, last = dates.at(-1).rows[r.id].mean;
-    return first == null || last == null ? null : Math.round((last - first) * 10) / 10;
+    return first == null || last == null ? null : last - first;
   };
   const scoreHistory = (r, overview = false) => {
     const dates = P.trends[r.role];
     if (dates.length < 2) return "";
     const delta = difference(r, dates);
-    const label = delta == null ? "No comparison" : delta === 0 ? "Level" : (delta > 0 ? "+" : "−") + plural(points(delta), "pt");
+    const label = delta == null ? "No comparison" : averageChange(delta);
     const endpoints = [dates[0], dates.at(-1)].map(d => {
       const p = d.rows[r.id];
       return p.rank == null ? "Unrated" : `#${esc(p.rank)} · ${esc(p.score)}`;
     });
-    return `<details class="history" data-history="${esc(r.id)}"><summary><span>${overview ? esc(fullName(r)) : state.excludeOutdated ? "Published history" : "Score history"}</span>` +
+    const heading = overview ? esc(fullName(r)) : `${state.excludeOutdated ? "Published history" : "Score history"} · ${dateRange(dates[0].date, dates.at(-1).date)}`;
+    return `<details class="history" data-history="${esc(r.id)}"><summary><span>${heading}</span>` +
       ` <span class="mvr-t">${endpoints.join(" → ")}</span> <b class="mvr-d ${delta > 0 ? "up" : delta < 0 ? "down" : ""}">${label}</b></summary></details>`;
   };
   const historyRows = r => {
     const dates = P.trends[r.role];
-    return `<p>Published rank within ${esc(r.role)} and consensus score out of 100 at each check. Changes between checks are unknown.</p><ol>` +
+    return `<p>Published rank within ${esc(r.role)} and score out of 100 at each check. Point changes use unrounded averages. Changes between checks are unknown.</p><ol>` +
       dates.map(({ date, rows, added }, i) => {
         const p = rows[r.id];
         const reasons = Object.entries(p.changes ?? {}).map(([id, [from, to]]) => {
@@ -1022,7 +1044,7 @@ p.fine { margin-top: 18px; }
   trends.hidden = !trendRoles.length;
   trends.addEventListener("toggle", () => {
     if (!trends.open || trends.querySelector("h3")) return;
-    trends.insertAdjacentHTML("beforeend", `<p>First to latest published rank and score, sorted by score change. Open a spec to see which outlets changed. Ranks can shift when other specs move.</p>` +
+    trends.insertAdjacentHTML("beforeend", `<p>First to latest published rank and score, sorted by change in the unrounded average. Open a spec to see which outlets changed. Ranks can shift when other specs move.</p>` +
       trendRoles.map(role => {
         const dates = P.trends[role];
         const rows = P.specs.filter(s => s.role === role).sort((a, b) =>
@@ -1152,13 +1174,14 @@ p.fine { margin-top: 18px; }
     const { consensus: c, moved } = r;
     const shift = moved?.consensus, rank = moved?.rank;
     const delta = shift?.from !== shift?.to ? `${shift.from} → ${shift.to}` :
-      shift && shift.fromScore !== shift.toScore ? `${shift.fromScore} → ${shift.toScore} pts` : "";
-    const label = moved?.reason && [P.changes?.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", delta,
+      shift && shift.fromScore !== shift.toScore ? `Score ${shift.fromScore} → ${shift.toScore}` : "";
+    const label = moved?.reason && [P.changes?.from ? dateRange(P.changes.from, P.changes.to) : "Last change", delta,
+      shift && averageChange(shift.delta, "Change in unrounded average"),
       rank && `#${rank.from} → #${rank.to}`].filter(Boolean).join(" · ");
     const change = label ? `<p data-grade-change><strong>${esc(label)}</strong> ${esc(moved.reason)}</p>` : "";
     const check = c ? `<strong>${esc(c.tier)} · ${esc(plural(c.count, "list"))}</strong> ${esc(c.check)}` :
       state.excludeOutdated ? "No grade with pre-raid lists excluded." : "No lists rate this spec.";
-    return `<div class="grade-context">${change}${c ? `<p data-score-note>${esc(c.scoreNote)}</p>` : ""}<p data-grade-check>${check}</p></div>`;
+    return `<div class="grade-context">${change}${c ? `<p data-score-note>${esc(c.scoreNote)}</p>` : ""}${gradesLink(r)}<p data-grade-check>${check}</p></div>`;
   };
   /* A row opens when its drawer would hold something. */
   const hasDrawer = r => !!(r.consensus || r.moved || r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length || r.logs.length);
@@ -1327,6 +1350,7 @@ p.fine { margin-top: 18px; }
       ? `<div class="empty">${terms.length ? "No match with these filters." : state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
       : "");
     for (const [id, name] of folds) tables.querySelector(`#${CSS.escape(id)} details.${CSS.escape(name)}`)?.setAttribute("open", "");
+    updateRetail();
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
     for (const b of $("groupseg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.g === state.group));
     sortSel.value = state.sort.key;
@@ -1335,6 +1359,7 @@ p.fine { margin-top: 18px; }
   }
   const refocus = sel => tables.querySelector(sel)?.focus();
   const setRole = role => {
+    currentSpec = null;
     state.role = role;
     history.replaceState(null, "", role === "All" ? location.pathname + location.search : "#" + role.toLowerCase());
   };
@@ -1355,7 +1380,10 @@ p.fine { margin-top: 18px; }
     state.excludeOutdated = !!RAID && e.target.checked;
     render();
   });
-  const toggleOpen = id => { if (!state.open.delete(id)) state.open.add(id); };
+  const toggleOpen = id => {
+    if (!state.open.delete(id)) state.open.add(id);
+    currentSpec = [...state.open].at(-1);
+  };
   tables.addEventListener("click", e => {
     const hit = sel => e.target.closest(sel);
     let b;
@@ -1369,10 +1397,15 @@ p.fine { margin-top: 18px; }
       (stars[index] ?? stars.at(-1) ?? $("clearfilters"))?.focus();
     } else if ((b = hit("button[data-cmp]"))) {
       const id = b.dataset.cmp;
+      if (state.cmp.length === CMP_MAX && !state.cmp.includes(id)) {
+        chooseReplacement(id, b);
+        return;
+      }
       toggleCmp(id); render();
       refocus(`button[data-cmp="${CSS.escape(id)}"]`);
     } else if ((b = hit("button[data-bugs]"))) {
       const id = b.dataset.bugs;
+      currentSpec = id;
       state.open.add(id); render();
       const h = tables.querySelector(`#${CSS.escape("d-" + id)} .bugs-h`);
       h?.focus(); h?.scrollIntoView({ block: "nearest" });
@@ -1416,8 +1449,10 @@ p.fine { margin-top: 18px; }
     (kind === "comparison" ? `<button type="button" data-copy="${esc(path)}" data-discord>Copy for Discord</button>` : "") +
     `<span>${esc(caption)}</span><span role="status" aria-atomic="true"></span>` +
     `<textarea readonly hidden rows="2" spellcheck="false"></textarea></div>`;
-  const specCopy = r => /^specs\/[a-z0-9]+(?:-[a-z0-9]+)*\.html$/.test(r.sharePath)
-    ? copyControl(r.sharePath, "spec", pickName(r)) : "";
+  const hasPage = r => /^specs\/[a-z0-9]+(?:-[a-z0-9]+)*\.html$/.test(r.sharePath);
+  const specCopy = r => hasPage(r) ? copyControl(r.sharePath, "spec", pickName(r)) : "";
+  const gradesLink = r => hasPage(r)
+    ? `<a class="grade-link" href="${esc(r.sharePath)}#h-ratings" aria-label="See grades by outlet for ${esc(pickName(r))}">See grades by outlet</a>` : "";
   document.addEventListener("click", async e => {
     const button = e.target.closest("button[data-copy]");
     if (!button) return;
@@ -1453,19 +1488,41 @@ p.fine { margin-top: 18px; }
   new ResizeObserver(() => {
     document.documentElement.style.setProperty("--tray-h", tray.offsetHeight + "px");
   }).observe(tray);
+  function announcePicks(message) {
+    $("cmpstatus").textContent = `${message} ${state.cmp.length} of ${CMP_MAX} selected.`;
+  }
+  function chooseReplacement(id, button) {
+    const options = state.cmp.map(pick => `<button type="button" class="toolbtn replace-pick" data-replace="${esc(pick)}" data-with="${esc(id)}">Replace ${esc(pickName(specById.get(pick)))}</button>`);
+    openOverlay(`Compare ${CMP_MAX}/${CMP_MAX} · Add ${pickName(specById.get(id))}?`,
+      `<p class="ov-note">Choose a spec to replace, or close to keep your picks.</p>` + options.join(""), button);
+  }
+  $("ov-body").addEventListener("click", e => {
+    const button = e.target.closest("button[data-replace]");
+    if (!button) return;
+    const old = button.dataset.replace, id = button.dataset.with;
+    const index = state.cmp.indexOf(old);
+    if (index < 0 || state.cmp.includes(id)) return;
+    state.cmp[index] = id;
+    closeOverlay();
+    renderTray(); render();
+    refocus(`button[data-cmp="${CSS.escape(id)}"]`);
+    announcePicks(`Replaced ${pickName(specById.get(old))} with ${pickName(specById.get(id))}.`);
+  });
   function toggleCmp(id) {
     const i = state.cmp.indexOf(id);
     if (i >= 0) state.cmp.splice(i, 1);
-    else { if (state.cmp.length >= CMP_MAX) state.cmp.shift(); state.cmp.push(id); }
+    else state.cmp.push(id);
     renderTray();
+    announcePicks(`${i >= 0 ? "Removed" : "Added"} ${pickName(specById.get(id))}.`);
   }
   function renderTray() {
     const picks = state.cmp.map(id => specById.get(id)).filter(Boolean);
+    const count = `${picks.length}/${CMP_MAX}`;
     $("cmpcount").textContent = picks.length ? `(${picks.length})` : "";
     tray.classList.toggle("show", picks.length > 0);
     tray.innerHTML = picks.map(r => `<div class="cmp-item"><i class="cbar" style="background:${CLASS_COLOR[r.class] || "#888"}"></i><span>${esc(pickName(r))}</span>` +
       `<button type="button" data-uncmp="${esc(r.id)}" aria-label="Remove ${esc(pickName(r))} from compare">✕</button></div>`).join("") +
-      `<div class="cmp-acts"><button type="button" class="cmp-go" id="cmpgo">Compare${picks.length > 1 ? ` ${picks.length}` : ""}</button><button type="button" class="cmp-clear" id="cmpclear">Clear</button></div>`;
+      `<div class="cmp-acts"><button type="button" class="cmp-go" id="cmpgo">Compare ${count}</button><button type="button" class="cmp-clear" id="cmpclear">Clear</button></div>`;
   }
   function compareHtml() {
     const picks = state.cmp.map(id => specById.get(id)).filter(Boolean).map(viewRow);
@@ -1482,7 +1539,7 @@ p.fine { margin-top: 18px; }
       const c = r.moved?.consensus;
       const letters = P.sources.filter(s => r.moved?.sources?.[s.id]).map(s => { const m = r.moved.sources[s.id]; return `${esc(s.name)} ${esc(m.from ?? "—")}→${esc(m.to ?? "—")}`; });
       if (!c && !letters.length) return "no change";
-      return (c ? `<span class="${esc(c.dir)}">${MV_GLYPH[c.dir] || ""}</span> ${esc(c.from ?? "—")} ${esc(c.fromScore ?? "")} → ${esc(c.to ?? "—")} ${esc(c.toScore ?? "")}` : "consensus unchanged") +
+      return (c ? `<span class="${esc(c.dir)}">${MV_GLYPH[c.dir] || ""}</span> ${esc(c.from ?? "—")} ${esc(c.fromScore ?? "")} → ${esc(c.to ?? "—")} ${esc(c.toScore ?? "")}<small>${averageChange(c.delta, "Change in unrounded average")}</small>` : "consensus unchanged") +
         (letters.length ? `<small>${letters.join(" · ")}</small>` : "");
     };
     const bugCell = r => {
@@ -1503,11 +1560,11 @@ p.fine { margin-top: 18px; }
       picks.map(r => `<th scope="col">${esc(r.spec)}<i style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}${sharedName(r) ? " · " + esc(r.role) : ""}</i></th>`).join("") + `</tr></thead><tbody>` +
       row("Role", r => esc(r.role)) +
       row("Rank in role", r => r.rank == null ? "—" : `${esc(r.rank)} of ${roleCount(r.role)}`) +
-      row("Consensus", r => r.consensus ? `${tierHtml(r.consensus.tier, "plate")} ${esc(r.consensus.score)}${singleSource(r.consensus)}` : tierHtml(null)) +
+      row("Consensus", r => (r.consensus ? `${tierHtml(r.consensus.tier, "plate")} ${esc(r.consensus.score)}${singleSource(r.consensus)}` : tierHtml(null)) + gradesLink(r)) +
       (state.excludeOutdated ? row("Published", r => esc(gradeAndRank(specById.get(r.id)))) : "") +
       P.sources.map(s => row(s.name, r => sourceCell(r, s))).join("") +
       row("Spread", spreadCell) +
-      (P.changes && !state.excludeOutdated ? row(P.changes.from ? `Since ${fmtShort(P.changes.from)}` : "Last change", movedCell) : "") +
+      (P.changes && !state.excludeOutdated ? row(P.changes.from ? `${fmtShort(P.changes.from)} → ${fmtShort(P.changes.to)}` : "Last change", movedCell) : "") +
       (HF ? row("Newest hotfix", hotfixCell) : "") +
       (hasLane ? row("Open bugs", bugCell) + row("Expert notes", r => r.notes.length ? esc(plural(r.notes.length, "note")) : "none") : "") +
       (hasTakes ? row("Creator takes", r => r.takes.length ? esc(plural(r.takes.length, "take")) : "none") : "") +
@@ -1521,7 +1578,7 @@ p.fine { margin-top: 18px; }
       const i = state.cmp.indexOf(b.dataset.uncmp);
       const back = state.cmp.at(-1);
       if (i >= 0) toggleCmp(b.dataset.uncmp);
-      else { state.cmp = []; renderTray(); }
+      else { state.cmp = []; renderTray(); announcePicks("Comparison cleared."); }
       render();
       const remaining = tray.querySelectorAll("[data-uncmp]");
       (remaining[i] ?? remaining[remaining.length - 1] ??
@@ -1562,9 +1619,10 @@ p.fine { margin-top: 18px; }
     if (e.key !== "Tab") return;
     const f = [...ov.querySelectorAll("button, textarea, a[href], [tabindex]:not([tabindex='-1'])")].filter(el => el.offsetParent !== null || el.getClientRects().length);
     if (!f.length) return;
-    const first = f[0], last = f.at(-1);
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    // Some browsers skip links on Tab. Include every outlet link and wrap inside the dialog.
+    const index = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[index < 0 ? 0 : (index + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
   });
 
   /* #dps / #tank / #healer pick a role, on load and on a same-page link or Back.
@@ -1584,6 +1642,7 @@ p.fine { margin-top: 18px; }
     return new Set(ids).size === ids.length && ids.every(id => specById.has(id)) ? ids : null;
   };
   const applyHash = () => {
+    currentSpec = null;
     search.value = "";
     state.role = roleFromHash();
     const picks = compareFromHash();
@@ -1595,6 +1654,7 @@ p.fine { margin-top: 18px; }
     }
     const id = specFromHash();
     if (!id) return null;
+    currentSpec = id;
     const r = specById.get(id);
     state.starOnly = false;
     if (hasDrawer(r)) state.open.add(id);
