@@ -1,5 +1,26 @@
 # discord-scan log (newest first)
 
+## 2026-12-20: scheduled scan, all ten servers opened, nothing landed
+
+- **Scanned through:** 2026-12-20. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and the pins posted or edited since Dec 19,
+  apart from the gap below; the Hunter bug forum's list and three of its threads; the three Druid
+  compendiums' edit dates; Mage Classic's FAQ channel dates; Shaman Classic's serious-discussion thread
+  list (titles only); Fight Club's patch-notes channel dates.
+- **Not landed:** Priest Classic's Shadow gear post, edited again (a new gear link; the view is already
+  in shiromar-shadow-2026-12-15). On Mage Classic, an edited pin on a fire build that does about 2% less
+  than the Fireball build (no role there marks an expert) and a PvP gear list. On Fight Club, a raid gear
+  list from an author whose role is in the Unclear column.
+- **Seen, not landed:** a new Hunter thread says Frost Trap puts the hunter back in combat after a
+  resurrection (posted as PvP, one reporter, one related reply). Two players in a Dec 12 thread think the
+  Expose Prey talent triggers less on another hunter's mark; neither measured it. The arrow
+  damage-range thread has no reply since Dec 19. All are unmarked.
+- **Open bugs, all five still open:** none of the three Hunter bug threads is among the forum's recently
+  active ones; the bear compendium still carries the power-shift warning; the only Fight Club pin on the
+  first page that names Vanguard dates from November, and its patch-notes channel has nothing since Dec 4.
+- **Content-filter gap:** the same two Druid Classic pins dated Dec 19. Not read another way.
+
 ## 2026-12-19, the morning run: all ten servers opened, nothing landed
 
 - **Scanned through:** 2026-12-19 (unchanged; the evening run had already set it). The box was found by

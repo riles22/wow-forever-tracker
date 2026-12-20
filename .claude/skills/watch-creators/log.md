@@ -3,6 +3,25 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-20: 2 takes, tier read moved 13 letters, left for Riley
+
+Scheduled run (17:08 UTC). Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing, so `hotfixes.yml` was not started. Every scope has
+  a current summary.
+- **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). 13 letters
+  moved: Wowhead DPS 7 and Healer 2 (its first update since the raids opened), Mobalytics DPS 3 and
+  Tank 1. Icy Veins and Archon: none. Warcraft Logs: all six pages read, 75 of 75 rows changed, no
+  score by more than 2 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** all ten servers opened, nothing landed (its own log).
+- **Videos (2), by outcome:** `takes` 1 (`_UyJ8awYVoc`), `none` 1 (`y37ZVFtL1-o`, consumables for two
+  specs with no view of where either stands), both Good Game Azeroth, published 12-20. One Riyani video
+  (`cBYq5PJ7uX0`), published half an hour before the run, was not ready and stays unseen.
+- **Takes added (2):** Arms and Fury Warrior, each replacing that creator's Dec 15 take.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-19, the morning run: 1 take, lists already read that UTC day
 
 Scheduled run (15:36 UTC). Seven feeds polled, all seven answered; one queued, one read, none deferred.

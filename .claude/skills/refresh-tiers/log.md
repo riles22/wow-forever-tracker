@@ -83,3 +83,11 @@
   Elemental B to A: the page was stamped 2026-12-18T12:00Z with the same parse count
   (1,494,740) the 12-18 read saw under a 12-17 stamp, so its stamp and its counts do not move
   together. Patch 1.60.1.
+- 2026-12-20: full read, all eleven pages (`data/reads/2026-12-20.json`), 13 letters changed.
+  Wowhead's first update since the raids opened, all three pages dated 12-20. DPS (7): Assassination A
+  to S, Arms and Shadow B to A, Survival S to A, Arcane, Fire and Demonology A to B. Healer (2):
+  Discipline B to A, Holy Paladin C to B. Its tank changelog row only swaps the two Protection specs inside A, so
+  `listChanged` stays 11-13 and that list still counts as pre-raid, though Wowhead reviewed it on
+  12-20. Mobalytics, all three pages "Updated on Dec 20": Arms B to A, Fire and Destruction B to C,
+  Protection Warrior S to A. Icy Veins unchanged. Archon rebuilt 12-19 12:00 UTC, no letter moved.
+  Warcraft Logs: 75 of 75 rows changed. Patch 1.60.1.

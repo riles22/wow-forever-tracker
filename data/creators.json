@@ -77,6 +77,22 @@
   ],
   "takes": [
     {
+      "id": "gga-warrior-arms-2026-12-20",
+      "creator": "good-game-azeroth",
+      "spec": "warrior-arms-dps",
+      "date": "2026-12-20",
+      "url": "https://www.youtube.com/watch?v=_UyJ8awYVoc&t=24s",
+      "text": "Re-simmed after the Dec 15 tuning, Arms leads Fury by almost 4% on one boss in pre-raid gear, then ties it in full raid gear and trails on three targets. Their pick for anyone without Fury's two rare weapons, since Arms needs only one. It has risen from twentieth to twelfth in raid logs that still include days from before the buff. Mostly sims."
+    },
+    {
+      "id": "gga-warrior-fury-2026-12-20",
+      "creator": "good-game-azeroth",
+      "spec": "warrior-fury-dps",
+      "date": "2026-12-20",
+      "url": "https://www.youtube.com/watch?v=_UyJ8awYVoc&t=24s",
+      "text": "Their sims after the Dec 15 tuning put Fury almost 4% behind Arms on one boss in pre-raid gear, level with it in full raid gear and about 4% ahead on three targets, so they favor it for cleave and trash. The Enrage change barely matters in a raid, they say, because it needs you to be hit. Still third in raid logs."
+    },
+    {
       "id": "msz-shaman-restoration-2026-12-19",
       "creator": "madskillzztv",
       "spec": "shaman-restoration-healer",
@@ -186,7 +202,8 @@
       "spec": "warrior-fury-dps",
       "date": "2026-12-15",
       "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=22s",
-      "text": "Third of all DPS specs in the first week of Warcraft Logs. Week-one logs, which also reflect who plays a spec and how well."
+      "text": "Third of all DPS specs in the first week of Warcraft Logs. Week-one logs, which also reflect who plays a spec and how well.",
+      "supersededBy": "gga-warrior-fury-2026-12-20"
     },
     {
       "id": "gga-warrior-arms-2026-12-15",
@@ -194,7 +211,8 @@
       "spec": "warrior-arms-dps",
       "date": "2026-12-15",
       "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=22s",
-      "text": "Falls to twentieth in the first week of Warcraft Logs, well below its place in the sims. Those logs predate the Dec 15 tuning, which is expected to help through a harder Mortal Strike and a Spearing Strike that gives Rage instead of costing it."
+      "text": "Falls to twentieth in the first week of Warcraft Logs, well below its place in the sims. Those logs predate the Dec 15 tuning, which is expected to help through a harder Mortal Strike and a Spearing Strike that gives Rage instead of costing it.",
+      "supersededBy": "gga-warrior-arms-2026-12-20"
     },
     {
       "id": "gga-druid-restoration-2026-12-15",
@@ -1277,6 +1295,8 @@
     }
   ],
   "seen": [
+    { "video": "y37ZVFtL1-o", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "none" },
+    { "video": "_UyJ8awYVoc", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "takes" },
     { "video": "YUMJ8Xg1yVU", "creator": "madskillzztv", "date": "2026-12-19", "outcome": "takes" },
     { "video": "qdWiXOA_Hi0", "creator": "riyani", "date": "2026-12-18", "outcome": "stream" },
     { "video": "ljXGevTjoH0", "creator": "perfect-gaming-weather", "date": "2026-12-18", "outcome": "none" },
