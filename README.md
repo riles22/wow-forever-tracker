@@ -25,9 +25,10 @@ or repost it, please keep the credit.
   outlet's own changelog, and the date it was last read. A list that does not say is shown
   as "not stated", never guessed.
 - **Changes over time.** Compare recorded ratings and see which outlets moved.
-  **Exclude outdated lists** recalculates scores and ranks without lists whose
-  last stated letter change predates the raid opening. Lists with unknown dates
-  remain eligible. History and shared links keep the published values.
+  **Exclude pre-raid lists** removes lists whose last letter change predates
+  raid unlock or whose changelog calls that change pre-raid. If the change date
+  is unknown, a list stays in unless the whole page predates the unlock.
+  History and shared links keep the published values.
 - **Hotfixes.** Blizzard's class hotfixes by day, each with a short summary in the
   tracker's own words and a link to Blizzard's post. A spec changed after a list was dated
   says so in its row.

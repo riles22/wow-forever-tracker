@@ -127,7 +127,11 @@ function rankWithin(rows) {
 
 function scoreRow(ratings, outlets, scales) {
   const c = consensusFor(ratings, outlets, scales);
-  return c && { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count,
+  if (!c) return c;
+  const mean = Number(c.mean.toFixed(2));
+  return { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count,
+    scoreNote: `Mean ${mean === c.mean ? "" : "≈ "}${mean} · ${c.score} is the nearest whole score in the ${c.tier} range.`,
+    singleSource: c.count === 1 ? c.perSource[0].label : undefined,
     check: gradeCheck(c, ratings, outlets, scales) };
 }
 
@@ -272,8 +276,11 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
   const lists = tierSources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role, snapshot: p.snapshot })));
   const latestSnapshot = lists.map(p => p.snapshot).filter(Boolean).sort().at(-1) ?? null;
   const missing = lists.filter(p => !p.snapshot || p.snapshot !== latestSnapshot);
+  const checked = missing.length ? `${lists.length - missing.length} of ${lists.length} lists read` : "Checked";
   return {
     patch: { label: sources.patch.label, asOf: sources.patch.asOf },
+    shareHeader: `WoW: Forever PvE · Patch ${sources.patch.label} · Published grades · ` +
+      (latestSnapshot ? `${checked} ${dayText(latestSnapshot)}` : "Check date unavailable"),
     raids: raids.summary,
     withoutPreRaid,
     latestSnapshot,
@@ -372,8 +379,8 @@ function compactTakes(payload) {
 
 export const packPayload = payload => compactTakes(compactTrends(compactHotfixes(payload)));
 
-/* The template's slots. Three are filled from the one payload object: the JSON the page's
-   script reads, the static table in the grid's mount, and the list of spec pages. Three
+/* The template's slots. The payload supplies the JSON the page's script reads, the
+   static table, the list of spec pages and the link preview. Three
    are the visit counter's values (src/analytics.mjs), written into the page's script. One
    pass over the TEMPLATE, so an inserted value is never scanned again and data that
    happens to spell a slot's name stays data. */
@@ -404,13 +411,14 @@ export function renderHtml(template, payload) {
     [PAYLOAD_TOKEN]: () => embedJson(packPayload(payload)),
     [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),
     [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
+    __SHARE_HEADER__: () => esc(payload.shareHeader),
     __ROLE_LINKS__: () => roleLinks(),
     ...Object.fromEntries(Object.entries(VISIT_COUNTER_TOKENS).map(([token, value]) => [token, () => value]))
   };
   for (const token of Object.keys(slots)) {
     if (template.split(token).length !== 2) throw new Error(`template.html must contain ${token} exactly once`);
   }
-  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|ROLE_LINKS|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
+  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|ROLE_LINKS|SHARE_HEADER|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
 }
 
 /* The page's one executable script: the last bare <script> block. The payload sits in a

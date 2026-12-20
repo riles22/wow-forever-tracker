@@ -109,24 +109,29 @@ export function roleDateNotes(role, payload) {
 }
 
 // A successful read for one role cannot date the other roles or a held list.
-function listCheckDates(spec, payload) {
+function listCheckDates(spec, payload, format = time) {
   const dates = listsFor(spec, payload).map(({ page }) => page.snapshot).sort();
   if (!dates.length || !dates.every(validDay)) return "";
-  return dates[0] === dates.at(-1) ? ` Lists checked ${time(dates[0])}.`
-    : ` List checks span ${time(dates[0])} to ${time(dates.at(-1))}.`;
+  return dates[0] === dates.at(-1) ? ` Lists checked ${format(dates[0])}.`
+    : ` List checks span ${format(dates[0])} to ${format(dates.at(-1))}.`;
 }
+
+export const publishedContext = (role, payload) =>
+  `Published grades.${listCheckDates({ role }, payload, dayText) || " List check dates incomplete."}`;
 
 function ratingsSection(spec, payload) {
   const c = spec.consensus, dateNotes = roleDateNotes(spec.role, payload);
   const alternate = payload.withoutPreRaid?.[spec.id];
   const result = alternate?.consensus;
-  const impact = alternate && (c?.score !== result?.score || c?.tier !== result?.tier || spec.rank !== alternate.rank)
+  const impact = alternate && (c?.score !== result?.score || c?.tier !== result?.tier || spec.rank !== alternate.rank ||
+    c?.singleSource !== result?.singleSource)
     ? `<p class="note" data-list-impact><b>What if you exclude pre-raid lists?</b> ${result
-      ? `${esc(spec.spec)} ${esc(spec.class)} would be ${esc(result.tier)} (${esc(result.score)}/100), ranked #${esc(alternate.rank)} in this role.`
-      : "No ratings would remain."} Use “Exclude outdated lists” in the tracker to compare.</p>` : "";
+      ? `${esc(spec.spec)} ${esc(spec.class)} would be ${esc(result.tier)} (${esc(result.score)}/100), ranked #${esc(alternate.rank)} in this role.` +
+        (result.singleSource ? ` <strong>1 source · ${esc(result.singleSource)}</strong>.` : "")
+      : "No ratings would remain."} Use “Exclude pre-raid lists” in the tracker to compare.</p>` : "";
   const consRow = `<tr class="consrow"><th scope="row">Consensus</th><td>${letterChip(c?.tier, "cons")}` +
     (c ? `<span class="score">${esc(c.score)}</span>${c.split ? `<span class="flag"><span aria-hidden="true">⚑</span><span class="vh">outlets split</span></span>` : ""}` : "") +
-    `</td><td class="when">${c ? `the mean of ${plural(c.count, "list")}` : "no list rates this spec"}</td></tr>`;
+    `</td><td class="when">${c ? `${esc(c.scoreNote)}<br>${c.singleSource ? "1 source · " + esc(c.singleSource) : plural(c.count, "list")}` : "no list rates this spec"}</td></tr>`;
   const rows = listsFor(spec, payload).map(({ source, page }) => {
     const tier = spec.ratings?.[source.id] ?? null;
     const dates = [
@@ -151,7 +156,7 @@ function ratingsSection(spec, payload) {
   };
   return `<section aria-labelledby="h-ratings">
 <h2 id="h-ratings">Consensus and each list's letter</h2>
-<p class="note">Compare ${esc(spec.spec)} ${esc(spec.class)} with other ${esc(roleGroup(spec.role))}. Each outlet has one vote on the same scale (${scaleLine}). The consensus uses the average rounded to the nearest half letter. The score beside it rounds the same average to a whole number.</p>
+<p class="note">Compare ${esc(spec.spec)} ${esc(spec.class)} with other ${esc(roleGroup(spec.role))}. Each outlet has one vote on the same scale (${scaleLine}). The letter and rank use the unrounded mean. The closest half letter sets the grade. The score is the nearest whole number inside that letter's range.</p>
 <table class="ratings" aria-labelledby="h-ratings">
 <thead><tr><th scope="col">List</th><th scope="col">Letter</th><th scope="col">Dates</th></tr></thead>
 <tbody>
@@ -321,10 +326,11 @@ export function specPageMeta(entry, payload, { siteUrl }) {
     name, slug: entry.slug,
     title: `${name} ${spec.role} Tier List | WoW: Forever PvE`,
     previewTitle: `${name} · ${spec.role} · ${c ? c.tier + " tier · " + c.score + "/100" : "Unrated"}`,
-    previewDescription: c
-      ? `WoW: Forever PvE · ${spec.rank == null ? "" : "Rank " + spec.rank + " of " + rankedIn(payload, spec.role) + " " + roleGroup(spec.role) + " · "}Consensus across ${plural(c.count, "tier list")}.` +
-        (c.split ? " Lists disagree by at least two tiers." : " See individual grades and source dates.")
-      : "WoW: Forever PvE · No tracked tier list rates this spec yet. Check the sources for this role.",
+    previewDescription: `WoW: Forever PvE · Patch ${payload.patch?.label ?? "unknown"} · ${publishedContext(spec.role, payload)} ` +
+      (c ? (spec.rank == null ? "" : `Rank ${spec.rank} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)} · `) +
+        (c.singleSource ? `1 source · ${c.singleSource}.` : `Consensus across ${plural(c.count, "tier list")}.`) +
+        (c.split ? " Lists disagree by at least two tiers." : "")
+      : "No tracked tier list rates this spec yet."),
     description: `${name} (${spec.role}) in WoW: Forever PvE — ` +
       (c ? `consensus ${c.tier}, ${c.score} of 100${rank}. Based on ${plural(c.count, "tier list")}.`
         : "no tracked tier list rates this spec yet. See the lists checked for this role.") +
@@ -342,6 +348,7 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
   const pair = comparisonLink(entry, plan);
   const lede = `<p class="lede">${esc(meta.name)} is ` +
     (c ? `${letterChip(c.tier, "lede")} on the WoW: Forever PvE consensus, ${esc(c.score)} of 100` +
+         (c.singleSource ? ` · <strong>1 source · ${esc(c.singleSource)}</strong>` : "") +
          (spec.rank != null ? `, ranked ${esc(spec.rank)} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
        : `not rated by any tier list yet`) +
     `.${listCheckDates(spec, payload)}</p>

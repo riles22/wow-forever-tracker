@@ -147,9 +147,10 @@ test("spec pages: every letter on a page is the payload's, the consensus and eac
     const html = pages.get(name), letters = lettersOn(html);
     const alt = P.withoutPreRaid[spec.id];
     const changed = alt && (alt.rank !== spec.rank || alt.consensus?.tier !== spec.consensus?.tier ||
-      alt.consensus?.score !== spec.consensus?.score);
+      alt.consensus?.score !== spec.consensus?.score || alt.consensus?.singleSource !== spec.consensus?.singleSource);
     assert.equal(html.includes("data-list-impact"), !!changed);
     if (changed && alt.consensus) assert.ok(html.includes(alt.consensus.tier + " (" + alt.consensus.score + "/100), ranked #" + alt.rank));
+    if (changed && alt.consensus?.singleSource) assert.ok(html.includes("1 source · " + esc(alt.consensus.singleSource)));
     const lists = P.sources.filter(s => s.pages.some(pg => pg.role === spec.role));
     const want = { cons: spec.consensus?.tier ?? null, ...Object.fromEntries(lists.map(s => [s.id, spec.ratings[s.id] ?? null])) };
     if (spec.consensus) want.lede = spec.consensus.tier;
@@ -158,7 +159,7 @@ test("spec pages: every letter on a page is the payload's, the consensus and eac
     if (spec.consensus) {
       assert.ok(html.includes(`data-letter="cons">${esc(spec.consensus.tier)}</span><span class="score">${spec.consensus.score}</span>`), `${spec.id}: the score beside the consensus`);
       assert.equal(html.includes('<span class="vh">outlets split</span>'), spec.consensus.split, `${spec.id}: the split mark`);
-      assert.ok(html.includes(`the mean of ${spec.consensus.count} list`));
+      assert.ok(html.includes(esc(spec.consensus.scoreNote)));
     }
   }
 });
@@ -217,17 +218,33 @@ test("letter age uses the role's own check and changelog, never the page date or
   assert.doesNotMatch(early, /No letter-change date/);
 });
 
+test("a boundary mean keeps its grade while explaining the displayed score", () => {
+  const d = structuredClone(data);
+  const spec = d.specs.find(s => s.role === "DPS");
+  spec.ratings = { wowhead: "B", icyveins: "B", mobalytics: "B", archon: "A" };
+  const p = buildPayload(d);
+  const entry = specPagePlan(p).find(e => e.spec.id === spec.id);
+  const c = entry.spec.consensus;
+  assert.deepEqual([c.mean, c.tier, c.score], [56.25, "B+", 57]);
+  assert.equal(c.scoreNote, "Mean 56.25 · 57 is the nearest whole score in the B+ range.");
+  assert.ok(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).includes(c.scoreNote));
+});
+
 test("a spec's list dates describe only its role, including partial refreshes", () => {
   const p = structuredClone(P);
   const entry = specPagePlan(p)[0];
   const pages = p.sources.flatMap(s => s.pages).filter(pg => pg.role === entry.spec.role);
   const intro = () => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).match(/<p class="lede">([^]*?)<\/p>/)[1];
+  const preview = () => specPageMeta(entry, p, { siteUrl: SITE_URL }).previewDescription;
   p.latestSnapshot = "2026-12-12";
   for (const pg of pages) pg.snapshot = "2026-12-10";
   assert.match(intro(), /Lists checked <time datetime="2026-12-10">/);
+  assert.ok(preview().startsWith(`WoW: Forever PvE · Patch ${p.patch.label} · Published grades. Lists checked Dec 10, 2026.`));
   pages[0].snapshot = "2026-12-06";
+  assert.match(preview(), /List checks span Dec 6, 2026 to Dec 10, 2026/);
   assert.match(intro(), /List checks span <time datetime="2026-12-06">[^<]+<\/time> to <time datetime="2026-12-10">/);
   delete pages[0].snapshot;
+  assert.match(preview(), /List check dates incomplete/);
   assert.doesNotMatch(intro(), /<time/);
 });
 

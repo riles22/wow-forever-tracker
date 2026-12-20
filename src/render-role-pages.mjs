@@ -2,7 +2,7 @@
    same ranks and scores, including ties, omitted lists and separate Feral roles. */
 import { ROLES, meanChange } from "./normalize.mjs";
 import { specPagePlan } from "./spec-page-plan.mjs";
-import { comparisonLink, dayText, esc, historyReason, letterChip, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
+import { comparisonLink, dayText, esc, historyReason, letterChip, publishedContext, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
 
 export const ROLE_DIR = "roles";
 export const rolePath = role => `${ROLE_DIR}/${role.toLowerCase()}.html`;
@@ -86,7 +86,8 @@ function rankingRow({ spec, name, label }, sources, pair) {
   const grade = spec.consensus;
   return `<tr data-spec="${esc(spec.id)}"><td>${spec.rank ?? "—"}</td>` +
     `<th scope="row"><div class="rank-spec"><span><a href="../${esc(name)}">${esc(label)}</a>${grade?.split ? "<small>Lists disagree by two or more tiers</small>" : ""}</span>${pair}</div></th>` +
-    `<td>${letterChip(grade?.tier, spec.id)}${grade ? `<small>${grade.score}/100</small>` : ""}</td><td>${votes}</td></tr>`;
+    `<td>${letterChip(grade?.tier, spec.id)}${grade ? `<small>${grade.score}/100</small>` : ""}` +
+    `${grade?.singleSource ? `<small>1 source · ${esc(grade.singleSource)}</small>` : ""}</td><td>${votes}</td></tr>`;
 }
 
 export function renderRolePages(payload, { siteUrl, template = readSpecPageTemplate() }) {
@@ -112,7 +113,7 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
       name: "WoW Forever",
       title: `WoW Forever ${role} Tier List | PvE Spec Rankings`,
       previewTitle: `WoW Forever · ${role} tier list · Patch ${payload.patch.label}`,
-      previewDescription: (top.length === 1 ? `${top[0].label} leads at tier ${top[0].spec.consensus.tier}. `
+      previewDescription: publishedContext(role, payload) + " " + (top.length === 1 ? `${top[0].label} leads at tier ${top[0].spec.consensus.tier}. `
         : top.length ? `${top.length} specs share first place. ` : "") +
         `Compare ${rows.length} specs across ${sources.length} PvE lists with grades and source dates.`,
       url: siteUrl + name, trackerHref,
@@ -125,7 +126,7 @@ ${pairs.some(Boolean) ? '<p class="note"><b>Compare</b> shows a spec alongside t
 <table class="rank-list" aria-label="${role} PvE rankings">
 <thead><tr><th scope="col">Rank</th><th scope="col">Spec</th><th scope="col">Tier</th><th scope="col">Each list</th></tr></thead>
 <tbody>${rows.map((r, i) => rankingRow(r, sources, pairs[i])).join("\n")}</tbody></table>
-<p class="note">Every outlet that rates a spec gets one vote. A dash means no rating. Ranks use the exact average before rounding, so equal averages share a rank. A plus is a half step between grades.</p>
+<p class="note">Every outlet that rates a spec gets one vote. A dash means no rating. Letters and ranks use the exact average, so equal averages share a rank. A plus is a half step between grades. The score is the nearest whole number inside the letter's range.</p>
 <p class="cta"><a class="open" href="${trackerHref}">Open ${role} comparisons</a> Check hotfixes, bugs and notes in the tracker.</p>
 ${history}
 ${raids}
