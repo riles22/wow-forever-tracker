@@ -792,14 +792,15 @@ p.fine { margin-top: 18px; }
   const saveStars = () => { try { localStorage.setItem(STAR_KEY, JSON.stringify([...starred])); } catch { /* private mode: stars last for this visit */ } };
   const DEFAULT_SORT = { key: "consensus", dir: "desc" };
   const state = { role: "All", group: "role", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, excludeOutdated: false, cmp: [] };
-  const retail = document.querySelector(".gameswitch a"), retailHome = retail.href;
+  const retail = document.querySelector(".gameswitch a");
   let currentSpec = null;
   function updateRetail() {
     const spec = currentSpec && tables.querySelector(`.row[data-id="${CSS.escape(currentSpec)}"]`) ? specById.get(currentSpec) : null;
     const role = spec?.role ?? state.role;
     const path = spec?.retailPath ?? (role === "All" ? "" : `roles/${role.toLowerCase()}.html`);
     const peer = path.startsWith("specs/");
-    retail.href = retailHome + path;
+    // Keep the Retail origin fixed. Only the destination within the site changes.
+    retail.pathname = "/" + path;
     $("retail-target").textContent = spec && !peer ? `Retail ${role}` : "Retail";
     retail.title = peer ? "Retail · " + pickName(spec) : path ? `Retail ${role} rankings` : "The retail (Midnight) spec tracker";
     retail.setAttribute("aria-label", retail.title);
