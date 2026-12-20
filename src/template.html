@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WoW: Forever PvE Tier List Consensus — Forever Spec Tracker</title>
-<!-- Link previews and the address a search engine should keep. Patch-agnostic on purpose:
-     no label here can go stale. -->
+<!-- The title stays patch-independent. The build dates the preview for shared comparisons. -->
 <meta name="description" content="Compare WoW: Forever PvE tier lists for DPS, tanks and healers. See each spec’s consensus grade, outlet ratings, recent changes, hotfixes and known bugs.">
 <meta name="author" content="riles22">
 <meta name="theme-color" content="#19120C">
@@ -14,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Forever Spec Tracker">
 <meta property="og:title" content="WoW: Forever PvE Tier List Consensus — Forever Spec Tracker">
-<meta property="og:description" content="Compare WoW: Forever PvE tier lists for DPS, tanks and healers. See each spec’s consensus grade, outlet ratings, recent changes, hotfixes and known bugs.">
+<meta property="og:description" content="__SHARE_HEADER__. Compare DPS, tanks and healers across PvE tier lists.">
 <meta property="og:url" content="https://forever.wowspectracker.com/">
 <meta property="og:image" content="https://forever.wowspectracker.com/og-card.png">
 <meta property="og:image:width" content="1200">
@@ -289,7 +288,7 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
   grid-template-columns: 50px minmax(184px, 1.35fr) 64px 128px repeat(var(--nsrc, 3), 82px) minmax(0, 1fr) 56px;
 }
 .metaline { display: contents; }
-.mtag { display: none; }
+.mtag, .publisher-key, .phone-read { display: none; }
 .head {
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-faint);
   background: var(--bg-3); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 5; padding-top: 7px; padding-bottom: 7px;
@@ -324,6 +323,7 @@ span.bugbadge { cursor: default; min-height: 0; }
 /* Fixed slots, so a mark beside one letter never shifts the letters in the rows around it
    (the split flag used to pull its row's badge 18px left of the column). */
 .conscell { display: inline-grid; grid-template-columns: 34px 22px 28px 11px 13px; align-items: center; column-gap: 4px; }
+.single-source { grid-column: 1 / -1; font: 600 11px/1.3 var(--body); color: var(--accent-2); white-space: normal; overflow-wrap: anywhere; }
 .ovbar { height: 4px; border-radius: 2px; background: var(--edge); overflow: hidden; }
 .ovbar i { display: block; height: 100%; border-radius: 2px; background: var(--tc, var(--ink-faint)); }
 .ovnum { font-size: 12px; color: var(--ink); text-align: right; }
@@ -429,6 +429,14 @@ span.bugbadge { cursor: default; min-height: 0; }
      than they were with four, so a move arrow does not push the last letter to a new line. */
   .metaline { grid-column: 2 / 4; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 2px 10px 9px 0; }
   .conscell { display: inline-flex; gap: 4px; }
+  .metaline:has(.single-source) { align-items: baseline; column-gap: 5px; }
+  .metaline:has(.single-source) .tcol { gap: 2px; }
+  .metaline:has(.single-source) .mtag { letter-spacing: 0; }
+  .metaline:has(.single-source) .excluded { font: 11px var(--body); }
+  .conscell:has(.single-source) { display: inline-grid; grid-template-columns: repeat(5, auto); gap: 1px 3px; }
+  /* The source name has the next line to itself, so keep the first line sized to the grade. */
+  .conscell .single-source { contain: inline-size; white-space: nowrap; }
+  .publisher-key:not(:empty) { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 6px 0; font-size: 12px; }
   .ovnum { min-width: 22px; }
   .conscell .ovbar { width: 20px; }
   .conscell .mv:empty, .conscell .flag:empty, .tcol .mv:empty { display: none; }
@@ -447,7 +455,8 @@ span.bugbadge { cursor: default; min-height: 0; }
      scale and the sample moves are one tap away, in How to read it and What changed. */
   .controls .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .seg button { padding-left: 11px; padding-right: 11px; }
-  .ts-x, .sn-x, .chchip { display: none; }
+  .ts-x, .chchip { display: none; }
+  .phone-read { display: inline; }
   .toolstatus { white-space: nowrap; flex: 1 0 auto; }
   .controls-row .toggle { min-height: 40px; gap: 5px; }
   .seg { flex: 1 0 100%; }
@@ -660,7 +669,7 @@ p.fine { margin-top: 18px; }
       <select class="sortsel" id="sortsel"></select>
     </div>
     <label class="toggle"><input type="checkbox" id="staronly"><span class="switch"></span>★<span class="star-text">Starred</span></label>
-    <label class="toggle" id="outdated-filter" hidden><input type="checkbox" id="exclude-outdated" aria-controls="tables" aria-describedby="outdated-rule"><span class="switch"></span>Exclude outdated lists</label>
+    <label class="toggle" id="outdated-filter" hidden><input type="checkbox" id="exclude-outdated" aria-controls="tables" aria-describedby="outdated-rule"><span class="switch"></span>Exclude pre-raid lists</label>
     <span class="toolstatus" id="toolstatus" role="status" aria-live="polite"></span>
   </div>
 </div>
@@ -676,6 +685,7 @@ p.fine { margin-top: 18px; }
   </div>
   <p class="note" id="scenario" role="status" hidden></p>
   <div class="strips"><div id="changes"></div><div id="hotfixes"></div></div>
+  <p class="note publisher-key" id="publisher-key"></p>
   <!-- Until the script draws the grid, this holds the build's plain table of every spec. -->
   <div id="tables">__STATIC_GRID__</div>
   <nav class="rolelinks" aria-label="PvE tier lists by role">__ROLE_LINKS__</nav>
@@ -832,22 +842,22 @@ p.fine { margin-top: 18px; }
       hotfixNewer: newer?.length ? { ...r.hotfixNewer, sources: newer } : null };
   };
   const gradeAndRank = r => r.consensus ? `${r.consensus.tier} · ${r.consensus.score}/100 · #${r.rank}` : "Unrated";
-  /* The note must not cost the tables a line, so while it shows it takes the place of the
-     read date here. From 760px the status line above still gives that date; on a phone it
-     is in What changed and the footer, and the count is in How to read it. Measured at
-     360 to 430px wide: the line is shorter than the one it replaces at every width. */
+  const singleSource = c => c?.singleSource ? `<small class="single-source">1 source · ${esc(c.singleSource)}</small>` : "";
   const partial = P.readCoverage.missing.length > 0;
   const readLabel = partial ? `${esc(P.readCoverage.current)} of ${esc(P.readCoverage.total)} lists read` : "Lists last read";
 
   $("scorenote").innerHTML = `<b>Consensus 0–100</b> · Ranked within role`;
+  $("publisher-key").innerHTML = P.sources.map(s => `<span><b>${esc(shortName(s))}</b> ${esc(s.name)}</span>`).join("");
   // Show the selected role's own dates. One outlet may update its three lists weeks apart.
   function showDates() {
     const all = state.role === "All";
     const pagesForRole = P.sources.flatMap(s => s.pages.filter(p => all || p.role === state.role));
     const before = pagesForRole.filter(p => p.raid === "before").length;
-    const readLine = before && !partial ? "" : `<span class="fn-read">${readLabel} ${esc(fmtDate(P.latestSnapshot))}.</span>`;
+    // On narrow screens the status line above no longer shows the read date.
+    const readLine = before && !partial ? `<span class="phone-read">Checked ${esc(fmtShort(P.latestSnapshot))} ·</span>`
+      : `<span class="fn-read">${readLabel} ${esc(fmtDate(P.latestSnapshot))}.</span>`;
     const raidLine = RAID && before
-      ? ` <span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b><span class="sn-x">: ${before} of ${pagesForRole.length} lists are from before it</span>.</span>`
+      ? `<span class="raidnote"><b>Raid unlock ${esc(fmtShort(RAID.unlock))}</b> · ${before} of ${pagesForRole.length} lists pre-raid.</span>`
       : "";
     const dates = P.sources.flatMap(s => {
       const pages = s.pages.filter(p => all || p.role === state.role);
@@ -868,7 +878,7 @@ p.fine { margin-top: 18px; }
   $("howto-in").innerHTML =
     `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
     (plusBand ? `A plus marks a half step in the average. For example, S and A average to <b>A+</b>. A wider mix can give the same grade. ` : "") +
-    `Only outlets that rate the spec count, once each. The letter and rank use the unrounded mean. The score shown is a whole number kept inside its letter's range, and changes are worked out before rounding. Open a spec to see whether leaving out one list at a time changes its grade.</p>` +
+    `Only outlets that rate the spec count, once each. The letter, rank and changes use the unrounded mean. The score is the nearest whole number inside that letter's range. Open a spec to see its mean and whether leaving out one list at a time changes its grade.</p>` +
     `<p id="source-dates"></p><div id="group-dates"></div>` +
     `<p class="swatches">${P.bands.map(b => tierHtml(b.tier, "plate")).join("")}<span>the consensus letters, best to worst, coloured like item quality.</span></p>` +
     `<p><span class="flagc">⚑</span> marks a spec whose outlets are ${splitPhrase}; its notes line names the two lists furthest apart. ` +
@@ -879,7 +889,7 @@ p.fine { margin-top: 18px; }
         `That is ${RAID.before} of ${RAID.of} lists` +
         (RAID.unstated ? `; ${RAID.unstated} more ${RAID.unstated === 1 ? "does" : "do"} not say when ${RAID.unstated === 1 ? "its" : "their"} letters last changed, and a later page date does not settle it` : "") +
         `. The footer marks each one.</p>` +
-        `<p id="outdated-rule"><b>Exclude outdated lists</b> recalculates each role without the pre-raid lists. Lists that do not say when they changed stay in. A spec with no remaining ratings gets no grade or rank. History and shared links always use the published rankings.</p>`
+        `<p id="outdated-rule"><b>Exclude pre-raid lists</b> recalculates each role without the pre-raid lists. If the last letter change is unknown, the list stays in unless the whole page predates raid unlock. A spec with no remaining ratings gets no grade or rank. History and shared links always use the published rankings.</p>`
       : "") +
     (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
     `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>.</p>` +
@@ -1147,7 +1157,7 @@ p.fine { margin-top: 18px; }
     const change = label ? `<p data-grade-change><strong>${esc(label)}</strong> ${esc(moved.reason)}</p>` : "";
     const check = c ? `<strong>${esc(c.tier)} · ${esc(plural(c.count, "list"))}</strong> ${esc(c.check)}` :
       state.excludeOutdated ? "No grade with pre-raid lists excluded." : "No lists rate this spec.";
-    return `<div class="grade-context">${change}<p data-grade-check>${check}</p></div>`;
+    return `<div class="grade-context">${change}${c ? `<p data-score-note>${esc(c.scoreNote)}</p>` : ""}<p data-grade-check>${check}</p></div>`;
   };
   /* A row opens when its drawer would hold something. */
   const hasDrawer = r => !!(r.consensus || r.moved || r.notes.length || r.bugs.length || r.hotfixes.length || r.takes.length || r.logs.length);
@@ -1165,11 +1175,11 @@ p.fine { margin-top: 18px; }
       (r.notes.length ? `<span class="notemark">${plural(r.notes.length, "note")}</span>` : "") +
       (r.takes.length ? `<span class="notemark takemark">${plural(r.takes.length, "take")}</span>` : "");
     const cons = c
-      ? `<span class="conscell" role="cell" style="${tierVar(c.tier)}" title="${esc(`Mean ${c.mean.toFixed(1)} from ${plural(c.count, "outlet")}`)}"><span class="mtag">Cons</span>` +
+      ? `<span class="conscell" role="cell" style="${tierVar(c.tier)}" title="${esc(c.scoreNote)}"><span class="mtag">Cons</span>` +
         `<span class="ovbar" aria-hidden="true"><i style="width:${Number(c.score)}%"></i></span><span class="ovnum">${esc(c.score)}</span>` +
-        `${tierHtml(c.tier)}${mvHtml(r.moved?.consensus)}<span class="flag">${c.split ? `<span aria-hidden="true">⚑</span><span class="vh">outlets split</span>` : ""}</span></span>`
+        `${tierHtml(c.tier)}${mvHtml(r.moved?.consensus)}<span class="flag">${c.split ? `<span aria-hidden="true">⚑</span><span class="vh">outlets split</span>` : ""}</span>${singleSource(c)}</span>`
       : `<span class="conscell" role="cell"><span class="mtag">Cons</span><span></span><span></span>${tierHtml(null)}<span class="mv"></span><span class="flag"></span></span>`;
-    const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag">${esc(shortName(s))}</span>${sourceCell(r, s)}</span>`).join("");
+    const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag" aria-hidden="true">${esc(shortName(s))}</span><span class="vh">${esc(s.name)} </span>${sourceCell(r, s)}</span>`).join("");
     const parts = noteParts(r);
     const noteText = parts.map(p => p.title ?? p.text).join(" · ");
     const note = parts.map(p => `<span class="${esc(p.cls)}">${esc(p.text)}</span>`).join(`<span class="sep"> · </span>`);
@@ -1278,7 +1288,7 @@ p.fine { margin-top: 18px; }
         .filter(p => (state.role === "All" || p.role === state.role) && p.raid === "before")
         .map(p => `${s.name} ${p.role} (${earlyText(p)})`));
       scenario.innerHTML = `<b>What if</b> · ${dropped.length
-        ? `Excluded ${esc(listOf(dropped))}, from before the ${esc(fmtShort(RAID.unlock))} raid unlock. Other lists without change dates still count.`
+        ? `Excluded ${esc(listOf(dropped))} as pre-raid. Lists with unknown letter dates count unless the page predates raid unlock.`
         : "No list for this role is known to be pre-raid."} History and shared links show published grades.`;
     }
     for (const option of sortSel.options) {
@@ -1414,10 +1424,10 @@ p.fine { margin-top: 18px; }
     const box = button.closest(".copy-links");
     const status = box.querySelector("[role=status]"), field = box.querySelector("textarea");
     const summary = button.hasAttribute("data-discord");
-    const text = summary ? [...state.cmp.map(id => {
+    const text = summary ? [P.shareHeader, ...state.cmp.map(id => {
       const r = specById.get(id);
       const grade = r.consensus ? `${r.consensus.tier} (${r.consensus.score}/100)` : "unrated";
-      return `${fullName(r)} (${r.role}) — ${grade}`;
+      return `${fullName(r)} (${r.role}) — ${grade}` + (r.consensus?.singleSource ? ` · 1 source · ${r.consensus.singleSource}` : "");
     }), url].join("\n") : url;
     status.textContent = "";
     field.hidden = true;
@@ -1492,7 +1502,7 @@ p.fine { margin-top: 18px; }
       picks.map(r => `<th scope="col">${esc(r.spec)}<i style="color:${CLASS_TEXT[r.class] || "inherit"}">${esc(r.class)}${sharedName(r) ? " · " + esc(r.role) : ""}</i></th>`).join("") + `</tr></thead><tbody>` +
       row("Role", r => esc(r.role)) +
       row("Rank in role", r => r.rank == null ? "—" : `${esc(r.rank)} of ${roleCount(r.role)}`) +
-      row("Consensus", r => r.consensus ? `${tierHtml(r.consensus.tier, "plate")} ${esc(r.consensus.score)}` : tierHtml(null)) +
+      row("Consensus", r => r.consensus ? `${tierHtml(r.consensus.tier, "plate")} ${esc(r.consensus.score)}${singleSource(r.consensus)}` : tierHtml(null)) +
       (state.excludeOutdated ? row("Published", r => esc(gradeAndRank(specById.get(r.id)))) : "") +
       P.sources.map(s => row(s.name, r => sourceCell(r, s))).join("") +
       row("Spread", spreadCell) +

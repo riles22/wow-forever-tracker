@@ -307,9 +307,14 @@ test("sharing copies ordered picks and an optional Discord summary without any l
         await page.getByRole("button", { name: "Copy for Discord" }).click();
         const lines = picks.map(key => {
           const s = P.specs.find(x => x.id === key);
-          return `${s.spec} ${s.class} (${s.role}) — ${s.consensus ? s.consensus.tier + " (" + s.consensus.score + "/100)" : "unrated"}`;
+          return `${s.spec} ${s.class} (${s.role}) — ${s.consensus ? s.consensus.tier + " (" + s.consensus.score + "/100)" : "unrated"}` +
+            (s.consensus?.singleSource ? ` · 1 source · ${s.consensus.singleSource}` : "");
         });
-        assert.equal(await page.evaluate(() => window.copied.at(-1)), [...lines, expected].join("\n"));
+        const date = new Date(P.latestSnapshot).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+        const checked = P.readCoverage.missing.length ? `${P.readCoverage.current} of ${P.readCoverage.total} lists read` : "Checked";
+        const header = `WoW: Forever PvE · Patch ${P.patch.label} · Published grades · ${checked} ${date}`;
+        assert.ok((await page.locator('meta[property="og:description"]').getAttribute("content")).startsWith(header));
+        assert.equal(await page.evaluate(() => window.copied.at(-1)), [header, ...lines, expected].join("\n"));
       }
       await page.keyboard.press("Escape");
     }
@@ -743,13 +748,15 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
 
 test("raid unlock: the line above the tables names the day and the count, How to read it links Blizzard, and the footer tags each earlier list", { skip }, using({ path: "raid" }, async ({ page, problems }) => {
   const note = await page.locator("#freshnote").innerText();
-  assert.match(note, new RegExp(`Raid unlock Dec 9: ${RAID.raids.before} of ${RAID.raids.of} lists are from before it\\.`));
+  assert.ok(note.includes(`Raid unlock Dec 9 · ${RAID.raids.before} of ${RAID.raids.of} lists pre-raid.`));
+  assert.ok(!await page.locator("#publisher-key").isVisible());
   assert.ok(!note.includes("Lists last read"), "the raid note takes the read date's place here");
   assert.match(await page.locator("#toolstatus").innerText(), /lists read /, "the status line still gives the read date");
   await page.click(".howto > summary");
   const how = page.locator("#howto-in");
   assert.deepEqual(await how.locator(`a[href="${RAID_ON.url}"]`).evaluateAll(as => as.map(a => [a.textContent, a.rel])), [[RAID_ON.name, "noopener noreferrer"]]);
   const howText = await how.innerText();
+  assert.match(howText, /unless the whole page predates raid unlock/);
   assert.ok(howText.includes(`${RAID.raids.before} of ${RAID.raids.of} lists`) && howText.includes("1 more does not say"), "the count, and the list that does not say");
   /* One tag per list whose letters last changed before the unlock: not the list changed
      that day, and not the one that does not say. */
@@ -760,10 +767,14 @@ test("raid unlock: the line above the tables names the day and the count, How to
   assert.deepEqual(problems, []);
 }));
 
-test("raid unlock on a phone: the day stays above the tables, the count is one tap away, and nothing runs off the side", { skip }, using({ path: "raid", viewport: PHONE, touch: true }, async ({ page }) => {
+test("on a phone the read date, raid unlock, pre-raid count and publisher key are visible above the grid", { skip }, using({ path: "raid", viewport: PHONE, touch: true }, async ({ page }) => {
   const note = await page.locator("#freshnote").innerText();
-  assert.match(note, /Raid unlock Dec 9\.$/);
-  assert.ok(!note.includes(" lists last reported changes before it"), "the count folds away on a phone");
+  const day = new Date(RAID.latestSnapshot).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  assert.ok(note.includes(day) && note.includes(`Raid unlock Dec 9 · ${RAID.raids.before} of ${RAID.raids.of} lists pre-raid.`), note);
+  const key = page.locator("#publisher-key");
+  assert.ok(await key.isVisible());
+  const tags = await page.locator(".row").first().locator(".tcol .mtag").allTextContents();
+  assert.deepEqual(await key.locator("span").allTextContents(), RAID.sources.map((s, i) => tags[i] + " " + s.name));
   for (const role of RAID.roles) {
     const line = page.locator(`#h-${role} + .role-dates`);
     const text = await line.innerText();
@@ -780,10 +791,12 @@ test("raid unlock on a phone: the day stays above the tables, the count is one t
   assert.ok((await page.locator("#howto-in").innerText()).includes(`${RAID.raids.before} of ${RAID.raids.of} lists`));
 }));
 
-test("the outdated list switch recalculates grades, ranks and comparisons but copies the published grades", { skip },
+test("the pre-raid list switch recalculates grades, ranks and comparisons but copies the published grades", { skip },
   using({ path: "raid", hash: "#tank", viewport: PHONE, touch: true }, async ({ page, problems }) => {
     await fakeClipboard(page);
-    const toggle = page.getByRole("checkbox", { name: "Exclude outdated lists" });
+    const toggle = page.getByRole("checkbox", { name: "Exclude pre-raid lists" });
+    const tankPages = RAID.sources.flatMap(s => s.pages.filter(p => p.role === "Tank"));
+    assert.ok((await page.locator("#freshnote").innerText()).includes(`${tankPages.filter(p => p.raid === "before").length} of ${tankPages.length} lists pre-raid`));
     const rows = page.locator("section:not([hidden]) .row");
     const tank = RAID.specs.find(s => s.role === "Tank");
     const healer = RAID.specs.find(s => s.role === "Healer");
@@ -802,6 +815,8 @@ test("the outdated list switch recalculates grades, ranks and comparisons but co
     assert.ok((await page.locator("#scenario").innerText()).includes(excluded.name + " Tank (Dec 1)"));
     assert.equal(await tankRow.locator(".conscell .ovnum").textContent(), String(expected.consensus.score));
     assert.equal(await tankRow.locator(".conscell .tier").textContent(), expected.consensus.tier);
+    const sole = tankRow.locator(".conscell .single-source");
+    assert.equal(await sole.textContent(), "1 source · Wowhead");
     assert.equal(Number(await tankRow.locator(".rank").textContent()), expected.rank);
     assert.ok((await tankRow.locator(".published").innerText()).includes(original + "/100"));
     assert.equal(await rows.locator(".mv:not(:empty), .nsplit").count(), 0);
@@ -809,25 +824,34 @@ test("the outdated list switch recalculates grades, ranks and comparisons but co
     await button.press("Enter");
     const drawer = page.locator(`#d-${tank.id}`);
     assert.ok((await drawer.locator("[data-grade-check]").innerText()).includes(expected.consensus.check));
+    assert.equal(await drawer.locator("[data-score-note]").innerText(), expected.consensus.scoreNote);
     assert.equal(await drawer.locator("[data-grade-change]").count(), 0);
     await button.press("Enter");
     for (const width of [320, 375, 760, 860, 1024, 1440]) {
       await page.setViewportSize({ width, height: 812 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.ok(await tankRow.locator(".published").isVisible());
+      assert.ok(await sole.isVisible());
+      if (width === 375) {
+        const tops = await tankRow.locator(".conscell .ovnum, .tcol").evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().top));
+        assert.ok(Math.max(...tops) - Math.min(...tops) < 6, "the source label leaves all four outlets on the grade line");
+      }
     }
     await page.click('[data-role="Healer"]');
     assert.equal(await rows.locator(".conscell .tier.none").count(), await rows.count());
+    assert.equal(await rows.locator(".single-source").count(), 0);
     assert.deepEqual(await rows.locator(".rank").allTextContents(), Array(await rows.count()).fill(""));
     await page.locator(`[data-cmp="${healer.id}"]`).press("Enter");
     await page.locator("#cmpgo").press("Enter");
     const comparison = page.locator(".cmp-table");
     assert.match(await comparison.innerText(), /Excluded/);
+    assert.equal(await comparison.locator(".single-source").innerText(), "1 source · Wowhead");
     assert.equal(await comparison.locator("tr:has-text('Rank in role') td").last().textContent(), "—");
     assert.ok((await comparison.locator("tr:has-text('Consensus') td").first().innerText()).includes(String(expected.consensus.score)));
     assert.ok((await comparison.locator("tr:has-text('Published') td").first().innerText()).includes(original + "/100"));
     await page.getByRole("button", { name: "Copy for Discord" }).click();
     assert.ok((await page.evaluate(() => window.copied.at(-1))).includes(original + "/100"));
+    assert.match(await page.evaluate(() => window.copied.at(-1)), /Published grades/);
     await page.keyboard.press("Escape");
     await page.click('[data-role="Tank"]');
     await toggle.press("Space");
@@ -1260,6 +1284,7 @@ test("partial refreshes disclose how many lists were read even on a phone", { sk
   using({ path: "partial", viewport: PHONE, touch: true }, async ({ page }) => {
     const count = (await page.locator("#freshnote").innerText());
     assert.match(count, /\d+ of \d+ lists read/);
+    assert.match(await page.locator('meta[property="og:description"]').getAttribute("content"), /Published grades · \d+ of \d+ lists read/);
     assert.doesNotMatch(count, /Lists last read/);
     assert.match(await page.locator("#howto-in").textContent(), /unrounded mean/);
   }));

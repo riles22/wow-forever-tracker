@@ -53,6 +53,10 @@
   that will not download does not hold a morning, because the next run picks it up. A pull request left
   for Riley is never merged by a later run, so a hold cannot lapse overnight. GitHub's own auto-merge
   stays off: it looks at the jobs only, never at what the data says.
+- **2026-12-19** The filter now says “Exclude pre-raid lists” because the raid unlock determines
+  which lists it removes. A filtered grade can come from just one source, so the grid names that
+  outlet. Phones show the check date and pre-raid count together. Shared summaries and previews
+  identify the published snapshot even when copied from a filtered view. Scoring is unchanged.
 
 ---
 

@@ -195,9 +195,9 @@ The browser tests pin most of this. Read the record before you restyle anything 
 - Anything a `title` explains also has visible text. Under `pointer: coarse` main controls are 40px.
   Motion follows the OS setting.
 - A row opens when its drawer has something to show. Search matches class, spec, role, aliases and
-  nicknames. Search, sort, stars and the outdated-list filter stay local to the view.
+  nicknames. Search, sort, stars and the pre-raid filter stay local to the view.
 - Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
-- **Exclude outdated lists** re-ranks a role without its pre-raid lists. It is a view: history,
+- **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
   shared links and the default page keep the published grades.
 - **Page start.** The static table stays hidden until the script has drawn the grid or failed. Hold
   the mount, not the table, or the page shifts.
