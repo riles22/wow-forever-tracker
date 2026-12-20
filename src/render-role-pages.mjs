@@ -72,9 +72,9 @@ function roleHistory(role, rows, payload) {
     const high = Math.max(0, ...scores), low = Math.min(0, ...scores);
     const leaders = differences.filter(d => d.delta === high || d.delta === low).sort((a, b) => b.delta - a.delta);
     const items = leaders.map(({ label, name, a, b, delta }) =>
-      `<li><a href="../${esc(name)}#history">${esc(label)}</a><b>${esc(a.score)} → ${esc(b.score)} (${delta > 0 ? "+" : "−"}${esc(Number(Math.abs(delta).toFixed(1)))})</b><span>${historyReason(b, read, payload)}</span></li>`);
+      `<li><a href="../${esc(name)}#history">${esc(label)}</a><b>${esc(a.score)} → ${esc(b.score)} (average ${delta > 0 ? "+" : "−"}${esc(Number(Math.abs(delta).toFixed(1)))})</b><span>${historyReason(b, read, payload)}</span></li>`);
     return `${title}
-<p class="note">Largest rises and falls between ${esc(dayText(prior.date))} and ${esc(dayText(read.date))}, the latest checks with a score change. Changes are worked out before scores are rounded.${read.added.length ? " A new list can shift the average even if other outlets keep their grades." : ""}</p>
+<p class="note">Largest rises and falls between ${esc(dayText(prior.date))} and ${esc(dayText(read.date))}, the latest checks with a score change. Point changes use unrounded averages. Scores are shown as whole numbers.${read.added.length ? " A new list can shift the average even if other outlets keep their grades." : ""}</p>
 <ul class="readings">${items.join("\n")}</ul>`;
   }
   return `${title}<p class="note">${paired ? "No score changes among paired checks" : "No paired scores"} from ${esc(dayText(dates[0].date))} to ${esc(dayText(dates.at(-1).date))}.</p>`;

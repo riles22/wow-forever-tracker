@@ -57,6 +57,10 @@
   which lists it removes. A filtered grade can come from just one source, so the grid names that
   outlet. Phones show the check date and pre-raid count together. Shared summaries and previews
   identify the published snapshot even when copied from a filtered view. Scoring is unchanged.
+- **2026-12-20** Compare asks which pick to replace at three because adding a fourth silently
+  removed the oldest pick. The tracker uses the static pages' Retail destinations and links
+  straight to outlet grades. History dates and average changes distinguish the full span from
+  a single update and explain why the point change can differ from the two displayed scores.
 
 ---
 

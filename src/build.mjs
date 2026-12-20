@@ -17,7 +17,7 @@ import { hotfixFeed } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
 import { archonBuildUrl } from "./archon.mjs";
 import { specPagePlan, SPEC_PAGE_DIR } from "./spec-page-plan.mjs";
-import { esc, dayText, specPageLinksHtml, renderSpecPages } from "./render-spec-page.mjs";
+import { esc, dayText, retailPath, specPageLinksHtml, renderSpecPages } from "./render-spec-page.mjs";
 import { renderRolePages, roleLinks, rolePath, ROLE_DIR } from "./render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
@@ -271,7 +271,10 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     group.forEach((r, i) => { withoutPreRaid[r.id] = filtered[i]; });
   }
   // Use the page plan so Feral DPS and Tank always have separate public links.
-  for (const { spec, name } of specPagePlan({ specs: rows })) spec.sharePath = name;
+  for (const { spec, name, slug } of specPagePlan({ specs: rows })) {
+    spec.sharePath = name;
+    spec.retailPath = retailPath(slug, spec.role);
+  }
   // A successful partial refresh must never re-date another outlet or role.
   const lists = tierSources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role, snapshot: p.snapshot })));
   const latestSnapshot = lists.map(p => p.snapshot).filter(Boolean).sort().at(-1) ?? null;
