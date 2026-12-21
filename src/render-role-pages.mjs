@@ -86,7 +86,8 @@ function rankingRow({ spec, name, label }, sources, pair) {
   const grade = spec.consensus;
   return `<tr data-spec="${esc(spec.id)}"><td>${spec.rank ?? "—"}</td>` +
     `<th scope="row"><div class="rank-spec"><span><a href="../${esc(name)}">${esc(label)}</a>${grade?.split ? "<small>Lists disagree by two or more tiers</small>" : ""}</span>${pair}</div></th>` +
-    `<td>${letterChip(grade?.tier, spec.id)}${grade ? `<small>${grade.score}/100</small>` : ""}` +
+    `<td>${letterChip(grade?.tier, spec.id)}${grade ? `<small>${grade.score}/100</small>` +
+      `<a class="why" href="../${esc(name)}#grade" aria-label="Why? ${esc(label)} · ${esc(grade.tier)}">Why?</a>` : ""}` +
     `${grade?.singleSource ? `<small>1 source · ${esc(grade.singleSource)}</small>` : ""}</td><td>${votes}</td></tr>`;
 }
 

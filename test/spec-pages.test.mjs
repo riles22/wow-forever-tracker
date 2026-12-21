@@ -501,6 +501,26 @@ test("spec pages: hotfix review states, omitted older notes, pre-raid context an
   assert.doesNotMatch(render(), /(?:id="|href="#)(?:updates|history)"/);
 });
 
+test("grade explanations group the votes, distinguish observed changes and omit unrated specs", () => {
+  const p = structuredClone(P), entry = specPagePlan(p).find(x => x.spec.role === "DPS");
+  const { spec } = entry;
+  const render = () => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL })
+    .match(/<p class="note" id="grade">([^]*?)<\/p>/)?.[1];
+  const [a, b, c, omitted] = p.sources;
+  a.name = "A & B";
+  spec.ratings = { [a.id]: "A", [b.id]: "A", [c.id]: "B", [omitted.id]: null };
+  spec.consensus = { tier: "A", score: 67, count: 3, check: "Test <vote>" };
+  const read = (date, changes) => ({ date, added: [], rows: { [spec.id]: { tier: "A", changes } } });
+  p.trends.DPS = [read("2026-12-10"), read("2026-12-11")];
+  assert.ok(render().includes(`A &amp; B and ${esc(b.name)} rate it A. ${esc(c.name)} rates it B.`));
+  assert.ok(!render().includes(esc(omitted.name)));
+  assert.match(render(), /Test &lt;vote&gt;.*held at A over the last 2 checks/);
+  p.trends.DPS[0].rows[spec.id].changes = { [a.id]: ["B", "A"] };
+  assert.match(render(), /Latest change observed <time datetime="2026-12-10".*A &amp; B B → A/);
+  spec.consensus = null;
+  assert.equal(render(), undefined);
+});
+
 test("spec pages: at most five checks per role, newest first, keeping ranks, scores and the outlet evidence", () => {
   const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
   for (const { spec, name } of specPagePlan(P)) {

@@ -258,6 +258,46 @@ test("a star survives a reload, and Starred shows only starred specs", { skip },
   assert.equal(await page.locator("section.role:not([hidden]) .row").count(), P.specs.length);
 }));
 
+test("compare opens next to a pick and leaves the last links clear of the tray", { skip },
+  using({ viewport: PHONE, touch: true }, async ({ page, problems }) => {
+    const buttons = page.locator(".cmpbtn");
+    await buttons.first().press("Enter");
+    assert.equal(await page.locator(".cmp-jump").count(), 1);
+    await buttons.nth(1).press("Enter");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(".cmp-jump:focus").innerText(), "Open comparison");
+    await page.keyboard.press("Enter");
+    assert.ok(await page.locator(".cmp-table").isVisible());
+    await page.keyboard.press("Escape");
+    assert.ok(await buttons.nth(1).evaluate(el => el.matches(":focus")));
+    await page.locator(".specpages summary").press("Enter");
+    for (const viewport of [PHONE, { width: 812, height: 375 }]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const last = page.locator(".specnav a").last();
+      await last.focus();
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      assert.ok(await last.evaluate(a => a.getBoundingClientRect().bottom + 4 <=
+        document.querySelector("#cmptray").getBoundingClientRect().top), `last spec link at ${viewport.width}`);
+    }
+    await page.locator("#cmpclear").press("Enter");
+    assert.equal(await page.locator(".cmp-jump").count(), 0);
+    assert.deepEqual(problems, []);
+  }));
+
+test("filters retain a visible state in forced colors and switches respect reduced motion", { skip },
+  using({}, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await page.locator(".switch").first().evaluate(s => getComputedStyle(s, "::after").transitionDuration), "0s");
+    if (engine !== "chromium") return; // Forced-colors emulation needs Chromium.
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.locator('[data-role="Tank"]').click();
+    const line = el => getComputedStyle(el).textDecorationLine;
+    assert.equal(await page.locator('#roles [aria-pressed="true"]').evaluate(line), "underline");
+    assert.equal(await page.locator('#roles [aria-pressed="false"]').first().evaluate(line), "none");
+    assert.ok(await page.locator("#staronly").evaluate(el => getComputedStyle(el).opacity === "1" && el.offsetWidth >= 20));
+  }));
+
 test("a fourth pick requires a choice, allows cancellation and returns keyboard focus", { skip }, using({}, async ({ page }) => {
   const ids = P.specs.slice(0, 4).map(s => s.id);
   for (const id of ids) await page.click(`button[data-cmp="${id}"]`);
@@ -663,6 +703,12 @@ test("the hotfix strip: folded, names the newest day, and opens to every day and
   assert.ok(hrefs.length > HF.days.length - 1 && hrefs.every(h => h.startsWith(HF.url)), "every link goes to Blizzard's thread");
   const summarised = HF.days.flatMap(d => d.scopes).filter(s => s.summary).length;
   assert.equal(await box.locator(".hf-scopes .hfdir:not(.none)").count(), summarised, "a label only where a summary was written");
+  for (const width of [760, 860, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.ok(await box.locator(".hf-scopes .hfdir").evaluateAll(labels => labels.every(el =>
+      el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= el.nextElementSibling.getBoundingClientRect().left)),
+      `hotfix directions cannot cover the summary at ${width}`);
+  }
 }));
 
 test("creator takes: a count in the row, a cited list in the drawer, the creators in the footer, and nothing when none is on file", { skip }, async () => {
@@ -1124,7 +1170,10 @@ test("page start: with scripts on, the grid's mount and the list are held until 
     assert.equal(await held.page.locator("#tables .sgrid").count(), 1);
     assert.equal(await shownAt(held.page, "#tables"), "hidden", "held: the table is laid out but not shown");
     assert.equal(await shownAt(held.page, ".specnav"), "hidden");
-    assert.equal(await shownAt(held.page, ".pitchline"), "visible", "nothing else is held");
+    assert.equal(await shownAt(held.page, ".pitchline"), "visible", "the rankings link stays visible");
+    const barHeight = p => p.locator(".controls").evaluate(el => el.getBoundingClientRect().height);
+    assert.ok(await barHeight(held.page) >= 61, "desktop reserves the filter row");
+    assert.equal(await barHeight(broken.page), 0, "a failed start removes the empty space");
     assert.ok((await held.page.locator("#tables").boundingBox()).height > 300, "the mount keeps its height while held");
     /* /broken: the script starts and throws on its first read. The error lifts the hold. */
     assert.ok(broken.problems.length > 0, "the script failed");

@@ -51,13 +51,15 @@
   --body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tray-h, 0px) + 24px); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tray-h, 0px) + 24px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 860px) { html { scroll-padding-top: 62px; } }
 /* No dead buttons or empty filters when the static table is the only view. */
-html:not(.interactive) :is(.controls, #search, #cmpopen, #helpbtn, #trends, .howto, .patchchip, .strips) { display: none; }
+html:not(.interactive) .controls,
+html:not(.interactive) :is(#search, #cmpopen, #helpbtn, #trends, .howto, .patchchip, .strips) { display: none; }
 #tables:focus-visible { outline-offset: 2px; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
+  padding-bottom: calc(var(--tray-h, 0px) + env(safe-area-inset-bottom, 0px));
   font-family: var(--body); font-size: 15px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
 }
@@ -137,7 +139,7 @@ button { font-family: inherit; }
 .controls { border-bottom: 1px solid var(--edge); padding: 10px 0; }
 .controls-row { max-width: 1120px; margin: 0 auto; padding: 0 20px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .seg { display: inline-flex; background: var(--bg-2); border: 1px solid var(--edge); border-radius: 9px; padding: 3px; gap: 2px; }
-.seg button { font-size: 13px; font-weight: 600; color: var(--ink-dim); background: transparent; border: 0; border-radius: 6px; padding: 6px 13px; cursor: pointer; }
+.seg button { font-size: 13px; line-height: 1.25; font-weight: 600; color: var(--ink-dim); background: transparent; border: 0; border-radius: 6px; padding: 6px 13px; cursor: pointer; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); margin-right: -6px; }
@@ -150,6 +152,11 @@ button { font-family: inherit; }
 .toggle input:checked + .switch { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .toggle input:checked + .switch::after { transform: translateX(16px); background: #fff; }
 .toggle input:focus-visible + .switch { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .seg button[aria-pressed="true"] { text-decoration: underline 2px; text-underline-offset: 3px; }
+  .toggle input { position: static; opacity: 1; width: 20px; height: 20px; margin: 0; }
+  .switch { display: none; }
+}
 .toggle:has(:checked), .published, .excluded, #scenario b { color: var(--accent-2); }
 .excluded { font: 11px var(--mono); }
 @media (min-width: 760px) {
@@ -257,7 +264,7 @@ button { font-family: inherit; }
 .hf-day h3 a { font-family: var(--mono); font-size: 11px; font-weight: 400; display: inline-block; padding: 4px 0; }
 .hf-day > p { margin: 0 0 5px; color: var(--ink-dim); max-width: 96ch; }
 .hf-scopes { list-style: none; margin: 0; padding: 0; }
-.hf-scopes li { display: grid; grid-template-columns: 172px 58px minmax(0, 1fr); gap: 2px 10px; padding: 2px 0; align-items: baseline; color: var(--ink-dim); }
+.hf-scopes li { display: grid; grid-template-columns: 172px minmax(13ch, max-content) minmax(0, 1fr); gap: 2px 10px; padding: 2px 0; align-items: baseline; color: var(--ink-dim); }
 .hf-who { color: var(--ink); font-weight: 600; }
 .hf-who i { font-style: normal; font-weight: 400; color: var(--ink-faint); font-size: 11.5px; }
 @media (max-width: 759px) {
@@ -316,7 +323,8 @@ section.role > h2 .ranking-link { margin-left: auto; font: 12px var(--body); tex
 .rank { font-size: 11px; font-weight: 700; color: var(--ink-faint); }
 .starbtn { background: none; border: 0; cursor: pointer; font-size: 14px; color: var(--ink-faint); padding: 0; min-width: 24px; min-height: 24px; line-height: 1; flex: none; }
 .starbtn:hover, .starbtn.on { color: var(--accent); }
-.speccell { display: flex; align-items: center; gap: 7px; min-width: 0; }
+/* Keep long names and both counters on the same line as the web fonts arrive. */
+.speccell { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .cbar { width: 4px; height: 20px; border-radius: 3px; flex: none; }
 .spec-txt { font-family: var(--body); font-weight: 600; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
 a.spec-txt { text-decoration-color: var(--ink-faint); }
@@ -346,7 +354,9 @@ span.bugbadge { cursor: default; min-height: 0; }
 .notecell { font-size: 11px; color: var(--ink-faint); min-width: 0; overflow-wrap: anywhere; }
 .notecell .sep { color: var(--edge-2); }
 .nsplit { color: var(--v-mix); }
-.actcell { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.actcell { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.cmp-jump { position: absolute; right: 8px; z-index: 1; }
+.cmp-jump:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 .cmpbtn, .chevbtn { background: none; border: 1px solid transparent; color: var(--ink-faint); cursor: pointer; min-width: 26px; min-height: 26px; border-radius: 6px; font-size: 13px; line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .cmpbtn:hover, .chevbtn:hover { color: var(--ink); border-color: var(--edge-2); }
 .cmpbtn.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
@@ -393,6 +403,11 @@ span.bugbadge { cursor: default; min-height: 0; }
    failed start shows the table. */
 @media (scripting: enabled) {
   html:not(.booted) #tables, html:not(.booted) .specnav { visibility: hidden; }
+}
+/* Reserve the single-row filter bar before its controls are populated. */
+@media (scripting: enabled) and (min-width: 1020px) {
+  html:not(.booted) .controls { display: block; visibility: hidden; }
+  .controls-row { min-height: 40px; }
 }
 
 /* ---------- a row's drawer: what its class Discord says ---------- */
@@ -651,7 +666,7 @@ p.fine { margin-top: 18px; }
   .cmp-item button, .cmp-clear { min-width: 40px; min-height: 40px; }
   .sortsel { min-height: 40px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -669,7 +684,7 @@ p.fine { margin-top: 18px; }
     </div>
   </div>
 </header>
-<div class="controls">
+<div class="controls" role="region" aria-label="Ranking filters and display">
   <div class="controls-row">
     <div class="seg" role="group" aria-label="Show role" id="roles"></div>
     <div class="seg" role="group" aria-label="Group rankings" id="groupseg">
@@ -686,7 +701,8 @@ p.fine { margin-top: 18px; }
     <span class="toolstatus" id="toolstatus" role="status" aria-live="polite"></span>
   </div>
 </div>
-<main class="wrap" id="main">
+<div class="wrap">
+<main id="main">
   <div class="pitch">
     <p class="pitchline"><a href="#tables"><b>PvE rankings ↓</b></a></p>
     <details id="trends" hidden><summary>Trends</summary></details>
@@ -702,9 +718,10 @@ p.fine { margin-top: 18px; }
   <!-- Until the script draws the grid, this holds the build's plain table of every spec. -->
   <div id="tables">__STATIC_GRID__</div>
   <nav class="rolelinks" aria-label="PvE tier lists by role">__ROLE_LINKS__</nav>
+</main>
   <footer id="sources" role="contentinfo"></footer>
   <nav class="specnav" aria-label="Spec pages">__SPEC_PAGE_LINKS__</nav>
-</main>
+</div>
 <div class="cmp-tray" id="cmptray" role="region" aria-label="Specs picked to compare"></div>
 <div class="vh" id="cmpstatus" role="status" aria-atomic="true"></div>
 <div class="ov" id="ov"><div class="ov-panel" role="dialog" aria-modal="true" aria-labelledby="ov-title"><div class="ov-top"><h2 id="ov-title"></h2><button type="button" class="ov-close" id="ov-close">Close</button></div><div id="ov-body"></div></div></div>
@@ -1225,6 +1242,7 @@ p.fine { margin-top: 18px; }
       `<span class="metaline" role="none">${cons}${srcCells}</span>` +
       `<span class="notecell" role="cell"${noteText ? ` title="${esc(noteText)}"` : ""}>${note}</span>` +
       `<span class="actcell" role="cell"><button type="button" class="cmpbtn${pinned ? " on" : ""}" data-cmp="${id}" aria-pressed="${pinned}" aria-label="${pinned ? `Remove ${name} from compare` : `Add ${name} to compare`}">${pinned ? "✓" : "＋"}</button>` +
+      (pinned ? `<button type="button" class="toolbtn cmp-jump" aria-haspopup="dialog">Open comparison</button>` : "") +
       (hasDetail
         ? `<button type="button" class="chevbtn" data-open="${id}" aria-expanded="${isOpen}"${isOpen ? ` aria-controls="d-${id}"` : ""} aria-label="Details for ${name}">▸</button>`
         : `<span class="chevbtn ghost" aria-hidden="true"></span>`) +
@@ -1404,6 +1422,8 @@ p.fine { margin-top: 18px; }
       saveStars(); render();
       const stars = visibleStars();
       (stars[index] ?? stars.at(-1) ?? $("clearfilters"))?.focus();
+    } else if ((b = hit(".cmp-jump"))) {
+      openOverlay("Compare", compareHtml(), b.previousElementSibling);
     } else if ((b = hit("button[data-cmp]"))) {
       const id = b.dataset.cmp;
       if (state.cmp.length === CMP_MAX && !state.cmp.includes(id)) {
