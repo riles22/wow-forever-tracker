@@ -40,6 +40,7 @@ test("role pages: every ranked spec links to its own role's page and shows the t
       const { cells } = rendered.find(r => r.id === spec.id);
       assert.ok(cells.startsWith(`<td>${spec.rank ?? "—"}</td>`), spec.id);
       assert.ok(cells.includes(`href="../${file}">${esc(label)}</a>`), spec.id);
+      assert.equal(cells.includes(`href="../${file}#grade"`), !!spec.consensus);
       if (spec.consensus) {
         assert.ok(cells.includes(`data-letter="${spec.id}">${spec.consensus.tier}</span>`), spec.id);
         assert.ok(cells.includes(`<small>${spec.consensus.score}/100</small>`), spec.id);
@@ -111,6 +112,7 @@ test("role pages: ties share first place, the next rank skips to third, missing 
   for (const s of dps.slice(0, 2)) assert.ok(intro.includes(s.spec + " " + s.class));
   assert.match(ranking[0].cells, /100\/100/);
   assert.match(ranking[3].cells, /not rated/);
+  assert.doesNotMatch(ranking[3].cells, /#grade/);
   assert.doesNotMatch(ranking[3].cells, /\/100/);
   assert.match(pages(p).find(pg => pg.name === "roles/tank.html").html, /No grades are available yet/);
 });

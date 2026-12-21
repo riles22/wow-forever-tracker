@@ -202,6 +202,31 @@ export function historyReason(point, read, payload) {
 
 export const recentChecks = (payload, role) => payload.trends?.[role]?.slice(-5) ?? [];
 
+// Explain the published result from the same counted votes as the tracker.
+// Date changes by the check that observed them, never an inferred patch date.
+function gradeSummary({ spec, label }, payload) {
+  const grade = spec.consensus;
+  if (!grade) return "";
+  const groups = new Map();
+  for (const { source } of listsFor(spec, payload)) {
+    const tier = spec.ratings?.[source.id];
+    if (tier == null) continue;
+    if (!groups.has(tier)) groups.set(tier, []);
+    groups.get(tier).push(esc(source.name));
+  }
+  const votes = [...groups].map(([tier, outlets]) =>
+    `${joinWords(outlets)} ${outlets.length === 1 ? "rates" : "rate"} it ${esc(tier)}.`);
+  if (grade.count > 1 && grade.check) votes.push(esc(grade.check));
+  const checks = recentChecks(payload, spec.role);
+  const changed = checks.findLast(read => read.rows[spec.id]?.changes);
+  if (changed) {
+    votes.push(`Latest change observed ${time(changed.date)} · ${historyReason(changed.rows[spec.id], changed, payload)}.`);
+  } else if (checks.length > 1 && checks.every(read => read.rows[spec.id]?.tier === grade.tier)) {
+    votes.push(`The consensus held at ${esc(grade.tier)} over the last ${checks.length} checks.`);
+  }
+  return `<p class="note" id="grade"><b>Why ${esc(label)} is ${esc(grade.tier)}</b> ${votes.join(" ")}</p>`;
+}
+
 function historySection(spec, payload) {
   const checks = recentChecks(payload, spec.role);
   if (checks.length < 2) return "";
@@ -367,6 +392,7 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
          (spec.rank != null ? `, ranked ${esc(spec.rank)} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
        : `not rated by any tier list yet`) +
     `.${listCheckDates(spec, payload)}</p>
+${gradeSummary(entry, payload)}
 <p class="cta"><a class="open" href="${esc(meta.trackerHref)}">Open ${esc(meta.name)} in the tracker</a>` +
     `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>` +
     (pair ? `<p class="cta">${pair}<span>Closest consensus score among ${esc(roleGroup(spec.role))}.</span></p>` : "");
