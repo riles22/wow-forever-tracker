@@ -77,6 +77,54 @@
   ],
   "takes": [
     {
+      "id": "gga-mage-arcane-2026-12-21",
+      "creator": "good-game-azeroth",
+      "spec": "mage-arcane-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=75s",
+      "text": "Their raid pick for Mage is Arcane with a Fire sub-spec. It sims about 6% behind Deep Fire in full raid gear, but in the first ten days of raid logs it is ninth of 20 DPS specs, ahead of Fire on every boss and the top spec of all on five targets. They add that every Mage spec sims below the median DPS spec."
+    },
+    {
+      "id": "gga-mage-fire-2026-12-21",
+      "creator": "good-game-azeroth",
+      "spec": "mage-fire-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=29s",
+      "text": "Deep Fire is the best Mage spec in their full raid gear sims, about 6% ahead of Arcane, yet only seventeenth of 20 DPS specs in the first ten days of raid logs and behind Arcane on every boss. They see it as the higher ceiling with crit-heavy gear on long, clean fights, and note Mage has had no damage buff since launch."
+    },
+    {
+      "id": "gga-mage-frost-2026-12-21",
+      "creator": "good-game-azeroth",
+      "spec": "mage-frost-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=89s",
+      "text": "They say to skip Frost for raiding: it is the lowest Mage spec in their full raid gear sims and the last of all 20 DPS specs in the first ten days of raid logs."
+    },
+    {
+      "id": "pgw-hunter-marksmanship-2026-12-21",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-marksmanship-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=F_lDxTU035I&t=804s",
+      "text": "Marksmanship scores 19 of 20 in their Dec 20 sim tier list, up four points from their Dec 18 list and into S tier: rated S in all four of their one- and three-target, two- and five-minute fights. Sims plus their own forecast letter, not raid logs."
+    },
+    {
+      "id": "pgw-warlock-demonology-2026-12-21",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-demonology-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=F_lDxTU035I&t=511s",
+      "text": "Demonology scores 17 in their Dec 20 sim tier list, up two from their Dec 18 list and one point short of S, level with Affliction: S in both five-minute fights but lower in the two-minute ones. Sims plus their own forecast letter, not raid logs."
+    },
+    {
+      "id": "pgw-mage-arcane-2026-12-21",
+      "creator": "perfect-gaming-weather",
+      "spec": "mage-arcane-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=F_lDxTU035I&t=337s",
+      "text": "Arcane scores 15 in their Dec 20 sim tier list, up one from their Dec 18 list, whose sim now includes the Dec 17 Arcane Wrath change. That ties Fire, three short of S: A on both boss fights, B on three targets, where Arcane Explosion does most of its damage. Sims plus their own forecast letter, not raid logs."
+    },
+    {
       "id": "gga-warrior-arms-2026-12-20",
       "creator": "good-game-azeroth",
       "spec": "warrior-arms-dps",
@@ -511,7 +559,8 @@
       "spec": "hunter-marksmanship-dps",
       "date": "2026-12-11",
       "url": "https://www.youtube.com/watch?v=bTauJbayNVk&t=943s",
-      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs, put Marksmanship builds at about 890 to 975 DPS on a single boss, level with Beast Mastery and below Survival in melee or weaving. The Lone Wolf builds and those with three points in Efficiency last a five-minute fight on mana."
+      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs, put Marksmanship builds at about 890 to 975 DPS on a single boss, level with Beast Mastery and below Survival in melee or weaving. The Lone Wolf builds and those with three points in Efficiency last a five-minute fight on mana.",
+      "supersededBy": "pgw-hunter-marksmanship-2026-12-21"
     },
     {
       "id": "pgw-mage-arcane-2026-12-10",
@@ -519,7 +568,8 @@
       "spec": "mage-arcane-dps",
       "date": "2026-12-10",
       "url": "https://www.youtube.com/watch?v=-8YdMMzZWHo&t=561s",
-      "text": "Their Dec 9 mage build sims: Arcane with 16 points in Fire does about 945 DPS on a short boss fight, the most of any mage build, but Arcane Blast's rising mana cost drops it to about 855 over five minutes, where Deep Fire leads. Pure Arcane does about 770. They call Arcane and Fire almost tied."
+      "text": "Their Dec 9 mage build sims: Arcane with 16 points in Fire does about 945 DPS on a short boss fight, the most of any mage build, but Arcane Blast's rising mana cost drops it to about 855 over five minutes, where Deep Fire leads. Pure Arcane does about 770. They call Arcane and Fire almost tied.",
+      "supersededBy": "pgw-mage-arcane-2026-12-21"
     },
     {
       "id": "pgw-mage-fire-2026-12-10",
@@ -693,7 +743,8 @@
       "spec": "warlock-demonology-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=818s",
-      "text": "Demonology scores 20 in their Dec 8 sim tier list, tied for the top and up three from Dec 5, although it does less damage than Affliction in every fight. Their separate forecast letter for it is also S."
+      "text": "Demonology scores 20 in their Dec 8 sim tier list, tied for the top and up three from Dec 5, although it does less damage than Affliction in every fight. Their separate forecast letter for it is also S.",
+      "supersededBy": "pgw-warlock-demonology-2026-12-21"
     },
     {
       "id": "pgw-warrior-fury-2026-12-09",
@@ -1295,6 +1346,10 @@
     }
   ],
   "seen": [
+    { "video": "r5QrwXt56OM", "creator": "good-game-azeroth", "date": "2026-12-21", "outcome": "takes" },
+    { "video": "F_lDxTU035I", "creator": "perfect-gaming-weather", "date": "2026-12-21", "outcome": "takes" },
+    { "video": "cBYq5PJ7uX0", "creator": "riyani", "date": "2026-12-20", "outcome": "stream" },
+    { "video": "BPE2hz5FBxE", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "none" },
     { "video": "y37ZVFtL1-o", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "none" },
     { "video": "_UyJ8awYVoc", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "takes" },
     { "video": "YUMJ8Xg1yVU", "creator": "madskillzztv", "date": "2026-12-19", "outcome": "takes" },

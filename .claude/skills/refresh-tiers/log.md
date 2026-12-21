@@ -91,3 +91,7 @@
   12-20. Mobalytics, all three pages "Updated on Dec 20": Arms B to A, Fire and Destruction B to C,
   Protection Warrior S to A. Icy Veins unchanged. Archon rebuilt 12-19 12:00 UTC, no letter moved.
   Warcraft Logs: 75 of 75 rows changed. Patch 1.60.1.
+- 2026-12-21: full read, all eleven pages (`data/reads/2026-12-21.json`), no letter changed. The only
+  page date that moved is Archon's: both lists rebuilt 2026-12-20 12:00 UTC (2,483,179 DPS and 787,343
+  healer parses). Wowhead, Icy Veins and Mobalytics unchanged since 12-20. Warcraft Logs: 75 of 75 rows
+  changed, the largest a 3.8-point rise for Elemental in Barrow Deeps. Patch 1.60.1.

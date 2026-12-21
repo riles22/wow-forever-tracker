@@ -1,6 +1,6 @@
 {
   "_comment": "What the discord-scan skill read in the class Discords. Display only: nothing here reaches a letter, the consensus or a rank. servers[].counts lists the roles that mark an expert on that server; a person is named only when they hold one. Notes and bug text are short distillations in the tracker's words, never transcripts. Dates are the UTC dates Discord gives the posts. scan.hotfixesThrough is the newest hotfix day in data/hotfixes.json that the open bugs were compared with; each open bug's hotfixesChecked equals it, and says that bug was held against every hotfix day from its own reported date through that day. A bug is filed on one spec, on some specs of one class (specs), or on the whole class.",
-  "scan": { "through": "2026-12-20", "hotfixesThrough": "2026-12-18" },
+  "scan": { "through": "2026-12-21", "hotfixesThrough": "2026-12-18" },
   "servers": [
     { "name": "Druid Classic", "classes": ["Druid"], "counts": ["Balance Theorycrafter", "Feral Theorycrafter", "Resto Theorycrafter"] },
     { "name": "Classic Hunter Lodge", "classes": ["Hunter"], "counts": ["Theorycrafter"] },
