@@ -93,7 +93,7 @@ function rankingRow({ spec, name, label }, sources, pair) {
 export function renderRolePages(payload, { siteUrl, template = readSpecPageTemplate() }) {
   const plan = specPagePlan(payload);
   return ROLES.map(role => {
-    const name = rolePath(role), trackerHref = "../index.html#" + role.toLowerCase();
+    const name = rolePath(role), trackerHref = "../#" + role.toLowerCase();
     const rows = plan.filter(p => p.spec.role === role).sort((a, b) =>
       (a.spec.rank ?? Infinity) - (b.spec.rank ?? Infinity) || a.label.localeCompare(b.label, "en"));
     const sources = payload.sources.map(source => ({ source, page: source.pages.find(p => p.role === role) })).filter(x => x.page);

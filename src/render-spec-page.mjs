@@ -74,7 +74,7 @@ export function comparisonLink(entry, plan, compact = false) {
   const title = `Compare ${entry.label} with ${peer.label}`;
   const text = compact ? "Compare" : `Compare with ${peer.label}`;
   const label = compact ? title : `${text} · ${entry.label}`;
-  return `<a class="pair-link" href="../index.html#compare=${esc(spec.id)},${esc(peer.spec.id)}" aria-label="${esc(label)}" title="${esc(title)}">${esc(text)}</a>`;
+  return `<a class="pair-link" href="../#compare=${esc(spec.id)},${esc(peer.spec.id)}" aria-label="${esc(label)}" title="${esc(title)}">${esc(text)}</a>`;
 }
 
 /* "A+" -> t-Ap: the template's letter colours, the same ones the tracker uses. An unknown
@@ -123,6 +123,16 @@ function listCheckDates(spec, payload, format = time) {
 export const publishedContext = (role, payload) =>
   `Published grades.${listCheckDates({ role }, payload, dayText) || " List check dates incomplete."}`;
 
+// A recorded transition dates our observation. The publisher may have edited
+// its list earlier, or revised a different spec in the same list since then.
+function observedChange(spec, source, payload) {
+  const check = payload.trends?.[spec.role]?.findLast(read => read.rows[spec.id]?.changes?.[source.id]);
+  if (!check || check.added.includes(source.id)) return "";
+  const [from, to] = check.rows[spec.id].changes[source.id];
+  if (to !== (spec.ratings[source.id] ?? null)) return "";
+  return `This spec · We first saw ${esc(from ?? "unrated")} → ${esc(to ?? "unrated")} on ${time(check.date)}`;
+}
+
 function ratingsSection(spec, payload) {
   const c = spec.consensus, dateNotes = roleDateNotes(spec.role, payload);
   const alternate = payload.withoutPreRaid?.[spec.id];
@@ -139,9 +149,10 @@ function ratingsSection(spec, payload) {
   const rows = listsFor(spec, payload).map(({ source, page }) => {
     const tier = spec.ratings?.[source.id] ?? null;
     const dates = [
-      page.listChanged ? `letters changed ${time(page.listChanged)}` : "letters changed: not stated",
-      page.pageDate ? `page dated ${time(page.pageDate)}` : "",
-      page.snapshot ? `read ${time(page.snapshot)}` : ""
+      page.pageDate ? `Page dated ${time(page.pageDate)}` : "",
+      `Last list change · ${time(page.listChanged) || "not stated"}`,
+      observedChange(spec, source, payload),
+      page.snapshot ? `We checked ${time(page.snapshot)}` : ""
     ].filter(Boolean).join("<br>");
     return `<tr data-list="${esc(source.id)}"><th scope="row">${esc(source.name)}` +
       (safeHref(page.url) ? `<span class="when">${link(page.url, esc(page.label ?? "the list"))}</span>` : "") + `</th>` +
@@ -169,7 +180,7 @@ ${rows}
 </tbody>
 </table>
 ${impact}
-<p class="note">A plus marks a half step toward the next higher tier. No outlet prints a plus.${payload.spreadThreshold != null ? ` <span class="flag">⚑</span> marks outlets ${esc(payload.spreadThreshold)} or more points apart.` : ""} "Letters changed" is the newest entry in the outlet's own changelog that moved a letter. Some outlets publish no changelog.</p>` +
+<p class="note">A plus marks a half step toward the next higher tier. No outlet prints a plus.${payload.spreadThreshold != null ? ` <span class="flag">⚑</span> marks outlets ${esc(payload.spreadThreshold)} or more points apart.` : ""} “Last list change” is the latest letter change the outlet reports for any spec in this role. We date a change for this spec when we first see it, which may be later.</p>` +
     (dateNotes ? `\n<p class="note" data-list-dates>${dateNotes}</p>` : "") +
     (hn && hn.sources?.length ? `\n<p class="note" data-hotfix><b>Blizzard hotfix on ${time(hn.date)}</b> after the page dates for ${joinWords(hn.sources.map(dated))}. Check the tracker for the affected abilities and ranks.</p>` : "") + `
 </section>`;
@@ -340,7 +351,7 @@ export function specPageMeta(entry, payload, { siteUrl }) {
         : "no tracked tier list rates this spec yet. See the lists checked for this role.") +
       (spec.bugs?.length ? " See bugs and fixes." : payload.trends?.[spec.role]?.length > 1 ? " See ranking history." : ""),
     url: `${siteUrl}${entry.name}`,
-    trackerHref: `../index.html${entry.hash}`
+    trackerHref: `../${entry.hash}`
   };
 }
 

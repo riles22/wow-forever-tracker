@@ -176,9 +176,9 @@ test("spec pages: each outlet's row carries that list's own dates and link, and 
       const pg = src.pages.find(x => x.role === spec.role), row = listRow(html, src.id);
       assert.ok(row.includes(esc(src.name)), `${spec.id}: names ${src.name}`);
       assert.ok(row.includes(`<a href="${esc(pg.url)}" rel="noopener noreferrer">`), `${spec.id}: links ${src.name}'s ${spec.role} list`);
-      assert.ok(row.includes(pg.listChanged ? `letters changed ${stamp(pg.listChanged)}` : "letters changed: not stated"), `${spec.id} ${src.id}: letters changed`);
-      assert.ok(row.includes(`page dated ${stamp(pg.pageDate)}`), `${spec.id} ${src.id}: page date`);
-      assert.ok(row.includes(`read ${stamp(pg.snapshot)}`), `${spec.id} ${src.id}: read date`);
+      assert.ok(row.includes(`Last list change · ${pg.listChanged ? stamp(pg.listChanged) : "not stated"}`), `${spec.id} ${src.id}: letters changed`);
+      assert.ok(row.includes(`Page dated ${stamp(pg.pageDate)}`), `${spec.id} ${src.id}: page date`);
+      assert.ok(row.includes(`We checked ${stamp(pg.snapshot)}`), `${spec.id} ${src.id}: read date`);
       assert.equal(row.includes("pre-raid"), Boolean(P.raids && P.raids.before > 0 && pg.raid === "before"), `${spec.id} ${src.id}: the pre-raid tag follows the payload`);
       if (spec.ratings[src.id] == null) assert.ok(row.includes("not on this list"));
     }
@@ -190,6 +190,24 @@ test("spec pages: each outlet's row carries that list's own dates and link, and 
     assert.ok(html.includes(dates[0] === dates.at(-1) ? `Lists checked ${stamp(dates[0])}`
       : `List checks span ${stamp(dates[0])} to ${stamp(dates.at(-1))}`));
   }
+});
+
+test("an outlet's observed change for one spec survives quiet checks and stays separate from its changelog", () => {
+  const p = structuredClone(P);
+  const entry = specPagePlan(p).find(e => e.spec.role === "DPS");
+  const spec = entry.spec, source = p.sources[0];
+  const list = source.pages.find(page => page.role === spec.role);
+  Object.assign(list, { pageDate: "2026-12-16", listChanged: null, snapshot: "2026-12-20" });
+  spec.ratings[source.id] = "B";
+  const change = { date: "2026-12-18", added: [], rows: { [spec.id]: { changes: { [source.id]: ["D", "B"] } } } };
+  p.trends.DPS = [change, { date: list.snapshot, added: [], rows: { [spec.id]: {} } }];
+  const row = () => listRow(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }), source.id);
+  assert.match(row(), /Page dated <time datetime="2026-12-16"/);
+  assert.match(row(), /Last list change · not stated/);
+  assert.match(row(), /We first saw D → B on <time datetime="2026-12-18"/);
+  assert.match(row(), /We checked <time datetime="2026-12-20"/);
+  change.added = [source.id];
+  assert.doesNotMatch(row(), /We first saw/, "a new list has no earlier grade to compare");
 });
 
 test("letter age uses the role's own check and changelog, never the page date or a newer check elsewhere", () => {
@@ -310,7 +328,7 @@ test("spec and role pages open the same two ranked specs at the minimum same-rol
   const pages = renderSpecPages(P, { siteUrl: SITE_URL });
   const roleRows = new Map(renderRolePages(P, { siteUrl: SITE_URL }).flatMap(({ html }) =>
     [...html.matchAll(/<tr data-spec="([^"]+)">([\s\S]*?)<\/tr>/g)].map(m => [m[1], m[2]])));
-  const links = html => [...html.matchAll(/class="pair-link" href="\.\.\/index\.html#compare=([^,]+),([^"]+)"/g)].map(m => m.slice(1));
+  const links = html => [...html.matchAll(/class="pair-link" href="\.\.\/#compare=([^,]+),([^"]+)"/g)].map(m => m.slice(1));
   for (const { spec, name } of plan) {
     const html = pages.find(p => p.name === name).html;
     const pairs = links(html);
@@ -405,15 +423,15 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.ok(!html.includes("\r"));
     assert.ok(!/__[A-Z_]+__/.test(html.replace(/<style>[\s\S]*?<\/style>/, "")), `${name}: no placeholder is left`);
 
-    const back = `../index.html#spec=${spec.id}`;
+    const back = `../#spec=${spec.id}`;
     assert.ok(html.includes(`<a class="open" href="${back}">Open ${esc(`${spec.spec} ${spec.class}`)} in the tracker</a>`), `${name}: the button opens the spec's row`);
     assert.match(spec.id, /^[a-z0-9-]+$/, "an id the tracker's hash reader accepts");
     /* Every other page it links is one the build writes, by a name relative to specs/. */
     const local = [...html.matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1]).filter(h => !/^https:\/\//.test(h) && !h.startsWith("#"));
-    const known = new Set(["../index.html", back, ...rolePages, ...plan.map(p => `${p.slug}.html`)]);
+    const known = new Set(["../", back, ...rolePages, ...plan.map(p => `${p.slug}.html`)]);
     for (const { spec: other } of plan) {
       if (other.id !== spec.id && other.role === spec.role && spec.rank != null && other.rank != null)
-        known.add(`../index.html#compare=${spec.id},${other.id}`);
+        known.add(`../#compare=${spec.id},${other.id}`);
     }
     for (const href of local) assert.ok(known.has(href), `${name} links ${href}, which no build writes`);
     assert.ok(!local.includes(`${plan[i].slug}.html`), "a page does not list itself");

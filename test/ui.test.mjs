@@ -100,7 +100,7 @@ const SPEC_PLAN = specPagePlan(P);
 PAGES["/index.html"] = html;
 for (const { name, html: body } of renderSpecPages(P, { siteUrl: SITE_URL })) PAGES["/" + name] = body;
 for (const { name, html: body } of renderRolePages(P, { siteUrl: SITE_URL })) PAGES["/" + name] = body;
-PAGES["/bare/index.html"] = bareHtml;
+PAGES["/bare/"] = bareHtml;
 for (const { name, html: body } of renderSpecPages(BARE, { siteUrl: SITE_URL })) PAGES["/bare/" + name] = body;
 PAGES["/held"] = html.replace("  booted();\n  revealSpec(arrived);\n})();", "  revealSpec(arrived);\n})();");
 if (PAGES["/held"] === html) throw new Error("the /held fixture no longer finds the script's last lines");
@@ -641,7 +641,7 @@ test("with no hotfix on file: no strip, and a row with nothing to show has no wa
   assert.equal(await page.locator("#hotfixbox").count(), 0);
   assert.equal(await page.locator("button[data-open]").count(), rich.length);
   for (const s of plain.slice(0, 3)) {
-    await page.click(`.row[data-id="${s.id}"] .spec-txt`);
+    await page.click(`.row[data-id="${s.id}"] .clscell`);
     assert.equal(await page.locator(".drawer").count(), 0);
   }
   assert.deepEqual(problems, []);
@@ -901,6 +901,59 @@ test("the pre-raid list switch recalculates grades, ranks and comparisons but co
     assert.deepEqual(problems, []);
   }));
 
+test("Back from outlet grades restores the filtered votes and picks while a shared link opens published grades", { skip },
+  using({ path: "raid", hash: "#tank", viewport: PHONE, touch: true }, async ({ page, problems }) => {
+    const tanks = RAID.specs.filter(s => s.role === "Tank").slice(0, 2);
+    const ids = tanks.map(s => s.id);
+    const toggle = page.locator("#exclude-outdated");
+    await toggle.press("Space");
+    for (const id of ids) await page.locator(`[data-cmp="${id}"]`).press("Enter");
+    await page.locator("#cmpgo").press("Enter");
+    const votes = page.locator(".cmp-table tr:has-text('Consensus') td");
+    const filtered = await votes.allTextContents();
+    assert.match(filtered[0], /1 vote/);
+    const excluded = await page.locator(".row .excluded").count();
+    assert.ok(excluded > 0);
+    assert.match(await page.locator(".cmp-context").innerText(), /Pre-raid lists excluded/);
+    await votes.first().locator("a").press("Enter");
+    await page.waitForURL("**/specs/*#h-ratings");
+    await page.goBack();
+    assert.equal(await toggle.isChecked(), true);
+    assert.equal(await page.locator(".row .excluded").count(), excluded);
+    assert.deepEqual(await page.locator("[data-uncmp]").evaluateAll(bs => bs.map(b => b.dataset.uncmp)), ids);
+    assert.ok(await page.locator("#ov.open").isVisible());
+    assert.deepEqual(await votes.allTextContents(), filtered);
+    const shared = await page.locator("#ov [data-copy]").first().getAttribute("data-copy");
+    assert.equal(shared, comparisonHash(ids));
+    await page.goto(origin + "raid" + shared);
+    await page.locator(".cmp-context").filter({ hasText: "Published grades" }).waitFor();
+    assert.ok(!(await toggle.isChecked()));
+    assert.match(await votes.first().innerText(), /3 votes/);
+    assert.equal(await page.locator(".cmp-table .excluded").count(), 0);
+    assert.ok((await page.locator(".cmp-table").innerText()).includes("Pre-raid"));
+    assert.deepEqual(problems, []);
+  }));
+
+test("the comparison names the patch and check date and distinguishes a rank move from a grade move", { skip }, async () => {
+  const p = structuredClone(P);
+  const [a, b] = p.specs.filter(s => s.role === "Tank");
+  a.moved = { sources: {}, consensus: null, rank: { from: 3, to: 2 } };
+  b.moved = null;
+  p.changes = { from: "2026-12-01", to: "2026-12-02", consensus: 0, letters: 1, of: 3, joined: [] };
+  PAGES["/rank-only"] = pageOf(p);
+  await using({ path: "rank-only", hash: comparisonHash([a.id, b.id]) }, async ({ page }) => {
+    const header = await page.locator(".cmp-context").innerText();
+    assert.ok(header.includes(`Patch ${p.patch.label}`));
+    assert.ok(header.includes(new Date(p.latestSnapshot).toLocaleDateString("en-US", {
+      month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
+    })));
+    const movement = page.locator(".cmp-table tr").filter({ hasText: "Dec 1 → Dec 2" });
+    assert.ok((await movement.locator("td").first().innerText()).includes(`Grade held at ${a.consensus.tier}`));
+    assert.match(await movement.locator("td").first().innerText(), /Rank 3 → 2/);
+    assert.equal(await movement.locator("td").last().innerText(), "no change");
+  })();
+});
+
 test("raid unlock: no note once every dated list changed on or after it, and none with no raid date on file", { skip }, async () => {
   for (const [path, payload] of [["postraid", POSTRAID], ["noraid", NORAID]]) {
     const o = await open({ path });
@@ -1082,6 +1135,19 @@ test("page start: with scripts on, the grid's mount and the list are held until 
   } finally { await held.ctx.close(); await broken.ctx.close(); }
 });
 
+test("interactive rankings link directly to the published role and spec pages", { skip }, using({ viewport: NARROW, touch: true }, async ({ page, problems }) => {
+  const links = await page.locator("#tables .row a.ranking-link").evaluateAll(as =>
+    Object.fromEntries(as.map(a => [a.closest(".row").dataset.id, a.getAttribute("href")])));
+  assert.deepEqual(links, Object.fromEntries(SPEC_PLAN.map(p => [p.spec.id, p.name])));
+  assert.deepEqual(await page.locator("#tables h2 a").evaluateAll(as => as.map(a => a.getAttribute("href"))),
+    P.roles.map(role => `roles/${role.toLowerCase()}.html`));
+  const first = page.locator(".row .ranking-link").first();
+  const name = await first.getAttribute("href");
+  await first.tap();
+  await page.waitForURL(origin + name);
+  assert.deepEqual(problems, []);
+}));
+
 test("role pages, scripts off: follow every role to a spec and back without sideways scrolling at 320px", { skip }, using({ viewport: NARROW, touch: true, js: false }, async ({ page, problems }) => {
   for (const role of P.roles) {
     const file = `roles/${role.toLowerCase()}.html`;
@@ -1099,7 +1165,7 @@ test("role pages, scripts off: follow every role to a spec and back without side
     await page.click(`a[href="../${file}"]`);
     assert.equal(page.url(), origin + file);
     await page.click("a.open");
-    assert.equal(page.url(), origin + "index.html#" + role.toLowerCase());
+    assert.equal(page.url(), origin + "#" + role.toLowerCase());
   }
   assert.deepEqual(problems, []);
 }));
@@ -1162,7 +1228,7 @@ test("a spec page's button opens that spec's row in the tracker, and the static 
     /* Scripts on: the page's button goes back to the tracker, on that spec. */
     await on.page.click("a.open");
     await on.page.waitForSelector("html.booted");
-    assert.equal(new URL(on.page.url()).pathname, "/index.html");
+    assert.equal(new URL(on.page.url()).pathname, "/");
     assert.equal(await on.page.evaluate(() => location.hash), `#spec=${target.spec.id}`);
     const hasDetail = target.spec.notes.length || target.spec.bugs.length || target.spec.hotfixes.length || target.spec.takes.length || target.spec.logs.length;
     assert.ok(hasDetail, "the committed data gives this spec something to open");
