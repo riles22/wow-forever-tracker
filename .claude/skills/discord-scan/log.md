@@ -1,5 +1,23 @@
 # discord-scan log (newest first)
 
+## 2026-12-21: scheduled scan, all ten servers opened, nothing landed
+
+- **Scanned through:** 2026-12-21. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and every pin there posted or edited since
+  Dec 20; the Hunter bug forum's list; the three Druid compendiums' edit dates; Mage Classic's FAQ
+  channel dates; Fight Club's patch-notes channel dates.
+- **Not landed:** Druid Classic's boomkin compendium FAQ, edited Dec 21 (race, gear, stat priority,
+  consumables; no view of where the spec stands). Fight Club: three pins posted Dec 21 by a Big Brained
+  author, tables of mob type, class and armor for every boss in the three raids (reference data, no
+  view of a spec). Warlock Classic: two Dec 20 admin reminders about a trading channel's rules. On Mage
+  Classic and Priest Classic, only the Dec 20 edits yesterday's scan already saw.
+- **Open bugs, all five still open:** none of the three Hunter bug threads is among the forum's recently
+  active ones; the bear compendium (newest date Dec 14) still carries the power-shift warning; nothing in
+  Fight Club's new pins or its patch-notes channel (newest Dec 4) names Vanguard.
+- **Content-filter gap:** none this morning. The two Druid Classic pins dated Dec 19 that were withheld
+  before were not opened again (no newer date on them).
+
 ## 2026-12-20: scheduled scan, all ten servers opened, nothing landed
 
 - **Scanned through:** 2026-12-20. The box was found by element on every server and the focus check

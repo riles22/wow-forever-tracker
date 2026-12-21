@@ -3,6 +3,26 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-21: 6 takes, tier read moved no letter
+
+Scheduled run (16:29 UTC). Seven feeds polled, all seven answered; 5 queued, 4 read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing, so `hotfixes.yml` was not started. Every scope has
+  a current summary.
+- **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+  moved; only Archon's page dates moved (rebuilt 12-20). Warcraft Logs: all six pages read, 75 of 75
+  rows changed, no score by more than 4 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** all ten servers opened, nothing landed (its own log).
+- **Videos (4), by outcome:** `takes` 2 (`r5QrwXt56OM`, Good Game Azeroth, a Mage raid guide;
+  `F_lDxTU035I`, Perfect Gaming Weather, their Dec 20 sim tier list of the 20 DPS specs), `none` 1
+  (`BPE2hz5FBxE`, Good Game Azeroth, a holiday event short), `stream` 1 (`cBYq5PJ7uX0`, Riyani). One
+  MadSkillzzTV video (`O9ZOSI_Va5w`), published an hour before the run, was not ready and stays unseen.
+- **Takes added (6):** Good Game Azeroth's first Mage takes (Arcane, Fire, Frost); Perfect Gaming
+  Weather on Marksmanship, Demonology and Arcane, each replacing that creator's older take.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-20: 2 takes, tier read moved 13 letters, left for Riley
 
 Scheduled run (17:08 UTC). Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
