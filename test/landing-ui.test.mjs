@@ -53,7 +53,7 @@ test("320px landing links, keyboard comparison and first role filter", { skip },
   page.on("pageerror", error => errors.push(error.message));
   const payload = buildPayload(loadData());
   const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
-  const documents = new Map([["/index.html", finishHtml(renderHtml(template, payload), template)]]);
+  const documents = new Map([["/", finishHtml(renderHtml(template, payload), template)]]);
   for (const render of [renderSpecPages, renderRolePages]) {
     for (const { name, html } of render(payload, { siteUrl: SITE_URL })) documents.set("/" + name, html);
   }
@@ -94,7 +94,7 @@ test("320px landing links, keyboard comparison and first role filter", { skip },
       await dialog.waitFor({ state: "hidden" });
     } else {
       // Early in a season there may be too few ratings. Still exercise the tracker.
-      await page.goto(origin + "/index.html");
+      await page.goto(origin + "/");
       const rated = payload.specs.filter(s => s.role === "DPS" && s.rank != null && Number.isFinite(s.consensus?.mean));
       assert.ok(rated.length < 2 || (isSpec && !rated.some(s => s.spec === "Beast Mastery")),
         "a rated DPS pair needs a comparison link");
