@@ -1,5 +1,29 @@
 # discord-scan log (newest first)
 
+## 2026-12-22: scheduled scan, all ten servers opened, nothing landed
+
+- **Scanned through:** 2026-12-22. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and the pins there posted or edited since
+  Dec 21 (one slice withheld, below); the Hunter bug forum's list and its game-updates channel; the
+  three Druid compendiums' edit dates; Mage Classic's FAQ channel dates; the five Shaman forum lists;
+  Shadow Priest's FAQ and sim updates; Fight Club's patch-notes channel dates.
+- **Not landed:** Druid Classic, talent and gear links in the feral tank channel. Mage Classic, sim
+  estimates for Mage buffs the post calls newly announced, which its author says are not solid (no role
+  there marks an expert), and a PvP gear list. Shaman Classic, an Author's Elemental gear list, edited
+  Dec 21 (no view of how the spec performs). Fight Club, the boss tables yesterday's scan saw. Paladin
+  Forever and Classic, a joke and a gold guide. Shadow Priest's gear post matches the note on file.
+- **For Riley, not landed:** Classic Hunter Lodge's game-updates channel relays three datamined changes
+  Blizzard has posted no notes for: some consumables heal more and Bastion's tooltip is corrected
+  (Dec 21), Sniper Shot's ranks share one cooldown, and Volley and Blizzard need line of sight from the
+  area's center (both Dec 22). None touches an open bug.
+- **Open bugs, all five still open:** none of the three Hunter bug threads is among the forum's recently
+  active ones; the bear compendium (newest date Dec 14) still carries the power-shift warning; nothing in
+  Fight Club's pins or its patch-notes channel (newest Dec 4) names Vanguard.
+- **Learned:** Discord's forum pages had no `main` element today. The thread list reads from
+  `[data-list-id^="forum"]`.
+- **Content-filter gap:** one slice of a Druid Classic feral tank pin. Not read another way.
+
 ## 2026-12-21, evening: five old notes rechecked for the audit, not a full scan
 
 - **Scope:** only the authors of five notes the December 21 audit called old, on Druid Classic, Priest
