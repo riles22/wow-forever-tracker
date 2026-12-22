@@ -392,7 +392,9 @@ test("the first screen says what a grade is and names the outlets behind it", { 
       if (hash) continue;
       const box = await page.locator("#scorenote").boundingBox(), row = await page.locator(".row").first().boundingBox();
       assert.ok(box.y > 0 && box.y + box.height < 812, "read without scrolling");
-      assert.ok(row.y <= 500, `the first row starts at ${row.y}px, more than a line below where it was`);
+      const line = await page.locator("#scorenote").evaluate(n => parseFloat(getComputedStyle(n).lineHeight));
+      assert.ok(box.height <= 2 * line + 1, `the sentence is ${box.height}px tall, more than two lines, and pushes the ranking down`);
+      assert.ok(row.y + row.height < 812, "the first row is on the first screen");
     } finally { await ctx.close(); }
   }
   const { ctx, page } = await open({ path: "raid", hash: "#tank" });
