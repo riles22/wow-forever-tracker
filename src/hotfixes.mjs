@@ -164,8 +164,10 @@ export const pacificDate = iso => new Intl.DateTimeFormat("en-CA", { timeZone: "
    that post is left out, and `errors` names it for a person; every other day still goes
    through. `dates` (post number -> date, from data/hotfixes.json) is how the person
    answers: a date replaces what the heading says, and null means a person has dealt with
-   the post, so it is passed over (a day written by hand for it stays on file). */
-export function daysFromPosts(posts, roster, dates = {}) {
+   the post, so it is passed over (a day written by hand for it stays on file).
+   `known` is the days already on file. The merge keeps a day the thread no longer gives, so
+   one whose post has lost its class changes, or is gone, is named here for a person too. */
+export function daysFromPosts(posts, roster, dates = {}, known = []) {
   const days = [], warnings = [], errors = [];
   for (const p of posts) {
     if (!p || p.post_number <= 1 || p.staff !== true || typeof p.cooked !== "string") continue;
@@ -180,6 +182,10 @@ export function daysFromPosts(posts, roster, dates = {}) {
     if (gap > 7 && !dates[p.post_number]) { errors.push(`post ${p.post_number}: heading date ${date} is ${gap} days from the day it was posted (${posted})`); continue; }
     for (const w of r.warnings) warnings.push(`post ${p.post_number}: ${w}`);
     days.push({ date, post: p.post_number, version: Number.isInteger(p.version) ? p.version : 1, ...(r.date ? {} : { dateFrom: "posted" }), general: r.general, scopes: r.scopes });
+  }
+  for (const d of known) {
+    if (dates[d.post] === null || days.some(x => x.post === d.post) || errors.some(e => e.startsWith(`post ${d.post}:`))) continue;
+    errors.push(`post ${d.post}: ${posts.some(p => p?.post_number === d.post) ? "it no longer lists" : "it is gone from the thread, and with it"} the class changes on file for ${d.date}, which the page still shows`);
   }
   return { days, warnings, errors };
 }

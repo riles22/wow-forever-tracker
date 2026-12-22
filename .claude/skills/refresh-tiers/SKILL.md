@@ -32,7 +32,8 @@ run", below); a session can still run it whenever Riley asks.
    trusting it: the roster for that role must be complete, and nothing outside the list may
    leak in.
 3. Write `data/reads/<YYYY-MM-DD>.json` (shape in CLAUDE.md): one `pages` entry per page read
-   with `pageDate`, `listChanged` and a short `note` (changelog line, anything odd), and one
+   with `pageDate`, `listChanged` and a short `note` (what changed, anything odd: our own
+   words, 320 characters at most, which validation enforces), and one
    `ratings` row per roster spec of that role, `tier: null` for a spec the list leaves off.
    Use the outlet's spelling for spec names; aliases resolve them. **Add the patch label the
    Wowhead script returned as `p`**: `"patch": { "label": "<digits only>", "readFrom":
@@ -46,7 +47,9 @@ run", below); a session can still run it whenever Riley asks.
    Compare each changelog's newest letter change with the raid unlock in `data/sources.json`.
    If the outlet itself calls that change a pre-raid update, quote nothing, give its date, and
    report it. `preRaidChange` on that page is set only by a reviewed edit, and it stops
-   applying by itself once `listChanged` moves past it.
+   applying by itself once `listChanged` moves past it. If the outlet says it went over its
+   list after the unlock and kept the letters, report that with its date too: `raidReviewed`
+   on that page is a reviewed edit in the same way.
 5. Show Riley the printed diff (letter changes, page dates) and ask before applying.
 6. `npm run apply -- data/reads/<date>.json`, then `npm test && npm run build`.
 7. **Warcraft Logs medians** (owner decision 2026-12-10, "Median per raid"; read in the same
@@ -146,6 +149,27 @@ skill's step 11). Nothing is pushed to `main`. What changes from the steps above
   read" date is that read, and the page's movement keys on the newest read that changed a
   letter (`src/changes.mjs`), so an unchanged read leaves the last real move showing.
 
+## Raid comparison days: 2026-12-23 and 2027-01-06 (UTC)
+
+The pre-raid benchmark grades two days, and each has one chance: all eleven lists must be in that
+day's reads file, or the day stays ungraded for good. A UTC day starts at 4 pm Pacific the evening
+before, so the two windows are 4 pm December 22 to 4 pm December 23, and 4 pm January 5 to 4 pm
+January 6, Pacific. What counts is the file's `readOn`, not when its pull request merges.
+
+- **Read in the evening first** (owner request 2026-12-21), after 4 pm Pacific on December 22 and
+  January 5. Run `node src/recover-read.mjs --plan`: its `readOn` must be the comparison day. If it
+  still shows the day before, it is too early. Then follow "Scheduled run" above for the lists and
+  the Warcraft Logs pages on `claude/creator-watch` (added to if its pull request is open, fresh from
+  `origin/main` if not). Leave out the creators, the Discords and the hotfixes. Finish with
+  `node src/daily-status.mjs --record`, `npm run validate && npm test && npm run build` and the
+  pull request. **Never merge it**: only the morning run may, and only one it opened itself.
+- **The next morning's run is the backup.** Its plan lists only what the evening missed. An empty
+  plan is the good result.
+- **Both end on the same line.** `npm run status` prints `RAID COMPARISON DAY` with the lists on file
+  and the ones still due. While one is due, name it and the 4 pm Pacific deadline at the top of the
+  report and in Riley's move on the Notion card. A page that failed twice may be tried once more
+  later in the window; a challenge, a sign-in or a rate limit still ends it.
+
 ## Per-outlet scripts and traps
 
 ### Wowhead (`www.wowhead.com/forever/guide/classes/tier-lists/<role>-pve-rankings`)
@@ -188,7 +212,7 @@ JSON.stringify({updated:t.slice(a,a+60), list:t.slice(i+k.length,j), changelog:c
   new D row while the changelog and "Last Updated" still said Nov 15. Compare the letters
   themselves every read; keep the page's stated dates and say so in the note.
 - **The healer list has an F row since its 2026-12-16 update** (Holy Paladin that day), and no
-  D row. Record the letter as F; the `icyveins` scale carries it at 0, with D.
+  D row. Record the letter as F. Every outlet's scale carries D and F at 0 since 2026-12-21.
 - **Since the page's 2026-12-05 format change the list no longer stops at "S-Tier".** It runs
   on into the per-spec write-ups, which open with a bare class line ("Druid", then "Balance
   Druid"). Cut after the last spec of the lowest row and check the count against the roster
@@ -241,7 +265,7 @@ JSON.stringify({title:document.title.split('|')[0].trim(), updated:p.lastUpdated
 - Entries read "<Spec> <Class>"; split off the last word as the class. Archon writes
   `BeastMastery` (one word), which `data/specs.json` carries as an alias. The DPS bear is
   "Feral Druid"; Archon's "Guardian Druid" is the tank and is not read.
-- Letters are S, A, B, C (the `archon` scale). Every DPS and healer spec has been on the
+- Letters have been S, A, B and C so far. Every DPS and healer spec has been on the
   lists; a spec missing from a list gets `tier: null`, as with any outlet.
 - `pageDate` is the date of `lastUpdated` (the daily rebuild, 12:00 UTC, over the last 14
   days of logs). There is no changelog, so `listChanged` is `null`. The note gives the

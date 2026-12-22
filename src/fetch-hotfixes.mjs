@@ -12,7 +12,9 @@
    Exit codes: 0 read (changed or not), 1 the thread could not be read or parsed. A failure
    writes nothing, so the file on disk stays the last good read. One post this reader cannot
    place is left out and the rest still lands: the workflow's last step then fails the run,
-   after publishing, so a person looks (a wrong date is answered in hotfixes.json's "dates"). */
+   after publishing, so a person looks (a wrong date is answered in hotfixes.json's "dates").
+   The same goes for a day on file whose post no longer has the changes: it stays on the page
+   and is named, because this reader never deletes one. */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
@@ -114,7 +116,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const specs = JSON.parse(readFileSync(join(DATA, "specs.json"), "utf8"));
   try {
     const posts = await fetchThreadPosts(existing.thread, fetch, existing.days);
-    const { days, warnings, errors } = daysFromPosts(posts, rosterOf(specs), existing.dates);
+    const { days, warnings, errors } = daysFromPosts(posts, rosterOf(specs), existing.dates, existing.days);
     for (const w of warnings) console.log("note: " + w);
     for (const e of errors) console.log((process.env.GITHUB_ACTIONS ? "::warning::" : "needs a person: ") + e);
     if (errors.length && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "attention=true\n");

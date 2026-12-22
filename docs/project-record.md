@@ -61,6 +61,36 @@
   removed the oldest pick. The tracker uses the static pages' Retail destinations and links
   straight to outlet grades. History dates and average changes distinguish the full span from
   a single update and explain why the point change can differ from the two displayed scores.
+- **2026-12-21: the audit's fixes** (owner: "go ahead and do everything you suggest and recommend").
+  Fourteen made-up bad mornings had all come back `CLEAR` from the merge check, one of them five
+  letters dropped from S to D.
+  - **The merge check also holds what looks wrong, whatever its size**: a letter that moves two steps,
+    appears or vanishes; a page that moved under an old date or went back in time; published words
+    edited in place; a take from a video nobody recorded reading; a log number that leaps. It fetches
+    `main` first, because a stale copy had answered `CLEAR` for a branch that was behind. Replayed on
+    the mornings of December 13 to 21, the new rules add one hold, December 19: Icy Veins moved Holy
+    Paladin from C to F, which was real. Letters moved on eight of those nine mornings, so holding
+    every moved letter was offered and not picked. Still not caught: up to five one-step misreads on a
+    page whose date did move, and a new summary or take that says the wrong thing. Archon's date runs
+    a day behind its rebuild, so the date rule leaves it out.
+  - **Raid comparison days are read the evening before**, because each UTC day starts at 4 pm Pacific.
+    One morning run at 7:35 am used only the second half of the window, one page was dropped on
+    December 18, and December 9 has no read at all. `npm run status` counts the lists down on
+    the day, and the monitor also runs at 16:17 UTC on both days, seven and a half hours before the
+    window closes.
+  - **D and F count 0 at every outlet**, before Mobalytics or Archon has used either. A new bottom
+    row on a comparison day would otherwise have dropped the page and left the day ungraded.
+  - **Wowhead's tank list is no longer pre-raid** (`raidReviewed`, 2026-12-20). Its changelog says that
+    day that it went over the list after the raids opened and kept the letters.
+  - **A line above the ranking says what a grade is** and names the outlets behind that role. It cost
+    one line on a phone. The drawer now says "C+ if any one of A, B or C is left out", because
+    "C+ without A, B or C" read as leaving out all three.
+  - **A hotfix day Blizzard withdraws is named** by the feed job, which had kept it on the page and
+    reported no change. It still deletes nothing: a person decides.
+  - **Read notes are held to 320 characters**, since a page's text could have reached the public repo
+    through them.
+  - Left alone: GitHub does not require its checks before a merge (the hotfix job pushes straight to
+    `main` and would need an exception), and old merged branches.
 
 ---
 
@@ -272,7 +302,10 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
   `listChanged` moves on); or it has no changelog and its whole page is dated before the
   unlock (`page`). A list changed on the unlock day is otherwise `after`. A list with no
   `listChanged` and a later page date is `unstated`: a newer page date proves nothing about
-  its letters. Nothing reads a clock, so the page's wording has no tense. Display only: a
+  its letters. **`raidReviewed`** (2026-12-21) is the opposite of `preRaidChange`: the day the outlet
+  says it went over the list after the unlock and kept the letters, a reviewed edit from the page's
+  own changelog. It outranks the three grounds, and validation refuses a day before the unlock or
+  after our read. Nothing reads a clock, so the page's wording has no tense. Display only: a
   test compares every letter, score and rank with and without it. Keep the entry: the
   raid benchmark reads it, and the page shows nothing when `before` is 0.
 
@@ -280,7 +313,8 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 - Every outlet letter sits on one 0-100 axis: S 100, A 75, B 50, C 25, D 0. **The same
   letter has the same value at every outlet**; a test pins that. Wowhead and Icy Veins have a
   D row (Icy Veins gained its own on the 2026-12-07 read, holding Arms Warrior; owner-approved
-  scale edit that day); Mobalytics and Archon stop at C.
+  scale edit that day). Mobalytics and Archon had not gone below C by 2026-12-21, when every scale
+  got both D and F (owner decision).
 - **Icy Veins' F row** (owner decision 2026-12-18: F counts 0, the same as D).
   Its healer list, updated 2026-12-16, reads S, A, B, C, F with Holy Paladin in F, while its DPS
   list still ends in D; one scale serves both. F is recorded and shown as F and is worth 0, the

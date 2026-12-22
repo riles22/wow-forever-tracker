@@ -130,6 +130,21 @@ test("one post with a bad date is left out and named, the other days still land,
   assert.deepEqual(settled.days.map(d => [d.post, d.date]), [[2, "2026-12-04"], [3, "2026-12-04"]]);
 });
 
+/* 2026-12-21: the merge keeps every day on file, so a withdrawn change stayed on the page and
+   the run said "no change". */
+test("a day on file whose post lost its class changes, or is gone, is named until a person settles it", () => {
+  const body = `<p><strong>December 4, 2026</strong></p><p><strong>Classes</strong></p><ul><li><strong>Hunter</strong><ul><li>A.</li></ul></li></ul>`;
+  const known = [{ date: "2026-12-03", post: 2 }, { date: "2026-12-04", post: 3 }];
+  const errors = (posts, dates) => daysFromPosts(posts, roster, dates, known).errors;
+  assert.deepEqual(errors([post(2, body), post(3, body)]), [], "both still there");
+  const edited = errors([post(2, `<p><strong>December 3, 2026</strong></p><p>Withdrawn.</p>`, { version: 2 }), post(3, body)]);
+  assert.equal(edited.length, 1);
+  assert.match(edited[0], /^post 2: it no longer lists the class changes on file for 2026-12-03/);
+  assert.match(errors([post(3, body)]).join(), /^post 2: it is gone from the thread/);
+  assert.deepEqual(errors([post(3, body)], { 2: null }), [], "null settles it");
+  assert.equal(errors([post(2, body.replace("2026", "2025")), post(3, body)]).length, 1, "a post refused for its date is named once");
+});
+
 test("near misses of the Classes heading are read, and a class under an unknown heading is reported", () => {
   const list = name => `<ul><li><strong>${name}</strong><ul><li>A.</li></ul></li></ul>`;
   for (const heading of ["Class Changes", "Class", "CLASSES"])

@@ -1,6 +1,6 @@
 ---
 name: watch-creators
-description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, read the tier lists and Warcraft Logs medians (the refresh-tiers skill's scheduled run), scan the class Discords (the discord-scan skill's scheduled run), and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the nightly scheduled run.
+description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, read the tier lists and Warcraft Logs medians (the refresh-tiers skill's scheduled run), scan the class Discords (the discord-scan skill's scheduled run), and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the morning scheduled run.
 ---
 
 # Creator watch: approved creators, short cited takes, a pull request
@@ -43,7 +43,9 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    until that run has finished, then `git fetch origin`, fast-forward `main` and repeat the dry
    run: it should name nothing. The Action validates, tests and commits its one file, as it does
    on its own schedule; this skill still pushes nothing to `main`. If the run fails, is not done in
-   8 minutes or leaves a post out, go on without it and name the gap in the pull request. **Never add
+   8 minutes or leaves a post out, go on without it and name the gap in the pull request. The same
+   goes for a post it says no longer has the class changes on file: name it for Riley, who decides
+   whether that day leaves the page, and change nothing. **Never add
    a new day on the review branch**: the Action would add the same day to `main` and git could not
    merge the two.
 1. **State.** `git fetch origin`. `gh pr list --state open` first: if a pull request from the
@@ -107,6 +109,9 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    retry pass and dry-run instructions there. Apply only on this branch. Include
    the preview, recovered pages and remaining gaps in the pull request or run report.
    If Brave is unavailable, skip only this step and report why.
+   **On December 23 and January 6 read that skill's "Raid comparison days" first.** The lists were
+   due the evening before and this run is the backup: a list still missing at 4 pm Pacific leaves
+   the day ungraded for good, so it goes at the top of the report and in Riley's move.
    **Then the class Discords** (owner decision 2026-12-16), in the same Brave: follow the
    "Scheduled run" section of `.claude/skills/discord-scan/SKILL.md`. It goes after the lists, so
    a problem there never costs the tier read. A sign-in page, a failed focus check or a missing
@@ -145,7 +150,11 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    If no part was checked, report the gap and leave the receipt absent.
    Confirm the coverage in `npm run status`, then run
    `npm run validate && npm test && npm run build`. Read the test counts.
-10. **Pull request.** Commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
+10. **Log and pull request.** Add a dated entry to this skill's `log.md` first: videos read by
+    outcome, takes added, hotfix scopes summarised, the hotfix days the open bugs were held against
+    and what came of each bug, the tier read (pages read, letters moved, Warcraft Logs rows changed,
+    pages skipped and why), the Discord scan in one line, with the detail in its own log, and
+    anything blocked. Then commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
     (only when step 3 or the Discord scan changed it), `.claude/skills/discord-scan/log.md` when
     the scan ran, what step 4 wrote (`data/reads/<today>.json`,
     `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`, and
@@ -162,13 +171,15 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 11. **Merge an ordinary morning** (owner request 2026-12-19). The scheduled run only, and only a
     pull request it opened itself this run. One that was already open at step 1 was left for Riley
     and stays Riley's. All of this has to hold, in this order:
-    - **Nothing needs Riley's eye.** Leave it open if a hotfix post was left out, a page or post
+    - **Nothing needs Riley's eye.** Leave it open if a hotfix post was left out or withdrawn, a page or post
       addressed Claude, any site showed a sign-in, challenge or account warning, a list had a row or
       letter we do not carry, the Archon watch found a difference, or the pull request asks Riley
       anything.
     - **The check says CLEAR.** Run `node src/merge-check.mjs` after the push. On `HOLD`, put its
       reasons first in the pull request and stop. Never change data, the receipt or the check to
-      turn a HOLD into a CLEAR.
+      turn a HOLD into a CLEAR. It cannot tell a true sentence from a false one, or see a one-step
+      misread on a page that did change, so read the diff of the letters, summaries and takes once
+      more against their sources before merging.
     - **GitHub agrees.** `test`, the three `ui` jobs and CodeQL all passed on that commit, and
       `gh pr view <n> --json comments,reviews,mergeStateStatus` and
       `gh api repos/riles22/wow-forever-tracker/pulls/<n>/comments` were read. If Codex has started a
@@ -180,13 +191,9 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
     - **Watch it land.** Follow the deploy run that merge started, 10 minutes at most, until its
       `verify` job ends, then return to `main` and fast-forward it. If the deploy fails, revert
       nothing and push nothing: put it first in the report and in Riley's move on the Notion card.
-12. **Log and report.** Add a dated entry to `log.md` (videos read by outcome, takes added,
-    hotfix scopes summarised, the hotfix days the open bugs were held against and what came
-    of each bug, the tier read: pages read, letters moved, Warcraft Logs rows changed, pages
-    skipped and why, the Discord scan in one line, with the detail in its own log, anything
-    blocked). The report to Riley leads with the pull request
-    link and whether the run merged it or why it was left, or "nothing new", and names any bug it
-    proposes as fixed and any letter that moved.
+12. **Report.** It leads with the pull request link and whether the run merged it or why it was
+    left, or "nothing new", and names any bug it proposes as fixed and any letter that moved. The
+    log entry is already in the pull request (step 10): nothing is committed after a merge.
 
 ## Rules that do not bend
 
