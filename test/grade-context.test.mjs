@@ -27,7 +27,7 @@ test("a newly covered list can change a grade without moving an existing vote", 
   const { moved, consensus } = p.specs[0];
   assert.deepEqual([moved.consensus.from, moved.consensus.to], ["A+", "S"]);
   assert.equal(moved.reason, "Fourth joined at S. Other grades held.");
-  assert.equal(consensus.check, "A+ without First, Second or Fourth.");
+  assert.equal(consensus.check, "A+ if any one of First, Second or Fourth is left out.");
   assert.equal(p.changes.letters, 0);
 });
 
@@ -45,8 +45,9 @@ test("a peer moving past a tied spec changes rank without a grade or score chang
 
 test("each exclusion starts from the selected view and counts only actual votes", () => {
   const p = payload([{ first: "S", second: "A", third: "B", fourth: null },
-    { first: "A", second: "A" }, { first: "C" }, {}]);
-  const [split, stable, single, empty] = p.specs;
+    { first: "A", second: "A" }, { first: "C" }, {}, { first: "A", second: "A", third: "C", fourth: null }]);
+  const [split, stable, single, empty, two] = p.specs;
+  assert.equal(two.consensus.check, "B if either First or Second is left out · A without Third.");
   const filtered = row => p.withoutPreRaid[row.id].consensus;
   assert.equal(split.consensus.check, "B+ without First · A+ without Third.");
   assert.equal(filtered(split).check, "B without Second · A without Third.");

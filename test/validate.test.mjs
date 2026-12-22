@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
-import { validateData, specId } from "../src/validate.mjs";
+import { validateData, specId, READ_NOTE_MAX } from "../src/validate.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
 const fresh = () => structuredClone(loadData());
@@ -88,6 +88,12 @@ test("an explicit null is a valid 'not on this list'", () => {
   const d = fresh();
   d.specs[0].ratings.wowhead = null;
   assert.deepEqual(errorsOf(d), []);
+});
+
+test("a read's note on a page is ours and short, so a page's own text cannot be filed as one", () => {
+  const noteErrors = note => { const d = fresh(); d.reads.at(-1).pages[0].note = note; return errorsOf(d).filter(e => /the note on/.test(e)); };
+  for (const fine of [undefined, null, "", "x".repeat(READ_NOTE_MAX)]) assert.deepEqual(noteErrors(fine), []);
+  for (const bad of ["x".repeat(READ_NOTE_MAX + 1), 7, ["a list"]]) assert.equal(noteErrors(bad).length, 1);
 });
 
 test("a letter without a snapshot date on its page is refused", () => {

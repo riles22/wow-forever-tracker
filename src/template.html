@@ -892,13 +892,16 @@ p.fine { margin-top: 18px; }
   const partial = P.readCoverage.missing.length > 0;
   const readLabel = partial ? `${esc(P.readCoverage.current)} of ${esc(P.readCoverage.total)} lists read` : "Lists last read";
 
-  $("scorenote").innerHTML = `<b>Consensus 0–100</b> · Ranked within role`;
   $("publisher-key").innerHTML = P.sources.map(s => `<span><b>${esc(shortName(s))}</b> ${esc(s.name)}</span>`).join("");
   // Show the selected role's own dates. One outlet may update its three lists weeks apart.
   function showDates() {
     const all = state.role === "All";
     const pagesForRole = P.sources.flatMap(s => s.pages.filter(p => all || p.role === state.role));
     const before = pagesForRole.filter(p => p.raid === "before").length;
+    // What a grade is, naming the outlets that count toward the grades in view.
+    const counted = P.sources.filter(s => s.pages.some(p => (all || p.role === state.role) && !excluded(s, p.role))).map(s => s.name);
+    $("scorenote").innerHTML = !counted.length ? "" : counted.length === 1 ? `<b>Each grade</b> comes from ${esc(counted[0])}'s tier list.`
+      : `<b>Each grade</b> is the average of the tier lists from ${esc(listOf(counted))}.`;
     // On narrow screens the status line above no longer shows the read date.
     const readLine = before && !partial ? `<span class="phone-read">Checked ${esc(fmtShort(P.latestSnapshot))} ·</span>`
       : `<span class="fn-read">${readLabel} ${esc(fmtDate(P.latestSnapshot))}.</span>`;

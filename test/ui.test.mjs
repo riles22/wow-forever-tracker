@@ -340,6 +340,68 @@ test("a fourth pick requires a choice, allows cancellation and returns keyboard 
   assert.equal(await page.evaluate(() => document.activeElement?.id), "cmpopen");
 }));
 
+/* Every spec, three at a time. Showing one outlet's letters in every row, ranks one too high
+   or no hotfix direction all passed the suite before this (audit 2026-12-21). */
+test("compare shows each spec's own rank, grade, score, outlet letters, spread and hotfix", { skip }, async () => {
+  const short = date => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const DIRECTION = { up: "buff", down: "nerf", mixed: "mixed", fix: "fix", leveling: "leveling only" };
+  const inRole = role => P.specs.filter(s => s.role === role && s.rank != null).length;
+  // Step through the roster by nine, so each table mixes classes and roles.
+  const order = Array.from({ length: 9 }, (_, i) => P.specs.filter((_, n) => n % 9 === i)).flat();
+  const groups = Array.from({ length: Math.ceil(order.length / 3) }, (_, i) => order.slice(i * 3, i * 3 + 3));
+  if (groups.at(-1).length === 1) groups.at(-1).push(order[0]);
+  const seen = new Set();
+  await Promise.all([0, 1].map(async half => {
+    const { ctx, page, problems } = await open({ hash: "#compare=" + groups[half].map(s => s.id).join(",") });
+    try {
+      for (const group of groups.filter((_, i) => i % 2 === half)) {
+        await page.evaluate(hash => { location.hash = hash; }, "#compare=" + group.map(s => s.id).join(","));
+        await page.waitForFunction(names => [...document.querySelectorAll(".cmp-table thead th")].slice(1).map(th => th.firstChild.textContent).join() === names, group.map(s => s.spec).join());
+        const rows = await page.locator(".cmp-table tbody tr").evaluateAll(trs => Object.fromEntries(trs.map(tr => [tr.querySelector("th").textContent,
+          [...tr.querySelectorAll("td")].map(td => ({ tier: td.querySelector(".tier:not(.none)")?.textContent ?? null, text: td.textContent, direction: td.querySelector(".hfdir")?.textContent.replace(/^\W+/, "") ?? null }))])));
+        group.forEach((s, i) => {
+          const cell = label => rows[label][i], at = label => `${s.id}: ${label}`;
+          assert.equal(cell("Role").text, s.role, at("role"));
+          assert.equal(cell("Rank in role").text, s.rank == null ? "—" : `${s.rank} of ${inRole(s.role)}`, at("rank"));
+          assert.equal(cell("Consensus").tier, s.consensus?.tier ?? null, at("grade"));
+          if (s.consensus) assert.ok(cell("Consensus").text.startsWith(`${s.consensus.tier} ${s.consensus.score}`), at(`score in ${cell("Consensus").text}`));
+          for (const outlet of P.sources) assert.equal(cell(outlet.name).tier, s.ratings[outlet.id] ?? null, at(outlet.name));
+          const values = P.sources.filter(o => s.ratings[o.id] != null).map(o => [o.values[s.ratings[o.id]], s.ratings[o.id]]).sort((a, b) => b[0] - a[0]);
+          if (values.length > 1) assert.ok(cell("Spread").text.startsWith(values[0][1] === values.at(-1)[1] ? "all agree" : `${values[0][1]} ↔ ${values.at(-1)[1]}`), at("spread"));
+          if (P.hotfixes.days.length) {
+            const newest = s.hotfixes[0];
+            assert.equal(cell("Newest hotfix").direction, newest ? DIRECTION[newest.direction] ?? "no summary" : null, at("hotfix direction"));
+            assert.ok(cell("Newest hotfix").text.startsWith(newest ? short(newest.date) : "none"), at("hotfix date"));
+          }
+          seen.add(s.id);
+        });
+      }
+      assert.deepEqual(problems, []);
+    } finally { await ctx.close(); }
+  }));
+  assert.equal(seen.size, P.specs.length, "every spec was compared");
+});
+
+test("the first screen says what a grade is and names the outlets behind it", { skip }, async () => {
+  const names = role => P.sources.filter(s => !role || s.pages.some(p => p.role === role)).map(s => s.name);
+  const sentence = list => `Each grade is the average of the tier lists from ${list.slice(0, -1).join(", ")} and ${list.at(-1)}.`;
+  for (const [hash, role] of [["", null], ["#tank", "Tank"], ["#dps", "DPS"]]) {
+    const { ctx, page } = await open({ viewport: PHONE, touch: true, hash });
+    try {
+      assert.equal(await page.locator("#scorenote").innerText(), sentence(names(role)));
+      if (hash) continue;
+      const box = await page.locator("#scorenote").boundingBox(), row = await page.locator(".row").first().boundingBox();
+      assert.ok(box.y > 0 && box.y + box.height < 812, "read without scrolling");
+      assert.ok(row.y <= 500, `the first row starts at ${row.y}px, more than a line below where it was`);
+    } finally { await ctx.close(); }
+  }
+  const { ctx, page } = await open({ path: "raid", hash: "#tank" });
+  try {
+    await page.check("#exclude-outdated", { force: true });
+    assert.equal(await page.locator("#scorenote").innerText(), "Each grade comes from Wowhead's tier list.", "a view that leaves lists out does not name them");
+  } finally { await ctx.close(); }
+});
+
 // Never touch the user's clipboard. Exercise both the success and refusal paths.
 const fakeClipboard = (page, denied = false) => page.evaluate(blocked => {
   window.copied = [];
