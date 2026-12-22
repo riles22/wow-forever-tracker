@@ -42,7 +42,7 @@ test("raids: the payload counts the lists last changed before the unlock and mar
   const data = structuredClone(loadData());
   data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
   const pages = data.sources.sources.flatMap(s => s.pages);
-  pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; pg.pageDate = "2026-12-12"; delete pg.preRaidChange; });
+  pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; pg.pageDate = "2026-12-12"; delete pg.preRaidChange; delete pg.raidReviewed; });
   const p = buildPayload(data);
   assert.deepEqual(p.raids, { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08", before: pages.length - 2, unstated: 1, of: pages.length });
   const states = p.sources.flatMap(s => s.pages.map(pg => pg.raid));
@@ -53,7 +53,7 @@ test("raids: with no changelog, a page last updated before the unlock is pre-rai
   const data = structuredClone(loadData());
   data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
   const pages = data.sources.sources.flatMap(s => s.pages);
-  pages.forEach((pg, i) => { pg.listChanged = null; pg.pageDate = i === 0 ? "2026-12-08" : i === 1 ? null : "2026-12-09"; });
+  pages.forEach((pg, i) => { pg.listChanged = null; pg.pageDate = i === 0 ? "2026-12-08" : i === 1 ? null : "2026-12-09"; delete pg.raidReviewed; });
   const p = buildPayload(data);
   assert.equal(p.raids.before, 1);
   assert.equal(p.raids.unstated, p.raids.of - 1);
@@ -71,6 +71,27 @@ test("raids: a change the outlet itself calls pre-raid counts as pre-raid until 
   assert.equal(buildPayload(data).sources[0].pages[0].raidBasis, "stated");
   page.listChanged = "2026-12-20";
   assert.equal(buildPayload(data).raids.before, 0, "the mark lapses by itself");
+});
+
+test("raids: a list the outlet says it reviewed after the unlock is not pre-raid, however old its last change", () => {
+  const data = structuredClone(loadData());
+  data.sources.raids = { unlock: "2026-12-09" };
+  for (const s of data.sources.sources) for (const pg of s.pages) Object.assign(pg, { snapshot: "2026-12-21", listChanged: "2026-12-10", pageDate: "2026-12-20", preRaidChange: undefined, raidReviewed: undefined });
+  const page = data.sources.sources[0].pages.find(p => p.role === "Tank");
+  page.listChanged = "2026-11-13";
+  const state = () => {
+    const p = buildPayload(data), { raid, raidBasis, reviewed } = p.sources[0].pages.find(x => x.role === "Tank");
+    return [p.raids.before, Object.keys(p.withoutPreRaid).length, raid, raidBasis, reviewed];
+  };
+  const tanks = data.specs.filter(s => s.role === "Tank").length, letters = buildPayload(data).specs;
+  assert.deepEqual(state(), [1, tanks, "before", "changed", undefined]);
+  page.raidReviewed = "2026-12-20";
+  assert.deepEqual(state(), [0, 0, "after", null, "2026-12-20"]);
+  assert.deepEqual(buildPayload(data).specs, letters, "no letter, score or rank moves");
+  page.listChanged = "2026-12-20";
+  assert.deepEqual(state(), [0, 0, "after", null, undefined], "a newer change says it all");
+  Object.assign(page, { listChanged: null, pageDate: "2026-12-08" });
+  assert.deepEqual(state(), [0, 0, "after", null, "2026-12-20"], "with no changelog too");
 });
 
 test("raids: without the entry the payload says nothing, and with it no letter, score or rank moves", () => {
@@ -93,6 +114,7 @@ test("excluding pre-raid lists re-ranks only their roles, retains unknown dates 
       s.id === "mobalytics" ? null : "2026-12-09";
     pg.pageDate = "2026-12-12";
     delete pg.preRaidChange;
+    delete pg.raidReviewed;
   }
   const tanks = d.specs.filter(s => s.role === "Tank");
   tanks[0].ratings = { wowhead: "S", icyveins: "B", mobalytics: "B" };

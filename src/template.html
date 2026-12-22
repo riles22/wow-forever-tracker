@@ -1150,6 +1150,8 @@ p.fine { margin-top: 18px; }
     const effect = state.excludeOutdated ? `${plural(affected, "spec")} affected.` : `Excluding pre-raid lists would affect ${plural(affected, "spec")}.`;
     const notes = [
       early.length ? `<strong>${state.excludeOutdated ? "Excluded pre-raid lists" : "Pre-raid lists"}</strong> · ${early.join(" · ")}. ${effect}` : "",
+      ...P.sources.flatMap(source => source.pages.filter(p => p.role === role && p.reviewed && p.listChanged)
+        .map(p => `${esc(source.name)} last changed a letter ${esc(fmtShort(p.listChanged))} and reviewed its list ${esc(fmtShort(p.reviewed))}, after raids opened.`)),
       unknown.length ? `No letter-change date from ${listOf(unknown)}.` : ""
     ].filter(Boolean);
     const prefix = state.group !== "role" && state.role === "All" ? `<b>${esc(role)}</b> · ` : "";
@@ -1740,7 +1742,7 @@ p.fine { margin-top: 18px; }
         <tbody>${s.pages.map(p => `<tr>
           <td><a href="${esc(p.url)}" rel="noopener noreferrer">${esc(p.role)}</a></td>
           <td>${esc(fmtShort(p.pageDate))}</td>
-          <td>${esc(p.listChanged ? fmtShort(p.listChanged) : "not stated")}${RAID && p.raid === "before" ? ` <span class="pretag">pre-raid</span>` : ""}</td>
+          <td>${esc(p.listChanged ? fmtShort(p.listChanged) : "not stated")}${RAID && p.raid === "before" ? ` <span class="pretag">pre-raid</span>` : ""}${p.reviewed ? `, reviewed ${esc(fmtShort(p.reviewed))}` : ""}</td>
           <td>${esc(p.snapshot ? fmtShort(p.snapshot) : "never")}</td>
         </tr>`).join("")}</tbody>
       </table>

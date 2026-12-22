@@ -10,7 +10,7 @@ import { applyRatings } from "../src/apply-ratings.mjs";
 const BASE = "2026-11-30";
 const fresh = () => {
   const d = structuredClone(loadData());
-  for (const s of d.sources.sources) for (const p of s.pages) { p.snapshot = BASE; p.pageDate = null; p.listChanged = null; }
+  for (const s of d.sources.sources) for (const p of s.pages) { p.snapshot = BASE; p.pageDate = null; p.listChanged = null; delete p.raidReviewed; }
   /* The patch label's and the raid date's read dates rewind too: a test that pins `today`
      must not start failing the day one of them is next read. */
   d.sources.patch.asOf = BASE;
@@ -42,6 +42,18 @@ test("re-applying the newest committed reads changes nothing", () => {
   assert.deepEqual(errors, []);
   assert.equal(changes.length, 0);
   assert.equal(formatSpecs(data.specs), readFileSync(new URL("../data/specs.json", import.meta.url), "utf8").replace(/\r\n/g, "\n"));
+});
+
+/* A raid comparison day is lost for good if one list cannot be recorded (owner decision
+   2026-12-21), so a list that adds a bottom row that day must still be readable. */
+test("any list may add a D or an F row and still be read whole", () => {
+  for (const source of fresh().sources.sources) for (const { role } of source.pages) for (const tier of ["D", "F"]) {
+    const d = fresh(), rows = d.specs.filter(s => s.role === role);
+    const { errors, data } = applyRatings(d, { readOn: "2026-12-07", pages: [{ source: source.id, role, pageDate: null, listChanged: null }],
+      ratings: rows.map((s, i) => ({ source: source.id, role, class: s.class, spec: s.spec, tier: i ? s.ratings[source.id] : tier })) });
+    assert.deepEqual(errors, [], `${source.id} ${role} ${tier}`);
+    assert.equal(data.specs.find(s => s.id === rows[0].id).ratings[source.id], tier);
+  }
 });
 
 test("a changed letter is reported and only the read page gets the new dates", () => {

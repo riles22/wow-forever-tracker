@@ -186,13 +186,17 @@ function discordFor(discord, hotfixes) {
    - "page": it has no changelog, and the whole page was last updated before the unlock, so
      its letters cannot be newer (owner decision 2026-12-15).
    A LATE page date proves nothing (Mobalytics' may be the day it is opened), so a page with
-   no changelog and a late date stays `unstated`. Reads no clock. */
+   no changelog and a late date stays `unstated`. The outlet's own word does: when it says it
+   went over the list after the unlock and left the letters alone, a person sets
+   `raidReviewed` to that day and the list is `after`, however old its last change (owner
+   decision 2026-12-21). Reads no clock. */
 function raidsFor(sources, tierSources) {
   const r = sources.raids;
   if (!r) return { summary: null, pageState: () => null, basis: () => null };
-  const basis = p => p.listChanged ? (p.listChanged < r.unlock ? "changed" : p.listChanged === p.preRaidChange ? "stated" : null)
+  const reviewed = p => (p.raidReviewed ?? "") >= r.unlock;
+  const basis = p => reviewed(p) ? null : p.listChanged ? (p.listChanged < r.unlock ? "changed" : p.listChanged === p.preRaidChange ? "stated" : null)
     : p.pageDate && p.pageDate < r.unlock ? "page" : null;
-  const pageState = p => (basis(p) ? "before" : p.listChanged ? "after" : "unstated");
+  const pageState = p => (basis(p) ? "before" : p.listChanged || reviewed(p) ? "after" : "unstated");
   const states = tierSources.flatMap(s => s.pages.map(pageState));
   const count = k => states.filter(x => x === k).length;
   return {
@@ -296,7 +300,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       pages: s.pages.map(p => ({ role: p.role, label: p.label, url: p.url, snapshot: p.snapshot, pageDate: p.pageDate, listChanged: p.listChanged,
         ageAtCheck: p.listChanged && p.snapshot && p.snapshot >= p.listChanged
           ? (Date.parse(p.snapshot) - Date.parse(p.listChanged)) / 86400000 : null,
-        raid: raids.pageState(p), raidBasis: raids.basis(p) }))
+        raid: raids.pageState(p), raidBasis: raids.basis(p), ...(p.raidReviewed > (p.listChanged ?? "") && { reviewed: p.raidReviewed }) }))
     })),
     bands: scales.consensus.bands,
     spreadThreshold: scales.consensus.spreadThreshold,

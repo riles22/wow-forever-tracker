@@ -64,7 +64,7 @@ const RAID_ON = { unlock: "2026-12-09", name: "A raid post", url: "https://news.
 const withRaids = (raids, changed) => {
   const d = structuredClone(data);
   if (raids) d.sources.raids = raids; else delete d.sources.raids;
-  d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); pg.pageDate = "2026-12-12"; delete pg.preRaidChange; });
+  d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); pg.pageDate = "2026-12-12"; delete pg.preRaidChange; delete pg.raidReviewed; });
   // Ensure a disagreement for the filter test even if all the live lists later agree.
   d.specs.find(s => s.role === "Tank").ratings = { wowhead: "S", icyveins: "B", mobalytics: "C" };
   return JSON.parse(JSON.stringify(buildPayload(d)));
@@ -1547,7 +1547,7 @@ test("the pre-raid switch names why each list counts as pre-raid", { skip }, asy
   const d = structuredClone(data);
   d.sources.raids = RAID_ON;
   const tanks = d.sources.sources.filter(s => s.pages.some(p => p.role === "Tank"));
-  for (const s of d.sources.sources) for (const pg of s.pages) Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-10", preRaidChange: undefined });
+  for (const s of d.sources.sources) for (const pg of s.pages) Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-10", preRaidChange: undefined, raidReviewed: undefined });
   Object.assign(tanks[0].pages.find(p => p.role === "Tank"), { listChanged: "2026-12-09", pageDate: "2026-12-09", preRaidChange: "2026-12-09" });
   Object.assign(tanks[1].pages.find(p => p.role === "Tank"), { listChanged: null, pageDate: "2026-12-07" });
   PAGES["/grounds"] = pageOf(buildPayload(d));

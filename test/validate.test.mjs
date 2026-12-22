@@ -68,8 +68,8 @@ test("specId builds the roster id from class, spec and role", () => {
 
 test("a letter outside the outlet's scale is refused", () => {
   const d = fresh();
-  d.specs[0].ratings.mobalytics = "D";
-  has(errorsOf(d), /tier "D" is not in scale "mobalytics"/);
+  d.specs[0].ratings.mobalytics = "E";
+  has(errorsOf(d), /tier "E" is not in scale "mobalytics"/);
 });
 
 test("a rating from an unregistered outlet is refused", () => {
@@ -264,6 +264,12 @@ test("the hand-written fields of December 15: a pre-raid mark, a post's settled 
   d.sources.sources[0].pages[0].preRaidChange = "2026-02-30";
   d.hotfixes.dates = { 2: "soon" };
   has(errorsOf(d), /preRaidChange must be null or a real/);
+  /* A post-raid review counts only from the unlock on, and only up to the day we read it. */
+  const page = d.sources.sources[0].pages[0], reviewed = day => { page.raidReviewed = day; return errorsOf(d); };
+  has(reviewed("2026-02-30"), /raidReviewed must be null or a real/);
+  has(reviewed("2026-12-08"), /raidReviewed 2026-12-08 must be on or after the raid unlock/);
+  has(reviewed("2099-01-01"), /raidReviewed 2099-01-01 is after the day the page was read/);
+  assert.deepEqual(reviewed(page.snapshot).filter(e => /raidReviewed/.test(e)), []);
   has(errorsOf(d), /dates maps a post number/);
   const ok = fresh();
   ok.hotfixes.dates = { 2: "2026-11-01", 3: null };
