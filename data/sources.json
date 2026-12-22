@@ -1,5 +1,5 @@
 {
-  "_comment": "Source registry. Only kind 'tier-list' exists in v1; every entry is one outlet and gets one vote in the consensus. Per page: snapshot = the date we read the page; pageDate = the date the page states about itself; listChanged = the newest changelog entry that changed the letters, when the page has a changelog (null when it does not say). Dates are written by src/apply-ratings.mjs from a refresh, never by hand, and so is patch (a read's own patch block). host pins every page URL to its outlet. raids = the day the raids unlock as Blizzard states it, with where and when that was read; a reviewed hand edit.",
+  "_comment": "Source registry. Only kind 'tier-list' exists in v1; every entry is one outlet and gets one vote in the consensus. Per page: snapshot = the date we read the page; pageDate = the date the page states about itself; listChanged = the newest changelog entry that changed the letters, when the page has a changelog (null when it does not say). Dates are written by src/apply-ratings.mjs from a refresh, never by hand, and so is patch (a read's own patch block). host pins every page URL to its outlet. raids = the day the raids unlock as Blizzard states it, with where and when that was read; a reviewed hand edit. preRaidChange (the outlet calls that change pre-raid) and raidReviewed (the outlet went over the list on that day, after the unlock, and kept its letters) are reviewed hand edits too.",
   "patch": {
     "label": "1.60.1",
     "readFrom": "wowhead",
@@ -33,6 +33,7 @@
           "role": "Tank",
           "label": "Tank PvE rankings",
           "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+          "raidReviewed": "2026-12-20",
           "snapshot": "2026-12-21",
           "pageDate": "2026-12-20",
           "listChanged": "2026-11-13"

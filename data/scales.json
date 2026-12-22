@@ -1,10 +1,10 @@
 {
-  "_comment": "Tier scales and the consensus bands. Every outlet's letter is placed on one 0-100 axis and the consensus is the plain mean of the outlets that rated the spec. The same letter gets the same value at every outlet (S 100, A 75, B 50, C 25, D 0): a four-letter list's C is read as C, never stretched down to D. Icy Veins also prints an F row (its healer list, since its 2026-12-16 update): F is shown as F and sits at the floor with D, 0, because the axis has nothing below it; only letters at the floor may share a value. The bands round the mean to the nearest HALF letter (owner decision 2026-11-30): a result halfway between two letters reads as the lower letter with a plus, so an S/A split reads A+ and a B/C split reads C+. A plus is therefore a consensus artifact, never a letter any outlet published. spreadThreshold flags a spec whose outlets sit two or more letters apart (for example A on one list and C on another).",
+  "_comment": "Tier scales and the consensus bands. Every outlet's letter is placed on one 0-100 axis and the consensus is the plain mean of the outlets that rated the spec. The same letter gets the same value at every outlet (S 100, A 75, B 50, C 25, D 0): a four-letter list's C is read as C, never stretched down to D. An F is shown as F and sits at the floor with D, 0, because the axis has nothing below it; only letters at the floor may share a value. Icy Veins was the first to print one (its healer list, since its 2026-12-16 update). Every outlet's scale has carried both D and F since 2026-12-21 (owner decision), before some had used them, so a list that adds a bottom row on a raid comparison day can still be read that day. The bands round the mean to the nearest HALF letter (owner decision 2026-11-30): a result halfway between two letters reads as the lower letter with a plus, so an S/A split reads A+ and a B/C split reads C+. A plus is therefore a consensus artifact, never a letter any outlet published. spreadThreshold flags a spec whose outlets sit two or more letters apart (for example A on one list and C on another).",
   "scales": {
     "wowhead": {
       "label": "Wowhead",
-      "tiers": ["S", "A", "B", "C", "D"],
-      "values": { "S": 100, "A": 75, "B": 50, "C": 25, "D": 0 }
+      "tiers": ["S", "A", "B", "C", "D", "F"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25, "D": 0, "F": 0 }
     },
     "icyveins": {
       "label": "Icy Veins",
@@ -13,13 +13,13 @@
     },
     "mobalytics": {
       "label": "Mobalytics",
-      "tiers": ["S", "A", "B", "C"],
-      "values": { "S": 100, "A": 75, "B": 50, "C": 25 }
+      "tiers": ["S", "A", "B", "C", "D", "F"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25, "D": 0, "F": 0 }
     },
     "archon": {
       "label": "Archon",
-      "tiers": ["S", "A", "B", "C"],
-      "values": { "S": 100, "A": 75, "B": 50, "C": 25 }
+      "tiers": ["S", "A", "B", "C", "D", "F"],
+      "values": { "S": 100, "A": 75, "B": 50, "C": 25, "D": 0, "F": 0 }
     }
   },
   "consensus": {

@@ -16,10 +16,9 @@ export function gradeCheck(consensus, ratings, outlets, scales) {
     outcomes.get(tier).push(vote.label);
   }
   if (!outcomes.size) return `Removing any one list keeps ${consensus.tier}.`;
-  return [...outcomes].map(([tier, names]) => {
-    const either = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
-    return `${tier} without ${either}`;
-  }).join(" · ") + ".";
+  // "Without X, Y or Z" reads as leaving out all three.
+  return [...outcomes].map(([tier, names]) => names.length === 1 ? `${tier} without ${names[0]}`
+    : `${tier} if ${names.length === 2 ? "either" : "any one of"} ${names.slice(0, -1).join(", ")} or ${names.at(-1)} is left out`).join(" · ") + ".";
 }
 
 // A first read of a whole list and an existing outlet starting to rate one

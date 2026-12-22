@@ -215,7 +215,7 @@ test("letter age uses the role's own check and changelog, never the page date or
   d.sources.raids = { unlock: "2026-12-09", name: "Raid post", url: "https://news.blizzard.com/x" };
   const sources = d.sources.sources;
   for (const src of sources) for (const pg of src.pages) {
-    Object.assign(pg, { snapshot: "2026-12-12", pageDate: "2026-12-09", listChanged: "2026-12-09", preRaidChange: undefined });
+    Object.assign(pg, { snapshot: "2026-12-12", pageDate: "2026-12-09", listChanged: "2026-12-09", preRaidChange: undefined, raidReviewed: undefined });
   }
   const tank = sources.filter(s => s.pages.some(p => p.role === "Tank"));
   const first = tank[0].pages.find(p => p.role === "Tank");
@@ -230,6 +230,11 @@ test("letter age uses the role's own check and changelog, never the page date or
   assert.equal(roleDateNotes("Tank", buildPayload(d)), `No letter-change date from ${tank[1].name}.`);
   first.preRaidChange = "2026-12-09";
   assert.match(roleDateNotes("Tank", buildPayload(d)), /calls its <time[^>]+>Dec 9, 2026<\/time> letter change pre-raid/);
+  Object.assign(first, { listChanged: "2026-11-13", raidReviewed: "2026-12-10" });
+  const reviewed = roleDateNotes("Tank", buildPayload(d));
+  assert.match(reviewed, /last reported a letter change on <time[^>]+>Nov 13, 2026<\/time> and says it reviewed the list on <time[^>]+>Dec 10, 2026<\/time>, after raids opened\./);
+  assert.doesNotMatch(reviewed, /Raid unlock was/, "it is no longer a pre-raid list");
+  Object.assign(first, { listChanged: "2026-12-09", raidReviewed: undefined });
   tank[1].pages.find(p => p.role === "Tank").pageDate = "2026-12-07";
   const early = roleDateNotes("Tank", buildPayload(d));
   assert.match(early, /last updated its page on <time[^>]+>Dec 7, 2026/);

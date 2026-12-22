@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
-import { validateData, specId } from "../src/validate.mjs";
+import { validateData, specId, READ_NOTE_MAX } from "../src/validate.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
 const fresh = () => structuredClone(loadData());
@@ -68,8 +68,8 @@ test("specId builds the roster id from class, spec and role", () => {
 
 test("a letter outside the outlet's scale is refused", () => {
   const d = fresh();
-  d.specs[0].ratings.mobalytics = "D";
-  has(errorsOf(d), /tier "D" is not in scale "mobalytics"/);
+  d.specs[0].ratings.mobalytics = "E";
+  has(errorsOf(d), /tier "E" is not in scale "mobalytics"/);
 });
 
 test("a rating from an unregistered outlet is refused", () => {
@@ -88,6 +88,12 @@ test("an explicit null is a valid 'not on this list'", () => {
   const d = fresh();
   d.specs[0].ratings.wowhead = null;
   assert.deepEqual(errorsOf(d), []);
+});
+
+test("a read's note on a page is ours and short, so a page's own text cannot be filed as one", () => {
+  const noteErrors = note => { const d = fresh(); d.reads.at(-1).pages[0].note = note; return errorsOf(d).filter(e => /the note on/.test(e)); };
+  for (const fine of [undefined, null, "", "x".repeat(READ_NOTE_MAX)]) assert.deepEqual(noteErrors(fine), []);
+  for (const bad of ["x".repeat(READ_NOTE_MAX + 1), 7, ["a list"]]) assert.equal(noteErrors(bad).length, 1);
 });
 
 test("a letter without a snapshot date on its page is refused", () => {
@@ -264,6 +270,12 @@ test("the hand-written fields of December 15: a pre-raid mark, a post's settled 
   d.sources.sources[0].pages[0].preRaidChange = "2026-02-30";
   d.hotfixes.dates = { 2: "soon" };
   has(errorsOf(d), /preRaidChange must be null or a real/);
+  /* A post-raid review counts only from the unlock on, and only up to the day we read it. */
+  const page = d.sources.sources[0].pages[0], reviewed = day => { page.raidReviewed = day; return errorsOf(d); };
+  has(reviewed("2026-02-30"), /raidReviewed must be null or a real/);
+  has(reviewed("2026-12-08"), /raidReviewed 2026-12-08 must be on or after the raid unlock/);
+  has(reviewed("2099-01-01"), /raidReviewed 2099-01-01 is after the day the page was read/);
+  assert.deepEqual(reviewed(page.snapshot).filter(e => /raidReviewed/.test(e)), []);
   has(errorsOf(d), /dates maps a post number/);
   const ok = fresh();
   ok.hotfixes.dates = { 2: "2026-11-01", 3: null };

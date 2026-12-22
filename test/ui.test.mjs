@@ -17,7 +17,8 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE_URL } from "../src/build.mjs";
+import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE_URL, HISTORY_DAYS } from "../src/build.mjs";
+import { pageStart } from "../src/hotfixes.mjs";
 import { specPagePlan, renderSpecPages } from "../src/render-spec-page.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, withoutVisitCounting } from "../src/analytics.mjs";
@@ -64,7 +65,7 @@ const RAID_ON = { unlock: "2026-12-09", name: "A raid post", url: "https://news.
 const withRaids = (raids, changed) => {
   const d = structuredClone(data);
   if (raids) d.sources.raids = raids; else delete d.sources.raids;
-  d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); pg.pageDate = "2026-12-12"; delete pg.preRaidChange; });
+  d.sources.sources.flatMap(s => s.pages).forEach((pg, i) => { pg.listChanged = changed(i); pg.pageDate = "2026-12-12"; delete pg.preRaidChange; delete pg.raidReviewed; });
   // Ensure a disagreement for the filter test even if all the live lists later agree.
   d.specs.find(s => s.role === "Tank").ratings = { wowhead: "S", icyveins: "B", mobalytics: "C" };
   return JSON.parse(JSON.stringify(buildPayload(d)));
@@ -339,6 +340,70 @@ test("a fourth pick requires a choice, allows cancellation and returns keyboard 
   assert.equal(await page.evaluate(() => document.activeElement?.id), "cmpopen");
 }));
 
+/* Every spec, three at a time. Showing one outlet's letters in every row, ranks one too high
+   or no hotfix direction all passed the suite before this (audit 2026-12-21). */
+test("compare shows each spec's own rank, grade, score, outlet letters, spread and hotfix", { skip }, async () => {
+  const short = date => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const DIRECTION = { up: "buff", down: "nerf", mixed: "mixed", fix: "fix", leveling: "leveling only" };
+  const inRole = role => P.specs.filter(s => s.role === role && s.rank != null).length;
+  // Step through the roster by nine, so each table mixes classes and roles.
+  const order = Array.from({ length: 9 }, (_, i) => P.specs.filter((_, n) => n % 9 === i)).flat();
+  const groups = Array.from({ length: Math.ceil(order.length / 3) }, (_, i) => order.slice(i * 3, i * 3 + 3));
+  if (groups.at(-1).length === 1) groups.at(-1).push(order[0]);
+  const seen = new Set();
+  await Promise.all([0, 1].map(async half => {
+    const { ctx, page, problems } = await open({ hash: "#compare=" + groups[half].map(s => s.id).join(",") });
+    try {
+      for (const group of groups.filter((_, i) => i % 2 === half)) {
+        await page.evaluate(hash => { location.hash = hash; }, "#compare=" + group.map(s => s.id).join(","));
+        await page.waitForFunction(names => [...document.querySelectorAll(".cmp-table thead th")].slice(1).map(th => th.firstChild.textContent).join() === names, group.map(s => s.spec).join());
+        const rows = await page.locator(".cmp-table tbody tr").evaluateAll(trs => Object.fromEntries(trs.map(tr => [tr.querySelector("th").textContent,
+          [...tr.querySelectorAll("td")].map(td => ({ tier: td.querySelector(".tier:not(.none)")?.textContent ?? null, text: td.textContent, direction: td.querySelector(".hfdir")?.textContent.replace(/^\W+/, "") ?? null }))])));
+        group.forEach((s, i) => {
+          const cell = label => rows[label][i], at = label => `${s.id}: ${label}`;
+          assert.equal(cell("Role").text, s.role, at("role"));
+          assert.equal(cell("Rank in role").text, s.rank == null ? "—" : `${s.rank} of ${inRole(s.role)}`, at("rank"));
+          assert.equal(cell("Consensus").tier, s.consensus?.tier ?? null, at("grade"));
+          if (s.consensus) assert.ok(cell("Consensus").text.startsWith(`${s.consensus.tier} ${s.consensus.score}`), at(`score in ${cell("Consensus").text}`));
+          for (const outlet of P.sources) assert.equal(cell(outlet.name).tier, s.ratings[outlet.id] ?? null, at(outlet.name));
+          const values = P.sources.filter(o => s.ratings[o.id] != null).map(o => [o.values[s.ratings[o.id]], s.ratings[o.id]]).sort((a, b) => b[0] - a[0]);
+          if (values.length > 1) assert.ok(cell("Spread").text.startsWith(values[0][1] === values.at(-1)[1] ? "all agree" : `${values[0][1]} ↔ ${values.at(-1)[1]}`), at("spread"));
+          if (P.hotfixes.days.length) {
+            const newest = s.hotfixes[0];
+            assert.equal(cell("Newest hotfix").direction, newest ? DIRECTION[newest.direction] ?? "no summary" : null, at("hotfix direction"));
+            assert.ok(cell("Newest hotfix").text.startsWith(newest ? short(newest.date) : "none"), at("hotfix date"));
+          }
+          seen.add(s.id);
+        });
+      }
+      assert.deepEqual(problems, []);
+    } finally { await ctx.close(); }
+  }));
+  assert.equal(seen.size, P.specs.length, "every spec was compared");
+});
+
+test("the first screen says what a grade is and names the outlets behind it", { skip }, async () => {
+  const names = role => P.sources.filter(s => !role || s.pages.some(p => p.role === role)).map(s => s.name);
+  const sentence = list => `Each grade is the average of the tier lists from ${list.slice(0, -1).join(", ")} and ${list.at(-1)}.`;
+  for (const [hash, role] of [["", null], ["#tank", "Tank"], ["#dps", "DPS"]]) {
+    const { ctx, page } = await open({ viewport: PHONE, touch: true, hash });
+    try {
+      assert.equal(await page.locator("#scorenote").innerText(), sentence(names(role)));
+      if (hash) continue;
+      const box = await page.locator("#scorenote").boundingBox(), row = await page.locator(".row").first().boundingBox();
+      assert.ok(box.y > 0 && box.y + box.height < 812, "read without scrolling");
+      const line = await page.locator("#scorenote").evaluate(n => parseFloat(getComputedStyle(n).lineHeight));
+      assert.ok(box.height <= 2 * line + 1, `the sentence is ${box.height}px tall, more than two lines, and pushes the ranking down`);
+      assert.ok(row.y + row.height < 812, "the first row is on the first screen");
+    } finally { await ctx.close(); }
+  }
+  const { ctx, page } = await open({ path: "raid", hash: "#tank" });
+  try {
+    await page.check("#exclude-outdated", { force: true });
+    assert.equal(await page.locator("#scorenote").innerText(), "Each grade comes from Wowhead's tier list.", "a view that leaves lists out does not name them");
+  } finally { await ctx.close(); }
+});
+
 // Never touch the user's clipboard. Exercise both the success and refusal paths.
 const fakeClipboard = (page, denied = false) => page.evaluate(blocked => {
   window.copied = [];
@@ -572,9 +637,11 @@ test("published changes and the effect of one list stay in the open spec drawer"
 
 test("ranking trends and the drawer share dated, keyboard-accessible outlet history", { skip },
   using({}, async ({ page, problems }) => {
-    const r = P.specs.find(s => s.hotfixes.length && P.trends[s.role].some(d => d.added.length && d.rows[s.id].changes));
+    // The page carries the last eight weeks, so in time no outlet joins inside them.
+    const shown = role => P.trends[role].filter(d => d.date >= pageStart(P.trends[role].at(-1).date, HISTORY_DAYS));
+    const r = P.specs.find(s => s.hotfixes.length && shown(s.role).some(d => d.added.length && d.rows[s.id].changes)) ?? P.specs.find(s => s.hotfixes.length);
     assert.ok(r);
-    const dates = P.trends[r.role];
+    const dates = shown(r.role);
     const timeline = page.locator(`#trends [data-history="${r.id}"]`);
     await page.locator("#trends > summary").press("Enter");
     await timeline.locator("summary").press("Space");
@@ -823,7 +890,60 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
   assert.equal(await drawer.locator(".hf-more li.hf").count(), folded, "all but the newest three sit behind a fold");
 }));
 
+/* Made-up days either side of the four-week window, and checks either side of the eight. */
+const LATER = (() => {
+  const d = structuredClone(data), at = days => new Date(Date.parse("2027-03-01") - days * 864e5).toISOString().slice(0, 10);
+  const cls = d.specs[0].class, read = d.reads.filter(r => r.pages?.length).sort((a, b) => a.readOn.localeCompare(b.readOn)).at(-1);
+  d.hotfixes.days = [0, 20, 40, 50, 60].map((days, i) => ({ date: at(days), post: 90 - i, version: 1, general: 0,
+    scopes: [{ class: cls, lines: 1, summary: `Change ${i}.`, direction: "up", summaryVersion: 1 }] }));
+  d.reads = [80, 57, 56, 1, 0].map(days => ({ ...read, readOn: at(days) }));
+  for (const pg of d.sources.sources.flatMap(s => s.pages)) pg.pageDate = "2027-03-01";
+  return { spec: d.specs[0].id, first: at(56), payload: JSON.parse(JSON.stringify(buildPayload(d))) };
+})();
+PAGES["/later"] = pageOf(LATER.payload);
+test("what the page leaves out for its age is counted, with a link to Blizzard's thread, and old checks are not called the first", { skip }, using({ path: "later" }, async ({ page, problems }) => {
+  const strip = page.locator("#hotfixbox");
+  await strip.locator("summary").click();
+  assert.equal(await strip.locator(".hf-day").count(), 2);
+  assert.match(await strip.locator(".mvr-note").innerText(), /^Blizzard's class hotfixes of the last 28 days, newest first/);
+  assert.equal(await strip.locator(".hf-older").innerText(), "3 older days are in Blizzard's hotfix thread.");
+  await page.click(`button[data-open="${LATER.spec}"]`);
+  const drawer = page.locator(`#d-${LATER.spec}`);
+  assert.equal(await drawer.locator("li.hf").count(), 2);
+  assert.equal(await drawer.locator(".hf-older").innerText(), "3 older hotfixes are in Blizzard's hotfix thread.");
+  for (const box of [strip, drawer]) assert.equal(await box.locator(".hf-older a").getAttribute("href"), P.hotfixes.url);
+  const history = drawer.locator(".history");
+  await history.locator("summary").click();
+  await history.locator("time").first().waitFor();
+  assert.deepEqual(await history.locator("time").evaluateAll(nodes => nodes.map(t => t.dateTime)), ["2027-03-01", "2027-02-28", LATER.first]);
+  assert.match(await history.innerText(), /Older checks are not shown\./);
+  assert.doesNotMatch(await history.innerText(), /First read/);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  assert.deepEqual(problems, []);
+}));
+
 /* ---------- the raid unlock ---------- */
+
+const REVIEWED = (() => {
+  const d = structuredClone(data);
+  d.sources.raids = RAID_ON;
+  for (const pg of d.sources.sources.flatMap(s => s.pages)) { Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-12" }); delete pg.preRaidChange; delete pg.raidReviewed; }
+  const outlet = d.sources.sources.find(s => s.id === "wowhead");
+  Object.assign(outlet.pages.find(p => p.role === "Tank"), { listChanged: "2026-11-13", raidReviewed: "2026-12-11" });
+  return { outlet: outlet.name, payload: JSON.parse(JSON.stringify(buildPayload(d))) };
+})();
+PAGES["/reviewed"] = pageOf(REVIEWED.payload);
+test("a list its outlet reviewed after raids opened shows both dates and is not called pre-raid", { skip }, using({ path: "reviewed", hash: "#tank" }, async ({ page, problems }) => {
+  assert.equal(REVIEWED.payload.raids.before, 0);
+  const line = `${REVIEWED.outlet} last changed a letter Nov 13 and reviewed its list Dec 11, after raids opened.`;
+  assert.ok((await page.locator("body").textContent()).includes(line), "the tank view says so");
+  assert.ok((await page.locator("body").textContent()).includes("Nov 13, reviewed Dec 11"), "and so does the table of sources");
+  assert.equal(await page.locator(".pretag").count(), 0);
+  assert.deepEqual(problems, []);
+}));
 
 test("raid unlock: the line above the tables names the day and the count, How to read it links Blizzard, and the footer tags each earlier list", { skip }, using({ path: "raid" }, async ({ page, problems }) => {
   const note = await page.locator("#freshnote").innerText();
@@ -1547,7 +1667,7 @@ test("the pre-raid switch names why each list counts as pre-raid", { skip }, asy
   const d = structuredClone(data);
   d.sources.raids = RAID_ON;
   const tanks = d.sources.sources.filter(s => s.pages.some(p => p.role === "Tank"));
-  for (const s of d.sources.sources) for (const pg of s.pages) Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-10", preRaidChange: undefined });
+  for (const s of d.sources.sources) for (const pg of s.pages) Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-10", preRaidChange: undefined, raidReviewed: undefined });
   Object.assign(tanks[0].pages.find(p => p.role === "Tank"), { listChanged: "2026-12-09", pageDate: "2026-12-09", preRaidChange: "2026-12-09" });
   Object.assign(tanks[1].pages.find(p => p.role === "Tank"), { listChanged: null, pageDate: "2026-12-07" });
   PAGES["/grounds"] = pageOf(buildPayload(d));

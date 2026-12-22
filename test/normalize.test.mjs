@@ -19,15 +19,14 @@ test("scoreFor maps letters through the outlet's scale and passes null through",
   assert.equal(scoreFor(scales, "icyveins", "C"), 25);
   assert.equal(scoreFor(scales, "icyveins", null), null);
   assert.equal(scoreFor(scales, "icyveins", "D"), 0);
-  assert.throws(() => scoreFor(scales, "mobalytics", "D"), /not defined/);
-  /* Icy Veins' F row sits at the floor with D; no other outlet has one. */
-  assert.equal(scoreFor(scales, "icyveins", "F"), 0);
-  assert.throws(() => scoreFor(scales, "wowhead", "F"), /not defined/);
+  /* D and F both sit at the floor, at every outlet (owner decision 2026-12-21). */
+  for (const id of Object.keys(scales.scales)) for (const t of ["D", "F"]) assert.equal(scoreFor(scales, id, t), 0, `${id} ${t}`);
+  assert.throws(() => scoreFor(scales, "mobalytics", "E"), /not defined/);
   assert.throws(() => scoreFor(scales, "nope", "S"), /Unknown scale/);
 });
 
 test("the same letter means the same value at every outlet", () => {
-  for (const t of ["S", "A", "B", "C"]) {
+  for (const t of ["S", "A", "B", "C", "D", "F"]) {
     const vals = new Set(Object.values(scales.scales).map(s => s.values[t]));
     assert.equal(vals.size, 1, `letter ${t} differs between outlets`);
   }

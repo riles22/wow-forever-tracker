@@ -108,6 +108,9 @@ export function roleDateNotes(role, payload) {
   if (early.length && payload.raids) {
     parts.push(`Raid unlock was ${time(payload.raids.unlock)} (${link(payload.raids.url, esc(payload.raids.name))}).`);
   }
+  for (const { source, page } of lists.filter(x => x.page.reviewed && x.page.listChanged)) {
+    parts.push(`${esc(source.name)} last reported a letter change on ${time(page.listChanged)} and says it reviewed the list on ${time(page.reviewed)}, after raids opened.`);
+  }
   if (missing.length) parts.push(`No letter-change date from ${joinWords(missing)}.`);
   return parts.join(" ");
 }

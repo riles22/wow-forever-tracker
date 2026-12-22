@@ -1,27 +1,54 @@
 /* The morning run may merge an ordinary day by itself. Everything else waits for Riley. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadData } from "../src/load.mjs";
-import { LETTER_LIMIT, mergeHolds, movedLetters } from "../src/merge-check.mjs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { applyRatings } from "../src/apply-ratings.mjs";
+import { loadData, ROOT, saveData } from "../src/load.mjs";
+import { check, LETTER_LIMIT, LOG_JUMP, mergeHolds, movedLetters } from "../src/merge-check.mjs";
 
 const today = "2099-01-01";
 const full = n => ({ checked: n, total: n });
-const other = tier => tier === "A" ? "B" : "A";
+const page = (d, source, role) => d.sources.sources.find(s => s.id === source).pages.find(p => p.role === role);
+// The letter one place away on the outlet's own scale.
+const step = (d, source, tier, by = 1) => {
+  const { tiers } = d.scales.scales[d.sources.sources.find(s => s.id === source).scale];
+  const i = tiers.indexOf(tier);
+  return tiers[i + by] ?? tiers[i - by];
+};
+const move = (d, source) => { const s = d.specs.find(s => s.ratings[source]); s.ratings[source] = step(d, source, s.ratings[source]); return s; };
+const live = d => d.creators.takes.find(t => t.supersededBy === undefined);
+const VIDEO = "fixture0001";
 
-// An ordinary morning on the data on file: letters at the limit, a take, a summary, new dates.
+// An ordinary morning: letters at the limit, a take, a summary, a bug check, new dates and logs.
 function morning() {
-  const base = loadData(), head = structuredClone(base);
+  const base = loadData();
+  base.discord.notes.push({ id: "fixture-note", text: "Fixture" });
+  base.discord.bugs.push({ id: "fixture-open", status: "open", title: "Fixture", hotfixesChecked: "2026-12-01" },
+    { id: "fixture-fixed", status: "fixed", title: "Fixture", fixed: "2026-12-01", hotfixesChecked: "2026-12-01" });
+  const scoped = d => d.hotfixes.days.filter(x => x.scopes.length);
+  delete base.hotfixes.days[0].note;
+  for (const key of ["summary", "direction", "summaryVersion", "reach"]) delete scoped(base)[0].scopes[0][key];
+  Object.assign(scoped(base)[1], { note: "Fixture", version: 2 });
+  for (const s of scoped(base)[1].scopes) Object.assign(s, { summary: "Fixture", direction: "up", summaryVersion: 2 });
+
+  const head = structuredClone(base);
   let left = LETTER_LIMIT;
-  for (const s of head.specs) if (left && s.ratings.wowhead) { s.ratings.wowhead = other(s.ratings.wowhead); left--; }
+  for (const s of head.specs) if (left && s.ratings.wowhead) { s.ratings.wowhead = step(head, "wowhead", s.ratings.wowhead); left--; }
   for (const s of head.sources.sources) for (const p of s.pages) Object.assign(p, { snapshot: today, pageDate: today });
   head.sources.patch.asOf = today;
-  head.creators.takes.unshift({ ...head.creators.takes[0], id: "fixture-take" });
-  head.creators.takes[1].supersededBy = "fixture-take";
-  head.creators.seen.unshift({ ...head.creators.seen[0], video: "fixture" });
+  const old = live(head);
+  head.creators.takes.unshift({ ...old, id: "fixture-take", url: `https://www.youtube.com/watch?v=${VIDEO}&t=5s` });
+  old.supersededBy = "fixture-take";
+  head.creators.seen.unshift({ video: VIDEO, creator: old.creator, date: today, outcome: "takes" });
   head.hotfixes.days[0].note = "Fixture";
-  Object.assign(head.hotfixes.days.find(d => d.scopes.length).scopes[0], { summary: "Fixture", direction: "mixed", summaryVersion: 9 });
+  Object.assign(scoped(head)[0].scopes[0], { summary: "Fixture", direction: "mixed", summaryVersion: scoped(head)[0].version });
+  head.discord.bugs.find(b => b.id === "fixture-open").hotfixesChecked = today;
   head.discord.scan.through = today;
   head.warcraftlogs.read.on = today;
+  for (const r of head.warcraftlogs.medians) { r.score += 2; r.parses = Math.ceil(r.parses * 1.5); }
   return {
     base, head, today,
     files: [{ status: "M", path: "data/specs.json" }, { status: "A", path: `data/reads/${today}.json` },
@@ -36,11 +63,68 @@ test("an ordinary morning may be merged", () => {
   assert.deepEqual(mergeHolds(m), []);
 });
 
+const allowed = {
+  "Archon letters under an unchanged page date": m => {
+    m.head.specs = structuredClone(m.base.specs);
+    move(m.head, "archon");
+    for (const p of m.head.sources.sources.find(s => s.id === "archon").pages) p.pageDate = page(m.base, "archon", p.role).pageDate;
+  },
+  "a summary rewritten because Blizzard edited the post": m => {
+    const post = m.base.hotfixes.days.filter(d => d.scopes.length)[1].post;
+    for (const d of [m.base, m.head]) d.hotfixes.days.find(x => x.post === post).version = 3;
+    const day = m.head.hotfixes.days.find(x => x.post === post);
+    day.note = "Rewritten";
+    for (const s of day.scopes) Object.assign(s, { summary: "Rewritten", summaryVersion: 3 });
+  }
+};
+for (const [name, change] of Object.entries(allowed)) test(`${name}: no reason to wait`, () => {
+  const m = morning();
+  change(m);
+  assert.deepEqual(mergeHolds(m), []);
+});
+
 const touch = (path, status = "M") => m => { m.files.push({ status, path }); };
+const letter = (source, from, to) => m => {
+  const s = m.head.specs.find(s => s.ratings[source] !== undefined && s.ratings.wowhead === m.base.specs.find(b => b.id === s.id).ratings.wowhead);
+  m.base.specs.find(b => b.id === s.id).ratings[source] = from;
+  s.ratings[source] = to;
+};
+const edit = (list, id, change) => m => { Object.assign(list(m.head).find(x => (x.id ?? x.video) === id), change); };
+const settled = d => d.hotfixes.days.filter(x => x.scopes.length)[1];
 const cases = {
-  "one letter past the limit": [m => { const s = m.head.specs.find(s => s.ratings.icyveins); s.ratings.icyveins = other(s.ratings.icyveins); }, /letters move/],
-  "a bug marked fixed": [m => { m.head.discord.bugs[0] = { ...m.head.discord.bugs[0], id: "x", status: "open" }; m.base.discord.bugs[0] = { ...m.head.discord.bugs[0] }; m.head.discord.bugs[0].status = "fixed"; }, /marks a bug as fixed: x/],
+  "one letter past the limit": [m => { move(m.head, "icyveins"); }, /letters move/],
+  "a letter two steps down": [letter("icyveins", "S", "B"), /jumps more than one step: .*S to B/],
+  "a letter two steps up": [letter("mobalytics", "C", "A"), /jumps more than one step: .*C to A/],
+  "a letter that skips one worth the same": [letter("icyveins", "C", "F"), /jumps more than one step: .*C to F/],
+  "a letter that vanishes": [letter("archon", "A", null), /A letter vanishes: .*A to none/],
+  "a letter that appears": [letter("archon", null, "A"), /A letter appears: .*none to A/],
+  "letters moved under an old page date": [m => { for (const p of m.head.sources.sources[0].pages) p.pageDate = page(m.base, "wowhead", p.role).pageDate; }, /Letters moved on the wowhead \w+ page but its date did not/],
+  "an old copy of a page": [m => { page(m.head, "icyveins", "DPS").pageDate = "2026-01-01"; }, /icyveins DPS page went back in time: pageDate/],
+  "a changelog that goes back": [m => { page(m.base, "icyveins", "Tank").listChanged = "2026-12-10"; page(m.head, "icyveins", "Tank").listChanged = "2026-12-01"; }, /icyveins Tank page went back in time: listChanged 2026-12-10 to 2026-12-01/],
+  "a changelog that is lost": [m => { page(m.base, "icyveins", "Tank").listChanged = "2026-12-10"; page(m.head, "icyveins", "Tank").listChanged = null; }, /listChanged 2026-12-10 to none/],
+  "a bug marked fixed": [edit(d => d.discord.bugs, "fixture-open", { status: "fixed", fixed: today }), /marks a bug as fixed: fixture-open/],
   "a new bug filed as fixed": [m => { m.head.discord.bugs.push({ id: "y", status: "fixed" }); }, /marks a bug as fixed: y/],
+  "a fixed bug opened again": [edit(d => d.discord.bugs, "fixture-fixed", { status: "open" }), /edits a bug already on file: fixture-fixed/],
+  "an open bug reworded": [edit(d => d.discord.bugs, "fixture-open", { title: "Other" }), /edits a bug already on file: fixture-open/],
+  "an expert note reworded": [edit(d => d.discord.notes, "fixture-note", { text: "Other" }), /edits a Discord note already on file: fixture-note/],
+  "a take reworded": [m => { m.head.creators.takes.find(t => t.supersededBy === undefined && t.id !== "fixture-take").text = "Other"; }, /edits a creator take already on file/],
+  "a superseded take brought back": [m => { m.base.creators.takes.push({ id: "z", supersededBy: "a" }); m.head.creators.takes.push({ id: "z" }); }, /edits a creator take already on file: z/],
+  "a video record changed": [m => { m.head.creators.seen.at(-1).outcome = "other"; }, /edits a video record already on file/],
+  "a finished summary edited": [m => { settled(m.head).scopes[0].summary = "Other"; }, /edits a hotfix summary already on file/],
+  "a finished summary's direction flipped": [m => { settled(m.head).scopes[0].direction = "down"; }, /edits a hotfix summary already on file/],
+  "a finished day note edited": [m => { settled(m.head).note = "Other"; }, /edits a hotfix day's note already on file/],
+  "a take from a video nobody read": [m => { m.head.creators.takes[0].url = "https://www.youtube.com/watch?v=unread00001"; }, /no record of its video being read: fixture-take/],
+  "a take credited to the wrong creator": [m => { m.head.creators.seen[0].creator = "someone-else"; }, /no record of its video being read: fixture-take/],
+  "a take from a video that had none": [m => { m.head.creators.seen[0].outcome = "none"; }, /no record of its video being read: fixture-take/],
+  "a log score that leaps": [m => { m.head.warcraftlogs.medians[0].score = m.base.warcraftlogs.medians[0].score - LOG_JUMP - 1; }, /Check these Warcraft Logs numbers \(1\)/],
+  "a parse count that collapses": [m => { m.head.warcraftlogs.medians[0].parses = 1; }, /Check these Warcraft Logs numbers \(1\): .* parses /],
+  "a log score moved on the same parses": [m => { m.head.warcraftlogs.medians[0].parses = m.base.warcraftlogs.medians[0].parses; }, /on the same \d+ parses/],
+  "a log table filed one row off": [m => {
+    const rows = m.head.warcraftlogs.medians.filter(r => r.raid === m.head.warcraftlogs.raids[0].id && r.spec.endsWith("-dps"));
+    const values = rows.map(({ score, parses }) => ({ score, parses }));
+    rows.forEach((r, i) => Object.assign(r, values[(i + 1) % values.length]));
+  }, /Check these Warcraft Logs numbers/],
+  "a log row that vanishes": [m => { m.head.warcraftlogs.medians.pop(); }, /Warcraft Logs rows appear or vanish/],
   "a tier page left unread": [m => { m.review.tiers.checked = 10; }, /tier lists were read today \(10\/11\)/],
   "a log page left unread": [m => { m.review.wcl.checked = 5; }, /Warcraft Logs pages were read today \(5\/6\)/],
   "a creator feed that did not answer": [m => { m.review.creators.checked = 6; }, /creator feeds were read today \(6\/7\)/],
@@ -67,4 +151,85 @@ for (const [name, [change, reason]] of Object.entries(cases)) test(`${name} wait
   const m = morning();
   change(m);
   assert.match(mergeHolds(m).join("\n"), reason);
+});
+
+/* The half that asks git, in a repository of its own: a published main, a clone standing in
+   for this computer, and an ordinary morning committed on the clone's branch. */
+test("the check reads the real branch: it fetches main, sees every file and needs a clean tree", t => {
+  const dir = mkdtempSync(join(tmpdir(), "merge-check-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const run = cwd => (...args) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+    "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const [origin, here, robot] = ["origin.git", "here", "robot"].map(n => join(dir, n));
+  run(dir)("init", "-q", "--bare", "-b", "main", origin);
+  run(dir)("clone", "-q", origin, here);
+  const git = run(here), now = `${today}T12:00:00.000Z`;
+  const commit = message => { git("add", "-A"); git("commit", "-q", "-m", message); };
+  cpSync(join(ROOT, "data"), join(here, "data"), { recursive: true });
+  cpSync(join(ROOT, "src"), join(here, "src"), { recursive: true });
+  git("checkout", "-q", "-B", "main");
+  commit("published");
+  git("push", "-q", "origin", "main");
+  run(dir)("clone", "-q", origin, robot);
+
+  git("checkout", "-q", "-b", "morning");
+  const data = loadData(join(here, "data")), write = (path, value) => writeFileSync(join(here, "data", path), JSON.stringify(value));
+  const pages = data.sources.sources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role, pageDate: today, listChanged: p.listChanged })));
+  const read = { readOn: today, readBy: "Test", pages, ratings: pages.flatMap(p => data.specs.filter(s => s.role === p.role)
+    .map(s => ({ source: p.source, role: s.role, class: s.class, spec: s.spec, tier: s.ratings[p.source] }))) };
+  const land = dated => {
+    const applied = applyRatings(data, dated, { today });
+    assert.deepEqual(applied.errors, []);
+    saveData(applied.data, join(here, "data"));
+    write(`reads/${today}.json`, dated);
+  };
+  land(read);
+  data.discord.scan.through = data.warcraftlogs.read.on = today;
+  write("discord.json", data.discord);
+  write("warcraftlogs.json", data.warcraftlogs);
+  const feeds = data.creators.creators.filter(c => c.approved && c.channelId).length;
+  mkdirSync(join(here, "data", "reviews"), { recursive: true });
+  write(`reviews/${today}.json`, { recordedAt: now, tiers: full(pages.length), wcl: full(data.warcraftlogs.raids.length * 2),
+    creators: { checkedAt: now, ...full(feeds), pending: 0, outcome: "complete" } });
+  const holds = () => check(here, now).holds.join("\n");
+  assert.match(holds(), /uncommitted changes/);
+  commit("morning");
+  const ready = git("rev-parse", "HEAD");
+  assert.deepEqual(check(here, now), { holds: [], commit: ready });
+
+  // A lost letter and a moved file, which only the comparison with main can show.
+  const lost = read.ratings.find(r => r.source === "wowhead" && r.tier);
+  land({ ...read, ratings: read.ratings.map(r => r === lost ? { ...r, tier: null } : r) });
+  commit("letter");
+  assert.match(holds(), /A letter vanishes: \S+ \(wowhead\)/);
+  git("reset", "-q", "--hard", ready);
+  git("mv", "src/serve.mjs", "src/other.mjs");
+  commit("moved file");
+  assert.match(holds(), /src\/serve\.mjs \(D\)/);
+  assert.match(holds(), /src\/other\.mjs \(A\)/);
+  git("reset", "-q", "--hard", ready);
+
+  // The hotfix job publishes while this computer still holds yesterday's copy of main.
+  writeFileSync(join(robot, "data", "late.txt"), "late");
+  run(robot)("add", "-A");
+  run(robot)("commit", "-q", "-m", "late hotfix");
+  run(robot)("push", "-q", "origin", "main");
+  assert.match(holds(), /main has moved on/);
+  git("merge", "-q", "origin/main");
+  assert.deepEqual(check(here, now).holds, [], "merged in, the branch is ordinary again");
+
+  // The command itself: a real clock finds no reading for today, and says HOLD with a failing exit.
+  const command = spawnSync(process.execPath, [join(here, "src", "merge-check.mjs")], { cwd: here, encoding: "utf8" });
+  assert.equal(command.status, 1);
+  assert.match(command.stdout, /^HOLD: leave this pull request to Riley\.\n- /);
+
+  // Data it cannot read is a HOLD too, never a crash that looks like an answer.
+  writeFileSync(join(here, "data", "specs.json"), "{");
+  commit("broken file");
+  const broken = spawnSync(process.execPath, [join(here, "src", "merge-check.mjs")], { cwd: here, encoding: "utf8" });
+  assert.equal(broken.status, 1);
+  assert.match(broken.stdout, /^HOLD: [^\n]+\n- The check itself failed: /);
+
+  git("remote", "set-url", "origin", join(dir, "nowhere"));
+  assert.match(holds(), /main could not be fetched/);
 });

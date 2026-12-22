@@ -15,12 +15,20 @@ const json = path => JSON.parse(readFileSync(path, "utf8"));
 const write = (path, data) => writeFileSync(path, JSON.stringify(data));
 
 // Only temporary files, fake feeds and an unchanged set of grades.
-function fixture(t, pageLimit = Infinity, wcl = true) {
+function fixture(t, pageLimit = Infinity, wcl = true, unlock = null) {
   const root = mkdtempSync(join(tmpdir(), "forever-review-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = join(root, "data");
   mkdirSync(join(dir, "reads"), { recursive: true });
   const data = loadData();
+  if (unlock) {
+    // Raids that opened two weeks before the fixture's day, with one full read just before them.
+    data.sources.raids.unlock = unlock;
+    for (const p of data.sources.sources.flatMap(s => s.pages)) delete p.raidReviewed;
+    const pages = data.sources.sources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role, pageDate: null, listChanged: null })));
+    write(join(dir, "reads", "2098-12-01.json"), { readOn: "2098-12-01", readBy: "Fixture", pages, ratings: pages.flatMap(({ source, role }) =>
+      data.specs.filter(s => s.role === role).map(s => ({ source, role, class: s.class, spec: s.spec, tier: s.ratings[source] ?? null }))) });
+  }
   const read = { readOn: today, readBy: "Fixture", pages: [], ratings: [] };
   for (const { id: source, pages } of data.sources.sources) {
     for (const p of pages) {
@@ -124,7 +132,7 @@ test("the scheduled check reports pending work, rejects untrusted text and avoid
   const record = `data/reads/${today}.json`;
   assert.deepEqual(requests, [`data/reviews/${today}.json`, record, "data/sources.json", "data/specs.json",
     "data/warcraftlogs.json"].map(name => `https://api.github.com/repos/${repo}/contents/${name}?ref=${pr.head.sha}`));
-  const late = await checkMorning({ ...request, now: "2099-01-02T15:06:24.000Z", scheduled: true });
+  const late = await checkMorning({ ...request, now: "2099-01-02T15:06:24.000Z", schedule: "37 20 * * *" });
   assert.deepEqual(late, report);
   files.set(`data/reviews/${today}.json`, Buffer.from('{"note":"untrusted string"}'));
   const invalid = await checkMorning(request);
@@ -155,7 +163,49 @@ test("the scheduled check reports pending work, rejects untrusted text and avoid
   assert.equal(merged.ok, true);
   assert.equal(merged.text.match(/verified on main/g).length, 3);
   // Today's merge already replaced yesterday's snapshots before the next deadline.
-  assert.deepEqual(await checkMorning({ ...request, root: branch.root, get: null, scheduled: true }), merged);
+  assert.deepEqual(await checkMorning({ ...request, root: branch.root, get: null, schedule: "37 20 * * *" }), merged);
+});
+
+test("the early check on a raid comparison day looks at the lists alone, and only on that day", async t => {
+  const early = "17 16 1 1 *", unlock = "2098-12-18", repo = "example/forever", project = { full_name: repo };
+  const total = loadData().sources.sources.flatMap(s => s.pages).length;
+  const open = branch => async url => {
+    if (url.includes("/pulls?")) return { ok: true, json: async () => !branch ? [] : [{ number: 17, state: "open",
+      base: { ref: "main", repo: project }, head: { ref: "claude/creator-watch", sha: "a".repeat(40), repo: project } }] };
+    const path = new URL(url).pathname.split("/contents/")[1], local = join(branch.root, path);
+    if (!existsSync(local)) return { ok: false, status: 404 };
+    const body = readFileSync(local);
+    return { ok: true, json: async () => ({ type: "file", path, encoding: "base64", size: body.length, content: body.toString("base64") }) };
+  };
+  const check = (at, get, schedule = early, time = now) => checkMorning({ repo, now: time, schedule, get, root: at.root });
+
+  // All lists on main, no logs and no creator scan yet: the raid check passes, the daily one does not.
+  const read = fixture(t, Infinity, false, unlock);
+  const passed = await check(read, null);
+  assert.equal(passed.ok, true, passed.text);
+  assert.match(passed.text, new RegExp(`all ${total} lists are on file`));
+  assert.doesNotMatch(passed.text, /Warcraft|Creator/);
+  const daily = await check(read, open(null), "37 20 * * *", today + "T20:40:00.000Z");
+  assert.equal(daily.ok, false);
+  assert.match(daily.text, /RAID COMPARISON DAY/, "the daily check carries the line too");
+
+  // One list short: it fails by name, with the hour the day ends, however late GitHub starts it.
+  const short = fixture(t, total - 1, false, unlock);
+  for (const time of [now, "2099-01-01T23:10:00.000Z"]) {
+    const failed = await check(short, open(null), early, time);
+    assert.equal(failed.ok, false);
+    assert.match(failed.text, new RegExp(`${total - 1} of ${total} lists on file\\. Still due: archon Healer\\. Read them before 4 pm Pacific on January 1`));
+  }
+  // The evening's read still waiting in its pull request counts as read.
+  const branch = fixture(t, Infinity, false, unlock);
+  branch.run("--record");
+  const waiting = await check(short, open(branch));
+  assert.equal(waiting.ok, true, waiting.text);
+  assert.match(waiting.text, /every list is read and waiting in the open review/);
+
+  // The same date a year on is an ordinary day.
+  const ordinary = await check(fixture(t, 0, false), null);
+  assert.deepEqual([ordinary.ok, /not a raid comparison day/.test(ordinary.text)], [true, true]);
 });
 
 test("partial and paused scans are visible even with zero new videos", async t => {
@@ -255,7 +305,7 @@ test("a review left open overnight is judged by its newest day", async t => {
     return { ok: true, json: async () => ({ type: "file", path, encoding: "base64", size: body.length, content: body.toString("base64") }) };
   };
   // The deadline being checked is the day before; the branch now holds only today's read.
-  const report = await checkMorning({ repo, now, scheduled: true, get, root: main.root });
+  const report = await checkMorning({ repo, now, schedule: "37 20 * * *", get, root: main.root });
   assert.equal(report.ok, true, report.text);
   assert.equal(asked[0], `data/reviews/${today}.json`);
 });

@@ -89,8 +89,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
       # Last on purpose: every post that could be read is published before the run goes red.
-      - name: Ask for a person when a post could not be placed
+      - name: Ask for a person when a post could not be placed or was withdrawn
         if: steps.read.outputs.attention == 'true'
         run: |
-          echo "A hotfix post was left out. The warnings on the read step name it. Settle it in data/hotfixes.json under dates: the right day, or null once a person has dealt with the post."
+          echo "A hotfix post was left out, or one already on the page has lost its class changes. The warnings on the read step name it. Settle it in data/hotfixes.json under dates: the right day, or null once a person has dealt with the post (removing a day Blizzard withdrew)."
           exit 1

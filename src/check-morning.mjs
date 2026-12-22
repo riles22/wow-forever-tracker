@@ -8,12 +8,16 @@ import { ROOT } from "./load.mjs";
 import { statusCommand } from "./daily-status.mjs";
 import { EVIDENCE_LIMIT, evidenceFiles } from "./daily-review.mjs";
 
-export function reviewDate(now, scheduled) {
+/* `schedule` is the cron line that started the job, as GitHub reports it, or nothing for a run
+   started by hand. A line that names a day of the month is a raid comparison day's early check. */
+export function reviewDate(now, schedule) {
   // Use the last deadline in morning-review.yml even if Actions starts hours late.
-  const time = new Date(now);
-  if (scheduled && time.toISOString().slice(11, 16) < "20:37") time.setUTCDate(time.getUTCDate() - 1);
+  const time = new Date(now), [minute, hour] = (schedule ?? "").split(" ");
+  if (schedule && time.toISOString().slice(11, 16) < `${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`)
+    time.setUTCDate(time.getUTCDate() - 1);
   return time.toISOString().slice(0, 10);
 }
+const raidCheck = schedule => Boolean(schedule) && schedule.split(" ")[2] !== "*";
 
 export async function pendingReview(repo, day, get) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^\d{4}-\d{2}-\d{2}$/.test(day))
@@ -51,19 +55,19 @@ export async function pendingReview(repo, day, get) {
   return { number: pr.number, bytes, evidence };
 }
 
-export async function checkMorning({ repo, now, scheduled, get, root = ROOT }) {
+export async function checkMorning({ repo, now, schedule, get, root = ROOT }) {
   // A newer merge replaces the snapshots needed to verify yesterday's receipt.
-  const today = now.slice(0, 10);
-  const day = scheduled && existsSync(join(root, "data", "reviews", today + ".json"))
-    ? today : reviewDate(now, scheduled);
-  const args = ["--watch", "--today", day];
-  const main = statusCommand(args, root, now);
+  const today = now.slice(0, 10), raid = raidCheck(schedule), daily = Boolean(schedule) && !raid;
+  const day = daily && existsSync(join(root, "data", "reviews", today + ".json"))
+    ? today : reviewDate(now, schedule);
+  const args = ["--watch", ...(raid ? ["--raid"] : []), "--today"];
+  const main = statusCommand([...args, day], root, now);
   if (main.ok) return main;
   const dir = mkdtempSync(join(tmpdir(), "morning-review-"));
   try {
     /* Left open overnight, the review has moved on to the next day's read, and only that
        one can be replayed. The same rule as a merged review, above. */
-    let reviewed = day, found = scheduled && day !== today ? await pendingReview(repo, today, get) : {};
+    let reviewed = day, found = daily && day !== today ? await pendingReview(repo, today, get) : {};
     if (found.bytes) reviewed = today;
     else found = await pendingReview(repo, day, get);
     const { number, bytes, evidence } = found;
@@ -75,7 +79,7 @@ export async function checkMorning({ repo, now, scheduled, get, root = ROOT }) {
     const path = join(dir, "reviews", reviewed + ".json");
     writeFileSync(path, bytes, { flag: "wx" });
     for (const [name, body] of Object.entries(evidence)) writeFileSync(join(dir, name), body, { flag: "wx" });
-    const result = statusCommand(["--watch", "--today", reviewed, "--pending", path], root, now);
+    const result = statusCommand([...args, reviewed, "--pending", path], root, now);
     return { ok: result.ok, text: result.text + `\n\n${link} is awaiting review.` };
   } catch {
     return { ok: false, text: main.text + "\n\nCould not verify pending coverage. Check the dated receipt, applied tier read and log batch." };
@@ -85,9 +89,9 @@ export async function checkMorning({ repo, now, scheduled, get, root = ROOT }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { GITHUB_REPOSITORY: repo, GH_TOKEN: token, GITHUB_EVENT_NAME, GITHUB_STEP_SUMMARY } = process.env;
+  const { GITHUB_REPOSITORY: repo, GH_TOKEN: token, SCHEDULE: schedule, GITHUB_STEP_SUMMARY } = process.env;
   const result = await checkMorning({
-    repo, now: new Date().toISOString(), scheduled: GITHUB_EVENT_NAME === "schedule",
+    repo, now: new Date().toISOString(), schedule,
     get: url => fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000),
       headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` } })
   });

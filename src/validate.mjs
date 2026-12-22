@@ -101,13 +101,17 @@ function validateSources(sources, scales, errors, today) {
       if (!url || url.protocol !== "https:") errors.push(`${pw}: url must be https`);
       else if (url.username || url.password || url.port) errors.push(`${pw}: url must not include credentials or a custom port`);
       else if (url.hostname !== s.host) errors.push(`${pw}: url host ${url.hostname} is not the outlet's host ${s.host}`);
-      for (const f of ["snapshot", "pageDate", "listChanged", "preRaidChange"]) {
+      for (const f of ["snapshot", "pageDate", "listChanged", "preRaidChange", "raidReviewed"]) {
         if (pg[f] !== null && pg[f] !== undefined && !isIsoDate(pg[f])) errors.push(`${pw}: ${f} must be null or a real YYYY-MM-DD date`);
       }
       if (isIsoDate(pg.pageDate) && isIsoDate(pg.snapshot) && pg.pageDate > pg.snapshot) errors.push(`${pw}: pageDate ${pg.pageDate} is after the snapshot ${pg.snapshot}`);
       if (isIsoDate(pg.listChanged) && isIsoDate(pg.pageDate) && pg.listChanged > pg.pageDate) errors.push(`${pw}: listChanged ${pg.listChanged} is after pageDate ${pg.pageDate}`);
       if (isIsoDate(pg.listChanged) && isIsoDate(pg.snapshot) && pg.listChanged > pg.snapshot) errors.push(`${pw}: listChanged ${pg.listChanged} is after the snapshot ${pg.snapshot}`);
       if (today && isIsoDate(pg.snapshot) && pg.snapshot > today) errors.push(`${pw}: snapshot ${pg.snapshot} is in the future`);
+      if (isIsoDate(pg.raidReviewed)) {
+        if (r && !(pg.raidReviewed >= r.unlock)) errors.push(`${pw}: raidReviewed ${pg.raidReviewed} must be on or after the raid unlock; an earlier review proves nothing`);
+        if (!(pg.raidReviewed <= pg.snapshot)) errors.push(`${pw}: raidReviewed ${pg.raidReviewed} is after the day the page was read (${pg.snapshot})`);
+      }
     }
   }
   if (p && !ids.has(p.readFrom)) errors.push("sources.json: patch.readFrom must name a registered outlet");
@@ -484,6 +488,9 @@ function validateCreators(creators, specs, errors, today) {
   }
 }
 
+/* What a read says about a page: why a date is what it is, or what was odd. Not the page's
+   own text, so it is kept as short as a hotfix summary (audit 2026-12-21). */
+export const READ_NOTE_MAX = 320;
 /* The current registry and roster can change. Check the receipts against their own
    page lists so a retired outlet or renamed spec does not invalidate old history. */
 function validateReads(reads, errors, today) {
@@ -504,6 +511,7 @@ function validateReads(reads, errors, today) {
     for (const page of read.pages) {
       const key = `${page?.source}|${page?.role}`;
       if (!page?.source || !ROLES.includes(page.role) || pages.has(key)) errors.push(`${where}: invalid or duplicate page ${key}`);
+      if (page?.note != null && (typeof page.note !== "string" || page.note.length > READ_NOTE_MAX)) errors.push(`${where}: the note on ${key} must be ${READ_NOTE_MAX} characters or fewer, in our own words`);
       pages.add(key);
     }
     for (const row of read.ratings) {

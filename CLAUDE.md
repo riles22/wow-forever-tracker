@@ -51,8 +51,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 - `node src/recover-read.mjs --plan | --dry-run <file> | --record <file>`: recover a partial read.
 - `node src/daily-status.mjs --record [--wcl-checked N]`: write the day's receipt,
   `data/reviews/<date>.json`, on the morning branch. `--watch` checks the receipts.
-- `node src/merge-check.mjs`: may the morning run merge its own branch? Prints `CLEAR` or `HOLD`
-  with the reasons. Changes nothing.
+- `node src/merge-check.mjs`: may the morning run merge its own branch? Fetches `main`, then prints
+  `CLEAR` or `HOLD` with the reasons. Changes nothing else.
 
 ## Hard rules
 
@@ -83,10 +83,12 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
     approved in a session may still push its data. GitHub's auto-merge stays off.
 11. **The morning run may merge its own pull request on an ordinary day** (owner request
     2026-12-19), and nothing else ever merges unattended. Ordinary is what `src/merge-check.mjs`
-    passes: every list, log page, creator feed and Discord read that day, at most five letters
-    moved, no bug marked fixed, and no change to code, rules, the roster, outlets, scales, creators
-    or named experts. Every GitHub job must pass and no review comment may be open. Anything else
-    waits for Riley. Loosening it is an owner decision, never a run's.
+    passes: every list, log page, creator feed and Discord read that day; at most five letters
+    moved, each by one step, on a page whose date moved too (Archon's runs behind); no letter
+    appearing or vanishing, no published note, take, bug or current summary reworded, no log number
+    that leaps, no bug marked fixed; and no change to code, rules, the roster, outlets, scales,
+    creators or named experts. Every GitHub job must pass and no review comment may be open.
+    Anything else waits for Riley. Loosening it is an owner decision, never a run's.
 
 **Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians, the raid
 date and movement never change a letter, a score or a rank. Tests compare the page with and without
@@ -115,12 +117,13 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   its `listChanged` is before that day, when the outlet itself calls its newest change pre-raid
   (`preRaidChange`, a reviewed edit that lapses once `listChanged` moves on), or when it has no
   changelog and the whole page is dated earlier. A later page date proves nothing, so such a list
-  is `unstated`. Keep the entry: the raid benchmark reads it.
+  is `unstated`. A list its outlet went over after the unlock and kept is not pre-raid either:
+  `raidReviewed`, a reviewed edit, holds that day. Keep the entry: the raid benchmark reads it.
 - `notListed` records every outlet looked at and left out, with the reason.
 
 ### `data/scales.json`
-- S 100, A 75, B 50, C 25, D 0. The same letter has the same value at every outlet. Icy Veins'
-  F row is shown as F and counts 0, with D: only letters at the floor may share a value.
+- S 100, A 75, B 50, C 25, D 0, and F 0, shown as F. The same letter has the same value at every
+  outlet, and every outlet's scale carries all six. Only letters at the floor may share a value.
 - Consensus is the plain mean of the outlets that rate the spec, mapped to half-step letters. A
   plus is a half step on that scale. **Letters, ranks, ties and change sizes use the unrounded
   mean.** The printed score is a whole number kept inside its letter's band (`shownScore`).
@@ -130,7 +133,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - A read is `{ readOn, readBy, patch?: { label, readFrom }, pages: [{ source, role, pageDate,
   listChanged, note }], ratings: [{ source, role, class, spec, tier }] }`: every page read, with the
   role's full block of ratings (`tier: null` for a spec left off), and `pageDate` and `listChanged`
-  given explicitly, `null` where the outlet gives none. Commit every read, changed or not. Movement and trends replay these files.
+  given explicitly, `null` where the outlet gives none. `note` is ours, 320 characters at most.
+  Commit every read, changed or not. Movement and trends replay these files.
 - A review is the morning's receipt: counts, UTC times and the scan outcome only.
 
 ### `data/discord.json`
@@ -159,7 +163,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - A `version` above `summaryVersion` means Blizzard edited the post: re-read it.
 - **One bad post never stops the feed.** It is left out and named, the other days publish, and the
   job ends red until a person settles the post in the top-level `dates` map: post number to the
-  right day, or to `null` once it is dealt with.
+  right day, or to `null` once it is dealt with. A day on file whose post loses its class changes,
+  or is gone, stays on the page and is named the same way.
 - Write the file only through `formatHotfixes`. Its layout lets git merge a new day with summaries
   still waiting in the morning pull request.
 
@@ -182,6 +187,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - **Pre-raid benchmark** (`src/raid-benchmark.mjs`, shown by `npm run status`): the last read
   before the unlock against reads made exactly 14 and 28 days after it (2026-12-23 and 2027-01-06,
   UTC). **Every page must be read on those two days**, or the checkpoint stays ungraded for good.
+  Each starts at 4 pm Pacific the evening before, when the lists are read first; the morning run is
+  the backup (`refresh-tiers`, "Raid comparison days").
 
 ## Page rules
 
@@ -204,10 +211,13 @@ The browser tests pin most of this. Read the record before you restyle anything 
   the mount, not the table, or the page shifts.
 - The static table and the spec and role pages carry no script and must fit any fallback font at
   320px. Their letters come from the payload the same build wrote.
-- **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 80 KiB
+- **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 96 KiB
   compressed); spec and role pages are held to 80 and 16 KiB. Past a limit the tests fail and
   nothing publishes, so `npm run status` warns from 85%. `packPayload` ships each repeated row or
-  take once, and the page's script unpacks it.
+  take once, and the page's script unpacks it. **Everything dated has a window**, so the page levels
+  off: four weeks of hotfixes and creator takes (`PAGE_DAYS`; a spec always keeps its newest two
+  takes and the hotfixes that say how current it is) and eight weeks of score history
+  (`HISTORY_DAYS`, tracker only). The data files keep everything.
 - The policy `finishHtml` writes allows only the template's own script, by hash, and the pinned
   visit counter. Any new outside request is a reviewed edit. Escape everything data-driven.
 - `src/analytics.mjs` is the only place the visit counter is written, with this site's own code and
@@ -224,7 +234,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 |---|---|---|
 | `forever-creator-watch`, the desktop task | 7:35 am Pacific daily | branch `claude/creator-watch` and its pull request, which it may merge (hard rule 11) |
 | `hotfixes.yml` | 09:17 UTC, usually many hours late | `data/hotfixes.json` on `main`, then starts the deploy |
-| `morning-review.yml` | 20:37 UTC | nothing: checks `main`, then the open morning pull request |
+| `morning-review.yml` | 20:37 UTC, and 16:17 on the two raid days | nothing: checks `main`, then the open morning pull request |
 | `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |
 | `deploy.yml` | pushes to `main` | the site; then compares the live pages with the build and tells IndexNow |
 

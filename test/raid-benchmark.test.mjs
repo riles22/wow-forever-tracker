@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
-import { raidBenchmark, benchmarkLines } from "../src/raid-benchmark.mjs";
+import { raidBenchmark, benchmarkLines, raidDay } from "../src/raid-benchmark.mjs";
 import { dailyStatus } from "../src/daily-status.mjs";
 
 function sample() {
@@ -90,6 +90,27 @@ test("only complete dated reads can grade either raid checkpoint", () => {
   check({ ...full, pages: [full.pages[1], ...full.pages.slice(1)] });
   check({ ...full, ratings: full.ratings.slice(1) });
   check({ ...full, ratings: [full.ratings[1], ...full.ratings.slice(1)] });
+});
+
+test("on a comparison day the report opens with the lists still due and the hour the day ends", () => {
+  const d = loadData(), day = "2027-01-06";
+  const pages = d.sources.sources.flatMap(o => o.pages.map(({ role }) => ({ source: o.id, role })));
+  const read = { readOn: day, pages, ratings: pages.flatMap(({ source, role }) => d.specs.filter(s => s.role === role)
+    .map(s => ({ source, role, spec: s.spec, class: s.class, tier: s.ratings[source] ?? null }))) };
+  const without = lost => ({ ...read, pages: pages.filter(p => p !== lost), ratings: read.ratings.filter(r => r.source !== lost.source || r.role !== lost.role) });
+  const reads = d.reads.filter(r => r.readOn < day);
+  const line = (today, ...more) => dailyStatus({ ...d, reads: [...reads, ...more] }, today).split("\n")[1];
+  const lost = pages.find(p => p.source === "wowhead" && p.role === "Tank");
+  assert.equal(line(day, without(lost)), `- RAID COMPARISON DAY 2027-01-06 UTC — ${pages.length - 1} of ${pages.length} lists on file. Still due: wowhead Tank. ` +
+    "Read them before 4 pm Pacific on January 6 (00:00 UTC), or this day can never be graded.");
+  assert.match(line(day), new RegExp(`0 of ${pages.length} lists on file\\. Still due: wowhead DPS, wowhead Tank, .*archon Healer\\. Read them before`));
+  assert.equal(line(day, read), `- RAID COMPARISON DAY 2027-01-06 UTC — all ${pages.length} lists are on file.`);
+  for (const other of ["2027-01-05", "2027-01-07"]) {
+    assert.equal(raidDay({ ...d, reads: [...reads, read] }, other), null);
+    assert.doesNotMatch(line(other, read), /RAID/);
+  }
+  assert.match(benchmarkLines({ ...d, reads }, "2027-01-05").join("\n"),
+    /Raid \+28 \(2027-01-06 UTC\) — pending\. Every list must be read between 4 pm Pacific on January 5 and 4 pm Pacific on January 6\./);
 });
 
 test("the regular status report includes the benchmark without modifying rankings", () => {

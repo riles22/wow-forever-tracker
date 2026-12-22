@@ -33,12 +33,13 @@ test("daily checks distinguish released posts, missing summaries, edits and bug 
   const post = { date: "2026-12-30", post: 299, version: 2, general: 0,
     scopes: [{ class: d.specs[0].class, lines: 1, summary: "Older reviewed details", summaryVersion: 1 }] };
   d.hotfixes.days = [{ date: "2027-01-01", post: 300, version: 1, general: 0,
-    scopes: [{ class: d.specs[0].class, lines: 1 }] }, post];
+    scopes: [{ class: d.specs[0].class, lines: 1 }] }, post,
+    { ...post, date: "2026-11-01", post: 250 }, { ...post, date: "2026-10-30", post: 249, version: 1 }];
   d.discord.scan.hotfixesThrough = post.date;
   for (const pg of d.sources.sources.flatMap(s => s.pages)) pg.snapshot = post.date;
   d.warcraftlogs = null;
   const status = dailyStatus(d, "2027-01-01");
-  assert.ok(status.includes("Summaries needing review — 2027-01-01, 2026-12-30"));
+  assert.ok(status.includes("Summaries needing review — 2027-01-01, 2026-12-30, 2026-11-01."), "a post the page no longer shows can still be edited");
   assert.match(status, /New hotfix dates pending — 2027-01-01/);
   assert.match(status, /No read recorded for today yet — tier lists, Warcraft Logs/);
   assert.match(status, /No creator scan recorded today/);

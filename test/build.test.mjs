@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
+import { buildPayload, packPayload, pageSize, HISTORY_DAYS, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, visitPixelHTML } from "../src/analytics.mjs";
+import { PAGE_DAYS, pageStart } from "../src/hotfixes.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 import { ARCHON_SITE, ARCHON_VIEW, ARCHON_SLUGS, archonBuildUrl } from "../src/archon.mjs";
 
@@ -42,7 +43,7 @@ test("raids: the payload counts the lists last changed before the unlock and mar
   const data = structuredClone(loadData());
   data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
   const pages = data.sources.sources.flatMap(s => s.pages);
-  pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; pg.pageDate = "2026-12-12"; delete pg.preRaidChange; });
+  pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; pg.pageDate = "2026-12-12"; delete pg.preRaidChange; delete pg.raidReviewed; });
   const p = buildPayload(data);
   assert.deepEqual(p.raids, { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08", before: pages.length - 2, unstated: 1, of: pages.length });
   const states = p.sources.flatMap(s => s.pages.map(pg => pg.raid));
@@ -53,7 +54,7 @@ test("raids: with no changelog, a page last updated before the unlock is pre-rai
   const data = structuredClone(loadData());
   data.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
   const pages = data.sources.sources.flatMap(s => s.pages);
-  pages.forEach((pg, i) => { pg.listChanged = null; pg.pageDate = i === 0 ? "2026-12-08" : i === 1 ? null : "2026-12-09"; });
+  pages.forEach((pg, i) => { pg.listChanged = null; pg.pageDate = i === 0 ? "2026-12-08" : i === 1 ? null : "2026-12-09"; delete pg.raidReviewed; });
   const p = buildPayload(data);
   assert.equal(p.raids.before, 1);
   assert.equal(p.raids.unstated, p.raids.of - 1);
@@ -71,6 +72,27 @@ test("raids: a change the outlet itself calls pre-raid counts as pre-raid until 
   assert.equal(buildPayload(data).sources[0].pages[0].raidBasis, "stated");
   page.listChanged = "2026-12-20";
   assert.equal(buildPayload(data).raids.before, 0, "the mark lapses by itself");
+});
+
+test("raids: a list the outlet says it reviewed after the unlock is not pre-raid, however old its last change", () => {
+  const data = structuredClone(loadData());
+  data.sources.raids = { unlock: "2026-12-09" };
+  for (const s of data.sources.sources) for (const pg of s.pages) Object.assign(pg, { snapshot: "2026-12-21", listChanged: "2026-12-10", pageDate: "2026-12-20", preRaidChange: undefined, raidReviewed: undefined });
+  const page = data.sources.sources[0].pages.find(p => p.role === "Tank");
+  page.listChanged = "2026-11-13";
+  const state = () => {
+    const p = buildPayload(data), { raid, raidBasis, reviewed } = p.sources[0].pages.find(x => x.role === "Tank");
+    return [p.raids.before, Object.keys(p.withoutPreRaid).length, raid, raidBasis, reviewed];
+  };
+  const tanks = data.specs.filter(s => s.role === "Tank").length, letters = buildPayload(data).specs;
+  assert.deepEqual(state(), [1, tanks, "before", "changed", undefined]);
+  page.raidReviewed = "2026-12-20";
+  assert.deepEqual(state(), [0, 0, "after", null, "2026-12-20"]);
+  assert.deepEqual(buildPayload(data).specs, letters, "no letter, score or rank moves");
+  page.listChanged = "2026-12-20";
+  assert.deepEqual(state(), [0, 0, "after", null, undefined], "a newer change says it all");
+  Object.assign(page, { listChanged: null, pageDate: "2026-12-08" });
+  assert.deepEqual(state(), [0, 0, "after", null, "2026-12-20"], "with no changelog too");
 });
 
 test("raids: without the entry the payload says nothing, and with it no letter, score or rank moves", () => {
@@ -93,6 +115,7 @@ test("excluding pre-raid lists re-ranks only their roles, retains unknown dates 
       s.id === "mobalytics" ? null : "2026-12-09";
     pg.pageDate = "2026-12-12";
     delete pg.preRaidChange;
+    delete pg.raidReviewed;
   }
   const tanks = d.specs.filter(s => s.role === "Tank");
   tanks[0].ratings = { wowhead: "S", icyveins: "B", mobalytics: "B" };
@@ -189,7 +212,8 @@ test("the rendered page embeds the payload once and round-trips it", () => {
   const scopes = embedded.hotfixes.days.flatMap(d => d.scopes.map(s => ({
     date: d.date, url: d.url, classWide: s.everySpec, lines: s.lines, summary: s.summary, edited: s.edited
   })));
-  for (const spec of embedded.specs) spec.hotfixes = spec.hotfixes.map(([index, direction]) => ({ ...scopes[index], direction }));
+  // A day too old for the strip is in no scope to point at, so its entry is embedded whole.
+  for (const spec of embedded.specs) spec.hotfixes = spec.hotfixes.map(h => Array.isArray(h) ? { ...scopes[h[0]], direction: h[1] } : h);
   for (const spec of embedded.specs) spec.takes = spec.takes.map(i => {
     const { by, ...take } = embedded.takes[i], c = embedded.creators.creators[by];
     return { ...take, who: c.name, credential: c.credential, general: c.kind === "general" };
@@ -202,8 +226,13 @@ test("the rendered page embeds the payload once and round-trips it", () => {
     if (row.mean !== null) row.mean = Math.round(row.mean * 100) / 100;
     row.changes ??= null; row.held ??= null;
   }
+  for (const role in original.trends) {
+    const start = pageStart(original.trends[role].at(-1).date, HISTORY_DAYS);
+    original.trends[role] = original.trends[role].filter(r => r.date >= start);
+  }
   delete embedded.takes;
   delete embedded.trendFields;
+  delete embedded.trendsTrimmed;
   assert.deepEqual(embedded, original);
   if (p.specs.some(s => s.hotfixes.length)) assert.ok(embedJson(payloadOf(html)).length < embedJson(p).length);
 });
@@ -218,6 +247,73 @@ test("two months of reads that change nothing add next to nothing to the page", 
   const before = size([...data.reads, quiet[0]]), after = size([...data.reads, ...quiet]);
   assert.ok(after - before < 12 * 1024, `60 quiet reads added ${after - before} bytes`);
   assert.equal(buildPayload({ ...data, reads: [...data.reads, ...quiet] }).trends.DPS.at(-1).date, quiet.at(-1).readOn, "every read keeps its date");
+});
+
+/* 2026-12-21: with the history packed, creator takes, hotfixes and real letter changes still
+   grew the page by 0.6 KiB compressed a day, about a month from its limit. */
+const later = (date, days) => new Date(Date.parse(date) + days * 864e5).toISOString().slice(0, 10);
+test("a take older than four weeks leaves the page unless it is one of the spec's newest two", () => {
+  const data = structuredClone(loadData());
+  const spec = data.specs[0], who = data.creators.creators.find(c => c.kind === "general").id;
+  const take = days => ({ id: `t${days}`, creator: who, spec: spec.id, date: later("2099-03-01", -days), url: "https://example.com/", text: `Take ${days}.` });
+  const shown = list => { data.creators.takes = list.map(take); return buildPayload(data).specs[0].takes.map(t => t.text); };
+  assert.deepEqual(shown([0, 1, PAGE_DAYS, PAGE_DAYS + 1, 90]), ["Take 0.", "Take 1.", `Take ${PAGE_DAYS}.`]);
+  assert.deepEqual(shown([0, 40, 50, 60]), ["Take 0.", "Take 40."]);
+  data.creators.takes = [...[70, 80, 90].map(take), { ...take(0), id: "other", spec: data.specs[1].id }];
+  assert.deepEqual(buildPayload(data).specs[0].takes.map(t => t.text), ["Take 70.", "Take 80."], "a quiet spec keeps two");
+});
+
+test("the tracker carries eight weeks of score history, and says so once it leaves a check out", () => {
+  const data = structuredClone(loadData());
+  const last = [...data.reads].filter(r => r.pages?.length).sort((a, b) => a.readOn.localeCompare(b.readOn)).at(-1);
+  const packed = days => { const p = buildPayload({ ...data, reads: days.map(d => ({ ...last, readOn: later("2099-03-01", -d) })) }); return [packPayload(p), p]; };
+  const [some, whole] = packed([HISTORY_DAYS + 1, HISTORY_DAYS, 1, 0]);
+  for (const role in some.trends) assert.deepEqual(some.trends[role].map(r => r.date), [later("2099-03-01", -HISTORY_DAYS), "2099-02-28", "2099-03-01"]);
+  assert.ok(Object.keys(some.trends.DPS[0].rows).length === data.specs.filter(s => s.role === "DPS").length, "the first check shown carries every row, for the page to build on");
+  assert.equal(some.trendsTrimmed, true);
+  assert.equal(whole.trends.DPS.length, 4, "the spec pages are written from all of it");
+  assert.equal(packed([HISTORY_DAYS, 0])[0].trendsTrimmed, undefined);
+});
+
+/* Growth only, never today's size: a morning with one more note must not fail this and stop the
+   site. `npm run status` warns about the real size. Over 20 random runs the last two months added
+   at most 22 KiB raw, and at least 38 with any one of the three windows taken out. */
+test("after two busy months the page stops growing", () => {
+  const data = structuredClone(loadData());
+  let seed = 7;
+  const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = list => list[Math.floor(chance() * list.length)];
+  const words = [...data.creators.takes, ...data.discord.notes].flatMap(t => t.text.split(/\s+/));
+  const prose = length => { let s = pick(words); while (s.length < length) s += " " + pick(words); return s; };
+  const classes = [...new Set(data.specs.map(s => s.class))], start = [...data.reads].map(r => r.readOn).sort().at(-1);
+  const pages = data.sources.sources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role })));
+  /* Each day at the pace of December 14 to 21, the busiest week on file, and a bug a week. */
+  const day = date => {
+    for (let i = 0; i < 5; i++) {
+      const s = pick(data.specs), outlet = pick(Object.keys(s.ratings).filter(id => s.ratings[id]));
+      s.ratings[outlet] = pick(["S", "A", "B", "C"]);
+    }
+    data.reads.push({ readOn: date, readBy: "test", pages: pages.map(p => ({ ...p, pageDate: date, listChanged: null })),
+      ratings: pages.flatMap(p => data.specs.filter(s => s.role === p.role).map(s => ({ ...p, class: s.class, spec: s.spec, tier: s.ratings[p.source] ?? null }))) });
+    for (let i = 0; i < 4; i++) {
+      const old = pick(data.creators.takes.filter(t => !t.supersededBy)), id = `${date}-${i}`;
+      const spec = pick(data.specs.filter(s => s.class === (old.class ?? data.specs.find(x => x.id === old.spec).class))).id;
+      const take = { id, creator: old.creator, spec, date, url: `https://www.youtube.com/watch?v=${Math.floor(chance() * 1e10)}`, text: prose(330) };
+      if (chance() < 0.57) { old.supersededBy = id; Object.assign(take, { spec: old.spec, class: old.class }); }
+      data.creators.takes.push(take);
+    }
+    if (chance() < 0.55) data.hotfixes.days.unshift({ date, post: 1000 + data.hotfixes.days.length, version: 1, general: 2, note: prose(200),
+      scopes: classes.filter(() => chance() < 0.5).map(cls => ({ class: cls, lines: 4, summary: prose(260), direction: pick(["up", "down", "mixed", "fix"]), summaryVersion: 1 })) });
+    if (chance() < 0.15) data.discord.bugs.push({ ...data.discord.bugs[0], id: `bug-${date}`, class: undefined, specs: undefined, spec: pick(data.specs).id,
+      title: prose(70), detail: prose(200), reported: date, status: "fixed", fixed: date, fixedNote: "a test" });
+  };
+  const sizeAfter = (from, to) => {
+    for (let i = from; i <= to; i++) day(later(start, i));
+    for (const s of data.sources.sources) for (const p of s.pages) p.pageDate = p.snapshot = later(start, to);
+    return pageSize(buildPayload(data));
+  };
+  const today = pageSize(buildPayload(data)), two = sizeAfter(1, 60), four = sizeAfter(61, 120);
+  assert.ok(two.gzip - today.gzip <= 30, `two busy months add ${two.gzip - today.gzip} KiB compressed`);
+  assert.ok(four.raw - two.raw <= 30, `two more add ${four.raw - two.raw} KiB raw, so something on the page never leaves it`);
 });
 
 test("no data value can close the payload script element", () => {
