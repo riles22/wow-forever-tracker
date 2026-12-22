@@ -3,6 +3,25 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-22: no takes, tier read moved no letter
+
+Scheduled run (15:33 UTC). Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing, at the start and again after the Discord scan, so
+  `hotfixes.yml` was not started. Every scope has a current summary.
+- **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+  moved; only Archon's page dates moved (rebuilt 12-21). Warcraft Logs: all six pages read, 75 of 75
+  rows changed, no score by more than 2.3 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** all ten servers opened, nothing landed (its own log).
+- **Videos (3), by outcome:** `none` 2 (`MCrNKJ37JZU`, Perfect Gaming Weather, a story video;
+  `rnYDS0ohouA`, Good Game Azeroth, a short that repeats their Dec 21 Mage guide, whose takes are
+  already on file), `stream` 1 (`O9ZOSI_Va5w`, MadSkillzzTV).
+- **Raid comparison day:** this read is dated 12-22 UTC, so it does not count for the Dec 23
+  comparison. That needs all eleven lists read between 4 pm Pacific on Dec 22 and 4 pm on Dec 23.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-21: 6 takes, tier read moved no letter
 
 Scheduled run (16:29 UTC). Seven feeds polled, all seven answered; 5 queued, 4 read, none deferred.
