@@ -6,7 +6,7 @@ import { ROOT, loadData } from "./load.mjs";
 import { isIsoDate, validateData } from "./validate.mjs";
 import { buildPayload, pageSize, PAGE_LIMIT } from "./build.mjs";
 import { recoveryPlan } from "./recover-read.mjs";
-import { benchmarkLines } from "./raid-benchmark.mjs";
+import { benchmarkLines, raidDay } from "./raid-benchmark.mjs";
 import { currentReview, recordReview, scanLine, watchReview } from "./daily-review.mjs";
 
 export function dailyStatus(data, today, review) {
@@ -24,8 +24,10 @@ export function dailyStatus(data, today, review) {
     const rows = p.specs.filter(s => s.role === role);
     return `${role} ${rows.filter(s => s.takes.length).length}/${rows.length}`;
   });
+  const raid = raidDay(data, today);
   const lines = [
     `### Forever coverage on ${today} UTC`,
+    ...(raid ? [`- ${raid.line}`] : []),
     `- Tier lists read on ${p.latestSnapshot ?? "no recorded date"} — ${current}/${total}. ${ratings.filter(Boolean).length}/${ratings.length} specs rated with ${ratings.reduce((a, b) => a + b, 0)} votes.`,
     ...(p.raids ? [`- Raid unlock ${p.raids.unlock} — ${p.raids.before} of ${p.raids.of} lists are from before launch. Change date unavailable for ${p.raids.unstated}.`] : []),
     ...missing.map(m => `- Check ${m.source} ${m.role} — last read ${m.snapshot ?? "never"}.`),
@@ -51,17 +53,17 @@ export function dailyStatus(data, today, review) {
 export function statusCommand(args, root, now) {
   const { values: options } = parseArgs({ args, options: {
     record: { type: "boolean" }, watch: { type: "boolean" }, pending: { type: "string" },
-    today: { type: "string" }, "wcl-checked": { type: "string" }
+    raid: { type: "boolean" }, today: { type: "string" }, "wcl-checked": { type: "string" }
   } });
   const day = now.slice(0, 10), today = options.today ?? day;
   const partial = options["wcl-checked"];
-  if ((options.watch && options.record) || (!options.watch && (options.pending !== undefined || options.today !== undefined)) ||
+  if ((options.watch && options.record) || (!options.watch && (options.pending !== undefined || options.today !== undefined || options.raid)) ||
     options.pending === "" || (partial !== undefined && (!options.record || !/^\d+$/.test(partial))) ||
     !isIsoDate(today) || today > day)
-    throw Error("Usage: node src/daily-status.mjs [--record [--wcl-checked N] | --watch [--pending file] [--today YYYY-MM-DD]]");
+    throw Error("Usage: node src/daily-status.mjs [--record [--wcl-checked N] | --watch [--raid] [--pending file] [--today YYYY-MM-DD]]");
   const data = loadData(join(root, "data"));
   if (validateData(data, { today: day }).length) throw Error("Cannot report on invalid data. Run npm run validate.");
-  if (options.watch) return watchReview(root, data, today === day ? now : today + "T23:59:59.999Z", options.pending);
+  if (options.watch) return watchReview(root, data, today === day ? now : today + "T23:59:59.999Z", options.pending, options.raid);
   const review = options.record ? recordReview(root, data, now, partial === undefined ? undefined : Number(partial))
     : currentReview(root, data, now);
   return { ok: true, text: dailyStatus(data, today, review) };

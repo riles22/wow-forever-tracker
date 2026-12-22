@@ -5,21 +5,29 @@ import { baselineFrom } from "./changes.mjs";
 import { consensusFor, matchesRating } from "./normalize.mjs";
 
 const dayAfter = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
+// 00:00 UTC on a day as Riley's clock shows it. Built from parts: the joining words differ between Node versions.
+const midnight = day => {
+  const at = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", hour: "numeric" })
+    .formatToParts(Date.parse(day)).map(p => [p.type, p.value]));
+  return `${at.hour} ${at.dayPeriod.toLowerCase()} Pacific on ${at.month} ${at.day}`;
+};
 
 // Check the checkpoint itself, never current snapshots or carried-forward votes.
 // A publisher may omit a spec, but the read must explicitly record its null row.
 // A list that joined the tracker later was never due, so it cannot ungrade the day.
-function completeCheckpoint(specs, outlets, scales, read, reads) {
-  const known = new Set(reads.filter(r => r.readOn <= read.readOn).flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
+function checkpointPages(specs, outlets, scales, date, reads) {
+  const read = reads.find(r => r.readOn === date);
+  const known = new Set(reads.filter(r => r.readOn <= date).flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
   const pages = outlets.flatMap(o => o.pages.map(p => ({ source: o.id, role: p.role, scale: o.scale })))
     .filter(p => known.has(p.source + "|" + p.role));
-  return pages.length > 0 && pages.every(({ source, role, scale }) => {
-    if (!read.pages.some(p => p.source === source && p.role === role)) return false;
+  const missing = pages.filter(({ source, role, scale }) => {
+    if (!read?.pages.some(p => p.source === source && p.role === role)) return true;
     const roster = specs.filter(s => s.role === role);
     const rows = read.ratings.filter(r => r.source === source && r.role === role);
-    return rows.length === roster.length && roster.every(s => rows.some(r =>
+    return rows.length !== roster.length || !roster.every(s => rows.some(r =>
       matchesRating(s, r) && (r.tier === null || scales.scales[scale].tiers.includes(r.tier))));
   });
+  return { due: pages.length, missing: missing.map(p => `${p.source} ${p.role}`) };
 }
 
 function observed(specs, outlets, scales, read) {
@@ -55,8 +63,11 @@ export function raidBenchmark({ specs, sources, scales, reads = [] }, today) {
     const date = dayAfter(unlock, days);
     const target = reads.find(r => r.readOn === date);
     const result = { days, date, status: date >= today ? "pending" : "missing" };
-    if (date > today || !target?.ratings.length) return result;
-    if (!completeCheckpoint(specs, outlets, scales, target, reads)) return { ...result, status: "partial" };
+    if (date > today) return result;
+    const pages = checkpointPages(specs, outlets, scales, date, reads);
+    if (date === today) result.pages = pages;
+    if (!target?.ratings.length) return result;
+    if (!pages.due || pages.missing.length) return { ...result, status: "partial" };
     const end = observed(specs, outlets, scales, target);
     const consensus = empty(), comparisons = [];
     for (const [id, before] of start) {
@@ -79,6 +90,17 @@ export function raidBenchmark({ specs, sources, scales, reads = [] }, today) {
   return { unlock, cutoff: prior.readOn, eligible: [...start.values()].filter(c => c.count >= 2).length, checkpoints };
 }
 
+/* A comparison day has one chance: a list not read by the end of that UTC day leaves it
+   ungraded for good. Null on every other day. */
+export function raidDay(data, today) {
+  const c = raidBenchmark(data, today)?.checkpoints.find(x => x.date === today);
+  if (!c) return null;
+  const { due, missing } = c.pages, day = `RAID COMPARISON DAY ${today} UTC`;
+  return { complete: due > 0 && !missing.length, line: due > 0 && !missing.length ? `${day} — all ${due} lists are on file.`
+    : `${day} — ${due - missing.length} of ${due} lists on file. Still due: ${missing.join(", ") || "every list"}. ` +
+      `Read them before ${midnight(dayAfter(today, 1))} (00:00 UTC), or this day can never be graded.` };
+}
+
 export function benchmarkLines(data, today) {
   const report = raidBenchmark(data, today);
   if (!report) return [];
@@ -89,7 +111,7 @@ export function benchmarkLines(data, today) {
   for (const c of report.checkpoints) {
     const label = `- Raid +${c.days} (${c.date} UTC)`;
     if (c.status !== "observed") {
-      lines.push(`${label} — ${{ pending: "pending", missing: "no rating read on file",
+      lines.push(`${label} — ${{ pending: `pending. Every list must be read between ${midnight(c.date)} and ${midnight(dayAfter(c.date, 1))}`, missing: "no rating read on file",
         partial: "incomplete tier read, ungraded", insufficient: "insufficient comparable ratings" }[c.status]}.`);
       continue;
     }

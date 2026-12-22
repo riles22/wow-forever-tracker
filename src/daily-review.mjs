@@ -4,6 +4,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { applyRatings } from "./apply-ratings.mjs";
+import { raidDay } from "./raid-benchmark.mjs";
 import { validateWarcraftLogs, WCL_ROLES } from "./warcraftlogs.mjs";
 
 const fields = (obj, keys) => obj && typeof obj === "object" && !Array.isArray(obj) &&
@@ -146,12 +147,17 @@ export function scanLine(scan) {
     : "No creator scan recorded today.";
 }
 
-export function watchReview(root, data, now, pendingPath) {
+/* `raidOnly` is the early check on a raid comparison day. The morning run may still be going
+   then, so it looks at the tier lists and at nothing else, and it passes on any other day. */
+export function watchReview(root, data, now, pendingPath, raidOnly = false) {
+  const today = now.slice(0, 10), raid = raidDay(data, today);
+  if (raidOnly && !raid) return { ok: true, text: `### ${today} UTC is not a raid comparison day` };
   const main = currentReview(root, data, now);
   const pending = pendingPath && pendingReceipt(pendingPath, data, now);
-  const lines = [`### Forever morning review for ${now.slice(0, 10)} UTC`];
+  const lines = [`### Forever ${raidOnly ? "raid comparison check" : "morning review"} for ${today} UTC`];
+  if (raid) lines.push(`- ${!raid.complete && complete(pending?.tiers) ? `RAID COMPARISON DAY ${today} UTC — every list is read and waiting in the open review.` : raid.line}`);
   let ok = true;
-  for (const [key, name] of [["tiers", "Tier lists"], ["wcl", "Warcraft Logs"], ["creators", "Creator scan"]]) {
+  for (const [key, name] of raidOnly ? [["tiers", "Tier lists"]] : [["tiers", "Tier lists"], ["wcl", "Warcraft Logs"], ["creators", "Creator scan"]]) {
     const local = main[key], proposed = pending?.[key];
     const reviewed = complete(local), waiting = complete(proposed);
     const detail = row => key === "creators" ? scanLine(row) : coverage(row);
