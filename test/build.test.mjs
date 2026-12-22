@@ -341,7 +341,7 @@ const finished = () => finishHtml(renderHtml(template, buildPayload(loadData()))
 const lastScript = html => { const a = html.lastIndexOf("<script>"); return html.slice(a + 8, html.indexOf("</script>", a)); };
 const csp = html => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? "";
 
-test("the finished page allows exactly its own script, and nothing but fonts, same-origin icons and the visit counter", () => {
+test("the finished page allows exactly its own script, and nothing but its own fonts and icons and the visit counter", () => {
   const html = finished();
   const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] ?? "";
   const hash = createHash("sha256").update(lastScript(html), "utf8").digest("base64");
@@ -353,6 +353,8 @@ test("the finished page allows exactly its own script, and nothing but fonts, sa
   assert.deepEqual(directive("script-src"), [`'sha256-${hash}'`, VISIT_COUNTER.script], "the page's one script by its hash, and the counter's pinned file");
   assert.deepEqual(directive("img-src"), ["'self'", "data:", VISIT_COUNTER.endpoint], "same-origin and inline icons, and the counter's pixel");
   assert.deepEqual(directive("connect-src"), [VISIT_COUNTER.endpoint], "the only connection is the counter's endpoint");
+  assert.deepEqual(directive("style-src"), ["'unsafe-inline'"], "styles are inline: no stylesheet is fetched");
+  assert.deepEqual(directive("font-src"), ["'self'"], "fonts come from this site only");
   assert.deepEqual(csp.split("; ").map(d => d.split(" ")[0]), ["default-src", "script-src", "style-src", "font-src", "img-src", "connect-src", "base-uri", "form-action"], "and no other directive");
   assert.ok(!/unsafe-eval|\*/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp));
   assert.match(csp, /base-uri 'none'; form-action 'none'/);

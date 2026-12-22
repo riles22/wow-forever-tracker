@@ -220,6 +220,9 @@ The browser tests pin most of this. Read the record before you restyle anything 
   (`HISTORY_DAYS`, tracker only). The data files keep everything.
 - The policy `finishHtml` writes allows only the template's own script, by hash, and the pinned
   visit counter. Any new outside request is a reviewed edit. Escape everything data-driven.
+- The fonts are this site's own files (`src/fonts.mjs`, `src/assets/fonts/`), with inline rules and
+  no stylesheet link. Static pages load them as `optional`, so text never moves; a slow first visit
+  may show system fonts. The tracker keeps `swap` and no preload.
 - `src/analytics.mjs` is the only place the visit counter is written, with this site's own code and
   never Retail's. **Every browser test wraps its browser in `withoutVisitCounting`.**
 - The two footers carry the same fan-site notice. If the mark changes, redraw every icon from the

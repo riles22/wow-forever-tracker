@@ -1,5 +1,5 @@
 /* Preview dist/ at http://localhost:8318 (the retail tracker uses 8317). Serves only
-   the built page, its images, robots.txt and sitemap.xml, each by name, and the pages
+   the built page, its images and fonts, robots.txt and sitemap.xml, each by name, and the pages
    under /specs/ and /roles/; run `npm run build` first. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -9,7 +9,8 @@ import { pathToFileURL } from "node:url";
 import { ROOT } from "./load.mjs";
 import { ROLES } from "./normalize.mjs";
 import { rolePath } from "./render-role-pages.mjs";
-import { STATIC_ASSETS } from "./build.mjs";
+import { FONT_PATHS, STATIC_ASSETS } from "./build.mjs";
+import { fontAssetType } from "./fonts.mjs";
 import { INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 
 const PORT = Number(process.env.PORT) || 8318;
@@ -18,6 +19,7 @@ const FILES = {
   "/": ["index.html", HTML],
   "/index.html": ["index.html", HTML],
   ...Object.fromEntries(STATIC_ASSETS.map(f => ["/" + f, [f, f.endsWith(".ico") ? "image/x-icon" : "image/png"]])),
+  ...Object.fromEntries(FONT_PATHS.map(f => ["/" + f, [f, fontAssetType(f)]])),
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
   ["/" + INDEXNOW_KEY_FILE]: [INDEXNOW_KEY_FILE, "text/plain; charset=utf-8"],

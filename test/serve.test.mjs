@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileFor } from "../src/serve.mjs";
-import { STATIC_ASSETS } from "../src/build.mjs";
+import { FONT_PATHS, STATIC_ASSETS } from "../src/build.mjs";
 
 const HTML = "text/html; charset=utf-8";
 
@@ -27,11 +27,13 @@ test("the preview server serves a spec page only when its name has the page shap
     assert.deepEqual(fileFor("/sitemap.xml", root), ["sitemap.xml", "application/xml; charset=utf-8"]);
     assert.deepEqual(fileFor("/robots.txt", root), ["robots.txt", "text/plain; charset=utf-8"]);
     for (const name of STATIC_ASSETS) assert.deepEqual(fileFor("/" + name, root), [name, name === "favicon.ico" ? "image/x-icon" : "image/png"]);
+    for (const name of FONT_PATHS) assert.deepEqual(fileFor("/" + name, root), [name, name.endsWith(".woff2") ? "font/woff2" : "text/plain; charset=utf-8"]);
+    assert.equal(FONT_PATHS.filter(name => name.endsWith(".woff2")).length, 3, "the three typefaces are served");
     assert.ok(STATIC_ASSETS.includes("favicon.ico"), "the root icon is served, not answered with a 404");
 
     /* Anything else is a 404: a file in dist that is not listed, a name of the wrong shape,
        a page with no file, and a name an object would answer to by inheritance. */
-    for (const pathname of ["/secret.html", "/anything-else", "/specs", "/specs/", "/specs/arms-warrior.html", "/specs/notes.txt",
+    for (const pathname of ["/secret.html", "/anything-else", "/fonts/", "/fonts/other.woff2", "/specs", "/specs/", "/specs/arms-warrior.html", "/specs/notes.txt",
       "/specs/Frost-Mage.html", "/specs/frost-mage.htm", "/specs/frost-mage.html/", "/specs/a/frost-mage.html", "/specs/..%2Fsecret.html",
       "/specs/%2e%2e/secret.html", "/specs/frost--mage.html", "/specs/frost-mage.html%00", "/specs/\\frost-mage.html", "/constructor", "/__proto__"])
       assert.equal(fileFor(pathname, root), null, pathname);

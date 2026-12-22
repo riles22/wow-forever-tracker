@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, staticGridHtml, sitemapXml, sitemapDates, SITE_URL,
   PAYLOAD_TOKEN, STATIC_GRID_TOKEN, SPEC_PAGE_LINKS_TOKEN, stripTemplateNotes, PAGE_LIMIT } from "../src/build.mjs";
@@ -17,6 +17,7 @@ import { comparisonLink, specPagePlan, specPageMeta, renderSpecPage, renderSpecP
 import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
+import { FONT_ASSETS, FONT_FILES } from "../src/fonts.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const pageTemplate = readSpecPageTemplate();
@@ -411,7 +412,7 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.equal(html.match(/<link rel="canonical"/g).length, 1);
 
     const csp = tag(html, /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/);
-    assert.equal(csp, `default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: ${VISIT_COUNTER.endpoint}; base-uri 'none'; form-action 'none'`,
+    assert.equal(csp, `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: ${VISIT_COUNTER.endpoint}; base-uri 'none'; form-action 'none'`,
       `${name}: the policy admits the visit pixel's endpoint and no other outside image, script or connection`);
     assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<title>"), "the policy comes before anything it governs");
     /* Its one image is its own visit pixel (src/analytics.mjs): this page's path and the
@@ -627,6 +628,18 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
       const file = join(out, ...name.split("/"));
       assert.ok(existsSync(file), `${name} is on disk`);
       checkSize(name, readFileSync(file));
+      /* The typefaces are this site's own files, named from where the page sits. */
+      const html = readFileSync(file, "utf8");
+      assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com|<link[^>]* rel="?stylesheet/, `${name}: no outside font and no stylesheet to wait for`);
+      const fonts = [...html.matchAll(/(?:url\(|href=")([^")]+\.woff2)/g)].map(m => posix.join(posix.dirname(name), m[1]));
+      assert.deepEqual([...new Set(fonts)].sort(), FONT_FILES.map(f => `fonts/${f}`).sort(), `${name}: names exactly the shipped font files`);
+    }
+    assert.deepEqual(readdirSync(join(out, "fonts")).sort(), [...FONT_ASSETS].sort());
+    for (const name of FONT_ASSETS) {
+      const shipped = readFileSync(join(out, "fonts", name));
+      assert.deepEqual(shipped, readFileSync(new URL(`../src/assets/fonts/${name}`, import.meta.url)), `${name} is copied byte for byte`);
+      if (name.endsWith(".woff2")) assert.equal(shipped.toString("latin1", 0, 4), "wOF2", `${name} is a font`);
+      else assert.match(shipped.toString("utf8"), /SIL Open Font License, Version 1\.1/, `${name} is the license`);
     }
     /* What is on disk is what the renderers return, and the tracker page is the same build. */
     for (const { name, html } of renderSpecPages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);

@@ -21,6 +21,7 @@ import { esc, dayText, retailPath, specPageLinksHtml, renderSpecPages } from "./
 import { renderRolePages, roleLinks, rolePath, ROLE_DIR } from "./render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
+import { FONT_ASSETS, FONT_DIR, trackerFontsHTML } from "./fonts.mjs";
 
 /* Copied from src/assets/ into dist/ beside the page: the sized icons that shortcut and
    touch launchers fetch. The tab icon itself is an inline SVG in the template. */
@@ -33,6 +34,8 @@ export const PREVIEW_CARD = "og-card.png";
    links it: the head names the inline SVG and the PNGs above. */
 export const ROOT_ICON = "favicon.ico";
 export const STATIC_ASSETS = [...ICON_ASSETS, ROOT_ICON, PREVIEW_CARD];
+/* The typefaces and their licenses (src/fonts.mjs), by their names under dist/. */
+export const FONT_PATHS = FONT_ASSETS.map(name => `${FONT_DIR}/${name}`);
 export const SITE_URL = "https://forever.wowspectracker.com/";
 
 /* What a crawler is told (2026-12-08): both files returned 404 until then. The sitemap
@@ -435,12 +438,13 @@ export function renderHtml(template, payload) {
     [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
     __SHARE_HEADER__: () => esc(payload.shareHeader),
     __ROLE_LINKS__: () => roleLinks(),
+    __FONTS__: () => trackerFontsHTML(),
     ...Object.fromEntries(Object.entries(VISIT_COUNTER_TOKENS).map(([token, value]) => [token, () => value]))
   };
   for (const token of Object.keys(slots)) {
     if (template.split(token).length !== 2) throw new Error(`template.html must contain ${token} exactly once`);
   }
-  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|ROLE_LINKS|SHARE_HEADER|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
+  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|ROLE_LINKS|FONTS|SHARE_HEADER|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
 }
 
 /* The page's one executable script: the last bare <script> block. The payload sits in a
@@ -457,7 +461,7 @@ const scriptTagCount = html => html.toLowerCase().split("<script").length - 1;
 /* Finish the page: LF line ends (a CRLF checkout on Windows would otherwise hash
    differently from what a browser hashes, and from the Linux build that deploys), then a
    Content-Security-Policy that allows exactly the script this template authored. Nothing
-   else may load but the two font origins, same-origin icons and the visit counter. The
+   else may load but this site's own fonts and icons and the visit counter. The
    counter (src/analytics.mjs) adds exactly three sources: its one pinned script file, the
    endpoint that script reports to, and the same endpoint as an image, which is the
    script's own fallback when the report is refused. The build refuses a page with more
@@ -470,14 +474,14 @@ export function finishHtml(html, template) {
   }
   const hash = createHash("sha256").update(executableScript(out), "utf8").digest("base64");
   const csp = `default-src 'none'; script-src 'sha256-${hash}' ${VISIT_COUNTER.script}; ` +
-    "style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; " +
+    "style-src 'unsafe-inline'; font-src 'self'; " +
     `img-src 'self' data: ${VISIT_PIXEL_IMG_SRC}; connect-src ${VISIT_COUNTER.endpoint}; base-uri 'none'; form-action 'none'`;
   const charset = '<meta charset="utf-8">';
   if (!out.includes(charset)) throw new Error(`template.html must contain ${charset}`);
   return out.replace(charset, `${charset}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
 }
 
-/* Write the whole site into `outDir` from one payload: the tracker page, the images, one
+/* Write the whole site into `outDir` from one payload: the tracker page, the images and fonts, one
    static page per spec, robots.txt, and a sitemap that lists the pages just written.
    Returns what it wrote. The spec folder is emptied first, so a spec that left the roster
    leaves no page behind. A test builds into a temporary folder through this. */
@@ -485,9 +489,9 @@ export function writeSite(data, outDir = join(ROOT, "dist")) {
   const payload = buildPayload(data);
   const template = readFileSync(join(ROOT, "src", "template.html"), "utf8");
   const html = finishHtml(renderHtml(template, payload), template);
-  mkdirSync(outDir, { recursive: true });
+  mkdirSync(join(outDir, FONT_DIR), { recursive: true });
   writeFileSync(join(outDir, "index.html"), html);
-  for (const name of STATIC_ASSETS) copyFileSync(join(ROOT, "src", "assets", name), join(outDir, name));
+  for (const name of [...STATIC_ASSETS, ...FONT_PATHS]) copyFileSync(join(ROOT, "src", "assets", name), join(outDir, name));
   const specPages = renderSpecPages(payload, { siteUrl: SITE_URL });
   const specDir = join(outDir, SPEC_PAGE_DIR);
   rmSync(specDir, { recursive: true, force: true });
