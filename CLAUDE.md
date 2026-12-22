@@ -204,10 +204,13 @@ The browser tests pin most of this. Read the record before you restyle anything 
   the mount, not the table, or the page shifts.
 - The static table and the spec and role pages carry no script and must fit any fallback font at
   320px. Their letters come from the payload the same build wrote.
-- **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 80 KiB
+- **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 96 KiB
   compressed); spec and role pages are held to 80 and 16 KiB. Past a limit the tests fail and
   nothing publishes, so `npm run status` warns from 85%. `packPayload` ships each repeated row or
-  take once, and the page's script unpacks it.
+  take once, and the page's script unpacks it. **Everything dated has a window**, so the page levels
+  off: four weeks of hotfixes and creator takes (`PAGE_DAYS`; a spec always keeps its newest two
+  takes and the hotfixes that say how current it is) and eight weeks of score history
+  (`HISTORY_DAYS`, tracker only). The data files keep everything.
 - The policy `finishHtml` writes allows only the template's own script, by hash, and the pinned
   visit counter. Any new outside request is a reviewed edit. Escape everything data-driven.
 - `src/analytics.mjs` is the only place the visit counter is written, with this site's own code and

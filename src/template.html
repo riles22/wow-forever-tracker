@@ -259,8 +259,8 @@ button { font-family: inherit; }
 .hf-days { list-style: none; margin: 0; padding: 0; }
 .hf-day { padding: 9px 0 5px; border-top: 1px solid var(--hair); }
 .hf-day h3 { margin: 0 0 4px; font-size: 13px; color: var(--ink); font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-.hf-day h3 a, .d-sec .by a, .mvr-note a { text-decoration: underline; text-underline-offset: 2px; }
-.mvr-note a, .d-sec .by a { padding: 5px 0; } /* inline on purpose: a taller target without a taller line */
+.hf-day h3 a, .d-sec .by a, .hf-older a, .mvr-note a { text-decoration: underline; text-underline-offset: 2px; }
+.mvr-note a, .d-sec .by a, .hf-older a { padding: 5px 0; } /* inline on purpose: a taller target without a taller line */
 .hf-day h3 a { font-family: var(--mono); font-size: 11px; font-weight: 400; display: inline-block; padding: 4px 0; }
 .hf-day > p { margin: 0 0 5px; color: var(--ink-dim); max-width: 96ch; }
 .hf-scopes { list-style: none; margin: 0; padding: 0; }
@@ -292,8 +292,8 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
 section.role > h2 .ranking-link { margin-left: auto; font: 12px var(--body); text-transform: none; letter-spacing: normal; }
 .role-dates { margin: 0 0 7px; color: var(--ink-dim); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .role-dates strong, .take .timing { color: var(--v-mix); }
-.take .timing, .d-sec .take-scope, .hf-context { display: block; font-size: 12px; line-height: 1.5; margin: 3px 0; }
-.d-sec .take-scope, .hf-context { color: var(--ink-dim); margin-bottom: 8px; }
+.take .timing, .d-sec .take-scope, .hf-context, .hf-older { display: block; font-size: 12px; line-height: 1.5; margin: 3px 0; }
+.d-sec .take-scope, .hf-context, .hf-older { color: var(--ink-dim); margin-bottom: 8px; }
 .matrix { border: 1px solid var(--edge); border-radius: 12px; overflow: clip; background: var(--bg-2); }
 .head, .row {
   display: grid; align-items: center; gap: 8px; padding: 5px 12px;
@@ -958,6 +958,7 @@ p.fine { margin-top: 18px; }
       : "");
 
   /* ---------- hotfixes ---------- */
+  const thread = HF?.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">Blizzard's hotfix thread</a>` : "Blizzard's hotfix thread";
   if (HF) {
     const newest = HF.days[0];
     const behind = P.sources.map(s => [s, P.specs.filter(r => r.hotfixNewer?.sources.includes(s.id)).length]);
@@ -972,9 +973,10 @@ p.fine { margin-top: 18px; }
          is always 0, and its "AR 0" wrapped this line at 900px); the note below names all. */
       (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.filter(([, n]) => n).map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
       `</summary>` +
-      `<p class="mvr-note">Blizzard's class hotfixes, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
+      `<p class="mvr-note">Blizzard's class hotfixes${HF.older ? ` of the last ${esc(HF.window)} days` : ""}, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
       `Specs with a buff, nerf or mixed change newer than the date on an outlet's page: ${behind.map(([s, n]) => `${esc(s.name)} ${n} of ${P.specs.length}`).join(", ")}. A page's date does not prove its letters were reviewed that day.</p>` +
-      `<ul class="hf-days">${HF.days.map(dayHtml).join("")}</ul></details>`;
+      `<ul class="hf-days">${HF.days.map(dayHtml).join("")}</ul>` +
+      (HF.older ? `<p class="hf-older">${plural(HF.older, "older day")} ${HF.older === 1 ? "is" : "are"} in ${thread}.</p>` : "") + `</details>`;
   }
 
   /* ---------- what changed ---------- */
@@ -1041,7 +1043,7 @@ p.fine { margin-top: 18px; }
   };
   const historyRows = r => {
     const dates = P.trends[r.role];
-    return `<p>Published rank within ${esc(r.role)} and score out of 100 at each check. Point changes use unrounded averages. Changes between checks are unknown.</p><ol>` +
+    return `<p>Published rank within ${esc(r.role)} and score out of 100 at each check. Point changes use unrounded averages. Changes between checks are unknown.${P.trendsTrimmed ? " Older checks are not shown." : ""}</p><ol>` +
       dates.map(({ date, rows, added }, i) => {
         const p = rows[r.id];
         const reasons = Object.entries(p.changes ?? {}).map(([id, [from, to]]) => {
@@ -1049,7 +1051,7 @@ p.fine { margin-top: 18px; }
             to == null ? "stopped rating" : from + " → " + to;
           return sourceName(id) + " " + action;
         });
-        if (!reasons.length) reasons.push(i ? "No grade change" : "First read");
+        if (!reasons.length) reasons.push(i || P.trendsTrimmed ? "No grade change" : "First read");
         if (p.held) reasons.push("Carried forward from earlier reads · " + listOf(p.held.map(sourceName)));
         const value = p.rank == null ? "Unrated" : `#${esc(p.rank)} · ${esc(p.tier)} ${esc(p.score)} · ${plural(p.count, "outlet")}`;
         return `<li><time datetime="${esc(date)}">${fmtDate(date)}</time><strong>${value}</strong>` +
@@ -1267,6 +1269,7 @@ p.fine { margin-top: 18px; }
       (context ? `<p class="hf-context">${esc(context)}</p>` : "") +
       `<ul>${first.map(item).join("")}</ul>` +
       (rest.length ? `<details class="hf-more"><summary>${esc(plural(rest.length, "earlier hotfix", "earlier hotfixes"))}</summary><ul>${rest.map(item).join("")}</ul></details>` : "") +
+      (r.hotfixesOlder ? `<p class="hf-older">${plural(r.hotfixesOlder, "older hotfix", "older hotfixes")} ${r.hotfixesOlder === 1 ? "is" : "are"} in ${thread}.</p>` : "") +
       `</div>`;
   };
   /* What the class Discord says about one spec. Bugs first (open, then fixed), then notes. */

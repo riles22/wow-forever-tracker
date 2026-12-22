@@ -12,8 +12,9 @@ import { currentReview, recordReview, scanLine, watchReview } from "./daily-revi
 export function dailyStatus(data, today, review) {
   const p = buildPayload(data);
   const { current, total, missing } = p.readCoverage;
-  const days = p.hotfixes?.days ?? [];
-  const unreviewed = days.filter(d => d.scopes.some(s => !s.summary || s.edited));
+  // From the file, not the page, which leaves out older days: an old post can still be edited.
+  const days = [...(data.hotfixes?.days ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+  const unreviewed = days.filter(d => d.scopes.some(s => !s.summary || s.summaryVersion < d.version));
   const ratings = p.specs.map(s => s.consensus?.count ?? 0);
   const read = p.logs?.readOn;
   const medians = p.specs.flatMap(s => s.logs);

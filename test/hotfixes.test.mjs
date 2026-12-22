@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
 import { validateData, HOTFIX_SUMMARY_MAX } from "../src/validate.mjs";
 import { buildPayload } from "../src/build.mjs";
-import { parseHtml, parseHeadingDate, parseHotfixPost, rosterOf, daysFromPosts, mergeHotfixes, formatHotfixes, hotfixFeed, pacificDate } from "../src/hotfixes.mjs";
+import { parseHtml, parseHeadingDate, parseHotfixPost, rosterOf, daysFromPosts, mergeHotfixes, formatHotfixes, hotfixFeed, pacificDate, PAGE_DAYS } from "../src/hotfixes.mjs";
 import { fetchThreadPosts } from "../src/fetch-hotfixes.mjs";
 
 const data = loadData();
@@ -336,6 +336,32 @@ test("newer: the outlets whose page is dated before a spec's newest change; a fi
   assert.ok(!sameDay.newer?.sources.includes(tier.find(s => pageDate(s.id, "DPS") === dates.at(-1)).id), "a page dated the same day is not called older");
 });
 
+test("the pages show the last four weeks of hotfixes, and an older day only where it still says something", () => {
+  const tier = data.sources.sources.map(s => ({ ...s, pages: s.pages.map(p => ({ ...p, pageDate: "2027-03-01" })) }));
+  const scope = (direction, spec) => ({ class: "Hunter", ...(spec && { spec }), lines: 1, summary: "Words.", direction, summaryVersion: 1 });
+  const back = n => new Date(Date.parse("2027-03-01") - n * 864e5).toISOString().slice(0, 10);
+  const day = (n, ...scopes) => ({ date: back(n), post: 100 - n, version: 1, general: 0, note: "Why.", scopes });
+  const edge = back(PAGE_DAYS);
+  const days = [day(0, scope("fix")), day(PAGE_DAYS, scope("fix")), day(PAGE_DAYS + 1, scope("fix")), day(40, scope("down")),
+    day(50, scope("up")), day(60, scope("fix", "Survival")), day(70, scope("up"))];
+  const feedOf = (list, sources = tier) => hotfixFeed({ ...FILE, days: list }, data.specs, sources);
+  const of = (feed, id) => { const { list, older } = feed.forSpec(data.specs.find(s => s.id === id)); return [list.map(e => e.date), older]; };
+  const feed = feedOf(days);
+  assert.deepEqual([feed.summary.days.map(d => d.date), feed.summary.older], [[back(0), edge], 5]);
+  /* Past the window: the last tuning change, and the last change of the spec's own. */
+  assert.deepEqual(of(feed, "hunter-survival-dps"), [[back(0), edge, back(40), back(60)], 3]);
+  assert.deepEqual(of(feed, "hunter-marksmanship-dps"), [[back(0), edge, back(40)], 3]);
+  assert.deepEqual(of(feedOf([day(0, { class: "Mage", lines: 1 }), day(45, scope("fix")), day(46, scope("fix"))]), "hunter-marksmanship-dps"), [[back(45)], 1], "a quiet spec keeps its newest");
+  /* A day one list is still older than stays in the strip, with the note the drawer quotes. */
+  const stale = tier.map((s, i) => ({ ...s, pages: s.pages.map(p => ({ ...p, pageDate: i ? p.pageDate : back(45) })) }));
+  assert.deepEqual(feedOf(days, stale).summary.days.map(d => d.date), [back(0), edge, back(40)]);
+  /* So more history on file costs the page a number and nothing else. */
+  const more = feedOf([...days, ...Array.from({ length: 60 }, (_, i) => day(80 + i, scope("up"), scope("down", "Survival")))]);
+  assert.deepEqual({ ...more.summary, older: 5 }, feed.summary);
+  assert.deepEqual(more.forSpec(data.specs.find(s => s.id === "hunter-survival-dps")).list, feed.forSpec(data.specs.find(s => s.id === "hunter-survival-dps")).list);
+  assert.deepEqual(hotfixFeed({ ...FILE, days: [] }, data.specs, tier).summary.days, []);
+});
+
 test("a summary written before Blizzard edited the post is marked as such", () => {
   const f = clone(FILE);
   f.days[0].version = 2;
@@ -351,7 +377,7 @@ test("hotfixes never reach a letter: consensus and ranks are the same with and w
 
 test("a page with no hotfix file still builds", () => {
   const P = buildPayload(withHotfixes(null));
-  assert.deepEqual(P.hotfixes, { url: null, newest: null, days: [] });
+  assert.deepEqual(P.hotfixes, { url: null, newest: null, days: [], window: PAGE_DAYS, older: 0 });
   assert.ok(P.specs.every(s => s.hotfixes.length === 0 && s.hotfixNewer === null));
 });
 

@@ -656,8 +656,18 @@ Search, sort and stars stay local to the view.)
   The build trims these before substitution and hashing. `packPayload` in build.mjs
   ships the history as changes only and each take once, and the page's script unpacks
   them; a test holds two months of quiet reads to 12 KB. Tests limit the tracker to
-  `PAGE_LIMIT` (384 KiB raw, 80 KiB gzipped), and spec and role pages to 80 and 16 KiB.
-  `npm run status` warns from 85% of the limit, because a page past it stops publishing. `test/landing-ui.test.mjs` checks keyboard and touch
+  `PAGE_LIMIT` (384 KiB raw, 96 KiB gzipped), and spec and role pages to 80 and 16 KiB.
+  `npm run status` warns from 85% of the limit, because a page past it stops publishing.
+  **Windows on dated content** (2026-12-21, from the audit). The page had gone from 53.5 to
+  59.2 KiB gzipped in five days and would have passed 80 between January 9 and the end of
+  February. Hotfixes alone past four weeks saved only 3 KiB, so creator takes got the same
+  window and score history got eight weeks. Measured with made-up data at the pace of
+  December 14 to 21, the busiest week on file: 96 KiB after three months with the hotfix window alone,
+  77 after two months and after four with all three. The gzip limit went from 80 to 96 in the
+  same change, because 77 sits above 85% of 80 and the warning would have shown every day.
+  Not chosen: moving creator takes to the spec pages. A test builds the page two and four
+  busy months ahead and fails if it nears a limit or keeps growing.
+  `test/landing-ui.test.mjs` checks keyboard and touch
   navigation at 320px, rankings at DOM ready and the first role filter by the
   next frame. Timings are local diagnostics.
 - **A page per role** (2026-12-12). `src/render-role-pages.mjs` builds a script-free

@@ -265,6 +265,11 @@ function reachWords(reach, specs) {
    spec: which outlets dated their list before the newest hotfix that changed how the spec
    plays at 60 (a "fix" and a "leveling" change are not counted; a line nobody has
    summarised yet is). Display only: nothing here reaches a letter. */
+/* How far back the pages go for hotfixes and creator takes, counted from the newest of each
+   on file, since the build reads no clock. The files keep everything. Without a window these
+   grew every week toward the page's size limit (audit 2026-12-21). */
+export const PAGE_DAYS = 28;
+export const pageStart = (newest, days = PAGE_DAYS) => newest ? new Date(Date.parse(newest) - days * 86400000).toISOString().slice(0, 10) : "";
 export function hotfixFeed(hotfixes, specs, tierSources) {
   const h = hotfixes ?? {};
   const url = h.thread?.url ?? null;
@@ -288,11 +293,16 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
   }));
   const reaches = (s, spec) => s.class === spec.class &&
     (s.reach ? Object.hasOwn(s.reach, spec.id) : (s.spec === null || s.spec === spec.spec));
+  const start = pageStart(days[0]?.date);
   const forSpec = spec => {
-    const list = days.flatMap(d => d.scopes
+    const all = days.flatMap(d => d.scopes
       .filter(s => reaches(s, spec))
       .map(s => ({ date: d.date, url: d.url, classWide: s.everySpec, lines: s.lines, summary: s.summary, direction: s.reach ? s.reach[spec.id] : s.direction, edited: s.edited })));
-    const tuning = list.find(e => changesPlay(e.direction));
+    /* Past the window, a spec still keeps its newest hotfix, its newest tuning change and its
+       newest change that was not class-wide: the lines that say how current it is. */
+    const tuning = all.find(e => changesPlay(e.direction));
+    const lasting = new Set([all[0], tuning, all.find(e => !e.classWide)].map(e => e?.date));
+    const list = all.filter(e => e.date >= start || lasting.has(e.date));
     let newer = null;
     if (tuning) {
       const behind = tierSources.filter(src => {
@@ -304,7 +314,10 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
       const direction = dirs.size === 1 ? [...dirs][0] : dirs.has(null) ? null : "mixed";
       if (behind.length) newer = { date: tuning.date, direction, sources: behind };
     }
-    return { list, newer };
+    return { list, older: all.length - list.length, newer };
   };
-  return { summary: { url, newest: days[0]?.date ?? null, days }, forSpec };
+  // A day some list has not caught up with stays too, however old: its note explains the change.
+  const waiting = new Set((specs ?? []).map(s => forSpec(s).newer?.date));
+  const shown = days.filter(d => d.date >= start || waiting.has(d.date));
+  return { summary: { url, newest: days[0]?.date ?? null, days: shown, window: PAGE_DAYS, older: days.length - shown.length }, forSpec };
 }

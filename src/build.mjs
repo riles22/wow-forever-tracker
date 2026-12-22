@@ -13,7 +13,7 @@ import { ROLES, consensusFor } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
 import { movementFor, trendsFor } from "./changes.mjs";
 import { gradeCheck } from "./grade-context.mjs";
-import { hotfixFeed } from "./hotfixes.mjs";
+import { hotfixFeed, pageStart } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
 import { archonBuildUrl } from "./archon.mjs";
 import { specPagePlan, SPEC_PAGE_DIR } from "./spec-page-plan.mjs";
@@ -223,9 +223,11 @@ function creatorsFor(creators) {
   const c = creators ?? {};
   const byId = new Map((c.creators ?? []).map(x => [x.id, x]));
   const live = (c.takes ?? []).filter(t => !t.supersededBy);
+  /* The last four weeks, and always a spec's newest two (PAGE_DAYS says why). */
+  const start = pageStart(live.map(t => t.date).sort().at(-1));
   const linkOf = x => x.links?.youtube ?? x.links?.guide ?? x.links?.twitch ?? x.links?.x ?? null;
   return {
-    takes: s => live.filter(t => (t.spec !== undefined ? t.spec === s.id : t.class === s.class)).sort((a, b) => b.date.localeCompare(a.date)).map(t => {
+    takes: s => live.filter(t => (t.spec !== undefined ? t.spec === s.id : t.class === s.class)).sort((a, b) => b.date.localeCompare(a.date)).filter((t, i) => i < 2 || t.date >= start).map(t => {
       const x = byId.get(t.creator);
       return { date: t.date, text: t.text, url: t.url, who: x.name, credential: x.credential, general: x.kind === "general", classWide: t.spec === undefined };
     }),
@@ -255,7 +257,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       consensus: scoreRow(s.ratings, tierSources, scales),
       moved: movement.bySpec.get(s.id) ?? null,
       notes: lane.notes(s), bugs: lane.bugs(s), takes: watch.takes(s),
-      hotfixes: hf.list, hotfixNewer: hf.newer,
+      hotfixes: hf.list, hotfixNewer: hf.newer, ...(hf.older && { hotfixesOlder: hf.older }),
       logs: logs.forSpec(s),
       /* Archon's Hyjal Summit build page for the spec (src/archon.mjs): a link, never a letter. */
       archon: archonBuildUrl(s.id)
@@ -317,8 +319,10 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
 
 /* The tracker's size limit in KiB. The test suite enforces it, so a page past it stops
    publishing. npm run status reports the size every day and says so from 85 percent, weeks
-   before that can happen. Raised from 288 and 64 on 2026-12-15, with the history packed. */
-export const PAGE_LIMIT = { raw: 384, gzip: 80 };
+   before that can happen. Raised from 288 and 64 on 2026-12-15, with the history packed, and
+   from 80 compressed on 2026-12-21, with everything dated held to a window: at that week's
+   pace the page levels off near 77, so a warning now means something new is growing. */
+export const PAGE_LIMIT = { raw: 384, gzip: 96 };
 export function pageSize(payload) {
   const html = renderHtml(readFileSync(join(ROOT, "src", "template.html"), "utf8"), payload);
   const raw = Math.ceil(Buffer.byteLength(html) / 1024), gzip = Math.ceil(gzipSync(html).length / 1024);
@@ -356,17 +360,28 @@ function compactHotfixes(payload) {
    Ship a row only when it differs from the read before it, as a list in TREND_FIELDS
    order. The page fills in the rest, so each read keeps its date and nothing is dropped. */
 export const TREND_FIELDS = ["rank", "tier", "score", "count", "mean", "changes", "held"];
+/* The tracker's page carries the last eight weeks of it. The spec pages are written from the
+   whole history, and data/reads keeps every read. */
+export const HISTORY_DAYS = 56;
 function compactTrends(payload) {
   const pack = row => {
     const list = TREND_FIELDS.map(f => f === "mean" && row.mean !== null ? Math.round(row.mean * 100) / 100 : row[f] ?? null);
     while (list.length && list.at(-1) === null) list.pop();
     return list;
   };
-  return { ...payload, trendFields: TREND_FIELDS, trends: Object.fromEntries(Object.entries(payload.trends).map(([role, reads]) => {
+  let trimmed = false;
+  const recent = all => {
+    const start = pageStart(all.at(-1)?.date, HISTORY_DAYS), reads = all.filter(r => r.date >= start);
+    trimmed ||= reads.length < all.length;
+    return reads;
+  };
+  const trends = Object.fromEntries(Object.entries(payload.trends).map(([role, all]) => {
+    const reads = recent(all);
     const packed = reads.map(read => Object.fromEntries(Object.entries(read.rows).map(([id, row]) => [id, pack(row)])));
     return [role, reads.map((read, i) => ({ ...read, rows: Object.fromEntries(Object.entries(packed[i]).filter(([id, row]) =>
       i === 0 || JSON.stringify(packed[i - 1][id]) !== JSON.stringify(row))) }))];
-  })) };
+  }));
+  return { ...payload, trendFields: TREND_FIELDS, trends, ...(trimmed && { trendsTrimmed: true }) };
 }
 
 /* A class-wide take sits in several drawers, and each one repeated its author. Ship a take

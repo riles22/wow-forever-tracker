@@ -17,7 +17,8 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE_URL } from "../src/build.mjs";
+import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE_URL, HISTORY_DAYS } from "../src/build.mjs";
+import { pageStart } from "../src/hotfixes.mjs";
 import { specPagePlan, renderSpecPages } from "../src/render-spec-page.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, withoutVisitCounting } from "../src/analytics.mjs";
@@ -572,9 +573,11 @@ test("published changes and the effect of one list stay in the open spec drawer"
 
 test("ranking trends and the drawer share dated, keyboard-accessible outlet history", { skip },
   using({}, async ({ page, problems }) => {
-    const r = P.specs.find(s => s.hotfixes.length && P.trends[s.role].some(d => d.added.length && d.rows[s.id].changes));
+    // The page carries the last eight weeks, so in time no outlet joins inside them.
+    const shown = role => P.trends[role].filter(d => d.date >= pageStart(P.trends[role].at(-1).date, HISTORY_DAYS));
+    const r = P.specs.find(s => s.hotfixes.length && shown(s.role).some(d => d.added.length && d.rows[s.id].changes)) ?? P.specs.find(s => s.hotfixes.length);
     assert.ok(r);
-    const dates = P.trends[r.role];
+    const dates = shown(r.role);
     const timeline = page.locator(`#trends [data-history="${r.id}"]`);
     await page.locator("#trends > summary").press("Enter");
     await timeline.locator("summary").press("Space");
@@ -823,7 +826,60 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
   assert.equal(await drawer.locator(".hf-more li.hf").count(), folded, "all but the newest three sit behind a fold");
 }));
 
+/* Made-up days either side of the four-week window, and checks either side of the eight. */
+const LATER = (() => {
+  const d = structuredClone(data), at = days => new Date(Date.parse("2027-03-01") - days * 864e5).toISOString().slice(0, 10);
+  const cls = d.specs[0].class, read = d.reads.filter(r => r.pages?.length).sort((a, b) => a.readOn.localeCompare(b.readOn)).at(-1);
+  d.hotfixes.days = [0, 20, 40, 50, 60].map((days, i) => ({ date: at(days), post: 90 - i, version: 1, general: 0,
+    scopes: [{ class: cls, lines: 1, summary: `Change ${i}.`, direction: "up", summaryVersion: 1 }] }));
+  d.reads = [80, 57, 56, 1, 0].map(days => ({ ...read, readOn: at(days) }));
+  for (const pg of d.sources.sources.flatMap(s => s.pages)) pg.pageDate = "2027-03-01";
+  return { spec: d.specs[0].id, first: at(56), payload: JSON.parse(JSON.stringify(buildPayload(d))) };
+})();
+PAGES["/later"] = pageOf(LATER.payload);
+test("what the page leaves out for its age is counted, with a link to Blizzard's thread, and old checks are not called the first", { skip }, using({ path: "later" }, async ({ page, problems }) => {
+  const strip = page.locator("#hotfixbox");
+  await strip.locator("summary").click();
+  assert.equal(await strip.locator(".hf-day").count(), 2);
+  assert.match(await strip.locator(".mvr-note").innerText(), /^Blizzard's class hotfixes of the last 28 days, newest first/);
+  assert.equal(await strip.locator(".hf-older").innerText(), "3 older days are in Blizzard's hotfix thread.");
+  await page.click(`button[data-open="${LATER.spec}"]`);
+  const drawer = page.locator(`#d-${LATER.spec}`);
+  assert.equal(await drawer.locator("li.hf").count(), 2);
+  assert.equal(await drawer.locator(".hf-older").innerText(), "3 older hotfixes are in Blizzard's hotfix thread.");
+  for (const box of [strip, drawer]) assert.equal(await box.locator(".hf-older a").getAttribute("href"), P.hotfixes.url);
+  const history = drawer.locator(".history");
+  await history.locator("summary").click();
+  await history.locator("time").first().waitFor();
+  assert.deepEqual(await history.locator("time").evaluateAll(nodes => nodes.map(t => t.dateTime)), ["2027-03-01", "2027-02-28", LATER.first]);
+  assert.match(await history.innerText(), /Older checks are not shown\./);
+  assert.doesNotMatch(await history.innerText(), /First read/);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  assert.deepEqual(problems, []);
+}));
+
 /* ---------- the raid unlock ---------- */
+
+const REVIEWED = (() => {
+  const d = structuredClone(data);
+  d.sources.raids = RAID_ON;
+  for (const pg of d.sources.sources.flatMap(s => s.pages)) { Object.assign(pg, { listChanged: "2026-12-10", pageDate: "2026-12-12" }); delete pg.preRaidChange; delete pg.raidReviewed; }
+  const outlet = d.sources.sources.find(s => s.id === "wowhead");
+  Object.assign(outlet.pages.find(p => p.role === "Tank"), { listChanged: "2026-11-13", raidReviewed: "2026-12-11" });
+  return { outlet: outlet.name, payload: JSON.parse(JSON.stringify(buildPayload(d))) };
+})();
+PAGES["/reviewed"] = pageOf(REVIEWED.payload);
+test("a list its outlet reviewed after raids opened shows both dates and is not called pre-raid", { skip }, using({ path: "reviewed", hash: "#tank" }, async ({ page, problems }) => {
+  assert.equal(REVIEWED.payload.raids.before, 0);
+  const line = `${REVIEWED.outlet} last changed a letter Nov 13 and reviewed its list Dec 11, after raids opened.`;
+  assert.ok((await page.locator("body").textContent()).includes(line), "the tank view says so");
+  assert.ok((await page.locator("body").textContent()).includes("Nov 13, reviewed Dec 11"), "and so does the table of sources");
+  assert.equal(await page.locator(".pretag").count(), 0);
+  assert.deepEqual(problems, []);
+}));
 
 test("raid unlock: the line above the tables names the day and the count, How to read it links Blizzard, and the footer tags each earlier list", { skip }, using({ path: "raid" }, async ({ page, problems }) => {
   const note = await page.locator("#freshnote").innerText();
