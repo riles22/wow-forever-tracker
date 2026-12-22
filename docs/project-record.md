@@ -829,6 +829,9 @@ Search, sort and stars stay local to the view.)
   bugs and note count. Mixed roles get a line saying ranks are within a role.
   The tray distinguishes roles that share a name. The comparison table keeps its
   row and column labels visible while scrolling. The dialog returns focus to its opener.
+  Since 2026-12-22 (audit item 12), Tab also scrolls the table until the focused link is clear
+  of those labels and the edges. A browser's own focus scroll skips a link that is partly in
+  view or under a pinned cell: the first link was hidden at 320px, the third cut off at 360 to 390px.
 - **Links.** `#dps`, `#tank` and `#healer` pick a role, on arrival and on Back.
   `#spec=<id>` (2026-12-08, the link each spec page uses) shows every role, clears the
   Starred filter, opens that spec's row when it has something to open, scrolls it to just

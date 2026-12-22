@@ -606,7 +606,7 @@ p.fine { margin-top: 18px; }
 .cmp-table tbody th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); white-space: nowrap; font-weight: 500; }
 .cmp-table td { font-family: var(--mono); font-size: 12px; color: var(--ink); }
 .cmp-table td small { display: block; font-size: 11px; color: var(--ink-faint); font-family: var(--body); margin-top: 2px; }
-.cmp-table .grade-link { display: flex; font-size: 12px; }
+.cmp-table .grade-link { display: flex; font-size: 12px; scroll-margin: 4px; }
 .cmp-context { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--ink-dim); }
 .replace-pick { display: block; margin-top: 8px; min-height: 40px; white-space: normal; text-align: left; }
 .ov-note { font-size: 12.5px; color: var(--ink-dim); margin: 12px 0 0; }
@@ -1658,7 +1658,13 @@ p.fine { margin-top: 18px; }
     // Some browsers skip links on Tab. Include every outlet link and wrap inside the dialog.
     const index = f.indexOf(document.activeElement);
     e.preventDefault();
-    f[index < 0 ? 0 : (index + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    const next = f[index < 0 ? 0 : (index + (e.shiftKey ? -1 : 1) + f.length) % f.length];
+    next.focus();
+    // A browser counts a link as in view when it sits under the pinned column or half past the edge.
+    if (!next.matches(".cmp-table a")) return;
+    const corner = next.closest("table").querySelector("th");
+    next.closest(".cmp-scroll").style.scrollPadding = `${corner.offsetHeight}px 0 0 ${corner.offsetWidth}px`;
+    next.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
 
   /* #dps / #tank / #healer pick a role, on load and on a same-page link or Back.
