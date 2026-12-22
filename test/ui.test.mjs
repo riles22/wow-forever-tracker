@@ -365,6 +365,35 @@ test("a fourth pick requires a choice, allows cancellation and returns keyboard 
   assert.equal(await page.evaluate(() => document.activeElement?.id), "cmpopen");
 }));
 
+/* 2026-12-22: at 320px Shift+Tab left a focused link under the pinned column, and at 360 to 390px
+   the third spec's link stayed cut off at the right edge. The ring is 4px outside the link. */
+test("Tab brings each comparison link, and its focus ring, clear of the pinned labels and the edges", { skip }, async () => {
+  const ids = P.specs.filter(s => s.sharePath && s.consensus).slice(0, 3).map(s => s.id);
+  for (const viewport of [[256, 512], [320, 568], [360, 740], [375, 667], [390, 844], [568, 320]].map(([width, height]) => ({ width, height }))) {
+    const { ctx, page, problems } = await open({ hash: comparisonHash(ids), viewport, touch: true });
+    try {
+      const size = `${viewport.width}x${viewport.height}`, seen = [];
+      const links = page.locator(".cmp-table .grade-link");
+      assert.equal(await links.count(), 3);
+      for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
+        // The first press starts from the table itself, the last stop before its links.
+        if (!seen.length) await page.locator(".cmp-scroll").focus();
+        await page.keyboard.press(key);
+        const at = await links.evaluateAll(as => {
+          const a = document.activeElement, box = a.closest(".cmp-scroll").getBoundingClientRect(), ring = a.getBoundingClientRect();
+          const row = a.closest("tr").querySelector("th").getBoundingClientRect(), head = a.closest("table").querySelector("th").getBoundingClientRect();
+          return { index: as.indexOf(a), hidden: { left: row.right - (ring.left - 4), top: head.bottom - (ring.top - 4),
+            right: ring.right + 4 - Math.min(box.right, innerWidth), bottom: ring.bottom + 4 - Math.min(box.bottom, innerHeight) } };
+        });
+        seen.push(at.index);
+        for (const [side, by] of Object.entries(at.hidden)) assert.ok(by <= 1, `${size}, ${key} to link ${at.index + 1}: ${Math.round(by)}px hidden at the ${side}`);
+      }
+      assert.deepEqual(seen, [0, 1, 2, 1, 0], size);
+      assert.deepEqual(problems, []);
+    } finally { await ctx.close(); }
+  }
+});
+
 /* Every spec, three at a time. Showing one outlet's letters in every row, ranks one too high
    or no hotfix direction all passed the suite before this (audit 2026-12-21). */
 test("compare shows each spec's own rank, grade, score, outlet letters, spread and hotfix", { skip }, async () => {
