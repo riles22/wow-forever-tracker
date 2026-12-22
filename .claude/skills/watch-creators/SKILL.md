@@ -180,11 +180,22 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
       turn a HOLD into a CLEAR. It cannot tell a true sentence from a false one, or see a one-step
       misread on a page that did change, so read the diff of the letters, summaries and takes once
       more against their sources before merging.
-    - **GitHub agrees.** `test`, the three `ui` jobs and CodeQL all passed on that commit, and
+    - **GitHub agrees.** `test` and the three `ui` jobs passed on that commit, CodeQL passed or
+      never started (next line), and
       `gh pr view <n> --json comments,reviews,mergeStateStatus` and
       `gh api repos/riles22/wow-forever-tracker/pulls/<n>/comments` were read. If Codex has started a
       review, wait for it to finish, inside the same 15 minutes. Any finding or question leaves it
       open.
+    - **CodeQL may be missing, never unfinished or failed** (owner decision 2026-12-22): GitHub has
+      left it off some new pull requests. Once the four jobs have finished, ask twice about that
+      commit: `gh api repos/riles22/wow-forever-tracker/commits/<sha>/check-runs` and
+      `gh run list --repo riles22/wow-forever-tracker --workflow CodeQL --commit <sha> --json status,conclusion`.
+      It never started only when the first names `test` and all three `ui` jobs and nothing called
+      `CodeQL` or `Analyze`, and the second prints `[]`. The second alone proves nothing: it prints
+      `[]` for a wrong commit too. Then go on, and say in the pull request and the report that it did
+      not run. If it has started, wait for it inside the same 15 minutes. Any answer but success,
+      `neutral` included, leaves the pull request open. This is safe only because CLEAR refuses
+      every file except the run's own data and logs, so there is no code for it to scan.
     - **Merge that commit:** `gh pr merge <n> --merge --match-head-commit <the sha CLEAR printed>`.
       Never `--auto` or `--admin`. If the merge is refused for any reason, leave it to Riley and do
       not try another way.

@@ -101,6 +101,15 @@
   text first and then a jump of 0.271 on the Fury page. The tracker
   keeps `swap` and has no preload: preloading made its first paint later in the same test, and Safari
   refuses preloaded fonts in a page opened from disk. The policy no longer names any Google host.
+- **2026-12-22: a morning may merge when CodeQL never started** (owner decision, "Merge, change
+  rule"). The merge step asked for CodeQL to pass, and that morning's pull request (#52) was left open
+  only because it never ran. GitHub had scanned #44 to #48 and then none of #49 to #52, while still
+  scanning every push to `main`. The Retail repo had the same gap: three of the pull requests opened that
+  night got no scan, and the two that were pushed to again got one after the push. The cause was not
+  found. The scan reads code, and the merge check refuses any file but the run's data and its three
+  logs, so a cleared morning has none. A scan that starts still has to pass. On #51, a workflow
+  change, GitHub reported `neutral` with no run behind it, so `neutral` holds. Pushing a second
+  commit to start the scan was not chosen: it had worked twice, on the other repo, for no known reason.
 
 ---
 
