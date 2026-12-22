@@ -1,5 +1,25 @@
 # discord-scan log (newest first)
 
+## 2026-12-21, evening: five old notes rechecked for the audit, not a full scan
+
+- **Scope:** only the authors of five notes the December 21 audit called old, on Druid Classic, Priest
+  Classic, Shadow Priest Classic, Warlock Classic and Fight Club. `scan.through` was already
+  2026-12-21 and did not move. No bug was rechecked.
+- **Landed, notes (2):** cyradys-shadow-2026-12-21 and sabby-balance-2026-12-21, each from the author's
+  own FAQ post, edited in place that day. They replace cyradys-shadow-2026-12-04 (tier bonuses are no
+  longer placeholders) and sabby-balance-2026-10-02 (it waited for raids that are now open).
+- **Superseded (1):** shiromar-shadow-2026-10-18 by the same author's shiromar-shadow-2026-12-15. It said
+  to leave Vampiric Embrace off because of a bug in the game; Blizzard's November 10 post lists that bug
+  as fixed. The pins still carry the old warning.
+- **Still standing (2):** sesam-warlock-2026-11-04, which now says it came before the Wrack rework, and
+  marrow-fury-2026-11-23. Marrow's FAQ pin has not been edited since. Neither author has posted a
+  replacement since the raids opened; three short searches of their own posts found only chat.
+- **Learned:** an in-place edit moves a guide forward without a new post, so a note from a compendium
+  or FAQ takes the date of the edit. `from:<name>` works only when picked from the suggestion list, and
+  has to come last in the query: typing after a date filter lands inside it and finds nothing.
+- **Content-filter gap:** one slice of the Balance compendium's macro list, and the start of a Warlock
+  gear pin. Not read another way.
+
 ## 2026-12-21: scheduled scan, all ten servers opened, nothing landed
 
 - **Scanned through:** 2026-12-21. The box was found by element on every server and the focus check
