@@ -28,10 +28,8 @@
 <link rel="icon" href='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect x=%223%22 y=%223%22 width=%2258%22 height=%2258%22 rx=%2213%22 fill=%22%2319120C%22 stroke=%22%23E3A63C%22 stroke-width=%224%22/><rect x=%2213%22 y=%2214%22 width=%2238%22 height=%229%22 rx=%224.5%22 fill=%22%23FF8C2E%22/><rect x=%2213%22 y=%2227.5%22 width=%2228%22 height=%229%22 rx=%224.5%22 fill=%22%23B57BF2%22/><rect x=%2213%22 y=%2241%22 width=%2218%22 height=%229%22 rx=%224.5%22 fill=%22%23559FEF%22/></svg>'>
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
 <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Fonts load from the main script, so first paint never waits on them. -->
-<noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<!-- The font rules (src/fonts.mjs): files on this site, and first paint never waits on them. -->
+__FONTS__
 <style>
 /* Presentation only: every letter, date and name on this page comes from the payload.
    A sibling of the retail tracker's "Console" skin: the same bar, mark, type and row
@@ -733,10 +731,6 @@ p.fine { margin-top: 18px; }
      is drawn, and by any error on the way, so a failed start still shows the build's table. */
   const booted = () => document.documentElement.classList.add("booted");
   window.addEventListener("error", booted);
-  /* Fonts first, so the swap happens as early as it can. */
-  { const l = document.createElement("link"); l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap";
-    document.head.appendChild(l); }
   /* Visit counter (GoatCounter; src/analytics.mjs holds the three values and the reasons).
      Injected here, not written as a tag, so the build's count of authored script tags is
      unchanged; async, so nothing waits for it, and pinned by its integrity hash. The

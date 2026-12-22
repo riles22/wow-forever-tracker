@@ -9,8 +9,8 @@
    or point PLAYWRIGHT_PATH at a package.json whose node_modules already holds playwright.
 
    The page under test is built here from the committed data and served from a local port,
-   so nothing depends on dist/ being fresh. Font requests are answered with an empty sheet:
-   no test waits on the network, and none asserts a pixel position that a font would move. */
+   so nothing depends on dist/ being fresh. The same server hands out the page's own font
+   files: no test waits on the network, and none asserts a pixel position a font would move. */
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -22,6 +22,7 @@ import { pageStart } from "../src/hotfixes.mjs";
 import { specPagePlan, renderSpecPages } from "../src/render-spec-page.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, withoutVisitCounting } from "../src/analytics.mjs";
+import { FONT_FILES } from "../src/fonts.mjs";
 import { creatorFixture } from "./fixtures/creators.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
@@ -128,6 +129,9 @@ before(async () => {
     const path = new URL(req.url, "http://localhost").pathname;
     const icon = ICON_ASSETS.find(name => path === "/" + name || path === "/bare/" + name);
     if (icon) { res.writeHead(200, { "content-type": "image/png" }).end(readFileSync(new URL(`../src/assets/${icon}`, import.meta.url))); return; }
+    // Pages here also sit under /bare/ and other folders, and each names its fonts from where it is.
+    const font = FONT_FILES.find(name => path.endsWith("/fonts/" + name));
+    if (font) { res.writeHead(200, { "content-type": "font/woff2" }).end(readFileSync(new URL(`../src/assets/fonts/${font}`, import.meta.url))); return; }
     if (!Object.hasOwn(PAGES, path)) { res.writeHead(404).end(); return; }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(PAGES[path]);
   });
@@ -153,7 +157,6 @@ const counterRefusedHere = m =>
     /Cross-Origin Request Blocked:|None of the .*sha384.* hashes in the integrity attribute match/.test(m.text()));
 async function open({ viewport = DESKTOP, touch = false, hash = "", path = "", js = true } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch && engine !== "firefox", javaScriptEnabled: js });
-  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
   const page = await ctx.newPage();
   const problems = [];
   page.on("console", m => { if (m.type() === "error" && !counterRefusedHere(m)) problems.push(m.text()); });
@@ -161,6 +164,28 @@ async function open({ viewport = DESKTOP, touch = false, hash = "", path = "", j
   await page.goto(origin + path + hash);
   return { ctx, page, problems };
 }
+/* 2026-12-21: the typefaces moved from Google Fonts to this site. Each kind of page must
+   be able to load all three from here, under its own policy, and ask no host but the visit counter's. */
+test("all three typefaces load from this site on every kind of page, which asks no outside host", { skip }, async () => {
+  for (const path of ["", SPEC_PLAN[0].name, "roles/dps.html"]) {
+    const ctx = await browser.newContext({ viewport: DESKTOP });
+    try {
+      const page = await ctx.newPage(), outside = [];
+      page.on("request", r => { if (/^http/.test(r.url()) && !r.url().startsWith(origin) && !toCounter(r.url())) outside.push(r.url()); });
+      await page.goto(origin + path);
+      // `optional` lets a browser skip a late font for one view, so load each file the page names.
+      const families = await page.evaluate(() => Promise.all([...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+        .filter(rule => rule instanceof CSSFontFaceRule)
+        .map(async rule => {
+          const family = rule.style.getPropertyValue("font-family").replace(/["']/g, "");
+          await new FontFace(family, rule.style.getPropertyValue("src")).load();
+          return family;
+        })));
+      assert.deepEqual(families.sort(), ["Cinzel", "Inter", "JetBrains Mono"], path || "the tracker");
+      assert.deepEqual(outside, [], `${path || "the tracker"} asked another host`);
+    } finally { await ctx.close(); }
+  }
+});
 const using = (opts, fn) => async () => { const o = await open(opts); try { await fn(o); } finally { await o.ctx.close(); } };
 
 test("the page runs under its own Content-Security-Policy with no error", { skip }, using({}, async ({ page, problems }) => {
@@ -1456,12 +1481,10 @@ test("visit counter: the tracker injects the pinned script, a spec page asks for
     page.on("console", m => { if (m.type() === "error" && !counterRefusedHere(m)) seen.errors.push(m.text()); });
     return seen;
   };
-  const fonts = ctx => ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
 
   /* The tracker: one injected script element, pinned, and its request refused here. */
   const on = await browser.newContext({ viewport: DESKTOP });
   try {
-    await fonts(on);
     const page = await on.newPage(), seen = watch(page);
     await page.goto(origin, { waitUntil: "load" });
     await page.waitForTimeout(300);
@@ -1488,7 +1511,6 @@ test("visit counter: the tracker injects the pinned script, a spec page asks for
   for (const entry of new Set([SPEC_PLAN[0], two])) {
     const off = await browser.newContext({ viewport: PHONE, javaScriptEnabled: false });
     try {
-      await fonts(off);
       const page = await off.newPage(), seen = watch(page);
       await page.goto(origin + entry.name, { waitUntil: "load" });
       await page.waitForTimeout(300);

@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { ROOT } from "./load.mjs";
 import { VISIT_PIXEL_IMG_SRC, visitPixelHTML } from "./analytics.mjs";
 import { closestPeer, specPagePlan } from "./spec-page-plan.mjs";
+import { staticFontsHTML } from "./fonts.mjs";
 
 export { specPagePlan, SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "./spec-page-plan.mjs";
 
@@ -431,6 +432,8 @@ export function renderStaticPage(template, siteUrl, payload, meta, label, role, 
     __PATCH__: esc(payload.patch?.label ?? ""),
     __PATCH_READ__: validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated",
     __TRACKER_HREF__: esc(meta.trackerHref),
+    /* Spec and role pages both sit one folder below the site root. */
+    __FONTS__: staticFontsHTML("../"),
     /* The page has no script, so its visit is counted by a 1x1 image (src/analytics.mjs):
        this page's own path on the site, and for the dashboard the name its links show,
        which carries the role where a spec has two pages. */
@@ -448,8 +451,8 @@ export function renderStaticPage(template, siteUrl, payload, meta, label, role, 
   }).replace(/\r\n?/g, "\n");
   /* Script-free, so there is no hash to compute: default-src 'none' refuses script outright.
      The one outside image is the visit counter's pixel. */
-  const csp = "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; " +
-    `font-src https://fonts.gstatic.com; img-src 'self' data: ${VISIT_PIXEL_IMG_SRC}; base-uri 'none'; form-action 'none'`;
+  const csp = "default-src 'none'; style-src 'unsafe-inline'; " +
+    `font-src 'self'; img-src 'self' data: ${VISIT_PIXEL_IMG_SRC}; base-uri 'none'; form-action 'none'`;
   const charset = '<meta charset="utf-8">';
   if (!html.includes(charset)) throw new Error(`spec-page-template.html must contain ${charset}`);
   html = html.replace(charset, `${charset}\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);

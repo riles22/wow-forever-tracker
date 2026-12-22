@@ -91,6 +91,16 @@
     through them.
   - Left alone: GitHub does not require its checks before a merge (the hotfix job pushes straight to
     `main` and would need an exception), and old merged branches.
+- **2026-12-21: the typefaces are served from this site** (owner decision, "Download them"). Google's
+  stylesheet held up the first paint of the static pages, and its fonts then re-wrapped their text.
+  Measured with Chromium on a throttled phone, six pages: layout shift 0.066 to 0.257 before, 0.000
+  on all after. The files are Google's own latin subsets, unchanged, one variable file per family,
+  106 KB in all, each with its Open Font License. Static pages preload them and use
+  `font-display: optional`: a font that is not ready at once is skipped for that view, which Safari
+  and Firefox do more often than Chrome. `fallback` was tried instead: a throttled phone got blank
+  text first and then a jump of 0.271 on the Fury page. The tracker
+  keeps `swap` and has no preload: preloading made its first paint later in the same test, and Safari
+  refuses preloaded fonts in a page opened from disk. The policy no longer names any Google host.
 
 ---
 

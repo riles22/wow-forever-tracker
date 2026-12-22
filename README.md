@@ -110,4 +110,5 @@ project and is not affiliated with or endorsed by Blizzard or any outlet it read
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The typefaces (Cinzel, Inter and JetBrains Mono) are under the SIL Open Font
+License, with each license beside its font in `src/assets/fonts/`.
