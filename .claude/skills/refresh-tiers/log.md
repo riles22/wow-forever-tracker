@@ -101,3 +101,8 @@
   Warcraft Logs: 75 of 75 rows changed, the largest a 2.2-point rise for Feral DPS in Barrow Deeps,
   whose parses fell there (63,035 to 57,433) and slightly in Onyxia. Patch 1.60.1. Read in the morning,
   so it does not count for the Dec 23 raid comparison.
+- 2026-12-23 (UTC; read from 4:11 pm Pacific on Dec 22): the raid comparison read, all eleven pages
+  (`data/reads/2026-12-23.json`), no letter changed since that morning. The only page date that moved is
+  Archon's: both lists rebuilt 2026-12-22 12:00 UTC (2,745,641 DPS and 874,488 healer parses). Wowhead,
+  Icy Veins and Mobalytics unchanged. Warcraft Logs: all six pages read, 0 of 75 rows changed since the
+  morning read. Patch 1.60.1. The day is on file, so the +14 comparison can be graded.
