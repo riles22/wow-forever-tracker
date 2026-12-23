@@ -3,6 +3,26 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-23: no takes, the evening read had already covered the lists
+
+Scheduled run (15:58 UTC). Seven feeds polled, all seven answered; 2 queued, 1 read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing, at the start and again after the Discord scan, so
+  `hotfixes.yml` was not started. Every scope has a current summary.
+- **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
+- **Raid comparison day:** `recover-read --plan` was empty. The read made at 4:11 pm Pacific on Dec 22
+  (pull request 55) holds all eleven lists and the six Warcraft Logs pages for 2026-12-23 UTC, so no
+  list or log page was opened this morning.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** all ten servers opened, nothing landed (its own log).
+- **Videos (2), by outcome:** `none` 1 (`A2L1Xf0-M64`, Crix Forever, an Affliction gear guide with no
+  view of where the spec stands), `stream` 1 (`Il64ibVC-SU`, Riyani).
+- **Coming, not on the page yet:** Blizzard's Dec 21 post "Mage Tuning Incoming - December 22" (forum
+  topic 2457893) raises the damage of seven Fire and Arcane spells by 9 to 19% with each region's weekly
+  maintenance. The feed reads only the hotfix thread, and this change is not in that thread yet. The
+  Dec 15 healer changes were previewed the same way and came in once the thread confirmed them.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-22: no takes, tier read moved no letter
 
 Scheduled run (15:33 UTC). Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
