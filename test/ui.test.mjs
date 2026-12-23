@@ -672,9 +672,18 @@ test("published changes and the effect of one list stay in the open spec drawer"
     const r = changed[0] ?? P.specs.find(s => s.consensus);
     assert.equal(await page.locator(".grade-context").count(), 0);
     if (changed.length) {
+      const day = date => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
       const summary = page.locator("#changesbox .sum-short");
-      assert.equal(await summary.innerText(), changed.length + (changed.length === 1 ? " grade" : " grades"));
+      assert.equal(await summary.innerText(), `${P.changes.from ? day(P.changes.from) + " → " : ""}${day(P.changes.to)} · ${changed.length} grade${changed.length === 1 ? "" : "s"}`,
+        "the closed line says when the grades moved, not only when the lists were read");
     }
+    if (P.changes && P.hotfixes.days.length) for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: PHONE.height });
+      const strips = await page.locator(".changes > summary").evaluateAll(els => els.map(el => el.getBoundingClientRect()).map(b => [Math.round(b.top), Math.round(b.height)]));
+      assert.equal(new Set(strips.map(([top]) => top)).size, 1, `${width}px: What changed and Hotfixes share one line`);
+      assert.ok(strips.every(([, height]) => height <= 44), `${width}px: ${JSON.stringify(strips)}`);
+    }
+    await page.setViewportSize(PHONE);
     await page.locator(`[data-open="${r.id}"]`).press("Enter");
     const drawer = page.locator(`#d-${r.id}`);
     assert.ok((await drawer.locator("[data-grade-check]").innerText()).includes(r.consensus.check));
@@ -750,6 +759,44 @@ test("what changed lists every moved letter the payload carries, and the rows ma
 }));
 
 const bugged = P.specs.find(s => s.bugs.some(b => b.status === "open"));
+/* /twins moves only the specs that share a name with another role (Feral Druid), which the
+   day's own changes may leave out. */
+const TWINS = structuredClone(P);
+for (const s of TWINS.specs) s.moved = TWINS.specs.some(o => o !== s && o.spec === s.spec && o.class === s.class)
+  ? { sources: {}, rank: null, consensus: { from: "B", fromScore: 50, to: "A", toScore: 75, delta: 25, dir: "up" } } : null;
+TWINS.changes = { from: "2026-12-01", to: "2026-12-02", consensus: 2, letters: 2, of: 3, joined: [] };
+PAGES["/twins"] = pageOf(TWINS);
+test("each fold on the page is a section heading, no heading level is skipped, and every change links to its spec's own page", { skip }, async () => {
+  for (const [path, shown] of [["", P], ["twins", TWINS]]) await using({ path }, async ({ page, problems }) => {
+    const names = ["Trends", "How to read it", ...(shown.changes ? ["What changed"] : []), ...(shown.hotfixes.days.length ? ["Hotfixes"] : [])];
+    assert.deepEqual((await page.locator("summary > h2").allTextContents()).sort(), [...names].sort());
+    for (const name of names) {
+      const heading = page.locator("summary").getByRole("heading", { name, level: 2, exact: true });
+      assert.equal(await heading.count(), 1, `${name} is announced as a heading`);
+      await heading.click();
+    }
+    await page.locator("#trends h3").first().waitFor();
+    const levels = await page.locator("h1, h2, h3, h4").evaluateAll(hs => hs.map(h => [+h.tagName[1], h.textContent]));
+    assert.equal(levels[0][0], 1);
+    levels.forEach(([level, text], i) => assert.ok(i === 0 || level <= levels[i - 1][0] + 1, `${text} (h${level}) follows h${levels[i - 1]?.[0]}`));
+    if (!shown.changes) return;
+    const rows = await page.locator("#changesbox .mvr-n").evaluateAll(ns => ns.map(n => {
+      const a = n.querySelector("a");
+      return { name: a?.getAttribute("aria-label") ?? a?.textContent, role: n.querySelector("i").textContent, href: a?.getAttribute("href"), tall: a?.getBoundingClientRect().height };
+    }));
+    assert.ok(rows.length > 0);
+    for (const row of rows) {
+      const [spec, shared] = row.name?.split(" · ") ?? [];
+      const same = P.specs.filter(s => `${s.spec} ${s.class}` === spec), id = same.find(s => s.role === row.role)?.id;
+      assert.equal(row.href, SPEC_PLAN.find(p => p.spec.id === id)?.name, `${row.name} (${row.role}) leads to its own page`);
+      assert.equal(shared, same.length > 1 ? row.role : undefined, "a name two roles share also says which one");
+      assert.ok(row.tall >= 24, `${row.name}: a ${row.tall}px link`);
+    }
+    if (path) assert.deepEqual(rows.map(r => r.name).sort(), ["Feral Druid · DPS", "Feral Druid · Tank"]);
+    assert.deepEqual(problems, []);
+  })();
+});
+
 test("the BUG mark counts the open bugs and opens the row on that list", { skip: skip || (bugged ? false : "no open bug on file") }, using({}, async ({ page }) => {
   const open = bugged.bugs.filter(b => b.status === "open").length;
   const badge = page.locator(`button[data-bugs="${bugged.id}"]`);
@@ -1154,6 +1201,107 @@ test("Back from outlet grades restores the filtered votes and picks while a shar
     assert.deepEqual(problems, []);
   }));
 
+/* 2026-12-23: a browser that rebuilds the page on Back (Playwright always does) used to drop
+   everything here but the picks. A link saves the view at once; a typed address relies on the
+   save shortly after the last change. */
+const viewOf = page => page.evaluate(() => ({
+  hash: location.hash, find: document.querySelector("#search").value, starOnly: document.querySelector("#staronly").checked,
+  group: document.querySelector("#groupseg [aria-pressed=true]").dataset.g, sort: document.querySelector("#sortsel").value,
+  order: document.querySelector("[aria-sort]")?.getAttribute("aria-sort") ?? null,
+  rows: [...document.querySelectorAll("#tables section:not([hidden]) .row")].map(r => r.dataset.id),
+  drawers: [...document.querySelectorAll("#tables .drawer")].map(d => d.id), folds: [...document.querySelectorAll("details[open]")].map(d => d.id),
+  drawn: [...document.querySelectorAll("details.history[open]")].every(d => d.querySelector("li")), top: Math.round(scrollY)
+}));
+const cls = P.specs.find(s => s.role === "DPS" && P.specs.filter(x => x.class === s.class && (x.bugs.length || x.notes.length || x.hotfixes.length)).length > 1).class;
+const busyView = async page => {
+  await page.fill("#search", cls);
+  await page.click('#groupseg [data-g="class"]');
+  await page.selectOption("#sortsel", P.sources[0].id);
+  await page.locator(`#tables section:not([hidden]) button[data-sort="${P.sources[0].id}"]`).first().click();
+  await page.locator("#tables button[data-open]").last().click();
+  await page.locator(".drawer details.history > summary").click();
+  await page.locator(".drawer details.history li").first().waitFor();
+};
+test("Back returns the search, grouping, sort, open rows, folds and place, from a link or a typed address", { skip }, async () => {
+  const leave = {
+    "a ranking link": async page => { await page.locator("#tables .ranking-link").last().click(); await page.waitForURL("**/specs/*.html"); },
+    "a typed address": async page => { await page.waitForTimeout(600); await page.goto(origin + "roles/dps.html"); }
+  };
+  for (const [how, go] of Object.entries(leave)) await using({}, async ({ page, problems }) => {
+    const plain = await viewOf(page);
+    await busyView(page);
+    await page.locator("#tables .ranking-link").last().scrollIntoViewIfNeeded();
+    const before = await viewOf(page);
+    assert.deepEqual([before.find, before.group, before.sort, before.order, before.drawers.length, before.folds.length], [cls, "class", P.sources[0].id, "ascending", 1, 1]);
+    assert.ok(before.rows.length < plain.rows.length);
+    await go(page);
+    await page.goBack();
+    await page.waitForSelector("html.booted");
+    await page.waitForFunction(top => Math.abs(scrollY - top) <= 2, before.top);
+    const after = await viewOf(page);
+    assert.deepEqual({ ...after, top: 0 }, { ...before, top: 0 }, `after ${how}`);
+    // A reload is the reader's way to start again.
+    await page.reload();
+    await page.waitForSelector("html.booted");
+    const fresh = await viewOf(page);
+    assert.deepEqual([fresh.group, fresh.order, fresh.drawers, fresh.folds, fresh.rows.length], [plain.group, plain.order, [], [], plain.rows.length], "a reload starts fresh");
+    assert.deepEqual(problems, []);
+  })();
+});
+test("Back returns the starred view of a role and the folds above the tables", { skip }, using({ hash: "#dps" }, async ({ page, problems }) => {
+  for (const s of P.specs.filter(s => s.role === "DPS").slice(1, 3)) await page.click(`button[data-star="${s.id}"]`);
+  await page.check("#staronly", { force: true });
+  await page.locator("#trends > summary").click();
+  await page.locator("#trends details.history > summary").first().click();
+  await page.locator("#trends details.history li").first().waitFor();
+  if (P.changes) await page.locator("#changesbox > summary").click();
+  await page.locator(".specpages > summary").click();
+  const before = await viewOf(page);
+  assert.equal(before.rows.length, 2);
+  assert.ok(before.folds.includes("trends") && before.folds.includes("specpages") && before.folds.some(id => id.startsWith("trend-")), before.folds.join());
+  await page.locator(".specpages a").first().click();
+  await page.waitForURL("**/specs/*.html");
+  await page.goBack();
+  await page.waitForSelector("html.booted");
+  assert.deepEqual({ ...await viewOf(page), top: 0 }, { ...before, top: 0 });
+  assert.deepEqual(problems, []);
+}));
+const namedSpec = P.specs.find(s => s.bugs.length || s.notes.length);
+test("Back to an address that named a spec returns to the reader's place, not to that spec again", { skip }, using({ hash: "#spec=" + namedSpec.id, viewport: PHONE }, async ({ page, problems }) => {
+  const drawer = page.locator("#tables .drawer");
+  await drawer.waitFor();
+  await page.locator('#tables button[data-open][aria-expanded="true"]').click();
+  assert.equal(await drawer.count(), 0);
+  // Follow a link far from that spec: the list's first row or its last.
+  const order = await page.locator("#tables .row").evaluateAll(rows => rows.map(r => r.dataset.id));
+  const far = order.indexOf(namedSpec.id) < order.length / 2 ? order.at(-1) : order[0];
+  const link = page.locator(`#tables .row[data-id="${far}"] .ranking-link`);
+  const onScreen = () => link.evaluate(a => { const b = a.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
+  const before = await viewOf(page);
+  await link.click();
+  await page.waitForURL("**/specs/*.html");
+  await page.goBack();
+  await page.waitForSelector("html.booted");
+  await page.waitForTimeout(400); // the browser takes the reader back to their place in its own time
+  assert.deepEqual({ ...await viewOf(page), top: 0 }, { ...before, top: 0 });
+  assert.ok(await onScreen(), "the followed link is back on screen");
+  assert.notEqual(await page.evaluate(() => document.activeElement.dataset.open), namedSpec.id, "and the keyboard is not sent to that spec");
+  assert.deepEqual(problems, []);
+}));
+test("Back copes with a view saved before an update: names no longer on the page are dropped, and missing parts mean the usual view", { skip }, using({}, async ({ page, problems }) => {
+  const plain = await viewOf(page), picks = P.specs.slice(0, 3).map(s => s.id);
+  const gone = { find: null, group: "gone", sort: { key: "gone", dir: "asc" }, starOnly: "yes", open: ["gone"], spec: "gone", folds: ["gone", "main", "tables"] };
+  for (const [what, saved] of [["the shape saved until 2026-12-23", {}], ["values the page no longer knows", gone], ["the wrong kinds of value", { open: "gone", sort: "gone", folds: [] }]]) {
+    await page.evaluate(state => history.replaceState(state, ""), { picks: ["gone", ...picks], excludeOutdated: false, comparing: false, ...saved });
+    await page.goto(origin + SPEC_PLAN[0].name);
+    await page.goBack();
+    await page.waitForSelector("html.booted");
+    assert.deepEqual(await viewOf(page), plain, what);
+    assert.deepEqual(await page.locator("[data-uncmp]").evaluateAll(bs => bs.map(b => b.dataset.uncmp)), picks, `${what}: the picks still here are kept`);
+  }
+  assert.deepEqual(problems, []);
+}));
+
 test("the comparison names the patch and check date and distinguishes a rank move from a grade move", { skip }, async () => {
   const p = structuredClone(P);
   const [a, b] = p.specs.filter(s => s.role === "Tank");
@@ -1421,11 +1569,11 @@ test("spec pages, scripts off: every page shows the payload's letters and fits a
       assert.ok(m.over <= 0, `${name} is ${m.over}px wider than a 375px phone`);
       assert.deepEqual(m.small, [], `${name}: links under 24px tall on touch`);
       await o.page.setViewportSize(NARROW);
-      const { narrow, brokenRanks } = await o.page.evaluate(() => {
-        const ranks = [...document.querySelectorAll('.logs [data-log="rank"]')];
+      const { narrow, brokenNumbers } = await o.page.evaluate(() => {
+        const numbers = [...document.querySelectorAll(".logs td.n")];
         return {
           narrow: document.documentElement.scrollWidth - innerWidth,
-          brokenRanks: ranks.filter(cell => {
+          brokenNumbers: numbers.filter(cell => {
             const range = document.createRange();
             range.selectNodeContents(cell);
             return range.getClientRects().length > 1 || cell.scrollWidth > cell.clientWidth;
@@ -1433,10 +1581,37 @@ test("spec pages, scripts off: every page shows the payload's letters and fits a
         };
       });
       assert.ok(narrow <= 0, `${name} is ${narrow}px wider than 320px`);
-      assert.deepEqual(brokenRanks, [], `${name}: ranks fit each cell on one line at 320px`);
+      assert.deepEqual(brokenNumbers, [], `${name}: scores, parses and ranks fit each cell on one line at 320px`);
     }
     assert.deepEqual(o.problems, [], "no page asked for anything its policy refuses");
   } finally { await o.ctx.close(); }
+});
+
+test("static pages: with a mouse or a finger, every link outside a sentence is at least 24px tall, and a name stays level with its numbers", { skip }, async () => {
+  const files = [...SPEC_PLAN.map(p => p.name), ...P.roles.map(role => `roles/${role.toLowerCase()}.html`)];
+  await Promise.all([[NARROW, true], [NARROW, false], [DESKTOP, false]].map(async ([viewport, touch]) => {
+    const { page, ctx } = await open({ viewport, touch, js: false, path: files[0] });
+    try {
+      for (const file of files) {
+        await page.goto(origin + file);
+        const m = await page.evaluate(() => {
+          const top = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0].top; };
+          const alone = [...document.querySelectorAll("a[href]:not(.skiplink)")].filter(a => a.getClientRects().length && !a.closest("p, ul.note"));
+          return {
+            links: alone.length,
+            small: alone.filter(a => a.getBoundingClientRect().height < 24).map(a => `${a.textContent} ${a.getBoundingClientRect().height}px`),
+            uneven: [...document.querySelectorAll(".logs tbody tr")].filter(tr => Math.abs(top(tr.querySelector("a")) - top(tr.querySelector("td"))) > 3).length,
+            over: document.documentElement.scrollWidth - innerWidth
+          };
+        });
+        const where = `${file} at ${viewport.width}px with a ${touch ? "finger" : "mouse"}`;
+        assert.ok(m.links > 5, where);
+        assert.deepEqual(m.small, [], `${where}: links under 24px tall`);
+        assert.equal(touch ? 0 : m.uneven, 0, `${where}: a raid's name is not level with its numbers`);
+        assert.ok(m.over <= 0, `${where}: ${m.over}px too wide`);
+      }
+    } finally { await ctx.close(); }
+  }));
 });
 
 test("a spec page's button opens that spec's row in the tracker, and the static table's link leads to the page", { skip }, async () => {

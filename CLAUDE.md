@@ -204,7 +204,12 @@ The browser tests pin most of this. Read the record before you restyle anything 
 - Anything a `title` explains also has visible text. Under `pointer: coarse` main controls are 40px.
   Motion follows the OS setting.
 - A row opens when its drawer has something to show. Search matches class, spec, role, aliases and
-  nicknames. Search, sort, stars and the pre-raid filter stay local to the view.
+  nicknames. Search, grouping, sort, stars, the pre-raid filter and open folds stay local to the
+  view. Back returns all of them (`keepView` saves them on the history entry), a reload keeps only
+  the stars, and no address carries them.
+- A fold's name is an `h2` inside its `summary`. What changed and Hotfixes each show the date of
+  their own news while closed: the read date above them is another fact. A spec named in What
+  changed links to its page.
 - Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
 - Compare holds three specs. A fourth pick asks which one to replace. Closing keeps all three.
 - **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
@@ -212,7 +217,8 @@ The browser tests pin most of this. Read the record before you restyle anything 
 - **Page start.** The static table stays hidden until the script has drawn the grid or failed. Hold
   the mount, not the table, or the page shifts.
 - The static table and the spec and role pages carry no script and must fit any fallback font at
-  320px. Their letters come from the payload the same build wrote.
+  320px. Their letters come from the payload the same build wrote. On spec and role pages a link
+  outside a sentence is at least 24px tall for a mouse, and more for a finger.
 - **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 96 KiB
   compressed); spec and role pages are held to 80 and 16 KiB. Past a limit the tests fail and
   nothing publishes, so `npm run status` warns from 85%. `packPayload` ships each repeated row or

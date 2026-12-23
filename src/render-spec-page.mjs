@@ -478,6 +478,6 @@ export function specPageLinksHtml(payload) {
     return items.length ? `<li><b>${esc(role)}</b><ul>${items.map(p => `<li><a href="${esc(p.name)}">${esc(p.label)}</a></li>`).join("")}</ul></li>` : "";
   };
   const roles = [...new Set([...(payload.roles ?? []), ...plan.map(p => p.spec.role)])];
-  return `<details class="specpages"><summary>Spec pages <span>one page per spec: its consensus and each list's letter</span></summary>` +
+  return `<details class="specpages" id="specpages"><summary>Spec pages <span>one page per spec: its consensus and each list's letter</span></summary>` +
     `<ul class="sp-roles">${roles.map(group).join("")}</ul></details>`;
 }

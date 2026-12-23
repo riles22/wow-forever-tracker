@@ -581,7 +581,7 @@ test("the tracker links every spec page twice: from the static table, and from a
   const listed = [...nav.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(m => ({ href: m[1], text: unesc(m[2]) }));
   assert.deepEqual(listed.map(l => l.href).sort(), [...names].sort(), "the list holds every page once");
   for (const p of specPagePlan(P)) assert.ok(listed.some(l => l.href === p.name && l.text === p.label), `${p.label} is listed by name`);
-  assert.match(nav, /^<details class="specpages"><summary>/, "folded, so it costs the page one line");
+  assert.match(nav, /^<details class="specpages" id="specpages"><summary>/, "folded, so it costs the page one line");
   /* It sits outside both elements the script overwrites. */
   const mount = page.indexOf('<div id="tables">'), footer = page.indexOf('<footer id="sources"'), at = page.indexOf('<nav class="specnav"');
   assert.ok(mount < footer && footer < at);
