@@ -156,6 +156,12 @@ ul.readings li { grid-template-columns: minmax(150px, 1fr) 150px minmax(0, 2fr);
 footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px; color: var(--ink-dim); font-size: 12.5px; }
 .fine { margin: 0 0 10px; max-width: 76ch; line-height: 1.6; }
 
+/* A link that stands on its own is at least 24px tall for a mouse too; a finger gets more, below. */
+.crumbs a, .speclinks a, .when a, .updates a, .logs a, .raid .note a, .rank-list a:not(.pair-link, .why) { display: inline-block; padding-block: 4px; }
+/* In a table the room above comes out of the cell's own padding, so a name stays level with its numbers. */
+.logs a { margin-top: -4px; }
+@media (max-width: 619px) { .rank-list a:not(.pair-link, .why) { margin-top: -4px; } }
+
 @media (pointer: coarse) {
   .open { min-height: 44px; }
   .brand { min-height: 40px; }
@@ -168,7 +174,8 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
   .ratings thead th:nth-child(2) { width: 29%; }
   .ratings td.when { font: 12px/1.5 var(--body); }
   .logs th, .logs td { padding-inline: 5px; }
-  .logs thead th:first-child { width: 30%; }
+  .logs thead th:first-child { width: 28%; }
+  .logs thead th:nth-child(3) { width: 24%; }
   .logs thead th:last-child { width: 27%; }
   .logs td.n { letter-spacing: 0; }
   .score { margin-left: 5px; }

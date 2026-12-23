@@ -110,6 +110,26 @@
   logs, so a cleared morning has none. A scan that starts still has to pass. On #51, a workflow
   change, GitHub reported `neutral` with no run behind it, so `neutral` holds. Pushing a second
   commit to start the scan was not chosen: it had worked twice, on the other repo, for no known reason.
+- **2026-12-23: Back, dates, headings and link sizes** (that day's outside audit; Riley asked for its
+  findings to be checked and fixed).
+  - *Back.* A browser usually keeps the left page alive and needs no help (seen in Chrome and Edge). When
+    it builds the page again, only the picks and the pre-raid filter came back: in a test with that
+    cache off, 7 of 10 ways of leaving lost the search, grouping, sort, open rows or folds. The whole
+    view is now saved on the history entry, at once when a link is followed and 0.4 seconds after any
+    other change (Safari refuses more than 100 such writes in 30 seconds). It is not put in the
+    address, so the rule about shared links stands. Every fold has an `id` for this. A returning
+    reader is not taken to the spec their old address named.
+  - *What changed.* Closed, it said "9 grades" under a line that said the lists were checked on
+    December 23, while the changes were from December 19 to 20. It now gives those dates. On a phone
+    the name sits above its date, because the dated line pushed Hotfixes onto a second row (88px
+    instead of 44px, up to 412px wide).
+  - *Headings and links.* Trends, How to read it, What changed and Hotfixes were bold text, so the page
+    went from its title to a third-level heading. The 24 changes on file named specs without a link.
+  - *Link sizes.* At 320px with a mouse, axe flagged 205 links under 24px on 27 of the 31 spec and role
+    pages; only touch screens had the larger ones. Now none, and those pages are 124px taller on
+    average. In a table the extra height comes out of the cell's padding: aligning on the text's
+    baseline was tried and put a rank beside the second line of a two-line name. The raid table's
+    parses column is wider on a phone, where "279,130" had split over two lines on 16 pages.
 
 ---
 

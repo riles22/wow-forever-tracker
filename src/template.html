@@ -176,6 +176,8 @@ button { font-family: inherit; }
 .pitchline { margin: 0 auto 0 0; font-size: 16px; }
 .pitchline a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink); text-decoration: none; }
 .pitchline a:hover { text-decoration: underline; }
+/* A fold's name is a section heading, drawn like the line it sits on. */
+summary > h2 { display: inline; margin: 0; font: inherit; }
 .howto, #trends { font-size: 12.5px; }
 .howto > summary, #trends > summary { display: inline-block; padding: 3px 0; cursor: pointer; color: var(--accent-2); font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px; list-style: none; }
 .howto > summary::-webkit-details-marker { display: none; }
@@ -227,8 +229,8 @@ button { font-family: inherit; }
 .changes > summary::-webkit-details-marker { display: none; }
 .changes > summary::before { content: "▸"; color: var(--accent); font-size: 10px; }
 .changes[open] > summary::before { transform: rotate(90deg); }
-.changes > summary b { color: var(--ink); font-size: 13px; font-weight: 600; }
-.changes > summary:hover b { color: var(--accent); }
+.changes > summary h2 { color: var(--ink); font-size: 13px; font-weight: 600; }
+.changes > summary:hover h2 { color: var(--accent); }
 .changes > summary .sum-short { color: var(--accent-2); }
 .changes[open] > summary .sum-short, .changes:not([open]) :is(.sum-long, .chchip) { display: none; }
 .changes[open] { padding-bottom: 10px; }
@@ -241,6 +243,8 @@ button { font-family: inherit; }
 .mvr-cols ul { list-style: none; margin: 0; padding: 0; }
 .mvr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: baseline; padding: 2px 0; }
 .mvr-n { color: var(--ink); overflow-wrap: anywhere; }
+.mvr-n a { display: inline-block; padding: 3px 0; color: inherit; text-decoration: underline; text-decoration-color: var(--edge-2); text-underline-offset: 3px; }
+.mvr-n a:hover { color: var(--accent-2); }
 .mvr-n i { font-style: normal; color: var(--ink-faint); font-size: 11.5px; }
 .mvr-t { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); white-space: nowrap; }
 .mvr-d { font-family: var(--mono); font-size: 11px; font-weight: 700; white-space: nowrap; min-width: 30px; text-align: right; }
@@ -492,7 +496,7 @@ span.bugbadge { cursor: default; min-height: 0; }
   #outdated-filter { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
   .strips { gap: 0 12px; justify-content: space-between; }
   .changes > summary { gap: 3px 5px; min-height: 44px; }
-  .changes > summary b { font-size: 12.5px; }
+  .changes > summary h2 { font-size: 12.5px; }
   .pitch { column-gap: 12px; padding-block: 1px; }
   .pitchline { font-size: 14px; }
   .pitchline a, .howto > summary, #trends > summary { min-height: 44px; display: inline-flex; align-items: center; }
@@ -510,6 +514,11 @@ span.bugbadge { cursor: default; min-height: 0; }
   #roles, #groupseg { order: -2; flex-basis: calc(50% - 42px); }
   .controls-row .seg button { padding-inline: 6px; }
 }
+/* A phone stacks each strip's name over its date, so the two still share one line. */
+@media (max-width: 559px) {
+  .changes > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0 5px; line-height: 1.25; }
+  .changes > summary > span { grid-column: 2; }
+}
 @media (max-width: 415px) {
   .controls-row .seg button { padding-inline: 5px; }
   #outdated-filter { flex: 1 1 80px; }
@@ -519,7 +528,7 @@ span.bugbadge { cursor: default; min-height: 0; }
   #outdated-filter { margin-left: 6px; }
   .pitch { column-gap: 8px; }
   .strips { gap: 0 4px; }
-  .changes > summary { gap: 3px; font-size: 12px; }
+  .changes > summary { gap: 0 3px; font-size: 12px; }
 }
 
 /* ---------- footer ---------- */
@@ -656,7 +665,7 @@ p.fine { margin-top: 18px; }
   .howto > summary, #trends > summary { padding: 6px 0; }
   .changes > summary { padding: 6px 0; }
   .hf-more > summary { padding: 8px 0; }
-  .hf-day h3 a, .d-sec .by a, .d-sec table.logs a, .d-ext a { display: inline-block; padding: 8px 0; }
+  .hf-day h3 a, .d-sec .by a, .d-sec table.logs a, .d-ext a, .mvr-n a { display: inline-block; padding: 8px 0; }
   .pages a { padding: 6px 0; }
   .sgrid tbody th a, .sp-roles a { display: inline-block; padding: 8px 0; }
   .specpages > summary { padding: 10px 0; }
@@ -703,8 +712,8 @@ p.fine { margin-top: 18px; }
 <main id="main">
   <div class="pitch">
     <p class="pitchline"><a href="#tables"><b>PvE rankings ↓</b></a></p>
-    <details id="trends" hidden><summary>Trends</summary></details>
-    <details class="howto" id="howto"><summary>How to read it</summary><div class="howto-in" id="howto-in"></div></details>
+    <details id="trends" hidden><summary><h2>Trends</h2></summary></details>
+    <details class="howto" id="howto"><summary><h2>How to read it</h2></summary><div class="howto-in" id="howto-in"></div></details>
   </div>
   <div class="readout">
     <p class="note" id="scorenote"></p>
@@ -783,6 +792,9 @@ p.fine { margin-top: 18px; }
   const fullName = r => `${r.spec} ${r.class}`;
   const sharedName = r => P.specs.some(s => s.role !== r.role && s.class === r.class && s.spec === r.spec);
   const pickName = r => fullName(r) + (sharedName(r) ? " · " + r.role : "");
+  const hasPage = r => /^specs\/[a-z0-9]+(?:-[a-z0-9]+)*\.html$/.test(r.sharePath);
+  const pageLink = r => hasPage(r)
+    ? `<a href="${esc(r.sharePath)}"${sharedName(r) ? ` aria-label="${esc(pickName(r))}"` : ""}>${esc(fullName(r))}</a>` : esc(fullName(r));
 
   /* A letter's colour token: S, A, B... and a "p" for a plus half-step. An unknown letter
      falls back to plain text colour rather than borrowing another letter's. */
@@ -963,7 +975,7 @@ p.fine { margin-top: 18px; }
     const dayHtml = d => `<li class="hf-day"><h3>${esc(fmtDate(d.date))}${d.url ? `<a href="${esc(d.url)}" rel="noopener noreferrer">Blizzard's post</a>` : ""}</h3>` +
       (d.note ? `<p class="hf-note">${esc(d.note)}</p>` : "") +
       (d.scopes.length ? `<ul class="hf-scopes">${d.scopes.map(scopeRow).join("")}</ul>` : "") + `</li>`;
-    $("hotfixes").innerHTML = `<details class="changes" id="hotfixbox"><summary><b>Hotfixes</b>` +
+    $("hotfixes").innerHTML = `<details class="changes" id="hotfixbox"><summary><h2>Hotfixes</h2>` +
       `<span class="sum-short">${esc(fmtShort(newest.date))}</span>` +
       `<span class="sum-long">Newest ${esc(fmtDate(newest.date))}: ${esc(listOf([...new Set(newest.scopes.map(s => s.class))]) || "no class named")}.</span>` +
       /* Outlets at 0 are left off the chip (Archon's page is dated by its daily rebuild, so it
@@ -986,7 +998,7 @@ p.fine { margin-top: 18px; }
     const gradeCount = consMoves.filter(gradeChanged).length;
     const consRow = s => {
       const c = s.moved.consensus, rk = s.moved.rank;
-      return `<li class="mvr"><span class="mvr-n">${esc(fullName(s))} <i>${esc(s.role)}</i></span>` +
+      return `<li class="mvr"><span class="mvr-n">${pageLink(s)} <i>${esc(s.role)}</i></span>` +
         `<span class="mvr-t">${esc(c.from ?? "—")} ${esc(c.fromScore ?? "")} → ${esc(c.to ?? "—")} ${esc(c.toScore ?? "")}${rk ? ` · #${esc(rk.from)} → #${esc(rk.to)}` : ""}</span>` +
         `<span class="mvr-d ${esc(c.dir)}">${averageChange(c.delta)}</span></li>`;
     };
@@ -995,7 +1007,7 @@ p.fine { margin-top: 18px; }
       if (!rows.length) return "";
       return `<h4>${esc(src.name)}</h4><ul>` + rows.map(s => {
         const m = s.moved.sources[src.id];
-        return `<li class="mvr"><span class="mvr-n">${esc(fullName(s))} <i>${esc(s.role)}</i></span>` +
+        return `<li class="mvr"><span class="mvr-n">${pageLink(s)} <i>${esc(s.role)}</i></span>` +
           `<span class="mvr-t">${esc(m.from ?? "—")} → ${esc(m.to ?? "—")}</span>` +
           `<span class="mvr-d ${esc(m.dir)}">${MV_GLYPH[m.dir] || ""}<span class="vh"> ${esc(mvLabel(m))}</span></span></li>`;
       }).join("") + `</ul>`;
@@ -1005,8 +1017,8 @@ p.fine { margin-top: 18px; }
     const joinedBy = [...new Set((ch.joined ?? []).map(j => j.source))].map(id => ({
       name: sourceById.get(id)?.name ?? id, roles: (ch.joined ?? []).filter(j => j.source === id).map(j => j.role) }));
     const joinedText = listOf(joinedBy.map(j => `${j.name}'s ${listOf(j.roles)} ${j.roles.length > 1 ? "lists" : "list"}`));
-    $("changes").innerHTML = `<details class="changes" id="changesbox"><summary><b>What changed</b>` +
-      `<span class="sum-short">${gradeCount ? plural(gradeCount, "grade") : ch.consensus ? plural(ch.consensus, "score") : plural(ch.letters, "letter")}</span>` +
+    $("changes").innerHTML = `<details class="changes" id="changesbox"><summary><h2>What changed</h2>` +
+      `<span class="sum-short">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtShort(ch.to))} · ${gradeCount ? plural(gradeCount, "grade") : ch.consensus ? plural(ch.consensus, "score") : plural(ch.letters, "letter")}</span>` +
       `<span class="sum-long">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ` +
       (!ch.letters && joinedBy.length
         ? `${esc(listOf(joinedBy.map(j => j.name)))} joined, moving ${plural(ch.consensus, "consensus score")}.`
@@ -1035,7 +1047,7 @@ p.fine { margin-top: 18px; }
       return p.rank == null ? "Unrated" : `#${esc(p.rank)} · ${esc(p.score)}`;
     });
     const heading = overview ? esc(fullName(r)) : `${state.excludeOutdated ? "Published history" : "Score history"} · ${dateRange(dates[0].date, dates.at(-1).date)}`;
-    return `<details class="history" data-history="${esc(r.id)}"><summary><span>${heading}</span>` +
+    return `<details class="history" id="${overview ? "trend" : "history"}-${esc(r.id)}" data-history="${esc(r.id)}"><summary><span>${heading}</span>` +
       ` <span class="mvr-t">${endpoints.join(" → ")}</span> <b class="mvr-d ${delta > 0 ? "up" : delta < 0 ? "down" : ""}">${label}</b></summary></details>`;
   };
   const historyRows = r => {
@@ -1064,7 +1076,7 @@ p.fine { margin-top: 18px; }
   }, true);
   const trends = $("trends");
   trends.hidden = !trendRoles.length;
-  trends.addEventListener("toggle", () => {
+  const drawTrends = () => {
     if (!trends.open || trends.querySelector("h3")) return;
     trends.insertAdjacentHTML("beforeend", `<p>First to latest published rank and score, sorted by change in the unrounded average. Open a spec to see which outlets changed. Ranks can shift when other specs move.</p>` +
       trendRoles.map(role => {
@@ -1076,7 +1088,16 @@ p.fine { margin-top: 18px; }
           (additions.length ? `<p>${esc(additions.join(" "))} A new list can move scores even if the other grades stayed the same.</p>` : "") +
           rows.map(r => scoreHistory(r, true)).join("");
       }).join(""));
-  });
+  };
+  trends.addEventListener("toggle", drawTrends);
+  /* What the reader has unfolded, by id: a redrawn table and a return to this page open it again. */
+  const openFolds = (root = document) => [...root.querySelectorAll("details[id][open]")].map(d => d.id);
+  const unfold = ids => {
+    for (const id of ids) {
+      if ($(id)) $(id).open = true;
+      if (id === "trends") drawTrends(); // now, for the folds inside it
+    }
+  };
 
   /* ---------- controls ---------- */
   const rolesEl = $("roles");
@@ -1265,7 +1286,7 @@ p.fine { margin-top: 18px; }
       (hn ? `<p class="hf-newer"><b>Hotfix ${esc(fmtShort(hn.date))}</b> after the page dates for ${listOf(hn.sources.map(dated))}.</p>` : "") +
       (context ? `<p class="hf-context">${esc(context)}</p>` : "") +
       `<ul>${first.map(item).join("")}</ul>` +
-      (rest.length ? `<details class="hf-more"><summary>${esc(plural(rest.length, "earlier hotfix", "earlier hotfixes"))}</summary><ul>${rest.map(item).join("")}</ul></details>` : "") +
+      (rest.length ? `<details class="hf-more" id="hf-${esc(r.id)}"><summary>${esc(plural(rest.length, "earlier hotfix", "earlier hotfixes"))}</summary><ul>${rest.map(item).join("")}</ul></details>` : "") +
       (r.hotfixesOlder ? `<p class="hf-older">${plural(r.hotfixesOlder, "older hotfix", "older hotfixes")} ${r.hotfixesOlder === 1 ? "is" : "are"} in ${thread}.</p>` : "") +
       `</div>`;
   };
@@ -1373,12 +1394,12 @@ p.fine { margin-top: 18px; }
     // Give the dates once instead of repeating a role's caveats above every class.
     const dates = state.group !== "role" ? roles.map(roleDateLine).join("") : "";
     // Redrawing the table must not close what the reader opened inside a drawer.
-    const folds = [...tables.querySelectorAll(".drawer details[open]")].map(d => [d.closest(".drawer").id, d.className]);
+    const folds = openFolds(tables);
     $("group-dates").innerHTML = roles.length > 1 ? dates : "";
     tables.innerHTML = (roles.length === 1 && shown ? dates : "") + html + (shown === 0
       ? `<div class="empty">${terms.length ? "No match with these filters." : state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
       : "");
-    for (const [id, name] of folds) tables.querySelector(`#${CSS.escape(id)} details.${CSS.escape(name)}`)?.setAttribute("open", "");
+    unfold(folds);
     updateRetail();
     for (const b of rolesEl.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === state.role));
     for (const b of $("groupseg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.g === state.group));
@@ -1480,7 +1501,6 @@ p.fine { margin-top: 18px; }
     (kind === "comparison" ? `<button type="button" data-copy="${esc(path)}" data-discord>Copy for Discord</button>` : "") +
     `<span>${esc(caption)}</span><span role="status" aria-atomic="true"></span>` +
     `<textarea readonly hidden rows="2" spellcheck="false"></textarea></div>`;
-  const hasPage = r => /^specs\/[a-z0-9]+(?:-[a-z0-9]+)*\.html$/.test(r.sharePath);
   const specCopy = r => hasPage(r) ? copyControl(r.sharePath, "spec", pickName(r)) : "";
   const gradesLink = r => hasPage(r)
     ? `<a class="grade-link" href="${esc(r.sharePath)}#h-ratings" aria-label="See grades by outlet for ${esc(pickName(r))}">See grades by outlet</a>` : "";
@@ -1718,24 +1738,39 @@ p.fine { margin-top: 18px; }
     const id = applyHash();
     render(); renderTray(); revealSpec(id);
   });
-  // A browser may rebuild the page on Back and restore only its form controls.
-  // Keep the actual selections on this history entry, never on a shared URL.
-  document.addEventListener("click", e => {
-    const link = e.target.closest("a[href]");
-    if (!link || e.defaultPrevented || link.pathname === location.pathname || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    history.replaceState({
-      picks: state.cmp, excludeOutdated: state.excludeOutdated,
-      comparing: !!ov.querySelector(".cmp-scroll") && ov.classList.contains("open")
-    }, "");
+  /* A browser may rebuild the page on Back and restore only its form controls. Keep the
+     reader's whole view on this history entry, never on a shared URL: at once when a link is
+     followed, and shortly after any other change, for a typed address or Forward. (Safari
+     refuses more than 100 writes in 30 seconds.) */
+  let keeping;
+  const keepView = () => history.replaceState({
+    picks: state.cmp, excludeOutdated: state.excludeOutdated,
+    comparing: !!ov.querySelector(".cmp-scroll") && ov.classList.contains("open"),
+    find: search.value, group: state.group, sort: state.sort, starOnly: state.starOnly,
+    open: [...state.open], spec: currentSpec, folds: openFolds()
+  }, "");
+  for (const type of ["click", "input", "keydown"]) document.addEventListener(type, e => {
+    clearTimeout(keeping);
+    if (type === "click" && e.target.closest("a[href]")) keepView();
+    else keeping = setTimeout(keepView, 400);
   });
-  const arrived = applyHash();
+  let arrived = applyHash();
   const saved = !compareFromHash() && performance.getEntriesByType("navigation")[0]?.type === "back_forward" && history.state;
   if (Array.isArray(saved?.picks)) {
+    arrived = null; // the browser takes a returning reader back to their place
+    const known = ids => (Array.isArray(ids) ? ids : []).filter(id => specById.has(id));
     state.excludeOutdated = !!RAID && saved.excludeOutdated === true;
-    state.cmp = saved.picks.filter(id => specById.has(id)).slice(0, CMP_MAX);
+    state.cmp = known(saved.picks).slice(0, CMP_MAX);
+    search.value = saved.find ?? "";
+    if (["class", "rank"].includes(saved.group)) state.group = saved.group;
+    if ([...sortSel.options].some(o => o.value === saved.sort?.key)) state.sort = { key: saved.sort.key, dir: saved.sort.dir === "asc" ? "asc" : "desc" };
+    state.starOnly = saved.starOnly === true;
+    state.open = new Set(known(saved.open));
+    currentSpec = known([saved.spec])[0] ?? null;
   }
   render();
   renderTray();
+  unfold(saved?.folds ?? []);
   if (saved?.comparing && state.cmp.length) openOverlay("Compare", compareHtml(), $("cmpgo"));
 
   /* ---------- sources footer ---------- */
