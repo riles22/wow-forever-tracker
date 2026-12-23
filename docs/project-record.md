@@ -130,6 +130,12 @@
     average. In a table the extra height comes out of the cell's padding: aligning on the text's
     baseline was tried and put a rank beside the second line of a two-line name. The raid table's
     parses column is wider on a phone, where "279,130" had split over two lines on 16 pages.
+  - *Counts on the role pages* (on Riley's word, that afternoon). The raid tables on the DPS and healer
+    pages had the same fault: 23 counts at 320 and 330px. The first fix missed them because its test
+    read the spec pages only. A look by hand can miss them too: they break in the site's own fonts and
+    in wide ones, not in the test PC's fallback, and a visit shows either. Below 375px the Log rank
+    column now gives the counts its spare room. From 375px they fit already, so nothing changed there
+    and that heading keeps its one line. The test forces the site's fonts and wide ones on all 31 pages.
 
 ---
 
