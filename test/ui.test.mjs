@@ -118,7 +118,8 @@ for (const { name, html: body } of renderSpecPages(buildPayload(edited), { siteU
 PAGES["/broken"] = html.replace('<script id="payload" type="application/json">{', '<script id="payload" type="application/json">{{');
 /* /widefonts is the tracker on wide fallback faces with every letter spaced out as well,
    which no font file is needed for: wider than any face a phone is likely to fall back to. */
-PAGES["/widefonts"] = html.replace("</head>", "<style>:root { --body: Verdana, 'DejaVu Sans', sans-serif !important; --mono: 'Lucida Console', 'DejaVu Sans Mono', monospace !important; } body { letter-spacing: .04em; }</style></head>");
+const WIDE_FACES = "<style>:root { --body: Verdana, 'DejaVu Sans', sans-serif !important; --mono: 'Lucida Console', 'DejaVu Sans Mono', monospace !important; } body { letter-spacing: .04em; }</style></head>";
+PAGES["/widefonts"] = html.replace("</head>", WIDE_FACES);
 if (PAGES["/widefonts"] === html) throw new Error("the /widefonts fixture found no </head>");
 const DESKTOP = { width: 1440, height: 900 }, PHONE = { width: 375, height: 812 };
 
@@ -1569,19 +1570,8 @@ test("spec pages, scripts off: every page shows the payload's letters and fits a
       assert.ok(m.over <= 0, `${name} is ${m.over}px wider than a 375px phone`);
       assert.deepEqual(m.small, [], `${name}: links under 24px tall on touch`);
       await o.page.setViewportSize(NARROW);
-      const { narrow, brokenNumbers } = await o.page.evaluate(() => {
-        const numbers = [...document.querySelectorAll(".logs td.n")];
-        return {
-          narrow: document.documentElement.scrollWidth - innerWidth,
-          brokenNumbers: numbers.filter(cell => {
-            const range = document.createRange();
-            range.selectNodeContents(cell);
-            return range.getClientRects().length > 1 || cell.scrollWidth > cell.clientWidth;
-          }).map(cell => cell.textContent)
-        };
-      });
+      const narrow = await o.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(narrow <= 0, `${name} is ${narrow}px wider than 320px`);
-      assert.deepEqual(brokenNumbers, [], `${name}: scores, parses and ranks fit each cell on one line at 320px`);
     }
     assert.deepEqual(o.problems, [], "no page asked for anything its policy refuses");
   } finally { await o.ctx.close(); }
@@ -1611,6 +1601,61 @@ test("static pages: with a mouse or a finger, every link outside a sentence is a
         assert.ok(m.over <= 0, `${where}: ${m.over}px too wide`);
       }
     } finally { await ctx.close(); }
+  }));
+});
+
+test("static pages: no number and no word of a heading breaks in a raid table on a small phone, in the site's own typefaces or in wide ones", { skip }, async () => {
+  /* `optional` shows the site's faces on one visit and a fallback on the next, so a page opened
+     once is checked in whichever came. This forces each, on made-up six-digit counts. The role
+     pages' columns change below 375px, so the widths are on both sides of that. */
+  const widths = [320, 360, 375];
+  const logs = logsFixture(data.specs);
+  for (const m of logs.medians) m.parses = 288888;
+  const filled = JSON.parse(JSON.stringify(buildPayload({ ...data, warcraftlogs: logs })));
+  const made = [...renderSpecPages(filled, { siteUrl: SITE_URL }), ...renderRolePages(filled, { siteUrl: SITE_URL })];
+  const withLogs = [...SPEC_PLAN.map(p => p.spec.role), ...P.roles].filter(role => role !== "Tank").length;
+  const faces = {
+    own: body => body.replaceAll("font-display:optional", "font-display:block"),
+    wide: body => body.replace("</head>", WIDE_FACES)
+  };
+  await Promise.all(Object.entries(faces).map(async ([face, force]) => {
+    for (const { name, html: body } of made) PAGES[`/${face}/${name}`] = force(body);
+    const { page, ctx } = await open({ viewport: NARROW, touch: true, path: `${face}/${made[0].name}` });
+    let checked = 0;
+    try {
+      for (const { name } of made) {
+        await page.goto(`${origin}${face}/${name}`);
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: 640 });
+          const m = await page.evaluate(async () => {
+            await document.fonts.ready;
+            for (const fold of document.querySelectorAll("details")) fold.open = true;
+            const twoLines = (text, from = 0, to = text.length) => {
+              const range = document.createRange();
+              range.setStart(text, from); range.setEnd(text, to);
+              return range.getClientRects().length > 1;
+            };
+            const cells = [...document.querySelectorAll(".raid-results td, .logs td.n")];
+            const headings = [...document.querySelectorAll(".raid-results thead th, .logs thead th")];
+            return {
+              cells: cells.length,
+              face: getComputedStyle(document.body).fontFamily,
+              loaded: [...document.fonts].filter(font => font.status === "loaded").length,
+              broken: [
+                ...cells.filter(cell => twoLines(cell.firstChild) || cell.scrollWidth > cell.clientWidth).map(cell => cell.textContent),
+                ...headings.flatMap(th => [...th.textContent.matchAll(/\S+/g)]
+                  .filter(word => twoLines(th.firstChild, word.index, word.index + word[0].length)).map(word => word[0]))
+              ]
+            };
+          });
+          assert.match(m.face, face === "own" ? /^"?Inter/ : /^"?Verdana/, `${face}/${name}: the forced typeface`);
+          if (face === "own") assert.equal(m.loaded, FONT_FILES.length, `${name}: every typeface is in use`);
+          assert.deepEqual(m.broken, [], `${face}/${name} at ${width}px: broken over two lines`);
+          if (m.cells) checked++;
+        }
+      }
+    } finally { await ctx.close(); }
+    assert.equal(checked, withLogs * widths.length, `${face}: every page with raid numbers was checked at each width`);
   }));
 });
 

@@ -218,7 +218,8 @@ The browser tests pin most of this. Read the record before you restyle anything 
   the mount, not the table, or the page shifts.
 - The static table and the spec and role pages carry no script and must fit any fallback font at
   320px. Their letters come from the payload the same build wrote. On spec and role pages a link
-  outside a sentence is at least 24px tall for a mouse, and more for a finger.
+  outside a sentence is at least 24px tall for a mouse, and more for a finger. A visit to those
+  pages shows the site's fonts or a fallback, never a swap, so check a layout in both.
 - **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 96 KiB
   compressed); spec and role pages are held to 80 and 16 KiB. Past a limit the tests fail and
   nothing publishes, so `npm run status` warns from 85%. `packPayload` ships each repeated row or
