@@ -1,5 +1,36 @@
 # discord-scan log (newest first)
 
+## 2026-12-23: scheduled scan, all ten servers opened, nothing landed
+
+- **Scanned through:** 2026-12-23. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and the pins there posted or edited since
+  Dec 22 (two slices withheld, below); the Hunter bug forum's list and its game-updates channel; the
+  three Druid compendiums' edit dates; Mage Classic's FAQ channel dates; the five Shaman forum lists;
+  Shadow Priest's FAQ and sim updates; Fight Club's patch-notes and FAQ channel dates.
+- **Not landed:** Druid Classic and Shaman Classic, a marked author on each saying a head and leg enchant
+  is now best after an unannounced fix (a gear tip, no view of how the spec performs); Druid talent and
+  gear links; a guide index edited in the boomkin compendium. Mage Classic, PvP notes and a line on that
+  same enchant (no role there marks an expert). Paladin Forever and Classic, a joke and a gold guide.
+  Priest Classic, an October pre-raid Shadow pin edited Dec 22: its cast priority is the one the
+  superseded shiromar-shadow-2026-10-18 already gave, and the text read today has no Vampiric Embrace bug
+  warning in it. Shadow Priest Classic, a notice that FAQ updates pause until Sunday. Warlock Classic, how
+  to channel Wrack from a Warlock Trainer (a role still marked unclear) and PvP gear. Shaman Classic, raid
+  gear and consumable lists. Fight Club, the boss tables again, edited Dec 23.
+- **For Riley, not landed:** Classic Hunter Lodge's game-updates channel relays datamined changes Blizzard
+  has posted no notes for: that enchant now gives Haste instead of attack speed, several consumables and
+  item procs no longer gain from spell power (both Dec 22), and Hunter and Warlock pets share their
+  master's attack power against a creature type (Dec 23). None touches an open bug.
+- **Seen in the Hunter bug forum, not landed:** one new thread, an item effect that speeds up pets (an
+  item, not the class's kit).
+- **Open bugs, all five still open:** none of the three Hunter bug threads is among the forum's recently
+  active ones; the bear compendium (newest date Dec 14) still carries the power-shift warning; nothing in
+  Fight Club's pins or its patch-notes channel (newest Dec 4) names Vanguard.
+- **Learned:** a long pin can be finished without a second search. The channel's Pinned Messages button
+  lists the same posts, and nothing has to be typed.
+- **Content-filter gap:** two slices of a Rogue Classic gear pin (posted Dec 22; no role there marks an
+  expert) and the end of the Hunter bug forum's list, below its nine-day-old threads. Not read another way.
+
 ## 2026-12-22: scheduled scan, all ten servers opened, nothing landed
 
 - **Scanned through:** 2026-12-22. The box was found by element on every server and the focus check

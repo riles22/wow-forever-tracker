@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-23T00:14:15.759Z",
+  "recordedAt": "2026-12-23T16:09:14.462Z",
   "tiers": {
     "checked": 11,
     "total": 11
@@ -8,5 +8,11 @@
     "checked": 6,
     "total": 6
   },
-  "creators": null
+  "creators": {
+    "checkedAt": "2026-12-23T15:58:49.523Z",
+    "checked": 7,
+    "total": 7,
+    "pending": 2,
+    "outcome": "complete"
+  }
 }
