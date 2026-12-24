@@ -3,6 +3,38 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-24: 1 take, tier read moved one letter, left for Riley
+
+Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing, at the start and again after the videos, so
+  `hotfixes.yml` was not started. Every scope has a current summary.
+- **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). One letter
+  moved: Archon has Arcane Mage at A, from B. Warcraft Logs: all six pages read, 75 of 75 rows changed,
+  no score by more than 2.2 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match, compared by script.
+  The home page also links a weekly news article on Mount Hyjal rankings, as it did on 12-16. It was not
+  opened.
+- **Discord scan:** all ten servers opened, nothing landed (its own log).
+- **Videos (3), by outcome:** `takes` 1 (`dy2xMVIi7Is`, DoubleZug, healing the raid's optional hard
+  boss), `none` 2, both Perfect Gaming Weather (`_N1RVgBI73Q`, a Paladin leveling guide;
+  `pssgRZIvur8`, a dungeon quest route).
+- **Takes added (1):** Restoration Druid, replacing that creator's Dec 17 take. The same video's asides
+  on Holy Paladin, Discipline and Holy Priest are about that one fight, so their broader takes stay.
+  The captions spell the boss's name several ways, so the take does not name it.
+- **Still not on the page:** Blizzard's Dec 21 Mage tuning post (forum topic 2457893). It is not in the
+  hotfix thread the feed reads.
+- **Not merged:** GitHub's `test` job failed on "after two busy months the page stops growing", at 31 KiB
+  against a limit of 30. The test builds its fake days from the live takes, so a new take reshuffles
+  them. The real page got smaller. The deploy and the hotfix job run the same test, so this must not
+  merge before the test is fixed, and that is code: Riley's to approve.
+- **Learned:** that test passed here at exactly 30. With `src/template.html` in Windows line endings the
+  sizes round differently, so a pass on this PC does not settle it.
+- **Settled the same morning:** since pull request 63 that test uses made-up days only and counts bytes, so
+  neither a new take nor line endings can move it.
+- **Blocked:** no source. No rate limit, no pause set.
+
 ## 2026-12-23: no takes, the evening read had already covered the lists
 
 Scheduled run (15:58 UTC). Seven feeds polled, all seven answered; 2 queued, 1 read, none deferred.

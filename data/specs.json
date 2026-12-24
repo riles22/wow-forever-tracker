@@ -4,7 +4,7 @@
   { "id": "hunter-beast-mastery-dps", "class": "Hunter", "spec": "Beast Mastery", "role": "DPS", "aliases": ["BM", "BeastMastery"], "ratings": { "wowhead": "B", "icyveins": "B", "mobalytics": "A", "archon": "B" } },
   { "id": "hunter-marksmanship-dps", "class": "Hunter", "spec": "Marksmanship", "role": "DPS", "aliases": ["MM"], "ratings": { "wowhead": "A", "icyveins": "B", "mobalytics": "A", "archon": "A" } },
   { "id": "hunter-survival-dps", "class": "Hunter", "spec": "Survival", "role": "DPS", "ratings": { "wowhead": "A", "icyveins": "A", "mobalytics": "A", "archon": "A" } },
-  { "id": "mage-arcane-dps", "class": "Mage", "spec": "Arcane", "role": "DPS", "ratings": { "wowhead": "B", "icyveins": "B", "mobalytics": "B", "archon": "B" } },
+  { "id": "mage-arcane-dps", "class": "Mage", "spec": "Arcane", "role": "DPS", "ratings": { "wowhead": "B", "icyveins": "B", "mobalytics": "B", "archon": "A" } },
   { "id": "mage-fire-dps", "class": "Mage", "spec": "Fire", "role": "DPS", "ratings": { "wowhead": "B", "icyveins": "B", "mobalytics": "C", "archon": "B" } },
   { "id": "mage-frost-dps", "class": "Mage", "spec": "Frost", "role": "DPS", "ratings": { "wowhead": "C", "icyveins": "D", "mobalytics": "C", "archon": "C" } },
   { "id": "paladin-retribution-dps", "class": "Paladin", "spec": "Retribution", "role": "DPS", "ratings": { "wowhead": "A", "icyveins": "A", "mobalytics": "A", "archon": "A" } },
