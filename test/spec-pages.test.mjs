@@ -106,7 +106,7 @@ test("the page-start hold covers the grid's mount and the list only while script
   assert.match(rule, /html:not\(\.booted\) #tables, html:not\(\.booted\) \.specnav \{ visibility: hidden; \}/);
   const script = template.slice(template.lastIndexOf("<script>"));
   assert.match(script, /window\.addEventListener\("error", booted\);/);
-  assert.match(script.replace(/\r\n/g, "\n"), /\n {2}booted\(\);\n {2}revealSpec\(arrived\);\n\}\)\(\);\n<\/script>/, "the hold lifts once everything is drawn, just before a spec named in the address takes focus");
+  assert.match(script.replace(/\r\n/g, "\n"), /\n {2}booted\(\);\n {2}revealSpec\(arrived\);\n {2}focusLink\(returned\?\.link\);\n\}\)\(\);\n<\/script>/, "the hold lifts once everything is drawn, just before a spec named in the address, or the link a reader left by, takes focus");
   assert.ok(script.indexOf('addEventListener("error", booted)') < script.indexOf("JSON.parse"), "the error path is in place before anything can fail");
 });
 

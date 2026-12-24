@@ -369,7 +369,7 @@ span.bugbadge { cursor: default; min-height: 0; }
 @media (min-width: 860px) and (max-width: 1019px) {
   .head, .row { grid-template-columns: 50px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
   .head > span.notecell:not(.metaline), .row .notecell { display: none; }
-  .row .notecell:has(.published) { display: block; grid-column: 2 / -1; grid-row: 2; }
+  .row .notecell:has(.published, .nscore) { display: block; grid-column: 2 / -1; grid-row: 2; }
 }
 .empty { margin-top: 18px; padding: 22px; text-align: center; color: var(--ink-dim); border: 1px dashed var(--edge-2); border-radius: 12px; font-size: 14px; }
 .empty .toolbtn { margin-left: 12px; }
@@ -806,7 +806,12 @@ p.fine { margin-top: 18px; }
     ? `<span class="tier none ${cls}"><span aria-hidden="true">—</span><span class="vh">not rated</span></span>`
     : `<span class="tier ${cls}" style="${tierVar(t)}">${esc(t)}</span>`;
   const MV_GLYPH = { up: "▲", down: "▼", added: "●", removed: "●" };
-  const mvLabel = m => m.dir === "added" ? "newly rated" : m.dir === "removed" ? `no longer rated, was ${m.from}` : `${m.dir} from ${m.from}`;
+  /* A consensus score can move while its grade stays put. The arrow is then the score's, so it
+     says from what to what, or the average's own change when both scores round to one number. */
+  const scoreOnly = m => !!m && m.from === m.to;
+  const mvLabel = m => m.dir === "added" ? "newly rated" : m.dir === "removed" ? `no longer rated, was ${m.from}`
+    : !scoreOnly(m) ? `${m.dir} from ${m.from}`
+    : `unchanged, ${m.fromScore === m.toScore ? `average ${m.dir} ${points(m.delta)}` : `score ${m.dir} from ${m.fromScore} to ${m.toScore}`} on ${fmtShort(P.changes.to)}`;
   /* Always emitted, even empty: the slot keeps the letters in a column aligned. */
   const mvHtml = m => m
     ? `<span class="mv ${esc(m.dir)}"><span aria-hidden="true">${MV_GLYPH[m.dir] || ""}</span><span class="vh">${esc(mvLabel(m))}</span></span>`
@@ -946,7 +951,7 @@ p.fine { margin-top: 18px; }
         `. The footer marks each one.</p>` +
         `<p id="outdated-rule"><b>Exclude pre-raid lists</b> recalculates each role without the pre-raid lists. If the last letter change is unknown, the list stays in unless the whole page predates raid unlock. A spec with no remaining ratings gets no grade or rank. History and shared links always use the published rankings.</p>`
       : "") +
-    (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one; <b>What changed</b> lists every move.</p>` : "") +
+    (P.changes ? `<p><span class="up">▲</span> and <span class="down">▼</span> mark a letter that moved in the newest read that changed one. Beside a consensus grade that stayed the same, the arrow is for its score, and the notes line shows how far that moved and when. <b>What changed</b> lists every move.</p>` : "") +
     `<p>☆ stars a spec (kept in this browser) and <b>★ Starred</b> shows only those. ＋ picks up to ${CMP_MAX} specs for <b>Compare</b>. When full, you choose which pick to replace.</p>` +
     (HF
       ? `<p><b>Hotfixes</b> lists Blizzard's class hotfixes by day, each with a short summary in this tracker's own words and a link to Blizzard's post. ` +
@@ -1193,7 +1198,8 @@ p.fine { margin-top: 18px; }
   </div>`;
 
   /* The notes line: the two lists furthest apart on a split spec, then each letter that
-     moved. It is visible text, so nothing in a row depends on a hover. */
+     moved, then a score that moved without its grade. It is visible text, so nothing in a row
+     depends on a hover. */
   const noteParts = r => {
     const parts = [];
     if (state.excludeOutdated) {
@@ -1213,6 +1219,9 @@ p.fine { margin-top: 18px; }
       const m = r.moved?.sources?.[s.id];
       if (m) parts.push({ cls: m.dir, text: `${MV_GLYPH[m.dir] || ""} ${s.name} ${m.from ?? "—"}→${m.to ?? "—"}` });
     }
+    const m = r.moved?.consensus;
+    if (scoreOnly(m)) parts.push({ cls: `nscore ${m.dir}`, title: `${m.to} ${mvLabel(m)}`,
+      text: `${MV_GLYPH[m.dir]} ${m.fromScore === m.toScore ? averageChange(m.delta) : `Score ${m.fromScore}→${m.toScore}`}, ${fmtShort(P.changes.to)}` });
     return parts;
   };
   const gradeContext = r => {
@@ -1253,7 +1262,8 @@ p.fine { margin-top: 18px; }
     const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag" aria-hidden="true">${esc(shortName(s))}</span><span class="vh">${esc(s.name)} </span>${sourceCell(r, s)}</span>`).join("");
     const parts = noteParts(r);
     const noteText = parts.map(p => p.title ?? p.text).join(" · ");
-    const note = parts.map(p => `<span class="${esc(p.cls)}">${esc(p.text)}</span>`).join(`<span class="sep"> · </span>`);
+    // The first space never breaks, so a mark is not left behind at the end of a line.
+    const note = parts.map(p => `<span class="${esc(p.cls)}">${esc(p.text).replace(" ", "&nbsp;")}</span>`).join(`<span class="sep"> · </span>`);
     return `<div class="row${hasDetail ? " clickable" : ""}${isOpen ? " open" : ""}" role="row" data-id="${id}">` +
       `<span class="idcell" role="cell"><button type="button" class="starbtn${star ? " on" : ""}" data-star="${id}" aria-pressed="${star}" aria-label="${star ? "Unstar" : "Star"} ${name}">${star ? "★" : "☆"}</button>` +
       `<span class="rank">${r.rank == null ? "" : esc(String(r.rank).padStart(2, "0"))}</span></span>` +
@@ -1669,6 +1679,12 @@ p.fine { margin-top: 18px; }
   }
   $("ov-close").addEventListener("click", () => closeOverlay());
   ov.addEventListener("click", e => { if (e.target === ov) closeOverlay(); });
+  // A browser counts a link as in view when it sits under the pinned column or half past the edge.
+  const showInTable = link => {
+    const corner = link.closest("table").querySelector("th");
+    link.closest(".cmp-scroll").style.scrollPadding = `${corner.offsetHeight}px 0 0 ${corner.offsetWidth}px`;
+    link.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
   document.addEventListener("keydown", e => {
     if (!ov.classList.contains("open")) return;
     if (e.key === "Escape") { e.preventDefault(); closeOverlay(); return; }
@@ -1680,11 +1696,7 @@ p.fine { margin-top: 18px; }
     e.preventDefault();
     const next = f[index < 0 ? 0 : (index + (e.shiftKey ? -1 : 1) + f.length) % f.length];
     next.focus();
-    // A browser counts a link as in view when it sits under the pinned column or half past the edge.
-    if (!next.matches(".cmp-table a")) return;
-    const corner = next.closest("table").querySelector("th");
-    next.closest(".cmp-scroll").style.scrollPadding = `${corner.offsetHeight}px 0 0 ${corner.offsetWidth}px`;
-    next.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (next.matches(".cmp-table a")) showInTable(next);
   });
 
   /* #dps / #tank / #healer pick a role, on load and on a same-page link or Back.
@@ -1738,12 +1750,26 @@ p.fine { margin-top: 18px; }
     const id = applyHash();
     render(); renderTray(); revealSpec(id);
   });
+  /* The link a reader left by. Several can share one address (What changed names a spec once for
+     each list that moved it), so it is kept as its place among them, and with its ring only if it
+     showed one: a mouse user should not come back to an outline. */
+  const sameLinks = href => [...document.links].filter(a => a.getAttribute("href") === href);
+  const placeOf = link => {
+    const href = link.getAttribute("href");
+    return { href, nth: sameLinks(href).indexOf(link), ring: link.matches(":focus-visible") };
+  };
+  const focusLink = place => {
+    const link = sameLinks(place?.href).find((a, i) => i === place.nth);
+    link?.focus({ preventScroll: true, focusVisible: place.ring });
+    if (link?.matches(".cmp-table a")) showInTable(link);
+  };
   /* A browser may rebuild the page on Back and restore only its form controls. Keep the
      reader's whole view on this history entry, never on a shared URL: at once when a link is
      followed, and shortly after any other change, for a typed address or Forward. (Safari
      refuses more than 100 writes in 30 seconds.) */
   let keeping;
-  const keepView = () => history.replaceState({
+  const keepView = (link = document.activeElement?.closest("a[href]")) => history.replaceState({
+    link: link ? placeOf(link) : null,
     picks: state.cmp, excludeOutdated: state.excludeOutdated,
     comparing: !!ov.querySelector(".cmp-scroll") && ov.classList.contains("open"),
     find: search.value, group: state.group, sort: state.sort, starOnly: state.starOnly,
@@ -1751,11 +1777,13 @@ p.fine { margin-top: 18px; }
   }, "");
   for (const type of ["click", "input", "keydown"]) document.addEventListener(type, e => {
     clearTimeout(keeping);
-    if (type === "click" && e.target.closest("a[href]")) keepView();
+    const link = type === "click" && e.target.closest("a[href]");
+    if (link) keepView(link);
     else keeping = setTimeout(keepView, 400);
   });
   let arrived = applyHash();
-  const saved = !compareFromHash() && performance.getEntriesByType("navigation")[0]?.type === "back_forward" && history.state;
+  const returned = performance.getEntriesByType("navigation")[0]?.type === "back_forward" && history.state;
+  const saved = !compareFromHash() && returned;
   if (Array.isArray(saved?.picks)) {
     arrived = null; // the browser takes a returning reader back to their place
     const known = ids => (Array.isArray(ids) ? ids : []).filter(id => specById.has(id));
@@ -1827,10 +1855,12 @@ p.fine { margin-top: 18px; }
      <p class="fine">A personal project, not affiliated with Blizzard or any outlet listed. Letters belong to their outlets; follow the links for their reasoning. Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>
      <p class="fine">World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>`;
   /* Last, once the page is drawn and has its full height: the hold lifts, and a spec named
-     in the address comes into view (its row takes focus, which a held row cannot). */
+     in the address comes into view (its row takes focus, which a held row cannot). A reader
+     who came Back gets the link they left by, even in a comparison their address opens. */
   document.documentElement.classList.add("interactive");
   booted();
   revealSpec(arrived);
+  focusLink(returned?.link);
 })();
 </script>
 </body>
