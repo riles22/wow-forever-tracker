@@ -898,8 +898,10 @@ test("the hotfix strip: folded, names the newest day, and opens to every day and
   assert.deepEqual(await box.locator(".hf-scopes .hf-who").allTextContents(), HF.days.flatMap(d => d.scopes).map(s => s.who + (s.everySpec ? " every spec" : "")),
     "each scope names whose play it changes, and only a class line with no reach says every spec");
   assert.deepEqual(await box.locator(".hf-day .hf-note").allTextContents(), HF.days.filter(d => d.note).map(d => d.note), "a day's note is shown where one was written");
-  const hrefs = await box.locator("a").evaluateAll(as => as.map(a => a.href));
-  assert.ok(hrefs.length > HF.days.length - 1 && hrefs.every(h => h.startsWith(HF.url)), "every link goes to Blizzard's thread");
+  assert.deepEqual(await box.locator(".hf-day h3 a").evaluateAll(as => as.map(a => a.href)), HF.days.map(d => d.url), "each day links to its own post");
+  const forum = HF.url.replace(/\d+$/, "");
+  assert.ok((await box.locator("a").evaluateAll(as => as.map(a => a.href))).every(h => h.startsWith(forum)), "every link goes to Blizzard's forum");
+  assert.equal((await box.locator(".mvr-note").innerText()).includes("from its hotfix thread and separate tuning posts."), !!HF.separate, "it says where the days come from");
   const summarised = HF.days.flatMap(d => d.scopes).filter(s => s.summary).length;
   assert.equal(await box.locator(".hf-scopes .hfdir:not(.none)").count(), summarised, "a label only where a summary was written");
   for (const width of [760, 860, 1024, 1440]) {

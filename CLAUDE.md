@@ -45,7 +45,10 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 - `npm run validate`: data checks only.
 - `npm run status`: read coverage, scores, pending reviews and page size, in UTC dates.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh.
-- `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread into `data/hotfixes.json`.
+- `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread, and the approved tuning posts outside
+  it, into `data/hotfixes.json`.
+- `npm run hotfixes:look`: name Blizzard's newer tuning posts outside the thread that Riley has not
+  ruled on. Writes nothing.
 - `npm run creators:review [-- --collect]`: poll the approved feeds, and with `--collect` fetch one
   caption file per eligible video into ignored `scratch/`.
 - `node src/recover-read.mjs --plan | --dry-run <file> | --record <file>`: recover a partial read.
@@ -68,7 +71,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 5. **Plan first.** A refresh writes a reads file, dry-runs it and shows Riley the diff before it is
    applied. The morning run applies it on its own branch and puts the diff in the pull request.
    Riley's merge is the approval, except on an ordinary day (rule 11). The hotfix feed is the only
-   other unattended write to `main`, and can write only dates, post numbers, roster names and counts.
+   other unattended write to `main`, and can write only dates, topic and post numbers, roster names
+   and counts.
 6. **Warcraft Logs is read only**, as ordinary page loads in Riley's Brave. Stop at any challenge.
    Ask Riley before using the local API client, and never print or copy its credentials.
 7. **Numbers are never letters.** Warcraft Logs medians show as numbers with their sample and date.
@@ -167,6 +171,11 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   job ends red until a person settles the post in the top-level `dates` map: post number to the
   right day, or to `null` once it is dealt with. A day on file whose post loses its class changes,
   or is gone, stays on the page and is named the same way.
+- **A tuning post outside the thread is read only once Riley approves it**, in the top-level `posts`:
+  `{ topic, post, date, decided }`, with `date` the day the changes went live, or `null` for a post
+  left out. Its day carries the `topic`. Once the thread lists a class's same changes, the thread's
+  entry takes that class over by itself. An approval is its own pull request: the entry, the day, its
+  summary and the bug check together. If Blizzard withdraws the post, set `null` and remove its day.
 - Write the file only through `formatHotfixes`. Its layout lets git merge a new day with summaries
   still waiting in the morning pull request.
 
@@ -254,6 +263,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 
 - The morning run starts `hotfixes.yml` itself when Blizzard has posted a day that is not on `main`
   yet, and waits for it: a new day reaches `main` only through the Action, never on the review branch.
+  It also looks for tuning posts outside the thread and names them for Riley. It never approves one.
 - The morning run reads hotfix posts, compares the open bugs, reads the eleven lists and six
   Warcraft Logs pages, scans the class Discords and the approved creators and opens one pull
   request. It merges only under hard rule 11. Its procedure is the `watch-creators` skill, which uses the "Scheduled
@@ -285,7 +295,7 @@ data/     specs · sources · scales · reads/ · reviews/ · discord · hotfixe
 src/      normalize (scores, bands) · changes (movement, trends) · grade-context · build (payload,
           policy, static table, sizes) · template.html · render-spec-page · render-role-pages ·
           spec-page-plan · spec-page-template.html · validate · apply-ratings · recover-read ·
-          hotfixes + fetch-hotfixes · creator-review · warcraftlogs · archon · raid-benchmark ·
+          hotfixes + fetch-hotfixes · tuning-posts · creator-review · warcraftlogs · archon · raid-benchmark ·
           daily-status · daily-review · check-morning · merge-check · analytics · indexnow · serve · assets/
 test/     one file per module, plus ui and landing-ui (browsers) and workflows (job shapes)
 docs/     project-record.md: the full history of these rules, never instructions

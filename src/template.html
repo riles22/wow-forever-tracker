@@ -972,7 +972,7 @@ p.fine { margin-top: 18px; }
       : "");
 
   /* ---------- hotfixes ---------- */
-  const thread = HF?.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">Blizzard's hotfix thread</a>` : "Blizzard's hotfix thread";
+  const thread = (HF?.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">Blizzard's hotfix thread</a>` : "Blizzard's hotfix thread") + (HF?.separate ? " or its separate tuning posts" : "");
   if (HF) {
     const newest = HF.days[0];
     const behind = P.sources.map(s => [s, P.specs.filter(r => r.hotfixNewer?.sources.includes(s.id)).length]);
@@ -987,7 +987,7 @@ p.fine { margin-top: 18px; }
          is always 0, and its "AR 0" wrapped this line at 900px); the note below names all. */
       (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.filter(([, n]) => n).map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
       `</summary>` +
-      `<p class="mvr-note">Blizzard's class hotfixes${HF.older ? ` of the last ${esc(HF.window)} days` : ""}, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}. The summaries and the labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
+      `<p class="mvr-note">Blizzard's class hotfixes${HF.older ? ` of the last ${esc(HF.window)} days` : ""}, newest first, from its ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">hotfix thread</a>` : "hotfix thread"}${HF.separate ? " and separate tuning posts" : ""}. The summaries and the labels are this tracker's own; follow a date's link for Blizzard's wording. ` +
       `Specs with a buff, nerf or mixed change newer than the date on an outlet's page: ${behind.map(([s, n]) => `${esc(s.name)} ${n} of ${P.specs.length}`).join(", ")}. A page's date does not prove its letters were reviewed that day.</p>` +
       `<ul class="hf-days">${HF.days.map(dayHtml).join("")}</ul>` +
       (HF.older ? `<p class="hf-older">${plural(HF.older, "older day")} ${HF.older === 1 ? "is" : "are"} in ${thread}.</p>` : "") + `</details>`;
@@ -1843,7 +1843,7 @@ p.fine { margin-top: 18px; }
       `<ul class="notlisted">${LG.raids.map(r => `<li><b>${esc(r.name)}</b>: ${r.links.map(l => `<a href="${esc(l.url)}" rel="noopener noreferrer">${esc(LG.measures[l.role] ?? l.role)}</a>`).join(", ")}</li>`).join("")}</ul>`
     : "";
   const hotfixNote = HF
-    ? `<h2>Hotfixes</h2><p>From Blizzard's ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">WoW: Forever hotfix thread</a>` : "WoW: Forever hotfix thread"}, checked automatically each night; the newest day on file is ${esc(fmtDate(HF.newest))}. ` +
+    ? `<h2>Hotfixes</h2><p>From Blizzard's ${HF.url ? `<a href="${esc(HF.url)}" rel="noopener noreferrer">WoW: Forever hotfix thread</a>` : "WoW: Forever hotfix thread"}${HF.separate ? " and separate tuning posts" : ""}, checked automatically each night; the newest day on file is ${esc(fmtDate(HF.newest))}. ` +
       `Which classes a day names, and how many change lines each has, are read from the post. The summaries and their labels are this tracker's own. They sit beside the letters and never change one.</p>`
     : "";
   $("sources").innerHTML =

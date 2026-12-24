@@ -15,6 +15,7 @@
     "build": "node src/build.mjs",
     "apply": "node src/apply-ratings.mjs",
     "hotfixes": "node src/fetch-hotfixes.mjs",
+    "hotfixes:look": "node src/tuning-posts.mjs",
     "serve": "node src/serve.mjs"
   }
 }

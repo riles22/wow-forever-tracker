@@ -18,7 +18,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { loadData, ROOT } from "./load.mjs";
 import { currentReview } from "./daily-review.mjs";
-import { scopeLabel } from "./hotfixes.mjs";
+import { dayKey, scopeLabel } from "./hotfixes.mjs";
 
 /* The same five that make refresh-tiers name a page first. Across a whole morning it is
    ordinary churn: of the mornings from Dec 14 to Dec 19, only Dec 18 (nine) went past it. */
@@ -81,9 +81,9 @@ function rewrites(base, head) {
     }
   }
   /* A summary may be rewritten only when Blizzard edited the post after it was written. */
-  const days = new Map(head.hotfixes.days.map(d => [d.post, d]));
+  const days = new Map(head.hotfixes.days.map(d => [dayKey(d), d]));
   for (const was of base.hotfixes.days) {
-    const is = days.get(was.post);
+    const is = days.get(dayKey(was));
     if (!is) continue; // a missing day is already "what the hotfix feed wrote"
     const current = s => s.summaryVersion === was.version;
     was.scopes.forEach((s, i) => {

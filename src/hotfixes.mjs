@@ -1,6 +1,6 @@
-/* The hotfix feed's pure half: read one post of Blizzard's Forever hotfix thread, merge what
-   it says into data/hotfixes.json, and shape the feed for the page. No network and no clock
-   here; src/fetch-hotfixes.mjs does the fetching.
+/* The hotfix feed's pure half: read one post of Blizzard's Forever hotfix thread, or a tuning
+   post it made outside the thread, merge what it says into data/hotfixes.json, and shape the
+   feed for the page. No network and no clock here; src/fetch-hotfixes.mjs does the fetching.
 
    What is taken from a post is deliberately small: its date, and for its "Classes" section
    which classes and talent trees it names and how many change lines each has. None of
@@ -91,19 +91,23 @@ export function rosterOf(specs) {
 /* "Classes", and the near misses a person would read the same way. */
 const isClassesHeading = h => /^class(es)?( (changes|updates|tuning|adjustments))?$/i.test(h);
 
-/* One post -> { date, hasClasses, scopes, general, warnings }.
+/* The words of a change line, for telling whether two posts list the same change. */
+const wordsOf = text => new Set(text.toLowerCase().match(/[a-z]+|\d+(?:\.\d+)?%?/g) ?? []);
+
+/* One post -> { date, hasClasses, scopes, general, warnings, unread, said }.
    scopes: [{ class, spec?, lines }] in the post's order, one per class (lines under the
    class itself) and one per talent tree it names. general counts Classes lines filed under
-   no class. Only the first dated block is read, so the rolling first post of the thread,
-   which stacks every day, would yield just its newest. */
+   no class. said holds each class line's words for notInThread, and is never written down.
+   Only the first dated block is read, so the rolling first post of the thread, which stacks
+   every day, would yield just its newest. */
 export function parseHotfixPost(cooked, roster) {
-  const out = { date: null, hasClasses: false, scopes: [], general: 0, warnings: [], unread: [] };
+  const out = { date: null, hasClasses: false, scopes: [], general: 0, warnings: [], unread: [], said: [] };
   const classByLower = new Map([...roster.keys()].flatMap(c => [[c.toLowerCase(), c], [c.toLowerCase() + "s", c]]));
-  const add = (cls, spec, lines) => {
-    if (lines <= 0) return;
+  const add = (cls, spec, li) => {
+    out.said.push({ class: cls, words: wordsOf(ownText(li)) });
     const hit = out.scopes.find(s => s.class === cls && s.spec === spec);
-    if (hit) hit.lines += lines;
-    else out.scopes.push(spec === undefined ? { class: cls, lines } : { class: cls, spec, lines });
+    if (hit) hit.lines++;
+    else out.scopes.push(spec === undefined ? { class: cls, lines: 1 } : { class: cls, spec, lines: 1 });
   };
   const classList = (cls, list) => {
     for (const li of items(list)) {
@@ -116,9 +120,9 @@ export function parseHotfixPost(cooked, roster) {
         for (const sub of nested(li) ? items(nested(li)) : []) {
           const other = roster.get(cls).get(ownText(sub).toLowerCase());
           if (other && !nested(sub)) { tree = other; continue; }
-          if (!isDevNote(sub)) add(cls, tree, 1);
+          if (!isDevNote(sub)) add(cls, tree, sub);
         }
-      } else if (!isDevNote(li)) add(cls, undefined, 1);
+      } else if (!isDevNote(li)) add(cls, undefined, li);
     }
   };
   let inClasses = false, cls = null, section = null;
@@ -184,28 +188,86 @@ export function daysFromPosts(posts, roster, dates = {}, known = []) {
     days.push({ date, post: p.post_number, version: Number.isInteger(p.version) ? p.version : 1, ...(r.date ? {} : { dateFrom: "posted" }), general: r.general, scopes: r.scopes });
   }
   for (const d of known) {
-    if (dates[d.post] === null || days.some(x => x.post === d.post) || errors.some(e => e.startsWith(`post ${d.post}:`))) continue;
+    if (d.topic !== undefined || dates[d.post] === null || days.some(x => x.post === d.post) || errors.some(e => e.startsWith(`post ${d.post}:`))) continue;
     errors.push(`post ${d.post}: ${posts.some(p => p?.post_number === d.post) ? "it no longer lists" : "it is gone from the thread, and with it"} the class changes on file for ${d.date}, which the page still shows`);
   }
   return { days, warnings, errors };
 }
 
+/* ---------- tuning posts outside the thread ---------- */
+
+/* Which classes of a separate post the thread has not repeated (owner request 2026-12-24).
+   Blizzard put its first three separate tuning posts into the thread on the day each went
+   live, one of them split over two days and one mostly reworded. So this goes class by class:
+   the thread has a class once an entry carries at least half its lines, each paired with a line
+   of its own. On those posts a real repeat carried 80% or more, and an unrelated entry none.
+   Only entries from the post's own time to six days after `day` count, because the next
+   week's tuning may use the same words with other numbers. */
+const ALIKE = 0.7;
+/* How alike two change lines are: the share of the lighter line's words that the other has, so
+   a longer rewording still counts. The more lines use a word, the less it weighs: tuning posts
+   repeat one stock phrase on every line, and it is the spell's name and the number that tell
+   the lines apart. */
+function likeness(lines) {
+  const uses = new Map();
+  for (const l of lines) for (const w of l.words) uses.set(w, (uses.get(w) ?? 0) + 1);
+  const weight = words => words.reduce((n, w) => n + Math.log((lines.length + 1) / uses.get(w)), 0);
+  return (a, b) => weight([...a.words].filter(w => b.words.has(w))) / Math.min(weight([...a.words]), weight([...b.words]));
+}
+/* How many of `mine` have a line in `theirs`, the closest pairs first and no line used twice. */
+function pairs(mine, theirs, alike) {
+  const left = new Set(mine), free = new Set(theirs);
+  const close = mine.flatMap(a => theirs.map(b => ({ a, b, how: alike(a, b) }))).filter(x => x.how >= ALIKE).sort((x, y) => y.how - x.how);
+  for (const { a, b } of close) if (left.has(a) && free.has(b)) { left.delete(a); free.delete(b); }
+  return mine.length - left.size;
+}
+export function notInThread(p, day, threadPosts, roster) {
+  const until = Date.parse(day) + 7 * 864e5;
+  const thread = threadPosts.filter(t => t?.staff === true && t.post_number > 1 && typeof t.cooked === "string")
+    .map(t => ({ at: t.created_at, said: parseHotfixPost(t.cooked, roster).said }));
+  const entries = thread.filter(t => Date.parse(t.at) >= Date.parse(p.created_at) && Date.parse(pacificDate(t.at)) < until);
+  const { said } = parseHotfixPost(p.cooked, roster);
+  const alike = likeness([...said, ...thread.flatMap(t => t.said)]);
+  return [...new Set(said.map(s => s.class))].filter(cls => {
+    const mine = said.filter(s => s.class === cls);
+    return !entries.some(e => pairs(mine, e.said.filter(s => s.class === cls), alike) * 2 >= mine.length);
+  });
+}
+
+/* A post Riley approved (data/hotfixes.json, "posts") -> its day, without the classes the
+   thread has since repeated. `day` is null when none is left: the thread's own entry stands
+   in its place. The date is the reviewed one, because Blizzard announces a change before it
+   is live. */
+export function dayFromPost(p, { topic, post, date }, threadPosts, roster) {
+  const r = parseHotfixPost(p.cooked, roster);
+  if (!r.scopes.length) return { day: null, warnings: [], error: "it lists no class changes this reader can count" };
+  const left = new Set(notInThread(p, date, threadPosts, roster));
+  const scopes = r.scopes.filter(s => left.has(s.class));
+  return { day: scopes.length ? { date, post, topic, version: p.version, general: r.general, scopes } : null, warnings: r.warnings, error: null };
+}
+
+/* A day is known by its post in the thread, or by topic and post outside it. */
+export const dayKey = d => d.topic === undefined ? String(d.post) : `${d.topic}/${d.post}`;
+const dayName = d => d.topic === undefined ? `post ${d.post}` : `topic ${d.topic}, post ${d.post}`;
+
 const scopeKey = s => `${s.class}|${s.spec ?? ""}`;
 export const scopeLabel = s => s.spec ? `${s.spec} ${s.class}` : s.class;
 const WRITTEN = ["summary", "direction", "summaryVersion", "reach"];
-const byNewest = (a, b) => b.date.localeCompare(a.date) || b.post - a.post;
+export const byNewest = (a, b) => b.date.localeCompare(a.date) || b.post - a.post || (b.topic ?? 0) - (a.topic ?? 0);
 
 /* Fold freshly read days into the file. The counted fields are replaced; what was written
    by hand is carried across: a day's note, and a scope's summary, direction,
-   summaryVersion and reach, matched by class and tree. A day the thread no longer returns is kept.
+   summaryVersion and reach, matched by class and tree. A day the thread no longer returns is
+   kept. `repeated` holds the keys of separate posts the thread now carries in full: those
+   days go, so a change is never listed twice.
    Returns the new file and what changed, in words. */
-export function mergeHotfixes(existing, readDays) {
+export function mergeHotfixes(existing, readDays, repeated = []) {
   const changes = [];
-  const prior = new Map((existing.days ?? []).map(d => [d.post, d]));
-  const seen = new Set();
+  const prior = new Map((existing.days ?? []).map(d => [dayKey(d), d]));
+  const seen = new Set(repeated);
   const days = readDays.map(d => {
-    seen.add(d.post);
-    const old = prior.get(d.post);
+    seen.add(dayKey(d));
+    const old = prior.get(dayKey(d));
     const oldScopes = new Map((old?.scopes ?? []).map(s => [scopeKey(s), s]));
     const scopes = d.scopes.map(s => {
       const o = oldScopes.get(scopeKey(s));
@@ -213,15 +275,18 @@ export function mergeHotfixes(existing, readDays) {
     });
     const { scopes: _counted, ...meta } = d;
     const next = { ...meta, ...(old?.note !== undefined ? { note: old.note } : {}), scopes };
-    if (!old) changes.push(`new: ${d.date} (post ${d.post}): ${d.scopes.map(scopeLabel).join(", ") || "no class named"}`);
+    if (!old) changes.push(`new: ${d.date} (${dayName(d)}): ${d.scopes.map(scopeLabel).join(", ") || "no class named"}`);
     else {
       const now = new Set(d.scopes.map(scopeKey));
-      for (const o of old.scopes ?? []) if (!now.has(scopeKey(o))) changes.push(`removed by Blizzard: ${old.date} ${scopeLabel(o)}${o.summary ? " (its summary went with it)" : ""}`);
-      if (JSON.stringify(old) !== JSON.stringify(next)) changes.push(`updated: ${d.date} (post ${d.post}), version ${old.version} to ${d.version}`);
+      for (const o of old.scopes ?? []) if (!now.has(scopeKey(o))) changes.push(`${d.topic === undefined ? "removed by Blizzard" : "removed by Blizzard, or now in the thread"}: ${old.date} ${scopeLabel(o)}${o.summary ? " (its summary went with it)" : ""}`);
+      if (JSON.stringify(old) !== JSON.stringify(next)) changes.push(`updated: ${d.date} (${dayName(d)}), version ${old.version} to ${d.version}`);
     }
     return next;
   });
-  for (const d of existing.days ?? []) if (!seen.has(d.post)) days.push(d);
+  for (const [key, d] of prior) {
+    if (!seen.has(key)) days.push(d);
+    else if (repeated.includes(key)) changes.push(`now in the thread, so its own day is dropped: ${d.date} (${dayName(d)})`);
+  }
   days.sort(byNewest);
   return { file: { ...existing, days }, changes };
 }
@@ -280,7 +345,7 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
   const h = hotfixes ?? {};
   const url = h.thread?.url ?? null;
   const days = [...(h.days ?? [])].sort(byNewest).map(d => ({
-    date: d.date, url: url ? `${url}/${d.post}` : null, general: d.general ?? 0, note: d.note ?? null,
+    date: d.date, url: url ? `${d.topic === undefined ? url : url.replace(/\d+$/, d.topic)}/${d.post}` : null, general: d.general ?? 0, note: d.note ?? null,
     scopes: d.scopes.map(s => {
       const reach = s.reach && typeof s.reach === "object" ? s.reach : null;
       /* A tree scope whose reach leaves its own tree names the tree it was filed under, so
@@ -325,5 +390,7 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
   // A day some list has not caught up with stays too, however old: its note explains the change.
   const waiting = new Set((specs ?? []).map(s => forSpec(s).newer?.date));
   const shown = days.filter(d => d.date >= start || waiting.has(d.date));
-  return { summary: { url, newest: days[0]?.date ?? null, days: shown, window: PAGE_DAYS, older: days.length - shown.length }, forSpec };
+  // The page says where its days come from, so it has to know when one is not from the thread.
+  const separate = (h.days ?? []).some(d => d.topic !== undefined);
+  return { summary: { url, newest: days[0]?.date ?? null, days: shown, window: PAGE_DAYS, older: days.length - shown.length, ...(separate && { separate }) }, forSpec };
 }

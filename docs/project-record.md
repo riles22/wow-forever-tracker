@@ -268,8 +268,9 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
   writes the validated combined read, leaving the registry and ratings for the usual
   apply command. See the refresh skill for order, retries and approval.
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh (see below).
-- `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and update
-  `data/hotfixes.json` (the daily Action runs the same script).
+- `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread and the approved tuning posts
+  outside it, and update `data/hotfixes.json` (the daily Action runs the same script).
+- `npm run hotfixes:look`: name Blizzard tuning posts outside the thread that still need a decision.
 - `npm run serve`: preview at http://localhost:8318.
 
 Run `npm test && npm run build` after any data edit. Never edit `dist/index.html` by hand;
@@ -481,13 +482,44 @@ movement baseline alone. Commit each read so the letters can be traced to it.
   because a server's own name may hold one.
 
 ### `data/hotfixes.json`: Blizzard's class hotfixes (display only)
-`{ thread: { topic, url }, dates?: { <post>: <date> }, days: [{ date, post, version, dateFrom?, general, note?,
+`{ thread: { topic, url }, posts?: [{ topic, post, date, decided }], dates?: { <post>: <date> },
+days: [{ date, post, topic?, version, dateFrom?, general, note?,
 scopes: [{ class, spec?, lines, summary?, direction?, summaryVersion?, reach? }] }] }`,
 newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording").
 
 - **Source.** Blizzard's WoW: Forever hotfix thread on the US forums (`thread.url`, a public
   Discourse topic read as JSON with a plain request). Post 1 is a rolling copy and is
   ignored; each later staff reply is one hotfix day.
+- **Tuning posts outside the thread** (owner request 2026-12-24). On Dec 21 Blizzard announced seven
+  Mage damage buffs in a topic of its own (2457893). They went live with the Dec 22 maintenance and
+  the thread never listed them, so the page said nothing. Riley was offered an approved list, an
+  automatic replacement and a morning look, and said to build it.
+  - *Approved by hand, in `posts`.* The date has to be a person's: such a post names a maintenance, not
+    a day, and one post can go live over several days. An unattended job that decided for itself what
+    counts as tuning could publish a preview as a change. A post Riley leaves out is kept with a
+    `null` date, so the look does not ask again.
+  - *Replaced by the thread, class by class.* Three earlier announcements did reach the thread later:
+    Nov 25 (word for word), Dec 4 (split over the Dec 4 and Dec 7 entries) and Dec 11 (on Dec 15,
+    mostly reworded). So a class counts as repeated when one thread entry, posted after the
+    announcement and before seven days past its date, has at least half of its lines. Lines are paired
+    one to one by the words they share, and a word counts for less the more lines use it. Measured on
+    those posts, real repeats matched 80% or more of a class's lines and unrelated entries none. Two
+    simpler rules were dropped. Line counts and dates: two unrelated Priest lines would have
+    stood in for the Dec 4 ones. Half the words shared, any line reused: tuning posts repeat one stock
+    phrase, so a single line about another spell matched five of the seven Mage lines (found in review
+    of pull request 64). The words are compared in memory and never written down.
+  - *Only a thread day on the page can take over.* A thread post the feed left out, for a wrong date
+    say, does not count: the changes would then be shown nowhere (also found in that review).
+  - *A failed read keeps the day on file*, names the post and ends the job red, like the thread's.
+  - *The morning look* (`src/tuning-posts.mjs`) reads Blizzard's list of staff posts for the last 14
+    days, opens the ones in the Forever forums and names each that has class changes the thread lacks,
+    or a tuning title it cannot count. On its first run it read 13 posts and named only the Mage one.
+    It fails out loud rather than report nothing after a partial look.
+  - *The Mage day's `reach`* is Arcane and Fire. Blizzard's introduction speaks of Fire and Arcane
+    abilities, and timesaver.gg's level-60 Frost priority (read 2026-12-24) uses none of the seven
+    outside special cases: Fire Blast to finish an enemy, Arcane Missiles on a talent its raid builds
+    skip, and both with Fireball against enemies immune to Frost. Its Fire rotation uses the two
+    shared Arcane spells. Wowhead's and Icy Veins' Forever guides could not be read to cross-check.
 - **Two writers, two sets of fields.** `src/fetch-hotfixes.mjs` (the parser is
   `src/hotfixes.mjs`) writes the machine fields: `date` (the post's own heading; when it has
   none, the Pacific day it was posted and `dateFrom: "posted"`), `post`, `version` (the
@@ -1073,7 +1105,8 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           warcraftlogs.mjs (the log lane's addresses, validator and per-spec view) ·
           archon.mjs (each spec's Archon build page: the slugs and the address) ·
           load.mjs · changes.mjs (what moved between reads) · hotfixes.mjs (thread parser,
-          merge, the page's feed) · fetch-hotfixes.mjs (reads the thread) · build.mjs (payload, CSP,
+          merge, the page's feed) · fetch-hotfixes.mjs (reads the thread and the approved posts) ·
+          tuning-posts.mjs (the morning look for posts outside the thread) · build.mjs (payload, CSP,
           the static table, writeSite) · template.html ·
           spec-page-plan.mjs (page addresses and closest ranked peer by role) ·
           render-spec-page.mjs + render-role-pages.mjs + spec-page-template.html ·

@@ -1,7 +1,8 @@
 name: Hotfix feed
 
-# Reads Blizzard's WoW: Forever hotfix thread once a day and, when it has a new hotfix day
-# or an edited one, commits data/hotfixes.json to main and starts the deploy. No AI and no
+# Reads Blizzard's WoW: Forever hotfix thread once a day, with the separate tuning posts Riley
+# has approved ("posts" in data/hotfixes.json), and, when there is a new hotfix day or an
+# edited one, commits data/hotfixes.json to main and starts the deploy. No AI and no
 # secret: src/fetch-hotfixes.mjs writes only dates, post numbers, class and tree names that
 # are already in the roster, and line counts, so no sentence from the thread reaches the
 # repo. The short summary of each change is written by hand, in a Claude run, later; until
@@ -92,5 +93,5 @@ jobs:
       - name: Ask for a person when a post could not be placed or was withdrawn
         if: steps.read.outputs.attention == 'true'
         run: |
-          echo "A hotfix post was left out, or one already on the page has lost its class changes. The warnings on the read step name it. Settle it in data/hotfixes.json under dates: the right day, or null once a person has dealt with the post (removing a day Blizzard withdrew)."
+          echo "A hotfix post was left out, or one already on the page has lost its class changes. The warnings on the read step name it. Settle it in data/hotfixes.json under dates: the right day, or null once a person has dealt with the post (removing a day Blizzard withdrew). A post named by its topic is one Riley approved, and is settled under posts the same way."
           exit 1
