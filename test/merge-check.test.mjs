@@ -67,6 +67,9 @@ test("an ordinary morning may be merged", () => {
 const separate = m => { for (const d of [m.base, m.head]) for (const topic of [901, 902])
   d.hotfixes.days.push({ date: "2026-11-01", post: 1, topic, version: 1, general: 0, note: `Fixture ${topic}`,
     scopes: [{ class: "Mage", lines: 1, summary: `Fixture ${topic}`, direction: "up", summaryVersion: 1 }] }); };
+// `today` is a Thursday, so the last Discord scan day was the Wednesday before it.
+const WEDNESDAY = "2098-12-31";
+const scanned = (m, through) => { for (const d of [m.base, m.head]) d.discord.scan.through = through; };
 const allowed = {
   "Archon letters under an unchanged page date": m => {
     m.head.specs = structuredClone(m.base.specs);
@@ -80,7 +83,8 @@ const allowed = {
     day.note = "Rewritten";
     for (const s of day.scopes) Object.assign(s, { summary: "Rewritten", summaryVersion: 3 });
   },
-  "two tuning posts of their own that are both a topic's first post": m => { separate(m); }
+  "two tuning posts of their own that are both a topic's first post": m => { separate(m); },
+  "a morning with no Discord scan due": m => { scanned(m, WEDNESDAY); }
 };
 for (const [name, change] of Object.entries(allowed)) test(`${name}: no reason to wait`, () => {
   const m = morning();
@@ -134,7 +138,8 @@ const cases = {
   "a log page left unread": [m => { m.review.wcl.checked = 5; }, /Warcraft Logs pages were read today \(5\/6\)/],
   "a creator feed that did not answer": [m => { m.review.creators.checked = 6; }, /creator feeds were read today \(6\/7\)/],
   "no creator scan": [m => { m.review.creators = null; }, /creator feeds were read today \(no record\)/],
-  "a partial Discord scan": [m => { m.head.discord.scan.through = "2098-12-31"; }, /Discord scan/],
+  "a Discord scan that was missed or left half read": [m => { scanned(m, "2098-12-30"); }, /Discord scan due since 2098-12-31 was not finished today \(through 2098-12-30\)/],
+  "a Discord date moved with no scan due": [m => { m.base.discord.scan.through = WEDNESDAY; }, /Discord scan date moved from 2098-12-31 to 2099-01-01 with no scan due/],
   "a code change": [touch("src/build.mjs"), /src\/build\.mjs/],
   "a change to the procedure": [touch(".claude/skills/watch-creators/SKILL.md"), /SKILL\.md/],
   "a scale change": [touch("data/scales.json"), /scales/],

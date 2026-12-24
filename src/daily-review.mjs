@@ -147,6 +147,19 @@ export function scanLine(scan) {
     : "No creator scan recorded today.";
 }
 
+/* The class Discords are read on Wednesdays and Saturdays, by UTC date (owner decision 2026-12-24).
+   A scan stays due until `scan.through` reaches the newest of those days, so one that was missed
+   or left half read is made up the next morning. */
+const DISCORD_DAYS = [3, 6], DAY = 86400000;
+export function discordScan(through, today) {
+  const scanDay = (at, step) => {
+    while (!DISCORD_DAYS.includes(new Date(at).getUTCDay())) at += step * DAY;
+    return new Date(at).toISOString().slice(0, 10);
+  };
+  const last = scanDay(Date.parse(today), -1);
+  return { due: !through || through < last, last, next: scanDay(Date.parse(today) + DAY, 1) };
+}
+
 /* `raidOnly` is the early check on a raid comparison day. The morning run may still be going
    then, so it looks at the tier lists and at nothing else, and it passes on any other day. */
 export function watchReview(root, data, now, pendingPath, raidOnly = false) {

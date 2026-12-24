@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
 import { dailyStatus } from "../src/daily-status.mjs";
+import { discordScan } from "../src/daily-review.mjs";
 import { buildPayload, staticGridHtml } from "../src/build.mjs";
 
 test("the newest list cannot re-date another role or an unread page", () => {
@@ -44,6 +45,24 @@ test("daily checks distinguish released posts, missing summaries, edits and bug 
   assert.match(status, /No read recorded for today yet — tier lists, Warcraft Logs/);
   assert.match(status, /No creator scan recorded today/);
   assert.ok(!status.includes(post.scopes.find(s => s.summary).summary));
+});
+
+/* Owner decision 2026-12-24. The morning run scans when the status line says so and works out no
+   weekday itself. Here December 27 is a Saturday and December 31 a Wednesday. */
+test("the Discords are due on Wednesdays and Saturdays, and a missed scan stays due", () => {
+  const next = { "2098-12-27": "2098-12-31", "2098-12-28": "2098-12-31", "2098-12-29": "2098-12-31", "2098-12-30": "2098-12-31",
+    "2098-12-31": "2099-01-03", "2099-01-01": "2099-01-03", "2099-01-02": "2099-01-03", "2099-01-03": "2099-01-07" };
+  const due = through => Object.keys(next).filter(day => day >= (through ?? "") && discordScan(through, day).due);
+  assert.deepEqual(due("2098-12-27"), ["2098-12-31", "2099-01-01", "2099-01-02", "2099-01-03"], "Wednesday's is missed");
+  assert.deepEqual(due("2098-12-31"), ["2099-01-03"], "Wednesday's is done");
+  assert.deepEqual(due("2099-01-01"), ["2099-01-03"], "Wednesday's is made up on Thursday");
+  assert.deepEqual(due(null), Object.keys(next), "nothing was ever read");
+  for (const [day, then] of Object.entries(next)) assert.equal(discordScan(day, day).next, then, day);
+
+  const d = loadData();
+  d.discord.scan.through = "2098-12-27";
+  assert.match(dailyStatus(d, "2098-12-30"), /Discord scan through 2098-12-27 — next due on 2098-12-31\./);
+  assert.match(dailyStatus(d, "2099-01-01"), /Discord scan through 2098-12-27 — due today\./);
 });
 
 test("creator coverage counts each spec once and includes written commentary", () => {

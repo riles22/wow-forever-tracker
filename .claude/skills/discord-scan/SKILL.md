@@ -1,6 +1,6 @@
 ---
 name: discord-scan
-description: Read the classic class Discords in Riley's signed-in Brave (through Claude in Chrome) for WoW: Forever expert notes and known bugs, and land what qualifies in data/discord.json. Use when Riley says "scan the Discords", "check Discord", "any new bugs?", or after a Forever hotfix or tuning post. The morning scheduled run also uses it, through the "Scheduled run" section.
+description: Read the classic class Discords in Riley's signed-in Brave (through Claude in Chrome) for WoW: Forever expert notes and known bugs, and land what qualifies in data/discord.json. Use when Riley says "scan the Discords", "check Discord", "any new bugs?", or after a Forever hotfix or tuning post. The scheduled morning run also uses it, on Wednesdays and Saturdays, through the "Scheduled run" section.
 ---
 
 # Discord scan: the classic class servers, read in Riley's browser
@@ -28,8 +28,9 @@ server does not mark is never named in the repo: this repo is public.
    No Brave or no sign-in: skip the scan and say so. Never sign in, type a credential or
    switch accounts.
 2. **State.** Read `scan.through` and `scan.hotfixesThrough` in `data/discord.json`, the ids
-   in use, every expert's `mark`, and the list of open bugs: each is re-checked this scan
-   (Procedure, step 4).
+   in use, every expert's `mark`, the list of open bugs, each of which is re-checked this scan
+   (Procedure, step 4), and the current notes (no `supersededBy`) with their `expert`, `channel`
+   and `date`: one is compared with its post when that post was edited (step 3).
 3. **Window.** From `scan.through` (inclusive) to today. Pinned posts are re-read every scan:
    they are edited in place.
 
@@ -68,7 +69,7 @@ validation enforces it. **Unclear** roles never count until Riley decides.
 | Priest | Priest Classic ⚠ opens on `do-not-talk-in-here` | 253201874683953162 | general-forever, shadow-check-pins-for-prebis, healing-forever, pvping-forever | Expert | Mod, spec and faction roles | — |
 | Priest (Shadow) | Shadow Priest Classic ⚠ opens on `do-not-post-here-spam-bait` | 893677259905437717 | forever-faq, -pve, -offspec, -pvp, -sim-updates, -theorycraft | Expert, Guide Writer | Owner, Admin | Trusted Content Creator, Contributor |
 | Rogue | Rogue Classic | 253211161850281995 | forever-pve, -pvp, -faq-guides, -sim-updates, -tc-and-research | none seen | Admin, Moderator, spec roles | — |
-| Shaman | Shaman Classic | 260297137554849794 | general-4ever, elemental-lavaburst-removed, enhorsement-4ever, resto-4ever, tanksham-4never, the four spec FAQ forums (ele-, enh-, resto-, warden-forever-faq) and the forever-serious-discussion forum | Shaman Trainer, Author (Sim/Sheet/Guide) | Farseer, Moderator, spec and joke roles | Community Figure |
+| Shaman | Shaman Classic | 260297137554849794 | general-4ever, elemental-forever (was elemental-lavaburst-removed, the name our Dec 5 note carries), enhorsement-4ever, resto-4ever, tanksham-4never, the four spec FAQ forums (ele-, enh-, resto-, warden-forever-faq) and the forever-serious-discussion forum | Shaman Trainer, Author (Sim/Sheet/Guide) | Farseer, Moderator, spec and joke roles | Community Figure |
 | Warlock | Warlock Classic | 253210018697052162 | forever-pve, -sims-and-numbers, -resources, -questions, -research | Brain | Doomguard (Admin), Infernal (Moderator) | Warlock Trainer, Contributor |
 | Warrior | Fight Club | 383596811517952002 | forever-faq, -fury, -arms, -prot, -mechanics, -sims-info, -weekly-patch-notes | Big Brained | Dad Gamer, Fight Club Premium | the Shill roles (Useful, Haste, Strength, Data, Defense, Agi) |
 
@@ -87,11 +88,28 @@ hidden need Riley to opt in through their Channels & Roles; this skill never cha
 2. **Reading.** The JS tool returns about 1,000 characters per call, so stash the text on
    `window` and return 950-character slices, several per batch. `get_page_text` picks an
    embed's `<article>` on Discord and is not usable. A forum channel's thread list reads from
-   `document.querySelector("main").innerText`.
+   `document.querySelector("main").innerText`. A forum page with no `main` element (seen
+   2026-12-19, 22 and 24) reads from `[data-list-id^="forum"]` or its cards, `[class*="mainCard"]`.
 3. **Triage.** Most pins are link lists, macros, gold farming or PvP. A candidate is:
    - a marked author's read of how a spec plays or performs in PvE (note);
    - a described bug in a spec's or class's kit: an ability or talent not working as written
      (bug). A complaint about tuning is not a bug, and a relayed Blizzard post is neither.
+
+   **A post one of our notes came from is compared, not triaged** (owner request 2026-12-24). When
+   a pin, a compendium post or an FAQ post was edited since `scan.through`, look for a current note
+   by the same author in the same channel. If there is one, read the post to the end and hold the note
+   against it. That the post gives no view of where the spec stands is no reason to pass it over: on
+   2026-12-21 that left up a Balance note still waiting for raids that had already opened.
+   - **First, be sure it is the right post.** An author can have several in one channel, and the note
+     came from the one that covers what it says. An edit to another is triaged as usual, and an older
+     post never replaces a note from a newer one: on 2026-12-22 an October Shadow pin was edited in
+     the channel our December 15 note came from.
+   - **The post now says something else on a point the note makes**: land a new note dated the UTC
+     day of the edit, and give the old one `supersededBy` (step 6).
+   - **The point is gone and nothing replaced it**: change nothing and name the note for Riley.
+   - **The note still agrees**: leave it. The log names the note and the day of the edit.
+   - **A note from a forum thread** (gambler-enhancement-2026-12-07): open the thread and read the
+     edit date on its first post, not the forum's list.
 4. **Re-check every open bug, every scan** (owner request 2026-12-08). A bug on file is not
    left standing just because nobody looked again. For each `status: "open"` bug, on its own
    server:
@@ -141,15 +159,19 @@ hidden need Riley to opt in through their Channels & Roles; this skill never cha
 8. **Show Riley the diff before committing** (hard rule: plan-first), as a clickable choice. The
    morning run puts it in the pull request instead.
 9. **Log** (prepend to `log.md`): date, servers read and skipped, what landed by id, every
-   open bug re-checked and what came of it (still open, fixed, not reachable), roles moved
-   between columns, content-filter gaps. No post text and no unmarked player's name.
+   open bug re-checked and what came of it (still open, fixed, not reachable), every note compared
+   with an edited post and what came of it, roles moved between columns, content-filter gaps. No
+   post text and no unmarked player's name.
 10. Commit and push. Pushing publishes.
 
-## Scheduled run (every morning since 2026-12-16)
+## Scheduled run (Wednesdays and Saturdays since 2026-12-24)
 
-Owner decision 2026-12-16: the `forever-creator-watch` task runs this scan every morning, as the
-last part of the `watch-creators` skill's step 4, on that skill's branch (`claude/creator-watch`)
-and in its pull request. Every safety rule above holds. What changes:
+The `forever-creator-watch` task runs this scan as the last part of the `watch-creators` skill's
+step 4, on that skill's branch (`claude/creator-watch`) and in its pull request. Owner decisions:
+every morning from 2026-12-16, then Wednesdays and Saturdays, by UTC date, from 2026-12-24.
+**Run it only when the Discord line of `npm run status` says `due today`.** A scan that was missed or
+left half read stays due, so the next morning makes it up. Every safety rule above holds. What
+changes:
 
 - **Same Brave, after the lists.** Use the browser the tier read already checked. If Discord asks
   for a sign-in, or shows a challenge or an account warning, stop the whole scan and put that first
@@ -166,18 +188,23 @@ and in its pull request. Every safety rule above holds. What changes:
   pins whose post or edit date is on or after `scan.through`. Each result's `<time>` elements give
   both: the second is the last edit. Count the characters of those pins first, and read slices
   until the count is covered before leaving the server.
+- **Once, on the first full scan after 2026-12-24:** compare every current note whose post was edited
+  after the note's own `date`, not only since `scan.through` (step 3). No earlier scan did that. A
+  post that cannot be found in one look is named in the log, not hunted for. The log says when this
+  is done.
 - **Open bugs.** A forum thread with no activity since `scan.through` has nothing new; say so and do
   not open it. Step 4's Blizzard half is already done by `watch-creators` step 3 that morning.
 - **A new name needs the popout role check** (step 5). If the popout cannot be read, land nothing
   from that person and name the post's server and channel in the pull request. An expert already on
   file keeps their mark.
 - **`scan.through` moves to today only when every server in the table that shows Forever channels
-  was read.** If one was skipped or left half read, leave the date, so the next morning covers the
-  same days. Text the content filter withheld is a gap to name, not an unread server.
+  was read.** If one was skipped or left half read, leave the date: the scan stays due, and the next
+  morning covers the same days. Text the content filter withheld is a gap to name, not an unread
+  server.
 - **Steps 8 and 10 become the pull request.** Give each note and bug that landed, each open bug's
-  result, what was seen and not landed, and the gaps. Never push `main`. Steps 7 and 9 stand; the
-  checks run once for the whole morning. A morning that lands nothing still moves the date and adds
-  a short log entry.
+  result, each note compared with an edited post, what was seen and not landed, and the gaps. Never
+  push `main`. Steps 7 and 9 stand; the checks run once for the whole morning. A scan that lands
+  nothing still moves the date and adds a short log entry.
 
 ## Opening and searching a server
 

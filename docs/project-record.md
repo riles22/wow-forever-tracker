@@ -158,6 +158,28 @@
     place among the links that share it, because What changed names a spec once for each list that
     moved it. In Playwright's three browsers the seven places tried, by keyboard and by mouse, went
     from 0 of 42 to 42 of 42. Chrome and Edge usually keep the page, and needed no help.
+- **2026-12-24: the class Discords are read on Wednesdays and Saturdays, and our notes are compared
+  with edited posts** (owner decision, "Build it", after asking whether the daily run could be better).
+  - *Why.* Every full scan from December 17 to 24 landed nothing, nine in a row, and the scan was the
+    longest part of the run: 6 to 9 of the 13 minutes before each of the last three pull requests, and
+    39 to 55% of the free space in its session. On those three mornings the session filled up and was
+    summarised just before it wrote the pull request, which had not happened before. No mistake was
+    traced to it.
+  - *What it costs.* A note or a bug can reach the page up to four days late. Nothing is skipped,
+    because each scan reads back to the last one, and open bugs are still compared with Blizzard's
+    posts every morning.
+  - *The days* split the week as evenly as two mornings can, and are set in `src/daily-review.mjs`.
+    `npm run status` says whether a scan is due, so the run never works out a weekday. One that was
+    missed or left half read stays due the next morning.
+  - *The merge check* wanted a scan from the same day, so a morning without one could never have
+    merged itself. It now wants one when it is due. On any other day it wants the date unmoved: a date
+    moved without a scan would hide the days in between from the next one.
+  - *The notes.* On December 21 the morning scan saw that the Balance guide had been edited and passed
+    it over, because the edit gave no new view of the spec. That evening's audit replaced our note from
+    the same post. Open bugs were looked at again on every scan, and notes never were.
+  - *The trap in it.* The day after, an October Shadow pin was edited in the channel our newer December
+    15 note came from. So a run first makes sure it has the post the note came from, and an older post
+    never replaces a newer note.
 
 ---
 
