@@ -3,7 +3,7 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
-## 2026-12-24: 1 take, tier read moved one letter
+## 2026-12-24: 1 take, tier read moved one letter, left for Riley
 
 Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 read, none deferred.
 
@@ -13,9 +13,9 @@ Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 r
 - **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). One letter
   moved: Archon has Arcane Mage at A, from B. Warcraft Logs: all six pages read, 75 of 75 rows changed,
   no score by more than 2.2 points. Detail in the `refresh-tiers` log.
-- **Archon watch:** the same four lists on the home page; all 28 build paths match, compared by eye. The
-  home page also links an articles page and one article on the week's Mount Hyjal DPS rankings. It is
-  not a list, and it was not opened.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match, compared by script.
+  The home page also links a weekly news article on Mount Hyjal rankings, as it did on 12-16. It was not
+  opened.
 - **Discord scan:** all ten servers opened, nothing landed (its own log).
 - **Videos (3), by outcome:** `takes` 1 (`dy2xMVIi7Is`, DoubleZug, healing the raid's optional hard
   boss), `none` 2, both Perfect Gaming Weather (`_N1RVgBI73Q`, a Paladin leveling guide;
@@ -25,7 +25,13 @@ Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 r
   The captions spell the boss's name several ways, so the take does not name it.
 - **Still not on the page:** Blizzard's Dec 21 Mage tuning post (forum topic 2457893). It is not in the
   hotfix thread the feed reads.
-- **Blocked:** nothing. No rate limit, no pause set.
+- **Not merged:** GitHub's `test` job failed on "after two busy months the page stops growing", at 31 KiB
+  against a limit of 30. The test builds its fake days from the live takes, so a new take reshuffles
+  them. The real page got smaller. The deploy and the hotfix job run the same test, so this must not
+  merge before the test is fixed, and that is code: Riley's to approve.
+- **Learned:** that test passed here at exactly 30. With `src/template.html` in Windows line endings the
+  sizes round differently, so a pass on this PC does not settle it.
+- **Blocked:** no source. No rate limit, no pause set.
 
 ## 2026-12-23: no takes, the evening read had already covered the lists
 
