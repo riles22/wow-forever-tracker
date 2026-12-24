@@ -55,6 +55,15 @@ test("main pushes, pull requests and manual runs check both browser suites in ea
   }
 });
 
+/* Owner decision 2026-12-23. With a shorter wait, a slow day at Ubuntu's package server leaves an
+   ordinary morning open for Riley while its browser jobs are still on their way to passing. */
+test("the morning run waits for the browser jobs as long as they may take", () => {
+  const limit = code(read("ci.yml")).split("\n  ui:\n")[1].match(/timeout-minutes: (\d+)/)[1];
+  const skill = readFileSync(new URL("../.claude/skills/watch-creators/SKILL.md", import.meta.url), "utf8").replace(/\s+/g, " ");
+  const waits = [...skill.matchAll(/three `ui` jobs, (\d+) minutes at most|inside the same (\d+) minutes/g)].map(m => m[1] ?? m[2]);
+  assert.deepEqual(waits, [limit, limit, limit], "steps 10 and 11 of watch-creators, against ci.yml");
+});
+
 test("the hotfix push uses a path-limited commit and credentials only for push and dispatch", () => {
   const body = code(read("hotfixes.yml"));
   assert.match(body, /git commit --only .* -- data\/hotfixes\.json$/m);
