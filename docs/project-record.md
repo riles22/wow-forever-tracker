@@ -110,6 +110,15 @@
   logs, so a cleared morning has none. A scan that starts still has to pass. On #51, a workflow
   change, GitHub reported `neutral` with no run behind it, so `neutral` holds. Pushing a second
   commit to start the scan was not chosen: it had worked twice, on the other repo, for no known reason.
+- **2026-12-23: the browser tests may take 30 minutes, and the morning run waits as long** (owner
+  decisions, "Raise the limit" and "Raise the morning run's wait to 30 minutes too"; both were 15).
+  Each job first downloads its browser's system packages from Ubuntu's server. That usually takes
+  under a minute, but on slow days it filled the whole limit: three jobs were cut off between
+  December 16 and 22 with nothing wrong in them, and a fourth passed with 16 seconds to spare. With
+  only the limit raised, a slow day would still have left an ordinary morning open for Riley. The
+  wait covers the four jobs, a Codex review and CodeQL together. A test keeps it equal to the limit.
+  A very slow day can outlast both (one job was on course for 35 minutes); running it again is the
+  answer.
 - **2026-12-23: Back, dates, headings and link sizes** (that day's outside audit; Riley asked for its
   findings to be checked and fixed).
   - *Back.* A browser usually keeps the left page alive and needs no help (seen in Chrome and Edge). When
