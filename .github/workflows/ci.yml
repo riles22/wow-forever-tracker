@@ -40,7 +40,9 @@ jobs:
 
   ui:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Ubuntu's package server is slow on some days: a browser's system packages usually
+    # arrive in under a minute, but have taken 15. The tests themselves need about two.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
