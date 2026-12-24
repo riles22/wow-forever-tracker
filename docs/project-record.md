@@ -768,6 +768,13 @@ Search, sort and stars stay local to the view.)
   same change, because 77 sits above 85% of 80 and the warning would have shown every day.
   Not chosen: moving creator takes to the spec pages. A test builds the page two and four
   busy months ahead and fails if it nears a limit or keeps growing.
+  **That test uses made-up days only** (2026-12-24). It drew its words, authors and starting
+  letters from the live files, so one new creator take moved it from under its 30 KiB limit to 31
+  and failed a morning pull request whose real page had got smaller. The deploy and the hotfix
+  job run it too, so on `main` it would have stopped publishing. Now only the roster, outlets
+  and scales are real, and the days come round in a fixed order. Two more busy months add 3.5
+  KiB, the same on five days' data and with either line ending, and 48 to 69 with one window
+  taken out. The limit is 16. Not chosen: a higher limit, which the next take could pass too.
   `test/landing-ui.test.mjs` checks keyboard and touch
   navigation at 320px, rankings at DOM ready and the first role filter by the
   next frame. Timings are local diagnostics.
