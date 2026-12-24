@@ -77,6 +77,14 @@
   ],
   "takes": [
     {
+      "id": "dz-druid-restoration-2026-12-23",
+      "creator": "doublezug",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-23",
+      "url": "https://www.youtube.com/watch?v=dy2xMVIi7Is&t=336s",
+      "text": "For the raid's optional hard boss with 10 players they strongly recommend bringing a Restoration Druid, and find it easiest to heal with a Holy Priest alongside. Its very cheap low-rank heals suit a long fight where mana is tight. They call most other bosses trivial to heal since the nerfs. Opinion, from their own kill."
+    },
+    {
       "id": "gga-mage-arcane-2026-12-21",
       "creator": "good-game-azeroth",
       "spec": "mage-arcane-dps",
@@ -154,7 +162,8 @@
       "spec": "druid-restoration-healer",
       "date": "2026-12-17",
       "url": "https://www.youtube.com/watch?v=n6JOg-y2qSA&t=610s",
-      "text": "After Blizzard's broad raid nerfs they expect top groups to drop to about two healers: one carrying the raid healing and one brought for utility. For the carry slot they rate Restoration Druid the best, well ahead of Holy Priest. Opinion, from their own raid night and one top log."
+      "text": "After Blizzard's broad raid nerfs they expect top groups to drop to about two healers: one carrying the raid healing and one brought for utility. For the carry slot they rate Restoration Druid the best, well ahead of Holy Priest. Opinion, from their own raid night and one top log.",
+      "supersededBy": "dz-druid-restoration-2026-12-23"
     },
     {
       "id": "dz-priest-holy-2026-12-17",
@@ -1346,6 +1355,9 @@
     }
   ],
   "seen": [
+    { "video": "pssgRZIvur8", "creator": "perfect-gaming-weather", "date": "2026-12-24", "outcome": "none" },
+    { "video": "dy2xMVIi7Is", "creator": "doublezug", "date": "2026-12-23", "outcome": "takes" },
+    { "video": "_N1RVgBI73Q", "creator": "perfect-gaming-weather", "date": "2026-12-23", "outcome": "none" },
     { "video": "A2L1Xf0-M64", "creator": "crix-forever", "date": "2026-12-23", "outcome": "none" },
     { "video": "Il64ibVC-SU", "creator": "riyani", "date": "2026-12-22", "outcome": "stream" },
     { "video": "MCrNKJ37JZU", "creator": "perfect-gaming-weather", "date": "2026-12-22", "outcome": "none" },

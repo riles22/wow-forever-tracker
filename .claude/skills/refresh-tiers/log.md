@@ -106,3 +106,9 @@
   Archon's: both lists rebuilt 2026-12-22 12:00 UTC (2,745,641 DPS and 874,488 healer parses). Wowhead,
   Icy Veins and Mobalytics unchanged. Warcraft Logs: all six pages read, 0 of 75 rows changed since the
   morning read. Patch 1.60.1. The day is on file, so the +14 comparison can be graded.
+- **2026-12-24, the morning run**: all eleven lists. One letter moved: Archon's DPS list has Arcane Mage
+  at A, from B (the page was read twice). Archon's two page dates moved, rebuilt 2026-12-23 12:00 UTC
+  (3,215,130 DPS and 1,018,724 healer parses). Wowhead, Icy Veins and Mobalytics unchanged. Warcraft Logs:
+  all six pages read, 75 of 75 rows changed. The largest moves are Arms Warrior in Onyxia (55.02 to
+  57.14), Beast Mastery in Barrow Deeps (54.47 to 56.27) and Discipline in Onyxia (46.6 to 48.37).
+  Arcane Mage rose in all three raids, by 0.6 to 0.8. Patch 1.60.1.

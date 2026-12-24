@@ -1,5 +1,28 @@
 # discord-scan log (newest first)
 
+## 2026-12-24: scheduled scan, all ten servers opened, nothing landed
+
+- **Scanned through:** 2026-12-24. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and the pins there posted or edited since
+  Dec 23; the Hunter bug forum's list and its game-updates channel; the three Druid compendiums' edit
+  dates; Mage Classic's FAQ channel dates; the Shaman forum lists; Shadow Priest's FAQ and sim updates;
+  Fight Club's patch-notes channel dates.
+- **Not landed:** Druid Classic, advice to sim your own upgrades and an edit to the boomkin compendium's
+  links, solo-farm and addon section. Classic Hunter Lodge, a melee-weaving how-to from the owner (a role
+  that does not count). Paladin Forever and Classic, a gold-farming addon. Shaman Classic, an Enhancement
+  consumables list edited Dec 23. Warlock Classic, the Wrack answer and PvP gear seen yesterday. Fight
+  Club, two jokes and the boss tables again, edited Dec 23. Mage, Priest, Shadow Priest and Rogue:
+  nothing new.
+- **Not opened:** two Shaman theorycrafting threads active today. Only the forum's list was read.
+- **Open bugs, all five still open:** none of the three Hunter bug threads is among the forum's recently
+  active ones; the bear compendium (newest date Dec 14) still carries the power-shift warning; nothing in
+  Fight Club's pins or its patch-notes channel (newest Dec 4) names Vanguard.
+- **Learned:** the Hunter bug forum had no `main` element again. Its cards read from
+  `[class*="mainCard"]`. Shaman Classic's Elemental channel is now called `elemental-forever`; the
+  skill's table still has `elemental-lavaburst-removed`.
+- **Content-filter gap:** none.
+
 ## 2026-12-23: scheduled scan, all ten servers opened, nothing landed
 
 - **Scanned through:** 2026-12-23. The box was found by element on every server and the focus check

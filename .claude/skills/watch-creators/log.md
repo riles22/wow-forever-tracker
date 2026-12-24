@@ -3,6 +3,30 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-24: 1 take, tier read moved one letter
+
+Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing, at the start and again after the videos, so
+  `hotfixes.yml` was not started. Every scope has a current summary.
+- **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). One letter
+  moved: Archon has Arcane Mage at A, from B. Warcraft Logs: all six pages read, 75 of 75 rows changed,
+  no score by more than 2.2 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match, compared by eye. The
+  home page also links an articles page and one article on the week's Mount Hyjal DPS rankings. It is
+  not a list, and it was not opened.
+- **Discord scan:** all ten servers opened, nothing landed (its own log).
+- **Videos (3), by outcome:** `takes` 1 (`dy2xMVIi7Is`, DoubleZug, healing the raid's optional hard
+  boss), `none` 2, both Perfect Gaming Weather (`_N1RVgBI73Q`, a Paladin leveling guide;
+  `pssgRZIvur8`, a dungeon quest route).
+- **Takes added (1):** Restoration Druid, replacing that creator's Dec 17 take. The same video's asides
+  on Holy Paladin, Discipline and Holy Priest are about that one fight, so their broader takes stay.
+  The captions spell the boss's name several ways, so the take does not name it.
+- **Still not on the page:** Blizzard's Dec 21 Mage tuning post (forum topic 2457893). It is not in the
+  hotfix thread the feed reads.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-23: no takes, the evening read had already covered the lists
 
 Scheduled run (15:58 UTC). Seven feeds polled, all seven answered; 2 queued, 1 read, none deferred.
