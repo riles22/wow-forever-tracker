@@ -14,8 +14,8 @@ const midnight = day => {
 
 // Check the checkpoint itself, never current snapshots or carried-forward votes.
 // A publisher may omit a spec, but the read must explicitly record its null row.
-// A list or a spec that joined the tracker later, in no read up to that day, was never due, so it
-// cannot ungrade the day.
+// Later changes to the tracker cannot ungrade the day: a list or a spec in no read up to that day was
+// never due, and the rows of a spec that has left the roster since are skipped.
 function checkpointPages(specs, outlets, scales, date, reads) {
   const read = reads.find(r => r.readOn === date), sofar = reads.filter(r => r.readOn <= date);
   const known = new Set(sofar.flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
@@ -25,7 +25,7 @@ function checkpointPages(specs, outlets, scales, date, reads) {
   const missing = pages.filter(({ source, role, scale }) => {
     if (!read?.pages.some(p => p.source === source && p.role === role)) return true;
     const roster = due.filter(s => s.role === role);
-    const rows = read.ratings.filter(r => r.source === source && r.role === role);
+    const rows = read.ratings.filter(r => r.source === source && r.role === role && specs.some(s => matchesRating(s, r)));
     return rows.length !== roster.length || !roster.every(s => rows.some(r =>
       matchesRating(s, r) && (r.tier === null || scales.scales[scale].tiers.includes(r.tier))));
   });

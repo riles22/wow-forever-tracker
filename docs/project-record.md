@@ -738,11 +738,12 @@ Blizzard's tuning of it in between. A second table compares each list with the l
 - *It looks after itself.* On January 6 it moves to that reading. If that day is incomplete it keeps
   December 23 and says the lists weren't all read. The line above the rankings goes four weeks after a
   reading, like everything dated, and the link at the foot of the tracker stays.
-- *It must not vanish.* The deploy refuses a build without the page. A spec that joins the roster later
-  used to make an old comparison day count as incomplete, which would have taken the page down. Now
-  a spec is due on a day only if a read up to that day names it, the rule lists already had. Judging by
-  that day's read alone would have been wrong: a spec missing from every list would have looked new, and
-  an incomplete day would have become a graded one overnight (Codex, on the pull request).
+- *It must not vanish.* The deploy refuses a build without the page, and a spec that joined or left the
+  roster later used to make an old comparison day count as incomplete, which would have taken the page
+  down. Now a spec is due on a day only if a read up to that day names it, the rule lists already had,
+  and the rows of a spec that has left since are skipped, as the movement history does. Judging by that
+  day's read alone would have been wrong: a spec missing from every list would have looked new, and an
+  incomplete day would have become a graded one overnight (Codex, on the pull request).
 - *Layout.* The three groups are what changed, so they come before any role. On a phone the names set
   the columns and the track takes the rest: with fixed columns "Marksmanship" broke in a wide fallback
   font at 346px.

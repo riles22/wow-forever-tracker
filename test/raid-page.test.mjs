@@ -194,10 +194,11 @@ test("a hostile spec, class or outlet name prints as text", () => {
   assert.ok(rowsOf(html).some(r => r.cells.includes(esc(own.label))) && own.label.includes(BAD) && html.includes(esc(list.name)));
 });
 
-test("a spec that joins the roster later cannot take the page down", () => {
+test("a spec that joins or leaves the roster later cannot take the page down", () => {
   const d = upTo(FIRST), late = { ...d.specs[0], id: "late-spec-dps", spec: "Late Spec", aliases: undefined };
-  const report = raidReport({ ...d, specs: [...d.specs, late] });
-  assert.deepEqual(report.rows.map(r => r.id), raidReport(d).rows.map(r => r.id));
+  const rows = specs => raidReport({ ...d, specs })?.rows.map(r => r.id), all = rows(d.specs);
+  assert.deepEqual(rows([...d.specs, late]), all);
+  assert.deepEqual(rows(d.specs.slice(1)), all.filter(id => id !== d.specs[0].id));
   const out = mkdtempSync(join(tmpdir(), "forever-raid-roster-"));
   try {
     mkdirSync(join(out, "raids"));

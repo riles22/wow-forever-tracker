@@ -67,6 +67,16 @@ test("a spec that joins the roster after a checkpoint does not ungrade it, but o
   assert.deepEqual(first().map(c => c.status), days.map(() => "partial"), "on the day and ever after");
 });
 
+test("a spec that has left the roster since does not ungrade a checkpoint, which then covers the specs that remain", () => {
+  const data = sample(), total = specs => {
+    const c = raidBenchmark({ ...data, specs }, "2027-01-07").checkpoints[0];
+    assert.equal(c.status, "observed");
+    return c.consensus.total;
+  };
+  assert.equal(total(data.specs), 2);
+  assert.equal(total(data.specs.slice(1)), 1);
+});
+
 test("future, missing, adjacent and patch-only reads never substitute for a checkpoint", () => {
   const data = sample();
   assert.equal(raidBenchmark(data, "2026-12-08"), null);
@@ -101,6 +111,7 @@ test("only complete dated reads can grade either raid checkpoint", () => {
   check({ ...full, ratings: full.ratings.slice(1) });
   check({ ...full, ratings: full.ratings.filter(r => r.role !== "Tank") });
   check({ ...full, ratings: [full.ratings[1], ...full.ratings.slice(1)] });
+  check({ ...full, ratings: [...full.ratings, full.ratings[0]] });
 });
 
 test("on a comparison day the report opens with the lists still due and the hour the day ends", () => {
