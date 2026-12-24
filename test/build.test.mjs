@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, packPayload, pageSize, HISTORY_DAYS, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
+import { buildPayload, packPayload, HISTORY_DAYS, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, visitPixelHTML } from "../src/analytics.mjs";
 import { PAGE_DAYS, pageStart } from "../src/hotfixes.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
@@ -276,44 +277,53 @@ test("the tracker carries eight weeks of score history, and says so once it leav
 });
 
 /* Growth only, never today's size: a morning with one more note must not fail this and stop the
-   site. `npm run status` warns about the real size. Over 20 random runs the last two months added
-   at most 22 KiB raw, and at least 38 with any one of the three windows taken out. */
+   site. The roster, outlets and scales are real. Everything dated is made up and comes round in a
+   fixed order, so no morning's data can move the result: on 2026-12-24 one new take did, when the
+   days were drawn from the live takes. The last two months add 3.5 KiB raw, all of it the bug a
+   week, and at least 48 with any one of the three windows taken out. */
 test("after two busy months the page stops growing", () => {
-  const data = structuredClone(loadData());
+  const { specs, sources, scales } = structuredClone(loadData());
   let seed = 7;
-  const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = list => list[Math.floor(chance() * list.length)];
-  const words = [...data.creators.takes, ...data.discord.notes].flatMap(t => t.text.split(/\s+/));
-  const prose = length => { let s = pick(words); while (s.length < length) s += " " + pick(words); return s; };
-  const classes = [...new Set(data.specs.map(s => s.class))], start = [...data.reads].map(r => r.readOn).sort().at(-1);
-  const pages = data.sources.sources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role })));
-  /* Each day at the pace of December 14 to 21, the busiest week on file, and a bug a week. */
-  const day = date => {
-    for (let i = 0; i < 5; i++) {
-      const s = pick(data.specs), outlet = pick(Object.keys(s.ratings).filter(id => s.ratings[id]));
-      s.ratings[outlet] = pick(["S", "A", "B", "C"]);
+  const next = n => (seed = seed * 16807 % 2147483647) % n;
+  const words = Array.from({ length: 500 }, () => Array.from({ length: 2 + next(7) }, () => "etaoinshrdlucmfw"[next(16)]).join(""));
+  const prose = length => { let s = ""; while (s.length < length) s += words[next(words.length)] + " "; return s.slice(0, length); };
+  const classes = [...new Set(specs.map(s => s.class))], letters = "SABC";
+  const pages = sources.sources.flatMap(s => s.pages.map(p => ({ source: s.id, role: p.role })));
+  const votes = sources.sources.flatMap(src => specs.filter(s => Object.hasOwn(s.ratings, src.id)).map(s => [s, src.id]));
+  for (const [s, outlet] of votes) s.ratings[outlet] = letters[next(4)];
+  const takes = [], days = [], bugs = [], reads = [];
+  const data = { specs, sources, scales, reads, warcraftlogs: null, discord: { bugs }, hotfixes: { thread: { url: "https://example.com/hotfixes" }, days },
+    creators: { creators: [{ id: "c", name: "A creator", kind: "general", credential: "a test" }], takes } };
+  /* Each day at the pace of December 14 to 21, the busiest week on file: five letters, four
+     takes of which four in seven replace the spec's last one, a hotfix day every other day
+     for half the classes, and a bug a week. */
+  const day = i => {
+    const date = later("2099-01-01", i);
+    for (let j = 0; j < 5; j++) {
+      const [s, outlet] = votes[(i * 5 + j) % votes.length];
+      s.ratings[outlet] = letters[(letters.indexOf(s.ratings[outlet]) + 1) % 4];
     }
-    data.reads.push({ readOn: date, readBy: "test", pages: pages.map(p => ({ ...p, pageDate: date, listChanged: null })),
-      ratings: pages.flatMap(p => data.specs.filter(s => s.role === p.role).map(s => ({ ...p, class: s.class, spec: s.spec, tier: s.ratings[p.source] ?? null }))) });
-    for (let i = 0; i < 4; i++) {
-      const old = pick(data.creators.takes.filter(t => !t.supersededBy)), id = `${date}-${i}`;
-      const spec = pick(data.specs.filter(s => s.class === (old.class ?? data.specs.find(x => x.id === old.spec).class))).id;
-      const take = { id, creator: old.creator, spec, date, url: `https://www.youtube.com/watch?v=${Math.floor(chance() * 1e10)}`, text: prose(330) };
-      if (chance() < 0.57) { old.supersededBy = id; Object.assign(take, { spec: old.spec, class: old.class }); }
-      data.creators.takes.push(take);
+    reads.push({ readOn: date, readBy: "test", pages: pages.map(p => ({ ...p, pageDate: date, listChanged: null })),
+      ratings: pages.flatMap(p => specs.filter(s => s.role === p.role).map(s => ({ ...p, class: s.class, spec: s.spec, tier: s.ratings[p.source] ?? null }))) });
+    for (let j = 0; j < 4; j++) {
+      const n = takes.length, spec = specs[n % specs.length].id, last = takes[n - specs.length];
+      if (last && (n + Math.floor(n / specs.length)) % 7 < 4) last.supersededBy = `t${n}`;
+      takes.push({ id: `t${n}`, creator: "c", spec, date, url: `https://www.youtube.com/watch?v=${String(next(2147483647)).padStart(11, "0")}`, text: prose(330) });
     }
-    if (chance() < 0.55) data.hotfixes.days.unshift({ date, post: 1000 + data.hotfixes.days.length, version: 1, general: 2, note: prose(200),
-      scopes: classes.filter(() => chance() < 0.5).map(cls => ({ class: cls, lines: 4, summary: prose(260), direction: pick(["up", "down", "mixed", "fix"]), summaryVersion: 1 })) });
-    if (chance() < 0.15) data.discord.bugs.push({ ...data.discord.bugs[0], id: `bug-${date}`, class: undefined, specs: undefined, spec: pick(data.specs).id,
-      title: prose(70), detail: prose(200), reported: date, status: "fixed", fixed: date, fixedNote: "a test" });
+    if (i % 2) days.unshift({ date, post: 1000 + i, version: 1, general: 2, note: prose(200),
+      scopes: classes.filter((_, c) => (c + (i - 1) / 2) % 2).map((cls, c) => ({ class: cls, lines: 4, summary: prose(260), direction: ["up", "down", "mixed", "fix"][(c + i) % 4], summaryVersion: 1 })) });
+    if (i % 7 === 0) bugs.push({ id: `b${i}`, spec: specs[i % specs.length].id, title: prose(70), detail: prose(200), reported: date, server: "A server", channel: "#bugs", status: "fixed", fixed: date, fixedNote: "a test" });
   };
   const sizeAfter = (from, to) => {
-    for (let i = from; i <= to; i++) day(later(start, i));
-    for (const s of data.sources.sources) for (const p of s.pages) p.pageDate = p.snapshot = later(start, to);
-    return pageSize(buildPayload(data));
+    for (let i = from; i <= to; i++) day(i);
+    for (const s of sources.sources) for (const p of s.pages) p.pageDate = p.snapshot = p.listChanged = later("2099-01-01", to);
+    const html = renderHtml(template, buildPayload(data));
+    return { raw: Buffer.byteLength(html), gzip: gzipSync(html).length };
   };
-  const today = pageSize(buildPayload(data)), two = sizeAfter(1, 60), four = sizeAfter(61, 120);
-  assert.ok(two.gzip - today.gzip <= 30, `two busy months add ${two.gzip - today.gzip} KiB compressed`);
-  assert.ok(four.raw - two.raw <= 30, `two more add ${four.raw - two.raw} KiB raw, so something on the page never leaves it`);
+  const one = sizeAfter(1, 1), two = sizeAfter(2, 60), four = sizeAfter(61, 120);
+  const KiB = bytes => Math.round(bytes / 102.4) / 10;
+  assert.ok(two.gzip - one.gzip <= 30 * 1024, `two busy months add ${KiB(two.gzip - one.gzip)} KiB compressed`);
+  assert.ok(four.raw - two.raw <= 16 * 1024, `two more add ${KiB(four.raw - two.raw)} KiB raw, so something on the page never leaves it`);
 });
 
 test("no data value can close the payload script element", () => {
