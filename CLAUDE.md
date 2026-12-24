@@ -203,10 +203,12 @@ The browser tests pin most of this. Read the record before you restyle anything 
   five letters on one line of a 375px card.
 - Anything a `title` explains also has visible text. Under `pointer: coarse` main controls are 40px.
   Motion follows the OS setting.
+- An arrow beside a grade that stayed the same is for its score: its label and the row's notes give
+  both scores and the date, from 860 to 1019px too.
 - A row opens when its drawer has something to show. Search matches class, spec, role, aliases and
   nicknames. Search, grouping, sort, stars, the pre-raid filter and open folds stay local to the
-  view. Back returns all of them (`keepView` saves them on the history entry), a reload keeps only
-  the stars, and no address carries them.
+  view. Back returns all of them, and the keyboard to the link the reader left by (`keepView` saves
+  both on the history entry), a reload keeps only the stars, and no address carries them.
 - A fold's name is an `h2` inside its `summary`. What changed and Hotfixes each show the date of
   their own news while closed: the read date above them is another fact. A spec named in What
   changed links to its page.

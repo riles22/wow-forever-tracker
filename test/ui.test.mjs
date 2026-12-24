@@ -104,7 +104,7 @@ for (const { name, html: body } of renderSpecPages(P, { siteUrl: SITE_URL })) PA
 for (const { name, html: body } of renderRolePages(P, { siteUrl: SITE_URL })) PAGES["/" + name] = body;
 PAGES["/bare/"] = bareHtml;
 for (const { name, html: body } of renderSpecPages(BARE, { siteUrl: SITE_URL })) PAGES["/bare/" + name] = body;
-PAGES["/held"] = html.replace("  booted();\n  revealSpec(arrived);\n})();", "  revealSpec(arrived);\n})();");
+PAGES["/held"] = html.replace("  booted();\n  revealSpec(arrived);\n", "  revealSpec(arrived);\n");
 if (PAGES["/held"] === html) throw new Error("the /held fixture no longer finds the script's last lines");
 const partial = structuredClone(data);
 partial.sources.sources[0].pages[0].snapshot = null;
@@ -757,7 +757,37 @@ test("what changed lists every moved letter the payload carries, and the rows ma
   assert.equal(deltas.length, consensusMoves);
   for (const delta of deltas) assert.match(delta, /^Average [−+]\d/);
   assert.equal(await page.locator(".row .conscell .mv:not(:empty)").count(), consensusMoves);
+  assert.equal(await page.locator(".row .nscore").count(), P.specs.filter(s => s.moved?.consensus && s.moved.consensus.from === s.moved.consensus.to).length);
 }));
+
+/* 2026-12-23: two scores had moved inside one grade, and a screen reader heard "B+ up from B+". */
+test("a score that moved without its grade gives both scores and the date, in its label and in the notes at every width", { skip }, async () => {
+  const p = structuredClone(P), [rose, fell, barely, graded] = p.specs;
+  const move = (s, m) => { s.moved = { sources: {}, rank: null, consensus: { from: s.consensus.tier, to: s.consensus.tier, ...m } }; };
+  for (const s of p.specs) s.moved = null;
+  move(rose, { fromScore: 57, toScore: 63, delta: 6.25, dir: "up" });
+  move(fell, { fromScore: 63, toScore: 57, delta: -6.25, dir: "down" });
+  move(barely, { fromScore: 57, toScore: 57, delta: 0.3125, dir: "up" }); // two averages that round to one score
+  const before = graded.consensus.tier === "S" ? "A" : "S";
+  move(graded, { from: before, fromScore: 80, toScore: 55, delta: -25, dir: "down" });
+  p.changes = { from: "2026-12-01", to: "2026-12-02", consensus: 4, letters: 0, of: 3, joined: [] };
+  PAGES["/scores"] = pageOf(p);
+  const expected = [
+    ["unchanged, score up from 57 to 63 on Dec 2", "▲ Score 57→63, Dec 2"],
+    ["unchanged, score down from 63 to 57 on Dec 2", "▼ Score 63→57, Dec 2"],
+    ["unchanged, average up 0.3 on Dec 2", "▲ Average +0.3, Dec 2"],
+    [`down from ${before}`, null]
+  ];
+  for (const width of [1440, 1019, 860, 859, 320]) await using({ path: "scores", viewport: { width, height: 900 }, touch: width < 860 }, async ({ page, problems }) => {
+    const seen = await page.evaluate(ids => ids.map(id => {
+      const row = document.querySelector(`.row[data-id="${id}"]`), note = row.querySelector(".nscore");
+      return [row.querySelector(".conscell .mv .vh").textContent, note?.checkVisibility() ? note.innerText.replace(/\s+/g, " ") : null];
+    }), [rose, fell, barely, graded].map(s => s.id));
+    assert.deepEqual(seen, expected, `at ${width}px`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}px`);
+    assert.deepEqual(problems, []);
+  })();
+});
 
 const bugged = P.specs.find(s => s.bugs.some(b => b.status === "open"));
 /* /twins moves only the specs that share a name with another role (Feral Druid), which the
@@ -1120,7 +1150,7 @@ test("the pre-raid list switch recalculates grades, ranks and comparisons but co
     assert.equal(await sole.textContent(), "1 source · Wowhead");
     assert.equal(Number(await tankRow.locator(".rank").textContent()), expected.rank);
     assert.ok((await tankRow.locator(".published").innerText()).includes(original + "/100"));
-    assert.equal(await rows.locator(".mv:not(:empty), .nsplit").count(), 0);
+    assert.equal(await rows.locator(".mv:not(:empty), .nsplit, .nscore").count(), 0);
     const button = tankRow.locator("[data-open]");
     await button.press("Enter");
     const drawer = page.locator(`#d-${tank.id}`);
@@ -1289,16 +1319,67 @@ test("Back to an address that named a spec returns to the reader's place, not to
   assert.notEqual(await page.evaluate(() => document.activeElement.dataset.open), namedSpec.id, "and the keyboard is not sent to that spec");
   assert.deepEqual(problems, []);
 }));
+/* 2026-12-23: a rebuilt page left the keyboard at its top, or on Close in a comparison. /links moves
+   every letter of one spec, so What changed names it several times. Each link is known here by its
+   place among all the page's links. */
+const LINKS = structuredClone(P), linked = LINKS.specs.find(s => s.id === namedSpec?.id) ?? LINKS.specs[0];
+for (const s of LINKS.specs) s.moved = s !== linked ? null : { rank: null,
+  sources: Object.fromEntries(LINKS.sources.map(o => [o.id, { from: "B", to: "A", dir: "up" }])),
+  consensus: { from: "B", fromScore: 50, to: "A", toScore: 75, delta: 25, dir: "up" } };
+LINKS.changes = { from: "2026-12-01", to: "2026-12-02", consensus: 1, letters: LINKS.sources.length, of: 3, joined: [] };
+PAGES["/links"] = pageOf(LINKS);
+test("Back puts the keyboard on the link the reader left by, in view, with its ring only if it had one", { skip }, async () => {
+  const picks = P.specs.filter(s => s.consensus).slice(0, 3).map(s => s.id), lastGrades = page => page.locator(".cmp-table .grade-link").last();
+  const places = {
+    "one of a spec's several links in What changed": [{}, async page => { await page.locator("#changesbox > summary").press("Enter"); return page.locator("#changesbox .mvr-n a").nth(-2); }],
+    "a row's own link": [{}, page => page.locator("#tables .ranking-link").nth(-3)],
+    "an open row's grades": [{ hash: "#spec=" + linked.id }, page => page.locator("#tables .drawer a[href*='#h-ratings']")],
+    "a comparison": [{ viewport: PHONE }, async page => {
+      for (const id of picks) await page.locator(`[data-cmp="${id}"]`).press("Enter");
+      await page.locator("#cmpgo").press("Enter");
+      return lastGrades(page);
+    }],
+    "a shared comparison": [{ viewport: PHONE, hash: comparisonHash(picks) }, lastGrades]
+  };
+  const leave = {
+    "the keyboard": async (page, link) => { await link.focus(); await page.keyboard.press("Enter"); await page.waitForURL("**/specs/*"); },
+    "a mouse": async (page, link) => { await link.click(); await page.waitForURL("**/specs/*"); },
+    // No link is followed here: the view is saved a moment after the last key.
+    "a typed address": async (page, link) => { await link.focus(); await page.keyboard.press("Shift"); await page.waitForTimeout(600); await page.goto(origin + "roles/dps.html"); }
+  };
+  for (const [where, [opts, find]] of Object.entries(places)) for (const [how, go] of Object.entries(leave)) {
+    if (how === "a typed address" && where !== "a row's own link") continue;
+    await using({ path: "links", ...opts }, async ({ page, problems }) => {
+      const link = await find(page), left = await link.evaluate(a => [...document.links].indexOf(a));
+      assert.ok(left >= 0);
+      await go(page, link);
+      await page.goBack();
+      await page.waitForSelector("html.booted");
+      await page.waitForTimeout(400); // the browser takes the reader back to their place in its own time
+      const now = await page.evaluate(() => {
+        const a = document.activeElement, box = a.getClientRects()[0], x = [box.left + 2, box.right - 2], y = [box.top + 2, box.bottom - 2];
+        return { link: [...document.links].indexOf(a), ring: a.matches(":focus-visible"),
+          hidden: x.flatMap(x => y.map(y => document.elementFromPoint(x, y)?.closest("a") === a)).filter(seen => !seen).length };
+      });
+      assert.deepEqual(now, { link: left, ring: how !== "a mouse", hidden: 0 }, `${where}, left by ${how}`);
+      // WebKit reports this one whenever a comparison opens from picks and its scroll hint goes: nothing is wrong.
+      assert.deepEqual(problems.filter(p => !p.includes("ResizeObserver loop")), []);
+    })();
+  }
+});
 test("Back copes with a view saved before an update: names no longer on the page are dropped, and missing parts mean the usual view", { skip }, using({}, async ({ page, problems }) => {
   const plain = await viewOf(page), picks = P.specs.slice(0, 3).map(s => s.id);
-  const gone = { find: null, group: "gone", sort: { key: "gone", dir: "asc" }, starOnly: "yes", open: ["gone"], spec: "gone", folds: ["gone", "main", "tables"] };
-  for (const [what, saved] of [["the shape saved until 2026-12-23", {}], ["values the page no longer knows", gone], ["the wrong kinds of value", { open: "gone", sort: "gone", folds: [] }]]) {
+  const gone = { find: null, group: "gone", sort: { key: "gone", dir: "asc" }, starOnly: "yes", open: ["gone"], spec: "gone", folds: ["gone", "main", "tables"],
+    link: { href: "specs/gone.html", nth: 0, ring: true } };
+  const wrong = { open: "gone", sort: "gone", folds: [], link: { href: P.specs[0].sharePath, nth: "length" } };
+  for (const [what, saved] of [["the shape saved until 2026-12-23", {}], ["values the page no longer knows", gone], ["the wrong kinds of value", wrong], ["a link that is only a name", { link: "gone" }]]) {
     await page.evaluate(state => history.replaceState(state, ""), { picks: ["gone", ...picks], excludeOutdated: false, comparing: false, ...saved });
     await page.goto(origin + SPEC_PLAN[0].name);
     await page.goBack();
     await page.waitForSelector("html.booted");
     assert.deepEqual(await viewOf(page), plain, what);
     assert.deepEqual(await page.locator("[data-uncmp]").evaluateAll(bs => bs.map(b => b.dataset.uncmp)), picks, `${what}: the picks still here are kept`);
+    assert.ok(await page.evaluate(() => document.activeElement === document.body), `${what}: no other link takes the keyboard`);
   }
   assert.deepEqual(problems, []);
 }));

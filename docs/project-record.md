@@ -145,6 +145,19 @@
     in wide ones, not in the test PC's fallback, and a visit shows either. Below 375px the Log rank
     column now gives the counts its spare room. From 375px they fit already, so nothing changed there
     and that heading keeps its one line. The test forces the site's fonts and wide ones on all 31 pages.
+  - *A score that moved inside its grade* (the audit's second look, that evening). The arrow beside a
+    consensus grade marks its score, and its label named only the letter, so a screen reader heard
+    "B+ up from B+" for Shadow Priest and "B+ down from B+" for Demonology Warlock. How to read it
+    also said an arrow marks a letter. The label now reads "unchanged, score up from 57 to 63 on Dec
+    20", and the notes show the same scores and date. When both scores round to one number, they give
+    the average's own change. Rows drop their notes from 860 to 1019px, so a row like this keeps them:
+    nothing else there says what its arrow means.
+  - *The keyboard after Back* (the same look). A rebuilt page put the keyboard at its top, or on Close
+    in a comparison. It now goes to the link the reader left by, scrolled clear of a comparison's
+    pinned column, and with its outline only if it had one. That link is saved as its address and its
+    place among the links that share it, because What changed names a spec once for each list that
+    moved it. In Playwright's three browsers the seven places tried, by keyboard and by mouse, went
+    from 0 of 42 to 42 of 42. Chrome and Edge usually keep the page, and needed no help.
 
 ---
 
