@@ -31,6 +31,8 @@ Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 r
   merge before the test is fixed, and that is code: Riley's to approve.
 - **Learned:** that test passed here at exactly 30. With `src/template.html` in Windows line endings the
   sizes round differently, so a pass on this PC does not settle it.
+- **Settled the same morning:** since pull request 63 that test uses made-up days only and counts bytes, so
+  neither a new take nor line endings can move it.
 - **Blocked:** no source. No rate limit, no pause set.
 
 ## 2026-12-23: no takes, the evening read had already covered the lists
