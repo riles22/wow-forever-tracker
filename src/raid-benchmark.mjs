@@ -14,13 +14,12 @@ const midnight = day => {
 
 // Check the checkpoint itself, never current snapshots or carried-forward votes.
 // A publisher may omit a spec, but the read must explicitly record its null row.
-// A list that joined the tracker later was never due, so it cannot ungrade the day. Neither can
-// a spec: on the day every roster spec is due, and afterwards one with no row in that whole read
-// joined the roster later.
-function checkpointPages(specs, outlets, scales, date, reads, today) {
-  const read = reads.find(r => r.readOn === date);
-  const due = date === today ? specs : specs.filter(s => read?.ratings.some(r => matchesRating(s, r)));
-  const known = new Set(reads.filter(r => r.readOn <= date).flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
+// A list or a spec that joined the tracker later, in no read up to that day, was never due, so it
+// cannot ungrade the day.
+function checkpointPages(specs, outlets, scales, date, reads) {
+  const read = reads.find(r => r.readOn === date), sofar = reads.filter(r => r.readOn <= date);
+  const known = new Set(sofar.flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
+  const due = specs.filter(s => sofar.some(r => r.ratings.some(row => matchesRating(s, row))));
   const pages = outlets.flatMap(o => o.pages.map(p => ({ source: o.id, role: p.role, scale: o.scale })))
     .filter(p => known.has(p.source + "|" + p.role));
   const missing = pages.filter(({ source, role, scale }) => {
@@ -72,7 +71,7 @@ export function raidBenchmark({ specs, sources, scales, reads = [] }, today) {
     const target = reads.find(r => r.readOn === date);
     const result = { days, date, status: date >= today ? "pending" : "missing" };
     if (date > today) return result;
-    const pages = checkpointPages(specs, outlets, scales, date, reads, today);
+    const pages = checkpointPages(specs, outlets, scales, date, reads);
     if (date === today) result.pages = pages;
     if (!target?.ratings.length) return result;
     if (!pages.due || pages.missing.length) return { ...result, status: "partial" };

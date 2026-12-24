@@ -38,7 +38,8 @@ const rowsOf = html => [...html.matchAll(/<tr data-spec="([^"]+)" data-move="(up
 }));
 const listsOf = html => Object.fromEntries([...html.matchAll(/<tr data-list="([^"]+)">([\s\S]*?)<\/tr>/g)]
   .map(([, id, cells]) => [id, [...cells.matchAll(/<td>(\d+) of (\d+)<\/td>/g)].map(m => m.slice(1).map(Number))]));
-const ledes = html => [...html.matchAll(/<p class="lede">([\s\S]*?)<\/p>/g)].map(m => unesc(m[1].replace(/<[^>]+>/g, "")));
+const ledes = html => [...html.matchAll(/<p class="lede">([\s\S]*?)<\/p>/g)]
+  .map(m => unesc([...m[1].matchAll(/(?:^|>)([^<]*)/g)].map(text => text[1]).join("")));
 
 test("the page shows every spec both reads grade, once, with the letters, scores and track of those two reads", () => {
   const d = upTo(FIRST), html = pageOf(d), rows = rowsOf(html), plan = new Map(specPagePlan(buildPayload(d)).map(p => [p.spec.id, p]));
@@ -194,7 +195,7 @@ test("a hostile spec, class or outlet name prints as text", () => {
 });
 
 test("a spec that joins the roster later cannot take the page down", () => {
-  const d = upTo("2026-12-24"), late = { ...d.specs[0], id: "late-spec-dps", spec: "Late Spec", aliases: undefined };
+  const d = upTo(FIRST), late = { ...d.specs[0], id: "late-spec-dps", spec: "Late Spec", aliases: undefined };
   const report = raidReport({ ...d, specs: [...d.specs, late] });
   assert.deepEqual(report.rows.map(r => r.id), raidReport(d).rows.map(r => r.id));
   const out = mkdtempSync(join(tmpdir(), "forever-raid-roster-"));

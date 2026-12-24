@@ -57,13 +57,14 @@ test("a list that joins the tracker after a checkpoint does not ungrade it", () 
   assert.equal(raidBenchmark(data, "2027-01-07").checkpoints[0].status, "partial", "a known list left out still does");
 });
 
-test("a spec that joins the roster after a checkpoint does not ungrade it, but on the day itself it is due", () => {
-  const data = sample(), before = raidBenchmark(data, "2027-01-07").checkpoints[0];
+test("a spec that joins the roster after a checkpoint does not ungrade it, but one an earlier read names must be read that day", () => {
+  const data = sample(), days = ["2026-12-23", "2026-12-24", "2027-01-07"], first = () => days.map(day => raidBenchmark(data, day).checkpoints[0]);
+  const before = first();
   data.specs = [...data.specs, { ...data.specs[0], id: "late-spec-dps", spec: "Late Spec", aliases: undefined }];
-  assert.deepEqual(raidBenchmark(data, "2027-01-07").checkpoints[0], before);
-  assert.equal(raidBenchmark(data, "2026-12-23").checkpoints[0].status, "partial");
-  data.reads[0].ratings.push({ ...data.reads[0].ratings[0], spec: "Late Spec" });
-  assert.equal(raidBenchmark(data, "2027-01-07").checkpoints[0].status, "partial", "a spec only some lists recorded was on the roster that day");
+  assert.deepEqual(first(), before);
+  const earlier = data.reads.find(r => r.readOn === "2026-12-09");
+  earlier.ratings.push({ ...earlier.ratings[0], spec: "Late Spec", tier: null });
+  assert.deepEqual(first().map(c => c.status), days.map(() => "partial"), "on the day and ever after");
 });
 
 test("future, missing, adjacent and patch-only reads never substitute for a checkpoint", () => {
@@ -98,6 +99,7 @@ test("only complete dated reads can grade either raid checkpoint", () => {
     r.source !== full.pages[0].source || r.role !== full.pages[0].role) });
   check({ ...full, pages: [full.pages[1], ...full.pages.slice(1)] });
   check({ ...full, ratings: full.ratings.slice(1) });
+  check({ ...full, ratings: full.ratings.filter(r => r.role !== "Tank") });
   check({ ...full, ratings: [full.ratings[1], ...full.ratings.slice(1)] });
 });
 
