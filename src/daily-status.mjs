@@ -7,7 +7,7 @@ import { isIsoDate, validateData } from "./validate.mjs";
 import { buildPayload, pageSize, PAGE_LIMIT } from "./build.mjs";
 import { recoveryPlan } from "./recover-read.mjs";
 import { benchmarkLines, raidDay } from "./raid-benchmark.mjs";
-import { currentReview, recordReview, scanLine, watchReview } from "./daily-review.mjs";
+import { currentReview, discordScan, recordReview, scanLine, watchReview } from "./daily-review.mjs";
 
 export function dailyStatus(data, today, review) {
   const p = buildPayload(data);
@@ -19,6 +19,7 @@ export function dailyStatus(data, today, review) {
   const read = p.logs?.readOn;
   const medians = p.specs.flatMap(s => s.logs);
   const due = recoveryPlan(data, today);
+  const discord = discordScan(p.discord.through, today);
   const size = pageSize(p);
   const pendingReads = [p.latestSnapshot !== today && "tier lists", read !== today && "Warcraft Logs"].filter(Boolean);
   const creatorCoverage = p.roles.map(role => {
@@ -34,7 +35,7 @@ export function dailyStatus(data, today, review) {
     ...missing.map(m => `- Check ${m.source} ${m.role} — last read ${m.snapshot ?? "never"}.`),
     `- Warcraft Logs read on ${read ?? "no recorded date"} — ${medians.filter(m => m.score != null).length}/${medians.length} medians with scores.`,
     `- Newest hotfix entry — ${days[0]?.date ?? "none"}. Summaries needing review — ${unreviewed.map(d => d.date).join(", ") || "none"}.`,
-    `- Discord scan through ${p.discord.through ?? "unknown"}. Bug review through ${p.discord.hotfixesThrough ?? "unknown"}. New hotfix dates pending — ${p.discord.hotfixesPending.join(", ") || "none"}.`,
+    `- Discord scan through ${p.discord.through ?? "unknown"} — ${discord.due ? "due today" : `next due on ${discord.next}`}. Bug review through ${p.discord.hotfixesThrough ?? "unknown"}. New hotfix dates pending — ${p.discord.hotfixesPending.join(", ") || "none"}.`,
     `- Specs with current creator commentary — ${creatorCoverage.join(", ")}.`,
     `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. ${scanLine(review?.creators)}`,
     ...(review?.recordedAt ? [`- Morning review recorded at ${review.recordedAt}. Tier pages checked ${review.tiers.checked}/${review.tiers.total}. Warcraft Logs pages checked ${review.wcl.checked}/${review.wcl.total}.`] : []),

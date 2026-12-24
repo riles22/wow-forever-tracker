@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { loadData, ROOT } from "./load.mjs";
-import { currentReview } from "./daily-review.mjs";
+import { currentReview, discordScan } from "./daily-review.mjs";
 import { dayKey, scopeLabel } from "./hotfixes.mjs";
 
 /* The same five that make refresh-tiers name a page first. Across a whole morning it is
@@ -166,7 +166,10 @@ export function mergeHolds({ base, head, files, review, today }) {
     const part = review?.[key];
     if (!part?.total || part.checked !== part.total) holds.push(`Not all ${name} were read today (${part ? `${part.checked}/${part.total}` : "no record"}).`);
   }
-  if (head.discord.scan.through !== today) holds.push(`The Discord scan is not complete (through ${head.discord.scan.through}).`);
+  // A date moved without a scan would hide the days in between from the next one.
+  const was = base.discord.scan.through, through = head.discord.scan.through, scan = discordScan(was, today);
+  if (scan.due && through !== today) holds.push(`The Discord scan due since ${scan.last} was not finished today (through ${through}).`);
+  if (!scan.due && through !== was) holds.push(`The Discord scan date moved from ${was} to ${through} with no scan due.`);
   return holds;
 }
 

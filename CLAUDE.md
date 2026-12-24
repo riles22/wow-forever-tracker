@@ -87,14 +87,14 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
     approved in a session may still push its data. GitHub's auto-merge stays off.
 11. **The morning run may merge its own pull request on an ordinary day** (owner request
     2026-12-19), and nothing else ever merges unattended. Ordinary is what `src/merge-check.mjs`
-    passes: every list, log page, creator feed and Discord read that day; at most five letters
-    moved, each by one step, on a page whose date moved too (Archon's runs behind); no letter
-    appearing or vanishing, no published note, take, bug or current summary reworded, no log number
-    that leaps, no bug marked fixed; and no change to code, rules, the roster, outlets, scales,
-    creators or named experts. Every GitHub job must pass and no review comment may be open. Only
-    CodeQL may be missing, when GitHub never started it (owner decision 2026-12-22): the check lets
-    no code through for it to scan. Anything else waits for Riley. Loosening it is an owner
-    decision, never a run's.
+    passes: every list, log page and creator feed read that day, and the Discords when a scan was
+    due (owner decision 2026-12-24); at most five letters moved, each by one step, on a page whose
+    date moved too (Archon's runs behind); no letter appearing or vanishing, no published note, take,
+    bug or current summary reworded, no log number that leaps, no bug marked fixed; and no change to
+    code, rules, the roster, outlets, scales, creators or named experts. Every GitHub job must pass
+    and no review comment may be open. Only CodeQL may be missing, when GitHub never started it
+    (owner decision 2026-12-22): the check lets no code through for it to scan. Anything else waits
+    for Riley. Loosening it is an owner decision, never a run's.
 
 **Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians, the raid
 date and movement never change a letter, a score or a rank. Tests compare the page with and without
@@ -154,6 +154,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - A bug is fixed only when Blizzard's notes or its own server say so. Every open bug is compared
   with every hotfix day from its own `reported` date. `scan.hotfixesThrough` and each open bug's
   `hotfixesChecked` must agree.
+- When the post a current note came from is edited, the next scan compares the two. If the post now
+  says otherwise, a new note dated the day of the edit supersedes the old one.
 
 ### `data/hotfixes.json`
 - The Action (`src/fetch-hotfixes.mjs`, 09:17 UTC, often much later) writes the machine fields:
@@ -265,9 +267,11 @@ The browser tests pin most of this. Read the record before you restyle anything 
   yet, and waits for it: a new day reaches `main` only through the Action, never on the review branch.
   It also looks for tuning posts outside the thread and names them for Riley. It never approves one.
 - The morning run reads hotfix posts, compares the open bugs, reads the eleven lists and six
-  Warcraft Logs pages, scans the class Discords and the approved creators and opens one pull
-  request. It merges only under hard rule 11. Its procedure is the `watch-creators` skill, which uses the "Scheduled
-  run" sections of `refresh-tiers` and `discord-scan`.
+  Warcraft Logs pages, scans the approved creators and opens one pull request. It merges only under
+  hard rule 11. Its procedure is the `watch-creators` skill, which uses the "Scheduled run" sections
+  of `refresh-tiers` and `discord-scan`.
+- It scans the class Discords on Wednesdays and Saturdays, by UTC date. `npm run status` says whether
+  a scan is due. One that was missed or left half read stays due the next morning.
 - A single closed video is skipped alone. A block or rate limit pauses caption collection for 20
   hours, so the next morning tries again. Never retry past a block or with credentials.
 - A failed `verify` job means the live pages differ from the build: read its log before looking at

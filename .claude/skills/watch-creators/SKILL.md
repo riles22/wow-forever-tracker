@@ -1,6 +1,6 @@
 ---
 name: watch-creators
-description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, read the tier lists and Warcraft Logs medians (the refresh-tiers skill's scheduled run), scan the class Discords (the discord-scan skill's scheduled run), and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the morning scheduled run.
+description: Check the approved WoW: Forever creators for new videos, distil per-spec "creator takes" into data/creators.json, fill in any hotfix day that has no summary yet, hold the open known bugs against each new hotfix day, read the tier lists and Warcraft Logs medians (the refresh-tiers skill's scheduled run), scan the class Discords on Wednesdays and Saturdays (the discord-scan skill's scheduled run), and open a pull request for Riley. Use when Riley says "check the creators", "any new creator takes?", "creator watch", or on the morning scheduled run.
 ---
 
 # Creator watch: approved creators, short cited takes, a pull request
@@ -122,11 +122,16 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    **On December 23 and January 6 read that skill's "Raid comparison days" first.** The lists were
    due the evening before and this run is the backup: a list still missing at 4 pm Pacific leaves
    the day ungraded for good, so it goes at the top of the report and in Riley's move.
-   **Then the class Discords** (owner decision 2026-12-16), in the same Brave: follow the
-   "Scheduled run" section of `.claude/skills/discord-scan/SKILL.md`. It goes after the lists, so
-   a problem there never costs the tier read. A sign-in page, a failed focus check or a missing
-   browser skips what it touches and the rest of the run goes on. What it lands and what it left
-   out go in the pull request.
+   **Then the class Discords, only when a scan is due** (owner decision 2026-12-24: Wednesdays and
+   Saturdays, no longer every morning). Do not work out the day: run `npm run status` on this branch
+   and read its Discord line.
+   - **`next due on <date>`**: open no Discord page, leave `scan.through` and the scan's log as they
+     are, and go on to step 5.
+   - **`due today`**: in the same Brave, follow the "Scheduled run" section of
+     `.claude/skills/discord-scan/SKILL.md`. It goes after the lists, so a problem there never costs
+     the tier read. A sign-in page, a failed focus check or a missing browser skips what it touches
+     and the rest of the run goes on. What it lands and what it left out go in the pull request. A
+     scan that is missed or left half read is still due the next morning.
 5. **Feeds.** Run `npm run creators:review -- --collect` once for steps 5–7. It polls the
    approved channels, keeps unseen IDs from earlier feeds under ignored
    `scratch/creator-review/`, and selects the newest 12 since `watch.since` without a
@@ -163,11 +168,11 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
 10. **Log and pull request.** Add a dated entry to this skill's `log.md` first: videos read by
     outcome, takes added, hotfix scopes summarised, the hotfix days the open bugs were held against
     and what came of each bug, the tier read (pages read, letters moved, Warcraft Logs rows changed,
-    pages skipped and why), the Discord scan in one line, with the detail in its own log, and
-    anything blocked. Then commit `data/creators.json`, `data/hotfixes.json`, `data/discord.json`
-    (only when step 3 or the Discord scan changed it), `.claude/skills/discord-scan/log.md` when
-    the scan ran, what step 4 wrote (`data/reads/<today>.json`,
-    `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`, and
+    pages skipped and why), the Discord scan in one line, with the detail in its own log, or the day
+    the next one is due, and anything blocked. Then commit `data/creators.json`,
+    `data/hotfixes.json`, `data/discord.json` (only when step 3 or the Discord scan changed it),
+    `.claude/skills/discord-scan/log.md` when the scan ran, what step 4 wrote
+    (`data/reads/<today>.json`, `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`, and
     `.claude/skills/refresh-tiers/log.md` when it gained a line), step 9's
     `data/reviews/<today>.json` when written and this skill's `log.md` only.
     Use the repo's noreply address. Push `claude/creator-watch` by name.
