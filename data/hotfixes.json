@@ -1,10 +1,28 @@
 {
-  "_comment": "Blizzard's WoW: Forever hotfixes, per class. thread is the official forum topic. days is written by src/fetch-hotfixes.mjs (nightly, .github/workflows/hotfixes.yml): date, post number, Blizzard's edit version of the post, and per scope (a class, or one of its talent trees) how many change lines the post has. general counts Classes lines filed under no class. None of Blizzard's wording is stored. A scope's summary, direction (up, down, mixed, or fix for a bug or tooltip repair) and summaryVersion are written by hand in this tracker's own words and carried across re-reads. Display only: a hotfix never changes a letter.",
+  "_comment": "Blizzard's WoW: Forever hotfixes, per class. thread is the official forum topic. posts lists the tuning posts Blizzard made outside that thread that Riley has ruled on: topic and post number, date (the day the changes went live, or null for one left out) and the day of the decision; a day read from one carries its topic, and goes once the thread lists the same changes. days is written by src/fetch-hotfixes.mjs (nightly, .github/workflows/hotfixes.yml): date, post number, Blizzard's edit version of the post, and per scope (a class, or one of its talent trees) how many change lines the post has. general counts Classes lines filed under no class. None of Blizzard's wording is stored. A scope's summary, direction (up, down, mixed, or fix for a bug or tooltip repair) and summaryVersion are written by hand in this tracker's own words and carried across re-reads. Display only: a hotfix never changes a letter.",
   "thread": {
     "topic": 2403040,
     "url": "https://us.forums.blizzard.com/en/wow/t/2403040"
   },
+  "posts": [
+    {
+      "topic": 2457893,
+      "post": 1,
+      "date": "2026-12-22",
+      "decided": "2026-12-24"
+    }
+  ],
   "days": [
+    {
+      "date": "2026-12-22", "post": 1,
+      "topic": 2457893,
+      "version": 2,
+      "general": 0,
+      "note": "Blizzard announced this on Dec 21 in a post of its own, outside the hotfix thread, and it went live with each region's weekly maintenance. It rests on early data, and Blizzard expects more class changes in January.",
+      "scopes": [
+        { "class": "Mage", "lines": 7, "summary": "Base damage goes up on Fire and Arcane spells: Fire Blast 9%, Scorch 12%, Arcane Missiles 13%, Arcane Blast 14% and Arcane Wrath 19%, plus the first hit (not the burn) of Pyroblast, 11%, and Fireball, 13%. No Frost spell is on the list.", "direction": "up", "summaryVersion": 2, "reach": {"mage-arcane-dps":"up","mage-fire-dps":"up"} }
+      ]
+    },
     {
       "date": "2026-12-18", "post": 29,
       "version": 1,

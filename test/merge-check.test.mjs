@@ -63,6 +63,10 @@ test("an ordinary morning may be merged", () => {
   assert.deepEqual(mergeHolds(m), []);
 });
 
+// Two days read from posts outside the thread. Both are post 1, each of its own topic.
+const separate = m => { for (const d of [m.base, m.head]) for (const topic of [901, 902])
+  d.hotfixes.days.push({ date: "2026-11-01", post: 1, topic, version: 1, general: 0, note: `Fixture ${topic}`,
+    scopes: [{ class: "Mage", lines: 1, summary: `Fixture ${topic}`, direction: "up", summaryVersion: 1 }] }); };
 const allowed = {
   "Archon letters under an unchanged page date": m => {
     m.head.specs = structuredClone(m.base.specs);
@@ -75,7 +79,8 @@ const allowed = {
     const day = m.head.hotfixes.days.find(x => x.post === post);
     day.note = "Rewritten";
     for (const s of day.scopes) Object.assign(s, { summary: "Rewritten", summaryVersion: 3 });
-  }
+  },
+  "two tuning posts of their own that are both a topic's first post": m => { separate(m); }
 };
 for (const [name, change] of Object.entries(allowed)) test(`${name}: no reason to wait`, () => {
   const m = morning();
@@ -143,6 +148,8 @@ const cases = {
   "a new creator": [m => { m.head.creators.creators.push({ id: "x" }); }, /list of creators/],
   "a new named expert": [m => { m.head.discord.experts.push({ id: "x" }); }, /named experts/],
   "a hotfix day the feed did not write": [m => { m.head.hotfixes.days.unshift({ date: today, scopes: [] }); }, /hotfix feed/],
+  "a separate tuning post's summary edited": [m => { separate(m); m.head.hotfixes.days.find(d => d.topic === 901).scopes[0].summary = "Fixture 902"; }, /edits a hotfix summary already on file/],
+  "a tuning post approved without Riley": [m => { m.head.hotfixes.posts = [...(m.base.hotfixes.posts ?? []), { topic: 903, post: 1, date: today, decided: today }]; }, /hotfix feed/],
   "a settled hotfix date": [m => { m.head.hotfixes.dates = { 30: today }; }, /hotfix feed/],
   "a deleted note": [m => { m.base.discord.notes.push({ id: "x" }); }, /deletes a Discord note: x/],
   "a deleted take": [m => { m.base.creators.takes.push({ id: "x" }); }, /deletes a creator take: x/]

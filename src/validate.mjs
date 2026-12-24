@@ -3,7 +3,7 @@
 import { ROLES, rosterName } from "./normalize.mjs";
 import { loadData } from "./load.mjs";
 import { validateWarcraftLogs } from "./warcraftlogs.mjs";
-import { HOTFIX_DIRECTIONS, changesPlay } from "./hotfixes.mjs";
+import { HOTFIX_DIRECTIONS, changesPlay, byNewest, dayKey } from "./hotfixes.mjs";
 import { pathToFileURL } from "node:url";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -189,7 +189,9 @@ function validateDiscord(discord, specs, hotfixes, errors, today) {
      run ahead of the days on file: a day that arrives later would then read as already
      checked, and the page's "not yet checked" note would never show for it. */
   const hfThrough = discord.scan?.hotfixesThrough ?? null;
-  const newestDay = (hotfixes?.days ?? []).map(d => d?.date).filter(isIsoDate).sort().at(-1) ?? null;
+  /* An approved post's day counts even after the thread's own entry has replaced it: that entry
+     may carry an earlier date, and the nightly job would then fail on a check already made. */
+  const newestDay = [...(hotfixes?.days ?? []), ...(Array.isArray(hotfixes?.posts) ? hotfixes.posts : [])].map(d => d?.date).filter(isIsoDate).sort().at(-1) ?? null;
   if (hfThrough !== null && dateOk(hfThrough, `${where}: scan.hotfixesThrough`)) {
     if (newestDay === null) errors.push(`${where}: scan.hotfixesThrough is set but hotfixes.json holds no day to have checked`);
     else if (hfThrough > newestDay) errors.push(`${where}: scan.hotfixesThrough ${hfThrough} is after the newest hotfix day on file (${newestDay}); it names the newest day the open bugs were compared with`);
@@ -333,6 +335,19 @@ function validateHotfixes(hotfixes, specs, errors, today) {
   for (const [post, date] of Object.entries(hotfixes.dates ?? {})) {
     if (!/^[1-9]\d*$/.test(post) || Number(post) < 2 || (date !== null && !isIsoDate(date))) errors.push(`${where}: dates maps a post number (2 or more) to a real YYYY-MM-DD date or null, not ${post} to ${date}`);
   }
+  /* The tuning posts outside the thread that Riley has ruled on: `date` is the day the changes
+     went live, or null for a post that stays out. */
+  if (hotfixes.posts !== undefined && !Array.isArray(hotfixes.posts)) { errors.push(`${where}: posts must be a list`); return; }
+  const approved = new Map();
+  for (const p of hotfixes.posts ?? []) {
+    const w = `${where}: posts entry ${p?.topic}/${p?.post}`;
+    if (!isCount(p?.topic, 1) || !isCount(p?.post, 1)) { errors.push(`${w}: needs the forum topic's number and the post's number in it`); continue; }
+    if (p.topic === t?.topic) errors.push(`${w}: is in the hotfix thread, which is read already`);
+    if (p.date !== null && !isIsoDate(p.date)) errors.push(`${w}: date must be the day the changes went live, or null for a post left out`);
+    if (!isIsoDate(p.decided) || (today && p.decided > today)) errors.push(`${w}: decided must be the day Riley ruled on it`);
+    if (approved.has(dayKey(p))) errors.push(`${w}: is listed twice`);
+    approved.set(dayKey(p), p.date);
+  }
   if (!Array.isArray(hotfixes.days)) { errors.push(`${where}: days must be a list`); return; }
   const trees = new Map();
   const specById = new Map((specs ?? []).map(s => [s.id, s]));
@@ -343,17 +358,19 @@ function validateHotfixes(hotfixes, specs, errors, today) {
   const posts = new Set();
   let prev = null;
   for (const d of hotfixes.days) {
-    const w = `${where}: day ${d?.date} (post ${d?.post})`;
+    const w = `${where}: day ${d?.date} (${d?.topic === undefined ? "" : `topic ${d.topic}, `}post ${d?.post})`;
     if (!isIsoDate(d?.date)) { errors.push(`${where}: every day needs a real YYYY-MM-DD date (post ${d?.post})`); continue; }
     if (today && d.date > today) errors.push(`${w}: the date is in the future`);
-    if (!isCount(d.post, 2)) errors.push(`${w}: post must be a reply's number (2 or more; post 1 is the thread's rolling copy)`);
-    if (posts.has(d.post)) errors.push(`${w}: the post is listed twice`);
-    posts.add(d.post);
+    if (d.topic !== undefined) {
+      if (approved.get(dayKey(d)) !== d.date) errors.push(`${w}: a day from outside the hotfix thread needs an entry in posts with the same topic, post and date`);
+    } else if (!isCount(d.post, 2)) errors.push(`${w}: post must be a reply's number (2 or more; post 1 is the thread's rolling copy)`);
+    if (posts.has(dayKey(d))) errors.push(`${w}: the post is listed twice`);
+    posts.add(dayKey(d));
     if (!isCount(d.version, 1)) errors.push(`${w}: version must be the post's edit version, 1 or more`);
     if (!isCount(d.general, 0)) errors.push(`${w}: general must be a count, 0 or more`);
     if (d.dateFrom !== undefined && d.dateFrom !== "posted") errors.push(`${w}: dateFrom can only be "posted"`);
     if (d.note !== undefined && (typeof d.note !== "string" || d.note.trim().length < 10 || d.note.length > HOTFIX_SUMMARY_MAX)) errors.push(`${w}: note must be a sentence of ${HOTFIX_SUMMARY_MAX} characters or fewer`);
-    if (prev && (prev.date < d.date || (prev.date === d.date && prev.post < d.post))) errors.push(`${w}: days must be listed newest first`);
+    if (prev && byNewest(prev, d) > 0) errors.push(`${w}: days must be listed newest first`);
     prev = d;
     if (!Array.isArray(d.scopes)) { errors.push(`${w}: scopes must be a list`); continue; }
     if (d.scopes.length === 0 && !(d.general > 0)) errors.push(`${w}: a day needs a scope or a general line`);
