@@ -199,23 +199,38 @@ export function daysFromPosts(posts, roster, dates = {}, known = []) {
 /* Which classes of a separate post the thread has not repeated (owner request 2026-12-24).
    Blizzard put its first three separate tuning posts into the thread on the day each went
    live, one of them split over two days and one mostly reworded. So this goes class by class:
-   the thread has a class once an entry carries at least half its lines in similar words. On
-   those posts a real repeat carried 60% or more, and an unrelated entry a third at most.
+   the thread has a class once an entry carries at least half its lines, each paired with a line
+   of its own. On those posts a real repeat carried 80% or more, and an unrelated entry none.
    Only entries from the post's own time to six days after `day` count, because the next
    week's tuning may use the same words with other numbers. */
-const alike = (a, b) => [...a].filter(w => b.has(w)).length * 2 >= Math.max(a.size, b.size);
+const ALIKE = 0.7;
+/* How alike two change lines are: the share of the lighter line's words that the other has, so
+   a longer rewording still counts. The more lines use a word, the less it weighs: tuning posts
+   repeat one stock phrase on every line, and it is the spell's name and the number that tell
+   the lines apart. */
+function likeness(lines) {
+  const uses = new Map();
+  for (const l of lines) for (const w of l.words) uses.set(w, (uses.get(w) ?? 0) + 1);
+  const weight = words => words.reduce((n, w) => n + Math.log((lines.length + 1) / uses.get(w)), 0);
+  return (a, b) => weight([...a.words].filter(w => b.words.has(w))) / Math.min(weight([...a.words]), weight([...b.words]));
+}
+/* How many of `mine` have a line in `theirs`, the closest pairs first and no line used twice. */
+function pairs(mine, theirs, alike) {
+  const left = new Set(mine), free = new Set(theirs);
+  const close = mine.flatMap(a => theirs.map(b => ({ a, b, how: alike(a, b) }))).filter(x => x.how >= ALIKE).sort((x, y) => y.how - x.how);
+  for (const { a, b } of close) if (left.has(a) && free.has(b)) { left.delete(a); free.delete(b); }
+  return mine.length - left.size;
+}
 export function notInThread(p, day, threadPosts, roster) {
   const until = Date.parse(day) + 7 * 864e5;
-  const entries = threadPosts.filter(t => t?.staff === true && t.post_number > 1 && typeof t.cooked === "string" &&
-    Date.parse(t.created_at) >= Date.parse(p.created_at) && Date.parse(pacificDate(t.created_at)) < until)
-    .map(t => parseHotfixPost(t.cooked, roster).said);
+  const thread = threadPosts.filter(t => t?.staff === true && t.post_number > 1 && typeof t.cooked === "string")
+    .map(t => ({ at: t.created_at, said: parseHotfixPost(t.cooked, roster).said }));
+  const entries = thread.filter(t => Date.parse(t.at) >= Date.parse(p.created_at) && Date.parse(pacificDate(t.at)) < until);
   const { said } = parseHotfixPost(p.cooked, roster);
+  const alike = likeness([...said, ...thread.flatMap(t => t.said)]);
   return [...new Set(said.map(s => s.class))].filter(cls => {
     const mine = said.filter(s => s.class === cls);
-    return !entries.some(e => {
-      const theirs = e.filter(s => s.class === cls);
-      return mine.filter(a => theirs.some(b => alike(a.words, b.words))).length * 2 >= mine.length;
-    });
+    return !entries.some(e => pairs(mine, e.said.filter(s => s.class === cls), alike) * 2 >= mine.length);
   });
 }
 

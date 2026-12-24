@@ -130,9 +130,12 @@ export async function fetchPost({ topic, post }, version = 1, fetchImpl = fetch,
 
 /* The approved posts, as days. A post whose day has not come waits for it. One that cannot be
    read is named and its day stays as filed; a rate limit ends the round. `repeated` holds the
-   keys of those the thread now lists in full. */
-export async function readApproved(existing, threadPosts, roster, today, fetchImpl = fetch, wait = sleep) {
+   keys of those the thread now lists in full. Only a thread post with a day on the page can
+   take one's place: one left out (`threadDays` lacks it) would leave the changes nowhere. */
+export async function readApproved(existing, posts, threadDays, roster, today, fetchImpl = fetch, wait = sleep) {
   const out = { days: [], repeated: [], warnings: [], errors: [] };
+  const onPage = new Set([...threadDays, ...existing.days].filter(d => d.topic === undefined).map(d => d.post));
+  const threadPosts = posts.filter(p => onPage.has(p.post_number));
   for (const entry of existing.posts ?? []) {
     if (entry.date === null) continue; // looked at, and left out
     const name = `topic ${entry.topic}, post ${entry.post}`;
@@ -161,7 +164,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const posts = await fetchThreadPosts(existing.thread, fetch, existing.days);
     const roster = rosterOf(specs);
     const { days, warnings, errors } = daysFromPosts(posts, roster, existing.dates, existing.days);
-    const separate = await readApproved(existing, posts, roster, pacificDate(new Date().toISOString()));
+    const separate = await readApproved(existing, posts, days, roster, pacificDate(new Date().toISOString()));
     errors.push(...separate.errors);
     for (const w of [...warnings, ...separate.warnings]) console.log("note: " + w);
     for (const e of errors) console.log((process.env.GITHUB_ACTIONS ? "::warning::" : "needs a person: ") + e);

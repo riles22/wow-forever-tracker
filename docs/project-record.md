@@ -501,11 +501,15 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
   - *Replaced by the thread, class by class.* Three earlier announcements did reach the thread later:
     Nov 25 (word for word), Dec 4 (split over the Dec 4 and Dec 7 entries) and Dec 11 (on Dec 15,
     mostly reworded). So a class counts as repeated when one thread entry, posted after the
-    announcement and before seven days past its date, has at least half of its lines, each sharing at
-    least half its words. Measured on those posts, real repeats matched 60% or more of a class's lines
-    and unrelated entries 33% at most, nearly all of them none. Matching line counts and dates was
-    tried first and dropped: two unrelated Priest lines would have stood in for the Dec 4 ones. The
-    words are compared in memory and never written down.
+    announcement and before seven days past its date, has at least half of its lines. Lines are paired
+    one to one by the words they share, and a word counts for less the more lines use it. Measured on
+    those posts, real repeats matched 80% or more of a class's lines and unrelated entries none. Two
+    simpler rules were dropped. Line counts and dates: two unrelated Priest lines would have
+    stood in for the Dec 4 ones. Half the words shared, any line reused: tuning posts repeat one stock
+    phrase, so a single line about another spell matched five of the seven Mage lines (found in review
+    of pull request 64). The words are compared in memory and never written down.
+  - *Only a thread day on the page can take over.* A thread post the feed left out, for a wrong date
+    say, does not count: the changes would then be shown nowhere (also found in that review).
   - *A failed read keeps the day on file*, names the post and ends the job red, like the thread's.
   - *The morning look* (`src/tuning-posts.mjs`) reads Blizzard's list of staff posts for the last 14
     days, opens the ones in the Forever forums and names each that has class changes the thread lacks,

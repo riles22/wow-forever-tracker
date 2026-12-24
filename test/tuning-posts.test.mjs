@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
 import { validateData } from "../src/validate.mjs";
 import { buildPayload } from "../src/build.mjs";
-import { dayFromPost, dayKey, formatHotfixes, hotfixFeed, mergeHotfixes, notInThread, rosterOf } from "../src/hotfixes.mjs";
+import { dayFromPost, dayKey, daysFromPosts, formatHotfixes, hotfixFeed, mergeHotfixes, notInThread, rosterOf } from "../src/hotfixes.mjs";
 import { fetchPost, readApproved } from "../src/fetch-hotfixes.mjs";
 import { lookForTuning, lookLines, LOOK_BACK } from "../src/tuning-posts.mjs";
 
@@ -43,6 +43,21 @@ test("an unrelated fix, an older entry, next week's tuning and a player's copy n
   assert.deepEqual(left(post(1, { Mage: MAGE }, at)), ["Mage", "Rogue"], "the thread's first post is a rolling copy");
 });
 
+/* Tuning posts say the same thing about every spell, so the stock phrase must not count as a match. */
+test("other spells of the class in the same stock phrase do not stand in for it, however many", () => {
+  const spells = ["Pyre", "Ember Lance", "Cinder Wave", "Scald", "Rune Bolt", "Rune Volley", "Star Wrath"], by = [11, 9, 13, 12, 14, 13, 19];
+  const stock = (names, numbers) => names.map((s, i) => `${s} base damage increased by ${numbers[i]}%.`);
+  const seven = post(1, { Mage: stock(spells, by) }, SEPARATE.created_at);
+  const older = post(20, { Mage: stock(["Hail", "Rime"], [5, 6]), Warrior: stock(["Cleave", "Slam"], [7, 8]), Druid: stock(["Maul", "Swipe"], [4, 3]) }, "2026-12-10T21:00:00Z");
+  const others = ["Icicle", "Frost Orb", "Glacier", "Snowdrift", "Sleet", "Cold Ray", "Whiteout"];
+  const named = lines => notInThread(seven, APPROVED.date, [older, post(30, { Mage: lines }, "2026-12-22T21:00:00Z")], roster);
+  assert.deepEqual(named(stock(["Icicle"], [10])), ["Mage"], "one line cannot answer for seven");
+  assert.deepEqual(named(stock(others, [2, 3, 4, 5, 6, 7, 8])), ["Mage"]);
+  assert.deepEqual(named(stock(["Ember Lance"], [9])), ["Mage"], "one of the seven is not the seven");
+  assert.deepEqual(named(stock(spells, by)), []);
+  assert.deepEqual(named(spells.map((s, i) => `The base damage of ${s} has been raised by ${by[i]}%.`)), [], "all seven, reworded");
+});
+
 test("an approved post becomes a day under its reviewed date, and holds none of Blizzard's words", () => {
   const { day, error } = dayFromPost(SEPARATE, APPROVED, [], roster);
   assert.equal(error, null);
@@ -67,7 +82,8 @@ const forum = (posts, asked = []) => async url => {
   const found = posts[`${topic}/${n}`];
   return typeof found === "number" ? new Response(null, { status: found }) : json({ id: Number(topic), post_stream: { posts: found ? [found] : [] } });
 };
-const approved = (file, posts, thread = [], today = "2026-12-24", asked) => readApproved(file, thread, roster, today, forum(posts, asked), () => {});
+const approved = (file, posts, thread = [], today = "2026-12-24", asked) =>
+  readApproved(file, thread, daysFromPosts(thread, roster, file.dates).days, roster, today, forum(posts, asked), () => {});
 
 test("the feed reads the approved posts and no other, and reading one again changes nothing", async () => {
   const asked = [];
@@ -97,6 +113,18 @@ test("once the thread lists the changes, its entry takes the place of the separa
   const { file } = mergeHotfixes(clone(FILE), [{ ...entry, scopes: [entry.scopes[0]] }, ...half.days], half.repeated);
   assert.deepEqual(file.days.slice(0, 2).map(d => [dayKey(d), d.scopes.map(s => s.class)]), [["30", ["Mage"]], ["77/1", ["Rogue"]]], "each class is listed once");
   assert.equal(file.days[1].scopes[0].summary, written.summary);
+});
+
+test("a thread post the feed left out never takes the approved day away", async () => {
+  const at = "2026-12-22T21:00:00Z", copy = { Mage: MAGE, Rogue: ROGUE };
+  const misdated = post(30, "<p><strong>November 2, 2026</strong></p>" + list(copy), at);
+  assert.equal(daysFromPosts([misdated], roster).days.length, 0, "the feed cannot place it");
+  for (const [file, entry] of [[FILE, misdated], [{ ...FILE, dates: { 30: null } }, post(30, copy, at)]]) {
+    const r = await approved(file, { "77/1": SEPARATE }, [entry]);
+    assert.deepEqual([r.days.map(dayKey), r.repeated], [["77/1"], []]);
+  }
+  const filed = { ...FILE, days: [{ date: "2026-12-22", post: 30, version: 1, general: 0, scopes: [{ class: "Mage", lines: 3 }, { class: "Rogue", lines: 2 }] }] };
+  assert.deepEqual((await approved(filed, { "77/1": SEPARATE }, [misdated])).repeated, ["77/1"], "a thread day already on the page still counts");
 });
 
 test("an approved post that cannot be read is named and keeps its day, and a rate limit ends the round", async () => {
