@@ -43,12 +43,12 @@ test("a sitemap yields this site's pages and nothing else", () => {
   assert.deepEqual(sitemapUrls("", SITE_URL), []);
 });
 
-test("the sitemap submission includes the three role pages alongside the tracker and spec pages", async () => {
+test("the sitemap submission includes the role pages and the pre-raid page alongside the tracker and spec pages", async () => {
   const root = mkdtempSync(join(tmpdir(), "forever-indexnow-roles-"));
   try {
     const out = join(root, "dist");
     const { specPages } = writeSite(loadData(), out);
-    const paths = [...specPages, "roles/dps.html", "roles/tank.html", "roles/healer.html"];
+    const paths = [...specPages, "roles/dps.html", "roles/tank.html", "roles/healer.html", "raids/pre-raid-lists.html"];
     const xml = readFileSync(join(out, "sitemap.xml"), "utf8");
     const { calls, fetchImpl } = site({ [SITE_URL + "sitemap.xml"]: response(200, xml) });
     const result = await submitIndexNow({ siteUrl: SITE_URL, fetchImpl });

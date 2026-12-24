@@ -21,6 +21,7 @@ import { buildPayload, renderHtml, finishHtml, staticGridRows, ICON_ASSETS, SITE
 import { pageStart } from "../src/hotfixes.mjs";
 import { specPagePlan, renderSpecPages } from "../src/render-spec-page.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
+import { RAID_PAGE, raidReport, renderRaidPage } from "../src/render-raid-page.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, withoutVisitCounting } from "../src/analytics.mjs";
 import { FONT_FILES } from "../src/fonts.mjs";
 import { creatorFixture } from "./fixtures/creators.mjs";
@@ -102,6 +103,7 @@ const SPEC_PLAN = specPagePlan(P);
 PAGES["/index.html"] = html;
 for (const { name, html: body } of renderSpecPages(P, { siteUrl: SITE_URL })) PAGES["/" + name] = body;
 for (const { name, html: body } of renderRolePages(P, { siteUrl: SITE_URL })) PAGES["/" + name] = body;
+PAGES["/" + RAID_PAGE] = renderRaidPage(raidReport(data), P, { siteUrl: SITE_URL }).html;
 PAGES["/bare/"] = bareHtml;
 for (const { name, html: body } of renderSpecPages(BARE, { siteUrl: SITE_URL })) PAGES["/bare/" + name] = body;
 PAGES["/held"] = html.replace("  booted();\n  revealSpec(arrived);\n", "  revealSpec(arrived);\n");
@@ -168,7 +170,7 @@ async function open({ viewport = DESKTOP, touch = false, hash = "", path = "", j
 /* 2026-12-21: the typefaces moved from Google Fonts to this site. Each kind of page must
    be able to load all three from here, under its own policy, and ask no host but the visit counter's. */
 test("all three typefaces load from this site on every kind of page, which asks no outside host", { skip }, async () => {
-  for (const path of ["", SPEC_PLAN[0].name, "roles/dps.html"]) {
+  for (const path of ["", SPEC_PLAN[0].name, "roles/dps.html", RAID_PAGE]) {
     const ctx = await browser.newContext({ viewport: DESKTOP });
     try {
       const page = await ctx.newPage(), outside = [];
@@ -1661,7 +1663,7 @@ test("spec pages, scripts off: every page shows the payload's letters and fits a
 });
 
 test("static pages: with a mouse or a finger, every link outside a sentence is at least 24px tall, and a name stays level with its numbers", { skip }, async () => {
-  const files = [...SPEC_PLAN.map(p => p.name), ...P.roles.map(role => `roles/${role.toLowerCase()}.html`)];
+  const files = [...SPEC_PLAN.map(p => p.name), ...P.roles.map(role => `roles/${role.toLowerCase()}.html`), RAID_PAGE];
   await Promise.all([[NARROW, true], [NARROW, false], [DESKTOP, false]].map(async ([viewport, touch]) => {
     const { page, ctx } = await open({ viewport, touch, js: false, path: files[0] });
     try {
@@ -1687,21 +1689,22 @@ test("static pages: with a mouse or a finger, every link outside a sentence is a
   }));
 });
 
+/* `optional` shows the site's faces on one visit and a fallback on the next, so a page opened
+   once is checked in whichever came. This forces each. */
+const FACES = {
+  own: body => body.replaceAll("font-display:optional", "font-display:block"),
+  wide: body => body.replace("</head>", WIDE_FACES)
+};
 test("static pages: no number and no word of a heading breaks in a raid table on a small phone, in the site's own typefaces or in wide ones", { skip }, async () => {
-  /* `optional` shows the site's faces on one visit and a fallback on the next, so a page opened
-     once is checked in whichever came. This forces each, on made-up six-digit counts. The role
-     pages' columns change below 375px, so the widths are on both sides of that. */
+  /* On made-up six-digit counts. The role pages' columns change below 375px, so the widths are
+     on both sides of that. */
   const widths = [320, 360, 375];
   const logs = logsFixture(data.specs);
   for (const m of logs.medians) m.parses = 288888;
   const filled = JSON.parse(JSON.stringify(buildPayload({ ...data, warcraftlogs: logs })));
   const made = [...renderSpecPages(filled, { siteUrl: SITE_URL }), ...renderRolePages(filled, { siteUrl: SITE_URL })];
   const withLogs = [...SPEC_PLAN.map(p => p.spec.role), ...P.roles].filter(role => role !== "Tank").length;
-  const faces = {
-    own: body => body.replaceAll("font-display:optional", "font-display:block"),
-    wide: body => body.replace("</head>", WIDE_FACES)
-  };
-  await Promise.all(Object.entries(faces).map(async ([face, force]) => {
+  await Promise.all(Object.entries(FACES).map(async ([face, force]) => {
     for (const { name, html: body } of made) PAGES[`/${face}/${name}`] = force(body);
     const { page, ctx } = await open({ viewport: NARROW, touch: true, path: `${face}/${made[0].name}` });
     let checked = 0;
@@ -1739,6 +1742,92 @@ test("static pages: no number and no word of a heading breaks in a raid table on
       }
     } finally { await ctx.close(); }
     assert.equal(checked, withLogs * widths.length, `${face}: every page with raid numbers was checked at each width`);
+  }));
+});
+
+/* 2026-12-24: the pre-raid lists against the lists after the raids opened, on a page of its own.
+   The tracker says so in one line while a reading is news, on made-up numbers here. */
+const NEWS = structuredClone(P);
+NEWS.raids.report = { path: RAID_PAGE, date: "2026-12-23", kept: 9, of: 28, news: true };
+PAGES["/news"] = pageOf(NEWS);
+const OLD_NEWS = structuredClone(NEWS);
+OLD_NEWS.raids.report.news = false;
+PAGES["/oldnews"] = pageOf(OLD_NEWS);
+test("the pre-raid lists get one line above the rankings while a reading is news, and Back returns the keyboard to it", { skip }, async () => {
+  for (const touch of [true, false]) await using({ path: "news", viewport: NARROW, touch }, async ({ page, problems }) => {
+    const line = page.locator("#raidreport a");
+    assert.equal(await line.innerText(), "Pre-raid lists Dec 23 · 9 of 28 letters held");
+    for (const width of [320, 375, 430, 860, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      const m = await line.evaluate(a => ({ tall: a.getBoundingClientRect().height, least: matchMedia("(pointer: coarse)").matches ? 40 : 24, over: document.documentElement.scrollWidth - innerWidth }));
+      assert.ok(m.tall >= m.least && m.tall <= 48, `${width}px: the line is ${m.tall}px tall, wanted ${m.least} to 48`);
+      assert.ok(m.over <= 0, `${width}px: ${m.over}px too wide`);
+    }
+    await line.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/" + RAID_PAGE);
+    await page.goBack();
+    await page.waitForSelector("html.booted");
+    await page.waitForFunction(() => document.activeElement?.closest("#raidreport"));
+    assert.deepEqual(problems, []);
+  })();
+  await using({ path: "oldnews" }, async ({ page }) => {
+    assert.equal(await page.locator("#raidreport").isVisible(), false, "no line, and no gap for one, once the reading is old");
+    assert.ok(await page.locator(`nav.rolelinks a[href="${RAID_PAGE}"]`).isVisible(), "the link among the pages stays");
+  })();
+});
+
+test("pre-raid page, scripts off: reached from the tracker, and at every width its words stay whole and its tracks sit under their letters", { skip }, async () => {
+  const report = raidReport(data), means = Object.fromEntries(report.rows.map(r => [r.id, [r.from.mean, r.to.mean]]));
+  await using({ js: false }, async ({ page, problems }) => {
+    await page.click(`nav.rolelinks a[href="${RAID_PAGE}"]`);
+    assert.equal(page.url(), origin + RAID_PAGE);
+    assert.equal(await page.locator(".held tr[data-spec]").count(), report.rows.length);
+    await page.click("a.open");
+    assert.equal(page.url(), origin);
+    assert.deepEqual(problems, []);
+  })();
+  // Its columns change at 560 and 345px, so the widths are on both sides of each.
+  const widths = [320, 345, 346, 375, 430, 560, 561, 700, 1200];
+  await Promise.all(Object.entries(FACES).map(async ([face, force]) => {
+    PAGES[`/${face}/${RAID_PAGE}`] = force(PAGES["/" + RAID_PAGE]);
+    await using({ viewport: NARROW, touch: true, path: `${face}/${RAID_PAGE}` }, async ({ page }) => {
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        const m = await page.evaluate(async () => {
+          await document.fonts.ready;
+          const mid = el => { const b = el.getBoundingClientRect(); return (b.left + b.right) / 2; };
+          const broken = [];
+          for (const el of document.querySelectorAll("h1, .lede, .held th, .held td, .bylist th, .bylist td")) {
+            const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let text; (text = walk.nextNode());) for (const word of text.data.matchAll(/[^\s\u00a0-]+/g)) {
+              const range = document.createRange();
+              range.setStart(text, word.index); range.setEnd(text, word.index + word[0].length);
+              if (new Set([...range.getClientRects()].map(b => Math.round(b.top))).size > 1) broken.push(word[0]);
+            }
+          }
+          const letters = Object.fromEntries([...document.querySelectorAll(".axis i")].map(i => [i.textContent, mid(i)]));
+          const spilled = [...document.querySelectorAll(".held :is(a, small, .tier), .bylist small")].filter(el => {
+            const b = el.getBoundingClientRect(), cell = el.closest("td, th").getBoundingClientRect();
+            return b.left < cell.left - 0.5 || b.right > cell.right + 0.5;
+          }).map(el => el.textContent);
+          return { broken, spilled, letters, over: document.documentElement.scrollWidth - innerWidth, face: getComputedStyle(document.body).fontFamily,
+            rows: [...document.querySelectorAll(".held tr[data-spec]")].map(tr => {
+              const track = tr.querySelector(".trk"), left = track.getBoundingClientRect().left;
+              return { id: tr.dataset.spec, ring: mid(track.querySelector("i")), dot: left + parseFloat(getComputedStyle(track, "::after").left) };
+            }) };
+        });
+        const where = `${face} at ${width}px`, { D, S } = m.letters;
+        assert.match(m.face, face === "own" ? /^"?Inter/ : /^"?Verdana/, `${where}: the forced typeface`);
+        assert.ok(m.over <= 0, `${where}: ${m.over}px too wide`);
+        assert.deepEqual(m.broken, [], `${where}: broken over two lines`);
+        assert.deepEqual(m.spilled, [], `${where}: outside its cell`);
+        assert.ok(S - D >= 60, `${where}: the track is only ${Math.round(S - D)}px`);
+        for (const [letter, value] of [["C", 25], ["B", 50], ["A", 75]]) assert.ok(Math.abs(m.letters[letter] - D - (S - D) * value / 100) <= 1, `${where}: ${letter} is out of place`);
+        for (const { id, ring, dot } of m.rows) [ring, dot].forEach((at, i) =>
+          assert.ok(Math.abs(at - D - (S - D) * means[id][i] / 100) <= 1.5, `${where}: ${id}'s ${i ? "dot" : "ring"} is not at its average`));
+      }
+    })();
   }));
 });
 

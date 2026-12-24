@@ -43,6 +43,19 @@ test("the preview server serves a spec page only when its name has the page shap
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("preview serves the pre-raid page by its one name, and only once it is built", () => {
+  const root = mkdtempSync(join(tmpdir(), "forever-raids-"));
+  try {
+    assert.equal(fileFor("/raids/pre-raid-lists.html", root), null);
+    const folder = join(root, "dist", "raids");
+    mkdirSync(folder, { recursive: true });
+    for (const name of ["pre-raid-lists.html", "extra.html"]) writeFileSync(join(folder, name), "<html></html>");
+    assert.deepEqual(fileFor("/raids/pre-raid-lists.html", root), ["raids/pre-raid-lists.html", HTML]);
+    for (const path of ["/raids/", "/raids/extra.html", "/raids/Pre-raid-lists.html", "/raids/pre-raid-lists.html/", "/raids/..%2Fextra.html", "/roles/pre-raid-lists.html"])
+      assert.equal(fileFor(path, root), null, path);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("preview only serves the three role pages present in the built roles folder", () => {
   const root = mkdtempSync(join(tmpdir(), "forever-roles-"));
   try {

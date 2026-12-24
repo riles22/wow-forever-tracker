@@ -9,8 +9,9 @@ you change a rule, a scale, a layout or a source, or reopen something that looks
 oversight. When a rule changes, edit it here and add the reason to the record.
 
 `dist/index.html` is one page that works offline. The build also writes a static page per spec and
-per role. Retail and Forever keep separate data, rules and deployments: never write to the Retail
-repo during a Forever refresh, and never copy data between them.
+per role, and one on how the pre-raid lists held up. Retail and Forever keep separate data, rules
+and deployments: never write to the Retail repo during a Forever refresh, and never copy data
+between them.
 
 **This repo is public and a push to `main` publishes.** Commit only with the GitHub noreply
 address (set in this repo's local git config). Nothing private goes in a commit: no credentials,
@@ -202,6 +203,9 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   UTC). **Every page must be read on those two days**, or the checkpoint stays ungraded for good.
   Each starts at 4 pm Pacific the evening before, when the lists are read first; the morning run is
   the backup (`refresh-tiers`, "Raid comparison days").
+- **Pre-raid page** (`src/render-raid-page.mjs`, `raids/pre-raid-lists.html`): the newest graded day
+  of that benchmark, spec by spec and list by list. It moves to the second day by itself, keeps the
+  first if the second is incomplete, and **never says which outlet was right**.
 
 ## Page rules
 
@@ -222,19 +226,21 @@ The browser tests pin most of this. Read the record before you restyle anything 
   both on the history entry), a reload keeps only the stars, and no address carries them.
 - A fold's name is an `h2` inside its `summary`. What changed and Hotfixes each show the date of
   their own news while closed: the read date above them is another fact. A spec named in What
-  changed links to its page.
+  changed links to its page. The pre-raid line beside them stays four weeks after a reading, and its
+  link at the foot of the page for good.
 - Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
 - Compare holds three specs. A fourth pick asks which one to replace. Closing keeps all three.
 - **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
   shared links and the default page keep the published grades.
 - **Page start.** The static table stays hidden until the script has drawn the grid or failed. Hold
   the mount, not the table, or the page shifts.
-- The static table and the spec and role pages carry no script and must fit any fallback font at
-  320px. Their letters come from the payload the same build wrote. On spec and role pages a link
-  outside a sentence is at least 24px tall for a mouse, and more for a finger. A visit to those
-  pages shows the site's fonts or a fallback, never a swap, so check a layout in both.
+- The static table and the static pages (spec, role and pre-raid) carry no script and must fit any
+  fallback font at 320px. Their letters come from the payload the same build wrote, but the pre-raid
+  page's come from two past reads. On static pages a link outside a sentence is at least 24px tall
+  for a mouse, and more for a finger. A visit to one shows the site's fonts or a fallback, never a
+  swap, so check a layout in both.
 - **Page size.** The tracker's limit is `PAGE_LIMIT` in `src/build.mjs` (384 KiB raw, 96 KiB
-  compressed); spec and role pages are held to 80 and 16 KiB. Past a limit the tests fail and
+  compressed); static pages are held to 80 and 16 KiB. Past a limit the tests fail and
   nothing publishes, so `npm run status` warns from 85%. `packPayload` ships each repeated row or
   take once, and the page's script unpacks it. **Everything dated has a window**, so the page levels
   off: four weeks of hotfixes and creator takes (`PAGE_DAYS`; a spec always keeps its newest two
@@ -297,7 +303,7 @@ publishes letters without review, apart from the morning run's own (hard rule 11
 ```
 data/     specs · sources · scales · reads/ · reviews/ · discord · hotfixes · creators · warcraftlogs
 src/      normalize (scores, bands) · changes (movement, trends) · grade-context · build (payload,
-          policy, static table, sizes) · template.html · render-spec-page · render-role-pages ·
+          policy, static table, sizes) · template.html · render-spec-page · render-role-pages · render-raid-page ·
           spec-page-plan · spec-page-template.html · validate · apply-ratings · recover-read ·
           hotfixes + fetch-hotfixes · tuning-posts · creator-review · warcraftlogs · archon · raid-benchmark ·
           daily-status · daily-review · check-morning · merge-check · analytics · indexnow · serve · assets/

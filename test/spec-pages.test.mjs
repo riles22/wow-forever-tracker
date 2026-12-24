@@ -15,6 +15,7 @@ import { buildPayload, renderHtml, finishHtml, writeSite, staticGridRows, static
 import { comparisonLink, specPagePlan, specPageMeta, renderSpecPage, renderSpecPages, specPageLinksHtml, readSpecPageTemplate, roleDateNotes, esc, dayText,
   SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "../src/render-spec-page.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
+import { RAID_PAGE, raidReport, renderRaidPage } from "../src/render-raid-page.mjs";
 import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 import { FONT_ASSETS, FONT_FILES } from "../src/fonts.mjs";
@@ -608,7 +609,7 @@ function checkSize(name, html) {
   assert.ok(gzip <= gzipLimit, `${name} is ${gzip} KiB compressed, above ${gzipLimit} KiB`);
 }
 
-test("a build writes one file per spec page, and the sitemap lists exactly the pages written", () => {
+test("a build writes one file per spec page, the role pages and the pre-raid page, and the sitemap lists exactly the pages written", () => {
   const out = mkdtempSync(join(tmpdir(), "forever-site-"));
   try {
     mkdirSync(join(out, SPEC_PAGE_DIR), { recursive: true });
@@ -621,9 +622,9 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
     const xml = readFileSync(join(out, "sitemap.xml"), "utf8");
     const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
     assert.deepEqual([...built.rolePages].sort(), ["roles/dps.html", "roles/healer.html", "roles/tank.html"]);
-    assert.deepEqual(locs.sort(), [SITE_URL, ...onDisk.map(f => `${SITE_URL}${SPEC_PAGE_DIR}/${f}`), ...built.rolePages.map(n => SITE_URL + n)].sort());
+    assert.deepEqual(locs.sort(), [SITE_URL, ...onDisk.map(f => `${SITE_URL}${SPEC_PAGE_DIR}/${f}`), ...built.rolePages.map(n => SITE_URL + n), SITE_URL + RAID_PAGE].sort());
     assert.equal(xml.split("<lastmod>").length - 1, locs.length);
-    assert.deepEqual(built.pages, ["index.html", ...built.specPages, ...built.rolePages]);
+    assert.deepEqual(built.pages, ["index.html", ...built.specPages, ...built.rolePages, RAID_PAGE]);
     for (const name of built.pages) {
       const file = join(out, ...name.split("/"));
       assert.ok(existsSync(file), `${name} is on disk`);
@@ -643,7 +644,8 @@ test("a build writes one file per spec page, and the sitemap lists exactly the p
     }
     /* What is on disk is what the renderers return, and the tracker page is the same build. */
     for (const { name, html } of renderSpecPages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
-    for (const { name, html } of renderRolePages(P, { siteUrl: SITE_URL })) assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
+    for (const { name, html } of [...renderRolePages(P, { siteUrl: SITE_URL }), renderRaidPage(raidReport(data), P, { siteUrl: SITE_URL })])
+      assert.equal(readFileSync(join(out, ...name.split("/")), "utf8"), html);
     assert.equal(readFileSync(join(out, "index.html"), "utf8"), page);
     assert.equal(xml, sitemapXml(built.pages, sitemapDates(P)));
   } finally { rmSync(out, { recursive: true, force: true }); }

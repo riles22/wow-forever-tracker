@@ -57,6 +57,15 @@ test("a list that joins the tracker after a checkpoint does not ungrade it", () 
   assert.equal(raidBenchmark(data, "2027-01-07").checkpoints[0].status, "partial", "a known list left out still does");
 });
 
+test("a spec that joins the roster after a checkpoint does not ungrade it, but on the day itself it is due", () => {
+  const data = sample(), before = raidBenchmark(data, "2027-01-07").checkpoints[0];
+  data.specs = [...data.specs, { ...data.specs[0], id: "late-spec-dps", spec: "Late Spec", aliases: undefined }];
+  assert.deepEqual(raidBenchmark(data, "2027-01-07").checkpoints[0], before);
+  assert.equal(raidBenchmark(data, "2026-12-23").checkpoints[0].status, "partial");
+  data.reads[0].ratings.push({ ...data.reads[0].ratings[0], spec: "Late Spec" });
+  assert.equal(raidBenchmark(data, "2027-01-07").checkpoints[0].status, "partial", "a spec only some lists recorded was on the roster that day");
+});
+
 test("future, missing, adjacent and patch-only reads never substitute for a checkpoint", () => {
   const data = sample();
   assert.equal(raidBenchmark(data, "2026-12-08"), null);
