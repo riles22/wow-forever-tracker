@@ -36,8 +36,8 @@ export const dayText = d => validDay(d) ? `${MONTHS[Number(d.slice(5, 7)) - 1]} 
 const time = d => validDay(d) ? `<time datetime="${d}">${dayText(d)}</time>` : "";
 const safeHref = url => /^https:\/\//i.test(String(url ?? "")) ? String(url) : null;
 const link = (url, html) => { const href = safeHref(url); return href ? `<a href="${esc(href)}" rel="noopener noreferrer">${html}</a>` : html; };
-const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const joinWords = list => list.length < 3 ? list.join(" and ") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
+export const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+export const joinWords = (list, last = "and") => list.length < 3 ? list.join(` ${last} `) : `${list.slice(0, -1).join(", ")} ${last} ${list.at(-1)}`;
 const ROLE_GROUP = { DPS: "DPS specs", Tank: "tanks", Healer: "healers" };
 const roleGroup = role => ROLE_GROUP[role] ?? `${role} specs`;
 
@@ -59,10 +59,10 @@ export function retailPath(slug, role) {
 }
 
 function gameSwitch({ slug, name }, role) {
-  if (!Object.hasOwn(ROLE_GROUP, role)) return "";
-  const path = retailPath(slug, role), peer = path.startsWith("specs/");
+  if (role !== null && !Object.hasOwn(ROLE_GROUP, role)) return "";
+  const path = role === null ? "" : retailPath(slug, role), peer = path.startsWith("specs/");
   const text = slug && !peer ? `Retail ${role}` : "Retail";
-  const label = peer ? `Retail · ${name}` : `Retail ${role} rankings`;
+  const label = role === null ? "Retail rankings" : peer ? `Retail · ${name}` : `Retail ${role} rankings`;
   return `<nav class="gameswitch" aria-label="Game version">` +
     `<a href="https://wowspectracker.com/${esc(path)}" rel="noopener" aria-label="${esc(label)}" title="${esc(label)}">${esc(text)}</a>` +
     `<span aria-current="page">Forever</span></nav>`;
@@ -80,7 +80,7 @@ export function comparisonLink(entry, plan, compact = false) {
 
 /* "A+" -> t-Ap: the template's letter colours, the same ones the tracker uses. An unknown
    letter gets the plain chip rather than another letter's colour. */
-const tierClass = tier => { const s = String(tier), key = s[0] + (s.endsWith("+") ? "p" : ""); return /^[A-Z]p?$/.test(key) ? ` t-${key}` : ""; };
+export const tierClass = tier => { const s = String(tier), key = s[0] + (s.endsWith("+") ? "p" : ""); return /^[A-Z]p?$/.test(key) ? ` t-${key}` : ""; };
 /* data-letter is what the tests read a letter by: "lede", "cons", or an outlet's id. It
    carries the letter's identity, never the letter. */
 export const letterChip = (tier, key) => tier == null
@@ -410,7 +410,7 @@ ${spec.logs?.length ? '<a href="#h-logs">Raid logs</a>' : ""}${safeHref(spec.arc
   return renderStaticPage(template, siteUrl, payload, meta, entry.label, spec.role, body);
 }
 
-/** Spec and role pages share the same navigation, privacy settings and script-free policy. */
+/** Every static page shares the same navigation, privacy settings and script-free policy. */
 export function renderStaticPage(template, siteUrl, payload, meta, label, role, body) {
   const parent = meta.slug ? `roles/${role.toLowerCase()}.html` : null;
   const tokens = {
@@ -428,11 +428,11 @@ export function renderStaticPage(template, siteUrl, payload, meta, label, role, 
       <link itemprop="item" href="${esc(siteUrl + parent)}"><meta itemprop="position" content="2">
     </span><span aria-hidden="true">›</span>` : "",
     __POSITION__: parent ? "3" : "2",
-    __ROLE__: esc(role),
+    __SUBJECT__: esc(meta.subject ?? `${role} tier list`),
     __PATCH__: esc(payload.patch?.label ?? ""),
-    __PATCH_READ__: validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated",
-    __TRACKER_HREF__: esc(meta.trackerHref),
-    /* Spec and role pages both sit one folder below the site root. */
+    __KICKER__: meta.kicker ?? `patch ${esc(payload.patch?.label ?? "")} · ${validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated"}`,
+    __FOOT__: meta.foot ?? `This page is built from the same data as <a href="${esc(meta.trackerHref)}">the interactive tracker</a>, so a letter here is the letter there. Letters belong to their outlets; follow the links for their reasoning.`,
+    /* Every static page sits one folder below the site root. */
     __FONTS__: staticFontsHTML("../"),
     /* The page has no script, so its visit is counted by a 1x1 image (src/analytics.mjs):
        this page's own path on the site, and for the dashboard the name its links show,

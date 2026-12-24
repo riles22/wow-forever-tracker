@@ -117,17 +117,17 @@ test("the deploy workflow ends by checking the served page against the page it b
   assert.match(v, /grep -Eq '\^\[0-9a-f\]\{64\}\$'/, "an empty or malformed hash fails instead of matching nothing");
   assert.ok(v.trimEnd().endsWith("exit 1"), "falling out of the loop is a failure");
 
-  // Verify every spec and all three role pages after the main page.
+  // Verify every spec page, all three role pages and the pre-raid page after the main page.
   assert.ok(jobs.build.includes("content_pages: ${{ steps.page-hashes.outputs.manifest }}"));
   assert.ok(jobs.build.includes("expected_specs: ${{ steps.page-hashes.outputs.expected_specs }}"));
   assert.ok(jobs.build.includes('require("./data/specs.json").length'));
   assert.ok(jobs.build.includes('specs=(specs/*.html)'));
   assert.ok(jobs.build.includes('[ "${#specs[@]}" != "$expected" ]'));
-  const hashAt = jobs.build.indexOf('for page in "${specs[@]}" roles/dps.html roles/tank.html roles/healer.html; do');
+  const hashAt = jobs.build.indexOf('for page in "${specs[@]}" roles/dps.html roles/tank.html roles/healer.html raids/pre-raid-lists.html; do');
   assert.match(jobs.build.slice(hashAt), /test -s "\$page"\n\s+digest="\$\(sha256sum "\$page".*\n\s+echo "\$\{digest\}  \$\{page\}"/);
   assert.ok(jobs.build.indexOf("npm run build") < hashAt && hashAt < jobs.build.indexOf("upload-pages-artifact"), "hashed after the build, before the upload");
   const [first, second] = v.split(/\n      - name: /).slice(1);
-  assert.ok(first && second, "two steps: the tracker page, then all spec and role pages");
+  assert.ok(first && second, "two steps: the tracker page, then every other page");
   assert.ok(first.trimEnd().endsWith("exit 1") && !first.includes("PAGES"), "the tracker page's step is unchanged and still fails by falling out of its loop");
   assert.ok(second.includes("PAGES: ${{ needs.build.outputs.content_pages }}"));
   assert.ok(second.includes("EXPECTED_SPECS: ${{ needs.build.outputs.expected_specs }}"));
@@ -135,9 +135,10 @@ test("the deploy workflow ends by checking the served page against the page it b
   const checks = second.slice(0, second.indexOf("curl "));
   assert.ok(checks.includes("grep -Ec '^[0-9a-f]{64}  specs/[a-z0-9]+(-[a-z0-9]+)*\\.html$' pages.txt"));
   assert.ok(checks.includes("grep -Ec '^[0-9a-f]{64}  roles/(dps|tank|healer)\\.html$' pages.txt"));
+  assert.ok(checks.includes("grep -Ec '^[0-9a-f]{64}  raids/pre-raid-lists\\.html$' pages.txt"));
   assert.ok(checks.includes("sort -u"));
-  for (const guard of ['"$specs" = 0', '"$specs" != "$EXPECTED_SPECS"', '"$roles" != 3',
-    '"$total" != "$((specs + roles))"', '"$total" != "$unique"']) {
+  for (const guard of ['"$specs" = 0', '"$specs" != "$EXPECTED_SPECS"', '"$roles" != 3', '"$raid" != 1',
+    '"$total" != "$((specs + roles + raid))"', '"$total" != "$unique"']) {
     assert.ok(checks.includes(guard) && checks.indexOf(guard) < checks.indexOf("exit 1"), guard);
   }
   assert.match(second, /for try in( \d+)+; do/, "a bounded number of tries");

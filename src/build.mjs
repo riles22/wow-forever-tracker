@@ -19,6 +19,7 @@ import { archonBuildUrl } from "./archon.mjs";
 import { specPagePlan, SPEC_PAGE_DIR } from "./spec-page-plan.mjs";
 import { esc, dayText, retailPath, specPageLinksHtml, renderSpecPages } from "./render-spec-page.mjs";
 import { renderRolePages, roleLinks, rolePath, ROLE_DIR } from "./render-role-pages.mjs";
+import { RAID_DIR, RAID_PAGE, raidReport, renderRaidPage } from "./render-raid-page.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 import { FONT_ASSETS, FONT_DIR, trackerFontsHTML } from "./fonts.mjs";
@@ -61,6 +62,7 @@ export function sitemapDates(payload) {
         open && payload.discord?.through, open && payload.discord?.hotfixesThrough, open && payload.discord?.hotfixesPending?.[0]));
     }
   }
+  if (payload.raids?.report) modified.set(payload.raids.report.path, payload.raids.report.date);
   modified.set("index.html", newest(...modified.values(), payload.hotfixes?.newest, payload.discord?.through, payload.discord?.hotfixesThrough));
   return modified;
 }
@@ -267,6 +269,8 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     };
   });
   const raids = raidsFor(sources, tierSources);
+  /* How the pre-raid lists held up (src/render-raid-page.mjs): a link, never a grade. */
+  const report = raidReport({ specs, sources, scales, reads, hotfixes });
   // A separate what-if view, keyed by spec to keep the published grid and history
   // intact. Re-rank every spec in an affected role, even those missing a vote.
   const withoutPreRaid = {};
@@ -293,7 +297,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
     patch: { label: sources.patch.label, asOf: sources.patch.asOf },
     shareHeader: `WoW: Forever PvE · Patch ${sources.patch.label} · Published grades · ` +
       (latestSnapshot ? `${checked} ${dayText(latestSnapshot)}` : "Check date unavailable"),
-    raids: raids.summary,
+    raids: raids.summary && { ...raids.summary, ...(report && { report: { path: RAID_PAGE, date: report.date, kept: report.kept, of: report.rows.length, news: report.date >= pageStart(latestSnapshot) } }) },
     withoutPreRaid,
     latestSnapshot,
     readCoverage: { total: lists.length, current: lists.length - missing.length, missing },
@@ -437,7 +441,7 @@ export function renderHtml(template, payload) {
     [STATIC_GRID_TOKEN]: () => staticGridHtml(payload),
     [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
     __SHARE_HEADER__: () => esc(payload.shareHeader),
-    __ROLE_LINKS__: () => roleLinks(),
+    __ROLE_LINKS__: () => roleLinks() + (payload.raids?.report ? ` <a href="${esc(payload.raids.report.path)}">Pre-raid lists</a>` : ""),
     __FONTS__: () => trackerFontsHTML(),
     ...Object.fromEntries(Object.entries(VISIT_COUNTER_TOKENS).map(([token, value]) => [token, () => value]))
   };
@@ -482,9 +486,10 @@ export function finishHtml(html, template) {
 }
 
 /* Write the whole site into `outDir` from one payload: the tracker page, the images and fonts, one
-   static page per spec, robots.txt, and a sitemap that lists the pages just written.
-   Returns what it wrote. The spec folder is emptied first, so a spec that left the roster
-   leaves no page behind. A test builds into a temporary folder through this. */
+   static page per spec and per role, the pre-raid page once a raid reading is graded, robots.txt,
+   and a sitemap that lists the pages just written. Returns what it wrote. The spec and raid
+   folders are emptied first, so a page no longer built is not left behind. A test builds into a
+   temporary folder through this. */
 export function writeSite(data, outDir = join(ROOT, "dist")) {
   const payload = buildPayload(data);
   const template = readFileSync(join(ROOT, "src", "template.html"), "utf8");
@@ -500,7 +505,13 @@ export function writeSite(data, outDir = join(ROOT, "dist")) {
   const rolePages = renderRolePages(payload, { siteUrl: SITE_URL });
   mkdirSync(join(outDir, ROLE_DIR), { recursive: true });
   for (const page of rolePages) writeFileSync(join(outDir, ...page.name.split("/")), page.html);
-  const pages = ["index.html", ...specPages.map(p => p.name), ...rolePages.map(p => p.name)];
+  rmSync(join(outDir, RAID_DIR), { recursive: true, force: true });
+  const raidPage = renderRaidPage(raidReport(data), payload, { siteUrl: SITE_URL });
+  if (raidPage) {
+    mkdirSync(join(outDir, RAID_DIR), { recursive: true });
+    writeFileSync(join(outDir, ...raidPage.name.split("/")), raidPage.html);
+  }
+  const pages = ["index.html", ...specPages.map(p => p.name), ...rolePages.map(p => p.name), ...(raidPage ? [raidPage.name] : [])];
   writeFileSync(join(outDir, "robots.txt"), robotsTxt());
   // The IndexNow key file (src/indexnow.mjs): public on purpose, it is how a submission is tied to this host.
   writeFileSync(join(outDir, INDEXNOW_KEY_FILE), INDEXNOW_KEY);
@@ -515,8 +526,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     console.error(`build refused, ${errors.length} validation error(s):\n` + errors.map(e => "  - " + e).join("\n"));
     process.exit(1);
   }
-  const { payload, specPages } = writeSite(data);
+  const { payload, pages, specPages } = writeSite(data);
   const rated = payload.specs.filter(s => s.consensus).length;
-  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, ${payload.readCoverage.current}/${payload.readCoverage.total} lists read ${payload.latestSnapshot ?? "never"}; ${specPages.length} spec pages, ${ROLES.length} role pages`);
+  console.log(`dist/index.html written: ${payload.specs.length} specs, ${rated} with a consensus, ${payload.sources.length} outlets, ${payload.readCoverage.current}/${payload.readCoverage.total} lists read ${payload.latestSnapshot ?? "never"}; ${specPages.length} spec pages, ${ROLES.length} role pages, ${pages.includes(RAID_PAGE) ? "the" : "no"} pre-raid page`);
 }
 

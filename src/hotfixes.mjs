@@ -340,6 +340,21 @@ function reachWords(reach, specs) {
    on file, since the build reads no clock. The files keep everything. Without a window these
    grew every week toward the page's size limit (audit 2026-12-21). */
 export const PAGE_DAYS = 28;
+const reaches = (scope, spec) => scope.class === spec.class &&
+  (scope.reach ? Object.hasOwn(scope.reach, spec.id) : ((scope.spec ?? null) === null || scope.spec === spec.spec));
+/* The days Blizzard's tuning reached one spec, after one day and through another, oldest
+   first. It ignores the page's window: a dated comparison must not lose its reasons later. */
+export function tuningBetween(hotfixes, spec, after, through) {
+  const days = new Map();
+  for (const d of hotfixes?.days ?? []) {
+    if (d.date <= after || d.date > through) continue;
+    for (const s of d.scopes.filter(s => reaches(s, spec))) {
+      const direction = (s.reach ? s.reach[spec.id] : s.direction) ?? null;
+      if (changesPlay(direction)) days.set(d.date, days.has(d.date) && days.get(d.date) !== direction ? "mixed" : direction);
+    }
+  }
+  return [...days].map(([date, direction]) => ({ date, direction })).sort((a, b) => a.date.localeCompare(b.date));
+}
 export const pageStart = (newest, days = PAGE_DAYS) => newest ? new Date(Date.parse(newest) - days * 86400000).toISOString().slice(0, 10) : "";
 export function hotfixFeed(hotfixes, specs, tierSources) {
   const h = hotfixes ?? {};
@@ -362,8 +377,6 @@ export function hotfixFeed(hotfixes, specs, tierSources) {
       };
     })
   }));
-  const reaches = (s, spec) => s.class === spec.class &&
-    (s.reach ? Object.hasOwn(s.reach, spec.id) : (s.spec === null || s.spec === spec.spec));
   const start = pageStart(days[0]?.date);
   const forSpec = spec => {
     const all = days.flatMap(d => d.scopes

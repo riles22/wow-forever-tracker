@@ -6,7 +6,7 @@ name: Deploy to GitHub Pages
 # an outlet: the letters only change when a refresh is committed.
 #
 # The verify job reads the public address back and fails unless it serves the page this run
-# built, byte for byte, and then every spec and role page the same way. An upload that
+# built, byte for byte, and then every static page the same way. An upload that
 # succeeded is not proof the site changed: a stale cache, a wrong custom domain or a Pages
 # setting can each leave the old page up.
 
@@ -49,8 +49,9 @@ jobs:
       - name: Hash the page
         id: hash
         run: echo "sha256=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      # Require every roster page and the three role pages before uploading.
-      - name: Hash the spec and role pages
+      # Require every roster page, the three role pages and the pre-raid page before uploading.
+      # A graded raid reading stays on file, so a build without that page is a mistake.
+      - name: Hash the static pages
         id: page-hashes
         run: |
           expected="$(node -p 'require("./data/specs.json").length')"
@@ -63,7 +64,7 @@ jobs:
           {
             echo "expected_specs=$expected"
             echo "manifest<<END_OF_PAGES"
-            for page in "${specs[@]}" roles/dps.html roles/tank.html roles/healer.html; do
+            for page in "${specs[@]}" roles/dps.html roles/tank.html roles/healer.html raids/pre-raid-lists.html; do
               test -s "$page"
               digest="$(sha256sum "$page" | cut -d' ' -f1)"
               echo "${digest}  ${page}"
@@ -126,7 +127,7 @@ jobs:
           echo "::error::${SITE} does not serve the page this run built. The upload succeeded; the site did not change."
           exit 1
       # Verify the complete set of distinct, allowed paths before requesting any page.
-      - name: Check every served spec and role page against its build hash
+      - name: Check every served static page against its build hash
         env:
           PAGES: ${{ needs.build.outputs.content_pages }}
           EXPECTED_SPECS: ${{ needs.build.outputs.expected_specs }}
@@ -136,10 +137,11 @@ jobs:
           total="$(wc -l < pages.txt)"
           specs="$(grep -Ec '^[0-9a-f]{64}  specs/[a-z0-9]+(-[a-z0-9]+)*\.html$' pages.txt || true)"
           roles="$(grep -Ec '^[0-9a-f]{64}  roles/(dps|tank|healer)\.html$' pages.txt || true)"
+          raid="$(grep -Ec '^[0-9a-f]{64}  raids/pre-raid-lists\.html$' pages.txt || true)"
           unique="$(cut -d' ' -f3 pages.txt | sort -u | wc -l)"
-          if [ "$specs" = 0 ] || [ "$specs" != "$EXPECTED_SPECS" ] || [ "$roles" != 3 ] ||
-             [ "$total" != "$((specs + roles))" ] || [ "$total" != "$unique" ]; then
-            echo "::error::Invalid page hashes. Expected ${EXPECTED_SPECS} spec pages and three role pages, each listed once."
+          if [ "$specs" = 0 ] || [ "$specs" != "$EXPECTED_SPECS" ] || [ "$roles" != 3 ] || [ "$raid" != 1 ] ||
+             [ "$total" != "$((specs + roles + raid))" ] || [ "$total" != "$unique" ]; then
+            echo "::error::Invalid page hashes. Expected ${EXPECTED_SPECS} spec pages, three role pages and the pre-raid page, each listed once."
             exit 1
           fi
           for try in 1 2 3 4 5 6; do
@@ -156,12 +158,12 @@ jobs:
               fi
             done < pages.txt
             if [ "$wrong" -eq 0 ]; then
-              echo "Try ${try}: all ${total} spec and role pages are the ones this run built."
+              echo "Try ${try}: all ${total} static pages are the ones this run built."
               exit 0
             fi
             sleep 20
           done
-          echo "::error::${wrong} of ${total} spec and role pages under ${SITE} are not the ones this run built."
+          echo "::error::${wrong} of ${total} static pages under ${SITE} are not the ones this run built."
           exit 1
 
   # IndexNow (src/indexnow.mjs): tell Bing, and the engines that share its index, which

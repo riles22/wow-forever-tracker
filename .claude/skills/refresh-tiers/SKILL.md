@@ -163,6 +163,10 @@ January 6, Pacific. What counts is the file's `readOn`, not when its pull reques
   `origin/main` if not). Leave out the creators, the Discords and the hotfixes. Finish with
   `node src/daily-status.mjs --record`, `npm run validate && npm test && npm run build` and the
   pull request. **Never merge it**: only the morning run may, and only one it opened itself.
+- **Check the public page.** Once every January 6 list is applied, `npm run build` moves
+  `raids/pre-raid-lists.html` and the line above the rankings to that day by itself. Read the built
+  page before the pull request, and put its first sentence in the report. While a list is missing, the
+  page keeps December 23 and says the lists weren't all read.
 - **The next morning's run is the backup.** Its plan lists only what the evening missed. An empty
   plan is the good result.
 - **Both end on the same line.** `npm run status` prints `RAID COMPARISON DAY` with the lists on file

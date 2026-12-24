@@ -14,16 +14,18 @@ const midnight = day => {
 
 // Check the checkpoint itself, never current snapshots or carried-forward votes.
 // A publisher may omit a spec, but the read must explicitly record its null row.
-// A list that joined the tracker later was never due, so it cannot ungrade the day.
+// Later changes to the tracker cannot ungrade the day: a list or a spec in no read up to that day was
+// never due, and the rows of a spec that has left the roster since are skipped.
 function checkpointPages(specs, outlets, scales, date, reads) {
-  const read = reads.find(r => r.readOn === date);
-  const known = new Set(reads.filter(r => r.readOn <= date).flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
+  const read = reads.find(r => r.readOn === date), sofar = reads.filter(r => r.readOn <= date);
+  const known = new Set(sofar.flatMap(r => (r.pages ?? []).map(p => p.source + "|" + p.role)));
+  const due = specs.filter(s => sofar.some(r => r.ratings.some(row => matchesRating(s, row))));
   const pages = outlets.flatMap(o => o.pages.map(p => ({ source: o.id, role: p.role, scale: o.scale })))
     .filter(p => known.has(p.source + "|" + p.role));
   const missing = pages.filter(({ source, role, scale }) => {
     if (!read?.pages.some(p => p.source === source && p.role === role)) return true;
-    const roster = specs.filter(s => s.role === role);
-    const rows = read.ratings.filter(r => r.source === source && r.role === role);
+    const roster = due.filter(s => s.role === role);
+    const rows = read.ratings.filter(r => r.source === source && r.role === role && specs.some(s => matchesRating(s, r)));
     return rows.length !== roster.length || !roster.every(s => rows.some(r =>
       matchesRating(s, r) && (r.tier === null || scales.scales[scale].tiers.includes(r.tier))));
   });
@@ -44,10 +46,15 @@ function observed(specs, outlets, scales, read) {
   return rows;
 }
 
+/* Each spec's blended grade on one read alone, for the public page (src/render-raid-page.mjs). */
+export const gradesOn = ({ specs, sources, scales, reads }, date) =>
+  observed(specs, sources.sources.filter(o => o.kind === "tier-list"), scales, reads.find(r => r.readOn === date));
+
+export const mainLetter = tier => tier.replace(/\+$/, "");
 const empty = () => ({ total: 0, main: 0, exact: 0 });
 function score(count, guess, answer) {
   count.total++;
-  if (guess.replace(/\+$/, "") === answer.replace(/\+$/, "")) count.main++;
+  if (mainLetter(guess) === mainLetter(answer)) count.main++;
   if (guess === answer) count.exact++;
 }
 

@@ -214,8 +214,8 @@ credentials, no raw Discord text, no names of people an outlet or server does no
 put forward.
 
 **Deployment checks.** After Pages deploys, the read-only `verify` job compares
-the served homepage, every spec page and all three role pages with hashes
-from that build. It rejects missing, duplicate or malformed entries in the
+the served homepage, every spec page, all three role pages and the pre-raid page
+with hashes from that build. It rejects missing, duplicate or malformed entries in the
 page list. If verification fails, check the job log for a changed page, a
 fetch error or a bad list before checking the domain and DNS. A successful
 upload alone leaves the served version unconfirmed. After verification the
@@ -722,6 +722,32 @@ or partial checkpoint stays ungraded. Each configured page needs its own rows
 for every spec in its role, including explicit omissions. No benchmark input
 changes live scores.
 
+**The pre-raid page** (owner request 2026-12-24: "Pre-raid scorecard" picked from two ideas, then
+"Build it" once the design had been shown). `src/render-raid-page.mjs` writes
+`raids/pre-raid-lists.html` from the benchmark's newest graded day, so the page and `npm run status`
+cannot disagree. Each spec has its grade before the raids and after, a track between the two, and
+Blizzard's tuning of it in between. A second table compares each list with the later average.
+
+- *It never names a winner.* On December 23 Mobalytics had matched 13 of 28 letters, Wowhead 12 and
+  Icy Veins 7. Each list is also part of the later average: held only against the other lists they
+  matched 14, 15 and 7, so the first two swap places. Icy Veins' letters were three weeks old, and
+  Blizzard had tuned 15 of the 28 specs in between. The page says so beside the numbers. Riley was
+  offered the page without the table of outlets and kept it.
+- *Letters, not grades.* A spec keeps its letter when it gains or loses a plus, as in the benchmark: 10
+  of 28 had. Only 2 kept the exact grade.
+- *It looks after itself.* On January 6 it moves to that reading. If that day is incomplete it keeps
+  December 23 and says the lists weren't all read. The line above the rankings goes four weeks after a
+  reading, like everything dated, and the link at the foot of the tracker stays.
+- *It must not vanish.* The deploy refuses a build without the page, and a spec that joined or left the
+  roster later used to make an old comparison day count as incomplete, which would have taken the page
+  down. Now a spec is due on a day only if a read up to that day names it, the rule lists already had,
+  and the rows of a spec that has left since are skipped, as the movement history does. Judging by that
+  day's read alone would have been wrong: a spec missing from every list would have looked new, and an
+  incomplete day would have become a graded one overnight (Codex, on the pull request).
+- *Layout.* The three groups are what changed, so they come before any role. On a phone the names set
+  the columns and the track takes the rest: with fixed columns "Marksmanship" broke in a wide fallback
+  font at 346px.
+
 ## The page (rebuilt 2026-12-07 as a sibling of the retail tracker)
 
 Owner decisions of 2026-12-07, after an audit against the retail page: **the same structure
@@ -755,7 +781,7 @@ Search, sort and stars stay local to the view.)
   Graph and Twitter tags, patch-agnostic so nothing there goes stale.
 - **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
   site. The build writes both (`robotsTxt`, `sitemapDates`, `sitemapXml` in build.mjs). The sitemap is
-  the tracker page and every role and spec page the build wrote. For each role, `lastmod`
+  the tracker page and every static page the build wrote. For each role, `lastmod`
   uses the latest patch label check, relevant list checks and applicable raid log check.
   Each spec also includes its hotfix and commentary dates. Only the tracker aggregates
   dates across all roles. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
@@ -811,7 +837,7 @@ Search, sort and stars stay local to the view.)
   The build trims these before substitution and hashing. `packPayload` in build.mjs
   ships the history as changes only and each take once, and the page's script unpacks
   them; a test holds two months of quiet reads to 12 KB. Tests limit the tracker to
-  `PAGE_LIMIT` (384 KiB raw, 96 KiB gzipped), and spec and role pages to 80 and 16 KiB.
+  `PAGE_LIMIT` (384 KiB raw, 96 KiB gzipped), and static pages to 80 and 16 KiB.
   `npm run status` warns from 85% of the limit, because a page past it stops publishing.
   **Windows on dated content** (2026-12-21, from the audit). The page had gone from 53.5 to
   59.2 KiB gzipped in five days and would have passed 80 between January 9 and the end of
@@ -1131,10 +1157,10 @@ src/      normalize.mjs (scores, bands, consensusFor) · validate.mjs · apply-r
           tuning-posts.mjs (the morning look for posts outside the thread) · build.mjs (payload, CSP,
           the static table, writeSite) · template.html ·
           spec-page-plan.mjs (page addresses and closest ranked peer by role) ·
-          render-spec-page.mjs + render-role-pages.mjs + spec-page-template.html ·
+          render-spec-page.mjs + render-role-pages.mjs + render-raid-page.mjs + spec-page-template.html ·
           analytics.mjs (counter settings and visit pixel) ·
           daily-status.mjs · check-morning.mjs · recover-read.mjs ·
-          serve.mjs (preview the tracker, assets and generated spec and role pages) ·
+          serve.mjs (preview the tracker, assets and generated static pages) ·
           indexnow.mjs (the IndexNow key, its key file's name, and the deploy's last job:
           post the live sitemap's addresses to api.indexnow.org, never failing a deploy) ·
           assets/ (brandmark.svg, apple-touch.svg, the two PNGs and favicon.ico drawn from them;
@@ -1146,6 +1172,7 @@ test/     normalize · validate · apply-ratings · changes · build · discord 
           and browser tests) ·
           spec-pages (one table row and one page per spec, every letter against the
           payload, the sitemap against the files written, hostile names as text) · serve ·
+          raid-page (the pre-raid page against its two reads and the benchmark) ·
           ui and landing-ui (browser tests of the interactive tracker and landing pages) ·
           daily-review and morning-check (morning branch receipts and scheduled verification)
 .claude/  skills/refresh-tiers/, skills/discord-scan/ and skills/watch-creators/ (each
@@ -1153,13 +1180,13 @@ test/     normalize · validate · apply-ratings · changes · build · discord 
           launch.json (serve on 8318)
 README.md · LICENSE (MIT, as the retail repo; both added 2026-12-08, and a test holds the
           README to the live address and the commands)
-.github/  workflows/deploy.yml (push to main, test, build, publish, verify home,
-          spec and role pages, then attempt IndexNow) ·
+.github/  workflows/deploy.yml (push to main, test, build, publish, verify home
+          and every static page, then attempt IndexNow) ·
           workflows/ci.yml (Chromium, Firefox and WebKit on pull requests, main pushes
           and manual runs. The regular suite runs in deploy.yml on main pushes.) ·
           workflows/morning-review.yml (daily independent coverage check, read only) ·
           workflows/hotfixes.yml (daily: read the hotfix thread, commit data/hotfixes.json
           when it changed, start the deploy; the one workflow that pushes to main)
 dist/     index.html + favicon-192.png + apple-touch-icon.png + favicon.ico + og-card.png + robots.txt + the IndexNow key file +
-          sitemap.xml + specs/<slug>.html + roles/<role>.html (generated, gitignored)
+          sitemap.xml + specs/<slug>.html + roles/<role>.html + raids/pre-raid-lists.html (generated, gitignored)
 ```

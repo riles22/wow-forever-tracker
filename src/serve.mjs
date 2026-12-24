@@ -1,6 +1,6 @@
 /* Preview dist/ at http://localhost:8318 (the retail tracker uses 8317). Serves only
    the built page, its images and fonts, robots.txt and sitemap.xml, each by name, and the pages
-   under /specs/ and /roles/; run `npm run build` first. */
+   under /specs/, /roles/ and /raids/; run `npm run build` first. */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { readdirSync } from "node:fs";
@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { ROOT } from "./load.mjs";
 import { ROLES } from "./normalize.mjs";
 import { rolePath } from "./render-role-pages.mjs";
+import { RAID_PAGE } from "./render-raid-page.mjs";
 import { FONT_PATHS, STATIC_ASSETS } from "./build.mjs";
 import { fontAssetType } from "./fonts.mjs";
 import { INDEXNOW_KEY_FILE } from "./indexnow.mjs";
@@ -29,12 +30,12 @@ const FILES = {
    same rule is applied another way: a request names one only by matching the page-name
    shape, and the file then read is the entry of that name in the folder's own listing,
    never the request's text. */
-const ROLE_PATHS = new Set(ROLES.map(role => "/" + rolePath(role)));
+const NAMED_PATHS = new Set([...ROLES.map(role => "/" + rolePath(role)), "/" + RAID_PAGE]);
 function contentPage(pathname, root) {
-  const match = /^\/(specs|roles)\/([a-z0-9]+(?:-[a-z0-9]+)*\.html)$/.exec(pathname);
+  const match = /^\/(specs|roles|raids)\/([a-z0-9]+(?:-[a-z0-9]+)*\.html)$/.exec(pathname);
   if (!match) return null;
   const [, folder, wanted] = match;
-  if (folder === "roles" && !ROLE_PATHS.has(pathname)) return null;
+  if (folder !== "specs" && !NAMED_PATHS.has(pathname)) return null;
   let files = [];
   try { files = readdirSync(join(root, "dist", folder), { withFileTypes: true }); } catch { /* not built yet */ }
   const listed = files.find(entry => entry.isFile() && entry.name === wanted);

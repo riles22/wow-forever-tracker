@@ -224,6 +224,10 @@ summary > h2 { display: inline; margin: 0; font: inherit; }
 .strips > div { min-width: 0; }
 .strips > div:empty { display: none; }
 .strips > div:has(> details[open]) { flex-basis: 100%; }
+.strip-link { display: inline-block; padding-block: 5px; font-size: 13px; color: var(--accent-2); text-decoration: none; }
+.strip-link b { margin-right: 8px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.strip-link:hover b { color: var(--accent-2); }
+@media (pointer: coarse) { .strip-link { padding-block: 11px; } }
 .changes { font-size: 12.5px; }
 .changes > summary { cursor: pointer; color: var(--ink-dim); list-style: none; min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .changes > summary::-webkit-details-marker { display: none; }
@@ -720,11 +724,11 @@ p.fine { margin-top: 18px; }
     <p class="note" id="freshnote"></p>
   </div>
   <p class="note" id="scenario" role="status" hidden></p>
-  <div class="strips"><div id="changes"></div><div id="hotfixes"></div></div>
+  <div class="strips"><div id="changes"></div><div id="hotfixes"></div><div id="raidreport"></div></div>
   <p class="note publisher-key" id="publisher-key"></p>
   <!-- Until the script draws the grid, this holds the build's plain table of every spec. -->
   <div id="tables">__STATIC_GRID__</div>
-  <nav class="rolelinks" aria-label="PvE tier lists by role">__ROLE_LINKS__</nav>
+  <nav class="rolelinks" aria-label="PvE tier lists">__ROLE_LINKS__</nav>
 </main>
   <footer id="sources" role="contentinfo"></footer>
   <nav class="specnav" aria-label="Spec pages">__SPEC_PAGE_LINKS__</nav>
@@ -992,6 +996,10 @@ p.fine { margin-top: 18px; }
       `<ul class="hf-days">${HF.days.map(dayHtml).join("")}</ul>` +
       (HF.older ? `<p class="hf-older">${plural(HF.older, "older day")} ${HF.older === 1 ? "is" : "are"} in ${thread}.</p>` : "") + `</details>`;
   }
+
+  /* ---------- the pre-raid lists, on a page of their own ---------- */
+  const report = P.raids?.report;
+  if (report?.news) $("raidreport").innerHTML = `<a class="strip-link" href="${esc(report.path)}"><b>Pre-raid lists</b> <span>${esc(fmtShort(report.date))} · ${esc(report.kept)} of ${esc(report.of)} letters held</span></a>`;
 
   /* ---------- what changed ---------- */
   const ch = P.changes;

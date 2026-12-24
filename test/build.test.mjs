@@ -46,7 +46,8 @@ test("raids: the payload counts the lists last changed before the unlock and mar
   const pages = data.sources.sources.flatMap(s => s.pages);
   pages.forEach((pg, i) => { pg.listChanged = i === 0 ? "2026-12-09" : i === 1 ? null : "2026-12-08"; pg.pageDate = "2026-12-12"; delete pg.preRaidChange; delete pg.raidReviewed; });
   const p = buildPayload(data);
-  assert.deepEqual(p.raids, { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08", before: pages.length - 2, unstated: 1, of: pages.length });
+  const { report: _page, ...raids } = p.raids; // the pre-raid page's link has tests of its own
+  assert.deepEqual(raids, { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08", before: pages.length - 2, unstated: 1, of: pages.length });
   const states = p.sources.flatMap(s => s.pages.map(pg => pg.raid));
   assert.deepEqual(states, pages.map((_, i) => (i === 0 ? "after" : i === 1 ? "unstated" : "before")));
 });

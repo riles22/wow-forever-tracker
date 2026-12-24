@@ -45,6 +45,9 @@ or repost it, please keep the credit.
 - **Spec and role pages** under `specs/` and `roles/` show the rankings and
   link to a close comparison in the same role when one is available.
   The pages and the tracker's main table are readable with scripts off.
+- **How the pre-raid lists held up**, at `raids/pre-raid-lists.html`: every spec's
+  grade before the raids opened against two and four weeks in. It shows how far the
+  lists moved, not which one was right.
 
 The page footer lists every outlet, each page read, and the lists that exist but are not
 counted, with the reason.
@@ -72,7 +75,7 @@ Node 22 or newer. No dependencies.
 npm test            # validation, engine and build tests
 npm run status      # saved read dates, list coverage and pending reviews
 npm run validate    # data checks only
-npm run build       # generate the tracker and the spec and role pages
+npm run build       # generate the tracker and the static pages
 npm run serve       # preview dist/
 ```
 
@@ -89,7 +92,7 @@ distinguishes pending review from changes already on `main`. Only the
 and it can change only `data/hotfixes.json`.
 
 A push to `main` runs [validation, tests and deployment](.github/workflows/deploy.yml).
-The workflow compares the public homepage, spec pages and role pages with
+The workflow compares the public homepage and every static page with
 the build, then attempts IndexNow submission. [Browser checks](.github/workflows/ci.yml)
 run independently in Chromium, Firefox and WebKit.
 
