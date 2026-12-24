@@ -80,7 +80,8 @@ test("its counts and its list table are the benchmark's own, so the page and the
     assert.deepEqual(matched, [list.main, list.total], id);
     assert.deepEqual(changed, [rated.filter(s => tier(CUT, s) !== tier(FIRST, s)).length, rated.length], `${id}: its own letters since`);
   }
-  assert.deepEqual(buildPayload(d).raids.report, { path: RAID_PAGE, date: FIRST, kept: report.kept, of: rows.length, news: true });
+  const { news: _window, ...link } = buildPayload(d).raids.report; // it closes as the lists are read later: a test of its own, below
+  assert.deepEqual(link, { path: RAID_PAGE, date: FIRST, kept: report.kept, of: rows.length });
   for (const name of report.joined) assert.ok(html.includes(`${esc(name)} counted too`), `${name} joined after the raids opened`);
   assert.match(html, /A second reading follows on Jan 6, 2027, four weeks after the raids opened\./);
 });
