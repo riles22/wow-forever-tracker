@@ -3,6 +3,27 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-25: no takes, tier read moved no letter
+
+Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 1 queued, 1 read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), so
+  `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 10 read, 1 already decided, none with class changes the thread
+  lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+  moved; only Archon's page dates moved (rebuilt 12-24). Warcraft Logs: all six pages read, 75 of 75
+  rows changed, no score by more than 1.1 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page also
+  links its week 2 article on Mount Hyjal rankings, which was not opened.
+- **Discord scan:** not due. The next one is due on 2026-12-26.
+- **Videos (1), by outcome:** `none` 1 (`6-QKa6YlZhg`, Perfect Gaming Weather, a dungeon quest route
+  with no view of any spec).
+- **Learned:** a page script's output now stops each string at 1,000 characters. Ask for the Warcraft
+  Logs rows as a list, one string a row, and read a cut-off changelog on its own.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-24: 1 take, tier read moved one letter, left for Riley
 
 Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 read, none deferred.
