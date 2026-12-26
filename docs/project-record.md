@@ -471,6 +471,14 @@
     from December 11 to 24, so the skill now says to write a script to a file first. On December 25 the
     run spent 110 and 54 seconds after the deploy check, mostly waiting for the tests on `main`. It now
     stops when `verify` ends.
+- **2026-12-26: two Paladin roles mark an expert** (owner decision, "Count both"): Retribution Advisor
+  and Holy Advisor on Paladin Forever and Classic. Since 2026-12-07 that server had counted no role,
+  because its pinned theorycraft was by staff. The morning scan saw the role on a pin's author. The
+  server's role menu does not offer it, and its staff's posts from 2024 show it being given for guide work,
+  with leave to pin and to post guides. The roles are older than Forever, so only a holder's writing about
+  Forever counts. Protection Advisor stays undecided: no holder was seen. No note came with the decision.
+  The merge check already leaves a morning that adds a named expert for Riley, so the first Paladin
+  name waits for a yes.
 
 ---
 
