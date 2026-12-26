@@ -158,7 +158,7 @@ const hotfixDays = (...dates) => ({ thread: { topic: 1, url: "https://us.forums.
 
 test("hotfix days that arrived after the open bugs were last checked are pending, newest first", () => {
   const d = fresh();
-  d.hotfixes = hotfixDays("2026-12-06", "2026-12-04", "2026-12-01");
+  d.hotfixes = hotfixDays("2026-12-06", "2026-12-06", "2026-12-04", "2026-12-01");
   assert.deepEqual(buildPayload(d).discord.hotfixesPending, [], "no check on file: nothing is claimed either way");
   d.discord.scan.hotfixesThrough = "2026-12-01";
   const p = buildPayload(d).discord;

@@ -180,6 +180,16 @@
   - *The trap in it.* The day after, an October Shadow pin was edited in the channel our newer December
     15 note came from. So a run first makes sure it has the post the note came from, and an older post
     never replaces a newer note.
+- **2026-12-25: that day's audit** (owner: "go ahead and fix/implement everything and for the decisions
+  go with your picks").
+  - *Two Blizzard posts on one day.* On a made-up day with two posts, a spec's open row showed the other
+    post's note, the Hotfixes line named only one post's classes, and the line about unchecked days
+    read "Dec 24 to Dec 24". No day on file has two, but Blizzard expects more class changes in January.
+    The note now comes from the post that changed the spec.
+  - *Words no test read.* Eleven wrong edits, made at once to text readers see, passed every test. One
+    made-up page and a line or two in seven tests now catch all eleven. Three tests could also have
+    stopped an ordinary morning on correct data: two leaned on Survival Hunter's real letters, and one
+    broke when a letter moved and no average did, as between D and F.
 
 ---
 

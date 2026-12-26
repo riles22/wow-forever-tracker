@@ -168,6 +168,8 @@ test("every spec that shares the biggest move is named, and a side with no move 
   assert.equal(moves([a, "C"])[1], `${name(a)} dropped the most, from A to C.`);
   const mixed = moves([a, "S"], [b, "C"], [c, "A"])[1], [p, q] = by(a, c), step = { [name(a)]: "A to S", [name(c)]: "B to A" };
   assert.equal(mixed, `${p} (${step[p]}) and ${q} (${step[q]}) rose the most. ${name(b)} dropped the most, from A to C.`);
+  const list = outlets[0].id, dropped = listsOf(pageOf(made(() => "A", (s, id) => s.id === a.id && id === list ? null : "A")))[list];
+  assert.deepEqual(dropped.at(-1), [1, data.specs.length], "a letter a list stopped giving counts as changed");
   const still = pageOf(made(() => "A", () => "A"));
   assert.equal(ledes(still).length, 1, "no empty sentence when nothing moved");
   assert.match(still, new RegExp(`${outlets.at(-1).name} changed the fewest, 0 letters each\\.`), "lists that tie are all named");

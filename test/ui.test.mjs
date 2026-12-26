@@ -433,6 +433,7 @@ test("compare shows each spec's own rank, grade, score, outlet letters, spread a
             assert.equal(cell("Newest hotfix").direction, newest ? DIRECTION[newest.direction] ?? "no summary" : null, at("hotfix direction"));
             assert.ok(cell("Newest hotfix").text.startsWith(newest ? short(newest.date) : "none"), at("hotfix date"));
           }
+          if (rows["Open bugs"]) assert.match(cell("Open bugs").text, new RegExp("^" + (s.bugs.filter(b => b.status === "open").length || "none known") + "(?!\\d)"), at("open bugs"));
           seen.add(s.id);
         });
       }
@@ -667,6 +668,9 @@ test("sorting by an outlet orders each table by that outlet's own letters", { sk
   for (const role of P.roles) {
     const values = order.map(id => P.specs.find(s => s.id === id)).filter(s => s.role === role).map(s => (s.ratings[src.id] == null ? -1 : src.values[s.ratings[src.id]]));
     assert.deepEqual(values, [...values].sort((a, b) => b - a), `${role} by ${src.name}`);
+    const points = s => s.ratings[src.id] == null ? -1 : src.values[s.ratings[src.id]], full = s => `${s.spec} ${s.class}`;
+    const want = P.specs.filter(s => s.role === role).sort((a, b) => points(b) - points(a) || (b.consensus?.mean ?? -1) - (a.consensus?.mean ?? -1) || full(a).localeCompare(full(b))).map(s => s.id);
+    assert.deepEqual(order.filter(id => want.includes(id)), want, "equal letters are ordered by the consensus");
   }
   await page.click(`section.role:not([hidden]) button[data-sort="${src.id}"]`);
   assert.equal(await page.getAttribute(`section.role:not([hidden]) .head [aria-sort]`, "aria-sort"), "ascending");
@@ -713,6 +717,12 @@ test("ranking trends and the drawer share dated, keyboard-accessible outlet hist
     const dates = shown(r.role);
     const timeline = page.locator(`#trends [data-history="${r.id}"]`);
     await page.locator("#trends > summary").press("Enter");
+    const said = Object.fromEntries(await page.locator("#trends [data-history]").evaluateAll(els => els.map(el => [el.dataset.history, el.querySelector("summary b").textContent])));
+    for (const s of P.specs) {
+      const [from, to] = [shown(s.role)[0], shown(s.role).at(-1)].map(d => d.rows[s.id]?.mean ?? null);
+      const word = from == null || to == null ? /^No comparison$/ : to > from ? /^Average \+/ : to < from ? /^Average −/ : /^Average unchanged$/;
+      assert.match(said[s.id], word, `${s.id}: ${from} to ${to}`);
+    }
     await timeline.locator("summary").press("Space");
     await timeline.locator("time").first().waitFor();
     assert.deepEqual(await timeline.locator("time").evaluateAll(nodes => nodes.map(t => t.dateTime)), dates.map(d => d.date).reverse());
@@ -816,7 +826,7 @@ test("each fold on the page is a section heading, no heading level is skipped, a
     assert.equal(levels[0][0], 1);
     levels.forEach(([level, text], i) => assert.ok(i === 0 || level <= levels[i - 1][0] + 1, `${text} (h${level}) follows h${levels[i - 1]?.[0]}`));
     if (!shown.changes) return;
-    const rows = await page.locator("#changesbox .mvr-n").evaluateAll(ns => ns.map(n => {
+    const rows = await page.locator("#changesbox .mvr-n:has(i)").evaluateAll(ns => ns.map(n => {
       const a = n.querySelector("a");
       return { name: a?.getAttribute("aria-label") ?? a?.textContent, role: n.querySelector("i").textContent, href: a?.getAttribute("href"), tall: a?.getBoundingClientRect().height };
     }));
@@ -1020,13 +1030,37 @@ test("a spec changed after a list was dated says so in its row, and its drawer l
   const drawer = page.locator(`#d-${tuned.id}`);
   assert.equal(await drawer.locator(".hf-h").textContent(), "Hotfixes");
   assert.equal(await drawer.locator("li.hf").count(), tuned.hotfixes.length);
-  const context = P.hotfixes.days.find(d => d.date === tuned.hotfixNewer.date)?.note;
-  if (context) assert.equal(await drawer.locator(".hf-context").textContent(), context);
   for (const id of tuned.hotfixNewer.sources) {
     assert.ok((await drawer.locator(".hf-newer").textContent()).includes(P.sources.find(s => s.id === id).name), `the drawer names ${id} as dated before the change`);
   }
   const folded = Math.max(0, tuned.hotfixes.length - 3);
   assert.equal(await drawer.locator(".hf-more li.hf").count(), folded, "all but the newest three sit behind a fold");
+}));
+
+/* Two Blizzard posts on one day: a bug fix in the thread, and tuning in a post of its own. An older
+   tuning reaches the first class, and only the first outlet's pages are dated before either. */
+const TWO_POSTS = (() => {
+  const d = structuredClone(data), x = d.specs.find(s => s.role === "DPS"), y = d.specs.find(s => s.role === "DPS" && s.class !== x.class);
+  const day = (date, post, s, direction, note, more) => ({ date, post, ...more, version: 1, general: 0, note, scopes: [{ class: s.class, lines: 1, summary: "A made-up change.", direction, summaryVersion: 1 }] });
+  d.hotfixes.days = [day("2026-12-12", 9, x, "fix", "About the fix."), day("2026-12-12", 1, y, "down", "About the tuning.", { topic: 5 }), day("2026-12-08", 8, x, "up", "About the older tuning.")];
+  d.sources.sources.forEach((o, i) => { for (const p of o.pages) p.pageDate = i ? "2026-12-12" : "2026-12-07"; });
+  for (const s of [x, y]) for (const id in s.ratings) s.ratings[id] = "A";
+  d.creators = creatorFixture(d.specs);
+  d.creators.takes = [x, y].map((s, i) => ({ ...d.creators.takes[0], id: "take-" + i, creator: "test-general", spec: s.id, date: "2026-12-10", supersededBy: undefined }));
+  return { x, y, first: d.sources.sources[0].name, payload: JSON.parse(JSON.stringify(buildPayload(d))) };
+})();
+PAGES["/twoposts"] = pageOf(TWO_POSTS.payload);
+test("two Blizzard posts on one day: both are named, each spec gets its own post's note, and a bug fix dates no list and no take", { skip }, using({ path: "twoposts" }, async ({ page, problems }) => {
+  const { x, y, first } = TWO_POSTS;
+  assert.equal(await page.locator("#hotfixbox .sum-long").textContent(), `Newest Dec 12, 2026: ${x.class} and ${y.class}.`);
+  for (const [s, day, note, later] of [[x, "Dec 8", "About the older tuning.", []], [y, "Dec 12", "About the tuning.", ["Later hotfix on Dec 12, 2026"]]]) {
+    await page.click(`button[data-open="${s.id}"]`);
+    const drawer = page.locator(`#d-${s.id}`);
+    assert.equal(await drawer.locator(".hf-newer").innerText(), `Hotfix ${day} after the page dates for ${first} (Dec 7).`);
+    assert.deepEqual(await drawer.locator(".hf-context").allTextContents(), [note]);
+    assert.deepEqual(await drawer.locator(".take .timing").allTextContents(), later);
+  }
+  assert.deepEqual(problems, []);
 }));
 
 /* Made-up days either side of the four-week window, and checks either side of the eight. */
@@ -1145,6 +1179,9 @@ test("the pre-raid list switch recalculates grades, ranks and comparisons but co
     assert.equal(await toggle.isChecked(), false);
     await tankRow.locator("[data-cmp]").press("Enter");
     const published = await rows.allTextContents();
+    assert.equal(await tankRow.locator(".nsplit").textContent(), "⚑ Wowhead S ↔ Mobalytics C".replace(" ", "\u00a0"), "the two lists furthest apart");
+    const standing = s => s.consensus ? [s.consensus.tier, s.consensus.score, s.rank].join() : "", differ = RAID.specs.filter(s => s.role === "Tank" && standing(s) !== standing(RAID.withoutPreRaid[s.id])).length;
+    assert.match(await page.locator("#h-Tank + .role-dates, #tables > .role-dates").first().innerText(), new RegExp(`would affect ${differ} spec`));
     await page.selectOption("#sortsel", excluded.id);
     await toggle.press("Space");
     assert.equal(await page.evaluate(() => document.activeElement.id), "exclude-outdated");
