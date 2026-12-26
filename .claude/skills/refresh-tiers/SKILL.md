@@ -136,8 +136,8 @@ skill's step 11). Nothing is pushed to `main`. What changes from the steps above
   read with the others (script below). Separately, each spec links its raid build page
   (`src/archon.mjs`). In the same tab, load https://www.archon.gg/wow-forever and
   https://www.archon.gg/wow-forever/builds/classes-and-specs and print each page's link
-  **pathnames only**, never whole addresses (an output holding a query string comes back
-  blocked). (a) A tier list the outlet entry does not cover (an Onyxia or dungeon list, a
+  **pathnames only**, as a list, never whole addresses (an output holding a query string comes
+  back blocked). (a) A tier list the outlet entry does not cover (an Onyxia or dungeon list, a
   tank list ranked by something other than damage, a third metric): name it first in the
   pull request, with the pages it covers. Changing what Archon contributes is a reviewed
   edit (hard rules 2 and 3), never this run's. On 2026-12-12 the lists were DPS, Tank and
@@ -180,6 +180,9 @@ January 6, Pacific. What counts is the file's `readOn`, not when its pull reques
 
 ## Per-outlet scripts and traps
 
+The browser tool cuts any single string at 1,000 characters and marks the cut. Return an object or a
+list of short strings, never `JSON.stringify` or one long `join`.
+
 ### Wowhead (`www.wowhead.com/forever/guide/classes/tier-lists/<role>-pve-rankings`)
 
 ```js
@@ -207,7 +210,7 @@ await new Promise(r=>setTimeout(r,2500));
 const t=(document.querySelector('main')||document.body).innerText;
 const k='Tier List for World of Warcraft Forever\n'; const i=t.lastIndexOf(k); const j=t.indexOf('S-Tier', i);
 const a=t.search(/Last Updated/); const cl=t.indexOf('Changelog');
-JSON.stringify({updated:t.slice(a,a+60), list:t.slice(i+k.length,j), changelog:cl>0?t.slice(cl,cl+200):null})
+({updated:t.slice(a,a+60), list:t.slice(i+k.length,j).split('\n').filter(x=>x.trim()), changelog:cl>0?t.slice(cl,cl+200):null})
 ```
 
 - The heading appears more than once (intro and list); `lastIndexOf` finds the list. It reads
@@ -234,7 +237,7 @@ const t=(document.querySelector('main')||document.body).innerText;
 const u=(t.match(/Updated on\n[^\n]+/)||[''])[0]; const i=t.search(/\nS\n/);
 const ends=['More Tier Lists','Class Leveling'].map(s=>t.indexOf(s,i)).filter(x=>x>i);
 const blk=t.slice(i, ends.length?Math.min(...ends):i+3000);
-JSON.stringify({title:document.title,u,blk:blk.replace(/ - Talents, Rotations(, Races)? & More/g,'')})
+({title:document.title,u,blk:blk.replace(/ - Talents, Rotations(, Races)? & More/g,'')})
 ```
 
 - The list reads `S\nHoly Priest Guide\nPriest\nA\n...`: each entry is the guide link text.
@@ -259,7 +262,7 @@ DPS and Healer only.
 await new Promise(r=>setTimeout(r,2000));
 const p=JSON.parse(document.getElementById('__NEXT_DATA__').textContent).props.pageProps.page;
 const ls=p.specTierListSection.tierLists, l=ls.find(x=>x.metric==='throughput');
-JSON.stringify({title:document.title.split('|')[0].trim(), updated:p.lastUpdated, parses:p.totalParses, metrics:ls.map(x=>x.metric), list:l?l.tiers.map(t=>t.tier+': '+t.entries.flat().map(e=>e.name).join(', ')):null})
+({title:document.title.split('|')[0].trim(), updated:p.lastUpdated, parses:p.totalParses, metrics:ls.map(x=>x.metric), list:l?l.tiers.map(t=>t.tier+': '+t.entries.flat().map(e=>e.name).join(', ')):null})
 ```
 
 - **Take the list by its metric name, never by its place.** Each page carries two lists,
@@ -288,7 +291,7 @@ JSON.stringify({title:document.title.split('|')[0].trim(), updated:p.lastUpdated
 
 ```js
 await new Promise(r=>setTimeout(r,1500)); const t=[...document.querySelectorAll('table')].pop();
-[document.title, /50th Percentile/.test(document.body.innerText), ...[...t.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.innerText.trim()).join(' | '))].join('\n')
+[document.title, /50th Percentile/.test(document.body.innerText), ...[...t.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.innerText.trim()).join(' | '))]
 ```
 
 - Returns the page title (raid and damage or healing), `true` when the page is showing the
