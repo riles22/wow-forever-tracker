@@ -145,6 +145,8 @@ const cases = {
   "a parse count that collapses": [m => { m.head.warcraftlogs.medians[0].parses = 1; }, /Check these Warcraft Logs numbers \(1\): .* parses /],
   "a log score moved on the same parses": [m => { m.head.warcraftlogs.medians[0].parses = m.base.warcraftlogs.medians[0].parses; }, /on the same \d+ parses/],
   "log scores that all read a little high": [m => { for (const r of m.head.warcraftlogs.medians) r.score += 2; }, /scores moved 4\.0 points on average/],
+  "one log page of six that reads too high": [m => { for (const r of m.head.warcraftlogs.medians) if (r.raid === m.head.warcraftlogs.raids[0].id && r.spec.endsWith("-healer")) r.score += 4; },
+    /^The \S+ Healer log scores moved 6\.0 points on average/],
   "log scores that are off both ways": [m => { m.head.warcraftlogs.medians.forEach((r, i) => { r.score += i % 2 ? 2 : -6; }); }, /scores moved 4\.0 points on average/],
   "a log table filed one row off": [m => {
     const rows = m.head.warcraftlogs.medians.filter(r => r.raid === m.head.warcraftlogs.raids[0].id && r.spec.endsWith("-dps"));
@@ -266,6 +268,10 @@ test("the check reads the real branch before any push: it fetches main, sees eve
   log("# Log\n\ntoday\n");
   commit("log cut short");
   assert.match(holds(), /A run log loses lines: \S+ \(1\)/);
+  git("reset", "-q", "--hard", ready);
+  log("# Log\n\ntoday\n\nyesterday");
+  commit("log without its last line break");
+  assert.deepEqual(check(here, now).holds, [], "every line is still there");
   git("reset", "-q", "--hard", ready);
 
   // The hotfix job publishes while this computer still holds yesterday's copy of main.

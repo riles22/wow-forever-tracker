@@ -189,12 +189,12 @@ Write a script to a file, then run it: the PC's path guard refuses many inline o
     `data/log-places.json`, and `.claude/skills/refresh-tiers/log.md` when it gained a line), step
     9's `data/reviews/<today>.json` when written and this skill's `log.md` only.
     Use the repo's noreply address.
-    Run `node src/merge-check.mjs` once before pushing. If it names a file outside the morning's own
-    or a commit address, do not push: fix the local commit first. Any other HOLD is for the pull
-    request. It reads the commit, not GitHub, so nothing has to be pushed for it. Fix with
+    Run `node src/merge-check.mjs` once before pushing. It reads the commit, not GitHub, so nothing
+    has to be pushed for it. If it names a commit address, or a file outside the morning's own that an
+    open pull request does not already hold, do not push. Fix the local commit with
     `git commit --amend` (`--reset-author` for an address): what a second commit takes out is still
-    published. If that does not clear it, push nothing and report it. What an open pull request already
-    held is public already: name it there and push.
+    published. If that does not clear it, push nothing and report it. Any other HOLD, and a file the
+    open pull request already holds, is for the pull request: name it there and push.
     Push `claude/creator-watch` by name.
     Open the pull request, or leave a comment on the open one saying what this run added.
     Wait for `test` and all three `ui` jobs, 30 minutes at most (GitHub's own limit for a `ui`

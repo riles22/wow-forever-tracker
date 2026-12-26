@@ -39,8 +39,9 @@ const DATE_LAGS = new Set(["archon"]);
 export const LOG_JUMP = 15, LOG_GROWTH = 2;
 /* Through Dec 25 the 75 scores never moved more than 1.4 points on average between two reads. The
    page's default view is not the median: for the one spec compared, on Dec 10, it read 87.31 and
-   not 78.59. Every score 11% too high would be 6 points on average. */
-export const LOG_SHIFT = 3;
+   not 78.59. Every score 11% too high would be 6 points on average. One page of the six like that
+   moves the average of them all by less than 2, so each raid and role is also held to its own. */
+export const LOG_SHIFT = 3, LOG_PAGE_SHIFT = 5;
 /* GitHub's own web commits use the second. */
 const NOREPLY = /@users\.noreply\.github\.com$|^noreply@github\.com$/i;
 
@@ -123,20 +124,24 @@ function unreadTakes(base, head) {
 function oddLogs(base, head) {
   const rowKey = r => `${r.raid} ${r.spec}`;
   const before = new Map(base.warcraftlogs.medians.map(r => [rowKey(r), r]));
-  const holds = [], odd = [], moves = [];
+  const holds = [], odd = [], moves = new Map(), role = new Map(head.specs.map(s => [s.id, s.role]));
   const keys = d => d.warcraftlogs.medians.map(rowKey).sort();
   if (!isDeepStrictEqual(keys(base), keys(head))) holds.push("Warcraft Logs rows appear or vanish.");
   for (const r of head.warcraftlogs.medians) {
     const was = before.get(rowKey(r));
     if (!was) continue;
-    if (was.score !== null && r.score !== null) moves.push(Math.abs(r.score - was.score));
+    const page = `${r.raid} ${role.get(r.spec)}`;
+    if (was.score !== null && r.score !== null) moves.set(page, [...moves.get(page) ?? [], Math.abs(r.score - was.score)]);
     const scores = `${rowKey(r)} score ${was.score ?? "none"} to ${r.score ?? "none"}`;
     if ((was.score === null) !== (r.score === null) || Math.abs(r.score - was.score) > LOG_JUMP) odd.push(scores);
     else if (r.parses > was.parses * LOG_GROWTH || r.parses * LOG_GROWTH < was.parses) odd.push(`${rowKey(r)} parses ${was.parses} to ${r.parses}`);
     else if (r.score !== was.score && r.parses === was.parses) odd.push(`${scores} on the same ${r.parses} parses`);
   }
-  const shift = moves.reduce((sum, m) => sum + m, 0) / moves.length;
+  const mean = list => list.reduce((sum, m) => sum + m, 0) / list.length;
+  const shift = mean([...moves.values()].flat());
   if (shift > LOG_SHIFT) holds.push(`The Warcraft Logs scores moved ${shift.toFixed(1)} points on average. Check that every page showed the 50th percentile.`);
+  for (const [page, list] of moves) if (mean(list) > LOG_PAGE_SHIFT)
+    holds.push(`The ${page} log scores moved ${mean(list).toFixed(1)} points on average. Check that their page showed the 50th percentile.`);
   if (odd.length) holds.push(`Check these Warcraft Logs numbers (${odd.length}): ${odd.slice(0, 5).join("; ")}${odd.length > 5 ? "; and more" : ""}.`);
   return holds;
 }
@@ -215,8 +220,9 @@ export function check(root, now) {
   let fetched = true;
   try { git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main"); } catch { fetched = false; }
   const main = git("rev-parse", "refs/remotes/origin/main"), start = git("merge-base", main, "HEAD");
-  const diff = how => git("diff", how, "--text", "--no-renames", start, "HEAD").split("\n").filter(Boolean).map(line => line.split("\t"));
-  const lost = new Map(diff("--numstat").map(([, lines, path]) => [path, Number(lines)]));
+  const diff = (...how) => git("diff", ...how, "--text", "--no-renames", start, "HEAD").split("\n").filter(Boolean).map(line => line.split("\t"));
+  // A last line that only lost its line break is still there.
+  const lost = new Map(diff("--numstat", "--ignore-space-at-eol").map(([, lines, path]) => [path, Number(lines)]));
   const files = diff("--name-status").map(([status, path]) => ({ status, path, lost: lost.get(path) }));
   // With -c a merge of main lists only what the merge itself changed, not what main brought in.
   const commits = git("log", "-c", "--name-only", "--no-renames", "--format=%x00%h%n%ae%n%ce", `${start}..HEAD`).split("\0").slice(1)

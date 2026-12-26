@@ -99,7 +99,7 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
     passes: every list, log page and creator feed read that day, and the Discords when a scan was
     due (owner decision 2026-12-24); at most five letters moved, each by one step, on a page whose
     date moved too (Archon's runs behind); no letter appearing or vanishing, no published note, take,
-    bug or current summary reworded, no log number that leaps, alone or all together; no changelog
+    bug or current summary reworded, no log number that leaps, alone or with its page; no changelog
     date that moves without a letter; no Discord note or bug without a finished scan; no run log that
     loses lines; no bug marked fixed; and no change to code, rules, the roster, outlets, scales,
     creators or named experts. Every GitHub job must pass and no review comment may be open. Only

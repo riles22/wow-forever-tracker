@@ -71,7 +71,7 @@ test("the morning run asks the merge check before it pushes, again before it mer
   const step = n => skill.slice(skill.indexOf(` ${n}. **`), skill.indexOf(` ${n + 1}. **`));
   const [ask, push] = ["Run `node src/merge-check.mjs` once before pushing.", "Push `claude/creator-watch` by name."].map(s => step(10).indexOf(s));
   assert.ok(ask > 0 && ask < push, "step 10");
-  assert.ok(step(10).includes("If it names a file outside the morning's own or a commit address, do not push"));
+  assert.ok(step(10).includes("If it names a commit address, or a file outside the morning's own that an open pull request does not already hold, do not push."));
   assert.ok(step(11).includes("Run `node src/merge-check.mjs` again after the push."));
   assert.ok(step(11).includes("Stop when `verify` ends; do not wait for the tests on `main`."));
 });

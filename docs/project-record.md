@@ -429,7 +429,10 @@
   - *The log limit is 3 points.* Between two reads the 75 scores never moved more than 1.4 points on
     average, and the page's default view would be about 6 too high. It is the average size of the moves,
     because errors both ways cancel out: 40 scores off by 9 points either way are 4.9 by size and near
-    zero without it.
+    zero without it. One page of the six read 11% too high moves that average by only 0.5 to 1.8 points,
+    so each raid and role is also held above 5. None of the 15 real pairs of reads one after another
+    passes that. Over a gap of three to five days one healer page has moved 5.0 to 5.4, so the morning
+    after such a gap may wait for Riley.
   - *What the new rules cost.* Replayed on the 18 morning merges that can be compared, they add no hold
     and take none away, and none of the 54 past versions of the data files is newly refused. A real
     rebase of the log scores, or a changelog that catches up a day after its letters, would hold one
@@ -452,10 +455,10 @@
   - *Page text cut at 1,000 characters.* The browser tool cuts any single string there and marks the
     cut. The Icy Veins DPS list was cut on three reads from December 22 to 25, which cost a second page
     load. Nothing wrong was saved, because validation refuses a missing row. The scripts now return an
-    object or a list, which had come back whole past that length, and a test runs all five on made-up
-    pages. Tried on the live pages of Icy Veins, Mobalytics, Archon and Warcraft Logs, one load each,
-    they answered whole. Without the cut the Icy Veins script first handed back the whole article, so it
-    now stops where the list ends.
+    object or a list, and a test runs all five on made-up pages. A long list is cut as well: tried on
+    the live page, the first new Icy Veins script handed back the article's lines too, and 98 of 157
+    arrived. The tier list was whole in them, and the script now stops where that list ends. Mobalytics,
+    Archon and Warcraft Logs, one page of each, answered whole.
   - *Node 26 on GitHub.* Support for Node 22 ends on April 30, 2027. Node 24 was not chosen: it ends a
     year before 26 does (April 30, 2029) and gets only maintenance fixes already. This PC still runs 22,
     so code has to work on both, and a test keeps every job on one version. Node 26 also speaks HTTP/2

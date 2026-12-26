@@ -181,7 +181,8 @@ January 6, Pacific. What counts is the file's `readOn`, not when its pull reques
 ## Per-outlet scripts and traps
 
 The browser tool cuts any single string at 1,000 characters and marks the cut. Return an object or a
-list of short strings, never `JSON.stringify` or one long `join`.
+list of short strings, never `JSON.stringify` or one long `join`. A long list is cut too (after 98
+lines on 2026-12-26), so end the slice where the tier list ends.
 
 ### Wowhead (`www.wowhead.com/forever/guide/classes/tier-lists/<role>-pve-rankings`)
 
