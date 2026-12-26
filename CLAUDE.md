@@ -301,7 +301,7 @@ Merged branches are deleted by hand.
 PTR tracking, forecasts, Warcraft Logs beyond the per-raid medians, Archon's other lists
 (Popularity, Barrow Deeps, tanks), Mobalytics' "by Progress" lists, PvP, and any refresh that
 publishes letters without review, apart from the morning run's own (hard rule 11). Add one only when Riley asks. The community bug tracker
-`ClassicWoWCommunity/forever-bugs` is not a source.
+`ClassicWoWCommunity/forever-bugs` is a pointer for the Discord scan, not a source.
 
 ## Layout
 

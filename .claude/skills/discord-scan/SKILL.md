@@ -193,7 +193,8 @@ changes:
   post that cannot be found in one look is named in the log, not hunted for. The log says when this
   is done.
 - **Open bugs.** A forum thread with no activity since `scan.through` has nothing new; say so and do
-  not open it. Step 4's Blizzard half is already done by `watch-creators` step 3 that morning.
+  not open it, unless the public bug tracker sends you to it (under Gotchas). Step 4's Blizzard half
+  is already done by `watch-creators` step 3 that morning.
 - **A new name needs the popout role check** (step 5). If the popout cannot be read, land nothing
   from that person and name the post's server and channel in the pull request. An expert already on
   file keeps their mark.
@@ -239,4 +240,9 @@ trust a fixed wait. In order:
   against the newer pins on the same server before landing it.
 - **A public bug tracker exists.** Several servers point to
   `github.com/ClassicWoWCommunity/forever-bugs`, which Priest Classic's staff describe as
-  set up by the Classic team. It is not a source here yet; adding it is an owner decision.
+  set up by the Classic team. It is a pointer, not a source: on each scan look up the issues
+  that match our open bugs, and when one was updated since `scan.through`, read the bug's own server
+  again, even if the thread there shows nothing new. Nothing is opened, reworded or closed on the
+  tracker's word alone. Once, on the next scan, open the Lone Wolf thread
+  (`hunter-lone-wolf-resummon`) whatever its last activity: issues 685 and 720 say the player's loss
+  is fixed and the pet's is not. The log says when this is done.

@@ -7,6 +7,8 @@ import { isIsoDate, validateData } from "./validate.mjs";
 import { buildPayload, pageSize, PAGE_LIMIT } from "./build.mjs";
 import { recoveryPlan } from "./recover-read.mjs";
 import { benchmarkLines, raidDay } from "./raid-benchmark.mjs";
+import { changesPlay } from "./hotfixes.mjs";
+import { specPagePlan } from "./spec-page-plan.mjs";
 import { currentReview, discordScan, recordReview, scanLine, watchReview } from "./daily-review.mjs";
 
 export function dailyStatus(data, today, review) {
@@ -22,9 +24,15 @@ export function dailyStatus(data, today, review) {
   const discord = discordScan(p.discord.through, today);
   const size = pageSize(p);
   const pendingReads = [p.latestSnapshot !== today && "tier lists", read !== today && "Warcraft Logs"].filter(Boolean);
-  const creatorCoverage = p.roles.map(role => {
+  /* Specs whose takes and notes are all from before the raids or the spec's last tuning. A day has
+     no order inside it, so one written that same day is not newer. */
+  const older = specPagePlan(p).filter(({ spec: s }) => {
+    const tuned = s.hotfixes.find(h => changesPlay(h.direction))?.date;
+    return ![...s.takes, ...s.notes].some(x => [p.raids?.unlock, tuned].every(day => !day || x.date > day));
+  });
+  const commentary = p.roles.map(role => {
     const rows = p.specs.filter(s => s.role === role);
-    return `${role} ${rows.filter(s => s.takes.length).length}/${rows.length}`;
+    return `${role} ${rows.length - older.filter(o => o.spec.role === role).length}/${rows.length}`;
   });
   const raid = raidDay(data, today);
   const lines = [
@@ -36,7 +44,7 @@ export function dailyStatus(data, today, review) {
     `- Warcraft Logs read on ${read ?? "no recorded date"} — ${medians.filter(m => m.score != null).length}/${medians.length} medians with scores.`,
     `- Newest hotfix entry — ${days[0]?.date ?? "none"}. Summaries needing review — ${unreviewed.map(d => d.date).join(", ") || "none"}.`,
     `- Discord scan through ${p.discord.through ?? "unknown"} — ${discord.due ? "due today" : `next due on ${discord.next}`}. Bug review through ${p.discord.hotfixesThrough ?? "unknown"}. New hotfix dates pending — ${p.discord.hotfixesPending.join(", ") || "none"}.`,
-    `- Specs with current creator commentary — ${creatorCoverage.join(", ")}.`,
+    `- Specs with a take or note newer than the raids and their last tuning: ${commentary.join(", ")}. Older: ${older.map(o => o.label).join(", ") || "none"}.`,
     `- Creator records — ${data.creators?.seen?.length ?? 0} videos logged. ${scanLine(review?.creators)}`,
     ...(review?.recordedAt ? [`- Morning review recorded at ${review.recordedAt}. Tier pages checked ${review.tiers.checked}/${review.tiers.total}. Warcraft Logs pages checked ${review.wcl.checked}/${review.wcl.total}.`] : []),
   ];
@@ -48,7 +56,7 @@ export function dailyStatus(data, today, review) {
     ? `- Warcraft Logs due as one batch — ${due.warcraftLogs.length} pages. Retain the prior batch if any page fails.`
     : "- Warcraft Logs raid registry unavailable. Review before collecting.");
   lines.push(...benchmarkLines(data, today));
-  // Only validated IDs, roles, dates and counts go to the workflow summary.
+  // Only validated IDs, names, roles, dates and counts go to the workflow summary.
   return lines.join("\n");
 }
 

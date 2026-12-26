@@ -21,6 +21,11 @@ test("the committed creators file validates, and so does the fixture", () => {
   assert.deepEqual(errs(FIXTURE), []);
 });
 
+/* The page prints this line beside every take and in the footer. Only a reviewed edit changes it. */
+test("a creator's credit line speaks to readers, not to the owner", () => {
+  for (const c of data.creators.creators) assert.doesNotMatch(c.credential, /\bowner\b|\briley\b/i, c.name);
+});
+
 test("validation refuses what the lane promises not to hold", () => {
   const cases = [
     [f => { delete f.creators[0].approved; }, /approved .* must be a real/],
