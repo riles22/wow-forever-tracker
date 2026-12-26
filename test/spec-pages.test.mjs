@@ -256,6 +256,7 @@ test("a boundary mean keeps its grade while explaining the displayed score", () 
   assert.deepEqual([c.mean, c.tier, c.score], [56.25, "B+", 57]);
   assert.equal(c.scoreNote, "Average 56.25, shown as 57 because 56 would be a B.");
   assert.ok(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).includes(c.scoreNote));
+  assert.ok(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).includes("and up when it is exactly half-way"), "as this one just was");
   const said = letters => { spec.ratings = letters; return buildPayload(d).specs.find(s => s.id === spec.id).consensus.scoreNote; };
   assert.equal(said({ wowhead: "S", icyveins: "S", mobalytics: "A", archon: "B" }), "Average 81.25, shown as 82 because 81 would be an A.");
   assert.equal(said({ wowhead: "A", icyveins: "A", mobalytics: "A", archon: "B" }), "Average 68.75, shown as 69.");

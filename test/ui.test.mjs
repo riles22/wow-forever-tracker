@@ -309,6 +309,12 @@ test("on a phone the filters wait behind one button that counts the choices in u
     await page.waitForSelector("html.booted");
     assert.equal(await page.locator("#filterbtn").getAttribute("aria-expanded"), "true", "Back finds the filters open");
   })();
+  /* A sort turned round on a wide screen still counts on a narrow one. */
+  await using({}, async ({ page }) => {
+    await page.locator('.head [data-sort="consensus"]').first().click();
+    await page.setViewportSize(PHONE);
+    assert.equal(await page.locator("#filterbtn").textContent(), "Filters(1) in use");
+  })();
 });
 
 test("on a phone a search puts its results right under the controls, and clearing it puts the page back", { skip }, using({ viewport: PHONE, touch: true }, async ({ page, problems }) => {
@@ -1088,6 +1094,7 @@ test("log numbers: a DPS or healer drawer shows the payload's rows, a tank's sho
   const a = await open({ path: "logs" });
   try {
     const { page, problems } = a;
+    assert.ok((await page.locator("#howto-in").textContent()).includes("Archon's own list is built from the same Hyjal Summit logs."));
     for (const role of ["DPS", "Healer"]) {
       const r = LOGS.specs.find(s => s.role === role && s.logs.length);
       await page.click(`button[data-open="${r.id}"]`);
@@ -2210,6 +2217,7 @@ test("a role filter shows its actual dates and drops a sort for a list the role 
       assert.ok(!(await page.locator("#freshnote").textContent()).includes(missing.name));
     }
     const note = await page.locator("#freshnote").textContent();
+    assert.equal(await page.locator("#tables .role-dates:has-text('say when')").count(), 0, "said once, in the line above the news");
     for (const s of P.sources) {
       const changed = s.pages.find(p => p.role === "Tank")?.listChanged;
       if (changed) assert.ok(note.includes(s.name + " " + new Date(changed).toLocaleDateString("en-US",
@@ -2405,7 +2413,7 @@ test("the pre-raid switch names why each list counts as pre-raid", { skip }, asy
 
 test("no spec name breaks mid-word, and no outlet letter drops a line beside move arrows", { skip }, async () => {
   const p = structuredClone(P);
-  for (const s of p.specs) {
+  for (const s of p.specs.filter(s => s.consensus)) {
     s.consensus.split = false;
     s.moved = { consensus: { from: "A", to: s.consensus.tier, fromScore: 75, toScore: s.consensus.score, delta: 6.25, dir: "up" },
       sources: { [p.sources.at(-1).id]: { from: "B", to: "A", dir: "up" } }, rank: null, reason: "" };
