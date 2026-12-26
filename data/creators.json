@@ -260,6 +260,14 @@
       "text": "After testing the buffs they put Restoration Shaman in a better position, though still not the top healer on output. It feels much stronger in five-player dungeons, Ubers and raid fights where people stack up. On bosses too big or spread out to bounce Chain Heal off a Riptide target the gain is limited, and mana can still run short. Play experience, with Barrow Deeps not retested."
     },
     {
+      "id": "jurdi-paladin-protection-tank-2026-12-18",
+      "creator": "jurdi",
+      "spec": "paladin-protection-tank",
+      "date": "2026-12-18",
+      "url": "https://www.youtube.com/watch?v=jgcn69SG63w&t=625s",
+      "text": "Their raid set mixes four Protection tier pieces with two Retribution ones. Expertise is the stat they push hardest: when a Holy Strike is dodged there is little else left to hold threat with. They keep enough defense to be immune to critical hits, because their sims say it costs little threat and later raids may hit tanks harder. For more damage, swap in Retribution pieces."
+    },
+    {
       "id": "pgw-priest-shadow-2026-12-18",
       "creator": "perfect-gaming-weather",
       "spec": "priest-shadow-dps",
@@ -307,6 +315,22 @@
       "date": "2026-12-17",
       "url": "https://www.youtube.com/watch?v=rcRTW6na6BU&t=824s",
       "text": "In their Dec 16 sims, six published Balance builds land within about 1% of each other: 850 to 860 DPS on a two-minute boss, and 885 to 890 on three targets. That leaves the spec well behind Feral, though the gap narrows on three targets. Sims on one pre-raid gear set per spec, not raid logs."
+    },
+    {
+      "id": "sqwurrelly-rogue-subtlety-2026-12-16",
+      "creator": "sqwurrelly",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-16",
+      "url": "https://www.youtube.com/watch?v=7xyh94Dlsm4&t=702s",
+      "text": "They suggest two Subtlety builds for raids. Death Mark is for one target and loses a lot when you swap targets or lose your combo points. Where there are two or three targets they would play the Hemorrhage and Seal Fate build, which keeps bleeds on each of them. That is from their own play: the simulator cannot yet run bleeds on several targets."
+    },
+    {
+      "id": "sqwurrelly-rogue-combat-2026-12-16",
+      "creator": "sqwurrelly",
+      "spec": "rogue-combat-dps",
+      "date": "2026-12-16",
+      "url": "https://www.youtube.com/watch?v=7xyh94Dlsm4&t=743s",
+      "text": "They call Combat the better rogue spec for dungeons, where some bosses are immune to the bleeds and poisons Subtlety relies on. In raids they rate it for short bursts on two or three targets: Blade Flurry lasts 15 seconds on a two-minute cooldown, and the cleave is gone once it ends."
     },
     {
       "id": "pgw-warrior-arms-2026-12-16",
@@ -1479,11 +1503,17 @@
     }
   ],
   "seen": [
+    { "video": "xhMmC_cNwuk", "creator": "sqwurrelly", "date": "2026-12-26", "outcome": "not-forever" },
+    { "video": "m9eDHXMFb5c", "creator": "sqwurrelly", "date": "2026-12-26", "outcome": "not-forever" },
     { "video": "6-QKa6YlZhg", "creator": "perfect-gaming-weather", "date": "2026-12-25", "outcome": "none" },
+    { "video": "m50uGPt8YiU", "creator": "sqwurrelly", "date": "2026-12-24", "outcome": "none" },
+    { "video": "JOBZQ4e3mI0", "creator": "sqwurrelly", "date": "2026-12-24", "outcome": "none" },
     { "video": "pssgRZIvur8", "creator": "perfect-gaming-weather", "date": "2026-12-24", "outcome": "none" },
+    { "video": "cnYJdv92xUg", "creator": "jurdi", "date": "2026-12-23", "outcome": "stream" },
     { "video": "dy2xMVIi7Is", "creator": "doublezug", "date": "2026-12-23", "outcome": "takes" },
     { "video": "_N1RVgBI73Q", "creator": "perfect-gaming-weather", "date": "2026-12-23", "outcome": "none" },
     { "video": "A2L1Xf0-M64", "creator": "crix-forever", "date": "2026-12-23", "outcome": "takes" },
+    { "video": "TD7SANfoi_Q", "creator": "jurdi", "date": "2026-12-22", "outcome": "none" },
     { "video": "Il64ibVC-SU", "creator": "riyani", "date": "2026-12-22", "outcome": "stream" },
     { "video": "MCrNKJ37JZU", "creator": "perfect-gaming-weather", "date": "2026-12-22", "outcome": "none" },
     { "video": "rnYDS0ohouA", "creator": "good-game-azeroth", "date": "2026-12-21", "outcome": "none" },
@@ -1494,11 +1524,16 @@
     { "video": "BPE2hz5FBxE", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "none" },
     { "video": "y37ZVFtL1-o", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "none" },
     { "video": "_UyJ8awYVoc", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "takes" },
+    { "video": "RMZt_0V6rvk", "creator": "sqwurrelly", "date": "2026-12-19", "outcome": "none" },
     { "video": "YUMJ8Xg1yVU", "creator": "madskillzztv", "date": "2026-12-19", "outcome": "takes" },
+    { "video": "jgcn69SG63w", "creator": "jurdi", "date": "2026-12-18", "outcome": "takes" },
     { "video": "qdWiXOA_Hi0", "creator": "riyani", "date": "2026-12-18", "outcome": "stream" },
     { "video": "ljXGevTjoH0", "creator": "perfect-gaming-weather", "date": "2026-12-18", "outcome": "takes" },
+    { "video": "1M91pRe6OiI", "creator": "sqwurrelly", "date": "2026-12-17", "outcome": "none" },
+    { "video": "8n2YutlayR8", "creator": "jurdi", "date": "2026-12-17", "outcome": "stream" },
     { "video": "n6JOg-y2qSA", "creator": "doublezug", "date": "2026-12-17", "outcome": "takes" },
     { "video": "rcRTW6na6BU", "creator": "perfect-gaming-weather", "date": "2026-12-17", "outcome": "takes" },
+    { "video": "7xyh94Dlsm4", "creator": "sqwurrelly", "date": "2026-12-16", "outcome": "takes" },
     { "video": "dSMseCbwpkU", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
     { "video": "7lHT9JPczEg", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
     { "video": "ThKdD_jwWyk", "creator": "riyani", "date": "2026-12-15", "outcome": "stream" },

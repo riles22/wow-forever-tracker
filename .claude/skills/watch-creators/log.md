@@ -3,6 +3,32 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-26: 3 takes, tier read moved no letter
+
+Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 30 queued, all from the two creators
+approved on Dec 25 (Jurdi, Sqwurrelly). The newest 12 were taken and 18 are deferred to later mornings.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again after the Discord scan, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 6 read, 1 already decided, none with class changes the thread lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+  moved; only Archon's page dates moved (rebuilt 12-25). Warcraft Logs: all six pages read, 75 of 75
+  rows changed, no score by more than 0.9 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page still
+  links its week 2 article on Mount Hyjal rankings, which was not opened.
+- **Discord scan:** all ten servers opened, two notes brought up to date with their posts (its own log).
+- **Videos (11), by outcome:** `takes` 2 (`jgcn69SG63w`, Jurdi, a raid gear set; `7xyh94Dlsm4`,
+  Sqwurrelly, a second Subtlety raid build), `none` 5 (`m50uGPt8YiU`, `JOBZQ4e3mI0` and `1M91pRe6OiI`,
+  Sqwurrelly, solo gold farms; `RMZt_0V6rvk`, Sqwurrelly, raid kills with no view of the spec;
+  `TD7SANfoi_Q`, Jurdi, a Hyjal Summit boss guide), `stream` 2 (`cnYJdv92xUg`, `8n2YutlayR8`, Jurdi),
+  `not-forever` 2 (`xhMmC_cNwuk`, `m9eDHXMFb5c`, Sqwurrelly, clips of stream chat). One Sqwurrelly video
+  (`Mp9KyDfjMEs`) was not ready and stays unseen.
+- **Takes added (3):** Jurdi's first, on Protection Paladin; Sqwurrelly's first two, on Subtlety and Combat.
+- **Left out:** the boss guide's asides on Paladin tanks are each about one fight (they call a Paladin the
+  best tank for the council boss that summons treants), so the broader gear take stays the live one.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-25: no takes, tier read moved no letter
 
 Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 1 queued, 1 read, none deferred.

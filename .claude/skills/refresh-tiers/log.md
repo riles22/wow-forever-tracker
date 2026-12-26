@@ -117,3 +117,9 @@
   1,149,795 healer parses). Wowhead, Icy Veins and Mobalytics unchanged. Warcraft Logs: all six pages
   read, 75 of 75 rows changed. The largest moves are Discipline in Onyxia (48.37 to 49.38) and Barrow
   Deeps (62.07 to 62.84), and Restoration Shaman in Onyxia (48.37 to 48.87). Patch 1.60.1.
+- **2026-12-26, the morning run**: all eleven lists (`data/reads/2026-12-26.json`), no letter changed. The
+  only page date that moved is Archon's: both lists rebuilt 2026-12-25 12:00 UTC, over slightly fewer
+  parses than the day before (3,598,623 DPS and 1,132,069 healer). Wowhead, Icy Veins and Mobalytics
+  unchanged. Warcraft Logs: all six pages read, 75 of 75 rows changed. The largest moves are Discipline in
+  Onyxia (49.38 to 50.19), Restoration Shaman in Onyxia (48.87 to 49.30) and Beast Mastery in Barrow Deeps
+  (55.88 to 56.29). Patch 1.60.1.
