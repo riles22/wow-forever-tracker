@@ -4,7 +4,7 @@
   "servers": [
     { "name": "Druid Classic", "classes": ["Druid"], "counts": ["Balance Theorycrafter", "Feral Theorycrafter", "Resto Theorycrafter"] },
     { "name": "Classic Hunter Lodge", "classes": ["Hunter"], "counts": ["Theorycrafter"] },
-    { "name": "Paladin Forever and Classic", "classes": ["Paladin"], "counts": [] },
+    { "name": "Paladin Forever and Classic", "classes": ["Paladin"], "counts": ["Retribution Advisor", "Holy Advisor"] },
     { "name": "Priest Classic", "classes": ["Priest"], "counts": ["Expert"] },
     { "name": "Shadow Priest Classic", "classes": ["Priest"], "counts": ["Expert", "Guide Writer"] },
     { "name": "Rogue Classic", "classes": ["Rogue"], "counts": [] },

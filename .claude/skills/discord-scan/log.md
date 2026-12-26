@@ -1,5 +1,21 @@
 # discord-scan log (newest first)
 
+## 2026-12-26, later: one Paladin role looked into for Riley, not a full scan
+
+- **Roles moved:** Retribution Advisor and Holy Advisor now count on Paladin Forever and Classic (owner
+  decision that day, "Count both"). Protection Advisor goes under Unclear: it was given out in 2024, and no
+  holder turned up.
+- **Why they count:** the server's own role menu offers only Holy, Retribution and Protection, so nobody
+  can take an Advisor role themselves. Staff posts from 2024 show it being given to people for their guide
+  work, with leave to pin and to post guides. The menu was read, and nothing on it was clicked.
+- **Read:** the authors and roles of all 110 pins since Sep 1, 60 of the 62 results for "advisor", and
+  five pages of recent posts in the Protection channel. Four holders were confirmed on their
+  profile cards: three Retribution, one Holy.
+- **Landed:** no note and no name. The holders wrote four of those pins: a gear list, a link to a gear
+  guide and two short mechanics facts, none of them a read of how a spec performs. The next scan need not
+  go back to pins from before today.
+- **scan.through is unchanged** (2026-12-26, from the morning's full scan). No bug was re-checked.
+
 ## 2026-12-26: scheduled scan, all ten servers opened, two notes replaced after edits
 
 - **Scanned through:** 2026-12-26. The box was found by element on every server and the focus check
