@@ -342,12 +342,17 @@ function reachWords(reach, specs) {
 export const PAGE_DAYS = 28;
 const reaches = (scope, spec) => scope.class === spec.class &&
   (scope.reach ? Object.hasOwn(scope.reach, spec.id) : ((scope.spec ?? null) === null || scope.spec === spec.spec));
-/* The days Blizzard's tuning reached one spec, after one day and through another, oldest
-   first. It ignores the page's window: a dated comparison must not lose its reasons later. */
-export function tuningBetween(hotfixes, spec, after, through) {
+/* The days Blizzard's tuning reached one spec between two reads, oldest first: from the day of
+   the first to the day before the second. The file holds days and not hours, so a day that may have
+   come between them counts. (2026-12-25: the Rogue buffs of December 7 were confirmed at 5:19 pm
+   Pacific, the lists had been read by 12:37 pm, and the page said no Rogue was tuned.) The second
+   read's own day cannot: an evening read is filed under the UTC day that starts at 4 pm Pacific,
+   hours before Blizzard's day of that date begins. It ignores the page's window: a dated comparison
+   must not lose its reasons later. */
+export function tuningBetween(hotfixes, spec, first, second) {
   const days = new Map();
   for (const d of hotfixes?.days ?? []) {
-    if (d.date <= after || d.date > through) continue;
+    if (d.date < first || d.date >= second) continue;
     for (const s of d.scopes.filter(s => reaches(s, spec))) {
       const direction = (s.reach ? s.reach[spec.id] : s.direction) ?? null;
       if (changesPlay(direction)) days.set(d.date, days.has(d.date) && days.get(d.date) !== direction ? "mixed" : direction);

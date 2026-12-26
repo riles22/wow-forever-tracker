@@ -731,8 +731,14 @@ Blizzard's tuning of it in between. A second table compares each list with the l
 - *It never names a winner.* On December 23 Mobalytics had matched 13 of 28 letters, Wowhead 12 and
   Icy Veins 7. Each list is also part of the later average: held only against the other lists they
   matched 14, 15 and 7, so the first two swap places. Icy Veins' letters were three weeks old, and
-  Blizzard had tuned 15 of the 28 specs in between. The page says so beside the numbers. Riley was
+  Blizzard had tuned 23 of the 28 specs in between. The page says so beside the numbers. Riley was
   offered the page without the table of outlets and kept it.
+- *Which tuning counts* (corrected 2026-12-25). From the day of the first reading up to, but not
+  including, the day of the second. Until then the first day was left out and the second counted, so the
+  page said 15 specs and "No Druid or Rogue spec was tuned", although Blizzard had buffed all three
+  Rogues on December 7: announced on December 4, and confirmed at 5:19 pm Pacific, after that day's
+  reading. The January 6 reading is made on January 5 at 4:10 pm, so a change dated January 6 comes
+  after it. One dated January 5 counts whatever its hour, because the file holds days and not hours.
 - *Letters, not grades.* A spec keeps its letter when it gains or loses a plus, as in the benchmark: 10
   of 28 had. Only 2 kept the exact grade.
 - *It looks after itself.* On January 6 it moves to that reading. If that day is incomplete it keeps
