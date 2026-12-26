@@ -800,6 +800,7 @@ test("ranking trends and the drawer share dated, keyboard-accessible outlet hist
     const dates = shown(r.role);
     const timeline = page.locator(`#trends [data-history="${r.id}"]`);
     await page.locator("#trends > summary").press("Enter");
+    await timeline.waitFor(); // the browser says the fold opened in its own time, and only then is the list drawn
     const said = Object.fromEntries(await page.locator("#trends [data-history]").evaluateAll(els => els.map(el => [el.dataset.history, el.querySelector("summary b").textContent])));
     for (const s of P.specs) {
       const [from, to] = [shown(s.role)[0], shown(s.role).at(-1)].map(d => d.rows[s.id]?.mean ?? null);
@@ -1448,6 +1449,8 @@ test("Back returns the starred view of a role and the folds above the tables", {
   assert.deepEqual({ ...await viewOf(page), top: 0 }, { ...before, top: 0 });
   assert.deepEqual(problems, []);
 }));
+/* Ask again for a few seconds: a busy computer is slower than any fixed wait. What never comes still fails. */
+const until = async (check, ms = 5000) => { for (const end = Date.now() + ms; !(await check()) && Date.now() < end;) await new Promise(r => setTimeout(r, 100)); };
 const namedSpec = P.specs.find(s => s.bugs.length || s.notes.length);
 test("Back to an address that named a spec returns to the reader's place, not to that spec again", { skip }, using({ hash: "#spec=" + namedSpec.id, viewport: PHONE }, async ({ page, problems }) => {
   const drawer = page.locator("#tables .drawer");
@@ -1465,6 +1468,7 @@ test("Back to an address that named a spec returns to the reader's place, not to
   await page.goBack();
   await page.waitForSelector("html.booted");
   await page.waitForTimeout(400); // the browser takes the reader back to their place in its own time
+  await until(onScreen);
   assert.deepEqual({ ...await viewOf(page), top: 0 }, { ...before, top: 0 });
   assert.ok(await onScreen(), "the followed link is back on screen");
   assert.notEqual(await page.evaluate(() => document.activeElement.dataset.open), namedSpec.id, "and the keyboard is not sent to that spec");
@@ -1507,12 +1511,13 @@ test("Back puts the keyboard on the link the reader left by, in view, with its r
       await page.goBack();
       await page.waitForSelector("html.booted");
       await page.waitForTimeout(400); // the browser takes the reader back to their place in its own time
-      const now = await page.evaluate(() => {
+      const look = () => page.evaluate(() => {
         const a = document.activeElement, box = a.getClientRects()[0], x = [box.left + 2, box.right - 2], y = [box.top + 2, box.bottom - 2];
         return { link: [...document.links].indexOf(a), ring: a.matches(":focus-visible"),
           hidden: x.flatMap(x => y.map(y => document.elementFromPoint(x, y)?.closest("a") === a)).filter(seen => !seen).length };
       });
-      assert.deepEqual(now, { link: left, ring: how !== "a mouse", hidden: 0 }, `${where}, left by ${how}`);
+      await until(async () => !(await look()).hidden);
+      assert.deepEqual(await look(), { link: left, ring: how !== "a mouse", hidden: 0 }, `${where}, left by ${how}`);
       // WebKit reports this one whenever a comparison opens from picks and its scroll hint goes: nothing is wrong.
       assert.deepEqual(problems.filter(p => !p.includes("ResizeObserver loop")), []);
     })();
