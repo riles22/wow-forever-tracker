@@ -247,11 +247,15 @@ test("the rendered page embeds the payload once and round-trips it", () => {
   if (p.specs.some(s => s.hotfixes.length)) assert.ok(embedJson(payloadOf(html)).length < embedJson(p).length);
 });
 
+/* The newest read that holds every role. A morning cut short can hold two, and must still publish. */
+const wholeRead = reads => reads.filter(r => ROLES.every(role => r.pages?.some(p => p.role === role)))
+  .sort((a, b) => a.readOn.localeCompare(b.readOn)).at(-1);
+
 /* 2026-12-15: each daily read added 2 KB whether or not a letter moved, and the page was two
    weeks from its size limit, where the size test would have stopped every deploy. */
 test("two months of reads that change nothing add next to nothing to the page", () => {
   const data = structuredClone(loadData());
-  const last = [...data.reads].filter(r => r.pages?.length).sort((a, b) => a.readOn.localeCompare(b.readOn)).at(-1);
+  const last = wholeRead(data.reads);
   const size = reads => Buffer.byteLength(renderHtml(template, buildPayload({ ...data, reads })));
   const quiet = Array.from({ length: 60 }, (_, i) => ({ ...last, readOn: new Date(Date.UTC(2099, 0, 1 + i)).toISOString().slice(0, 10) }));
   const before = size([...data.reads, quiet[0]]), after = size([...data.reads, ...quiet]);
@@ -275,7 +279,7 @@ test("a take older than four weeks leaves the page unless it is one of the spec'
 
 test("the tracker carries eight weeks of score history, and says so once it leaves a check out", () => {
   const data = structuredClone(loadData());
-  const last = [...data.reads].filter(r => r.pages?.length).sort((a, b) => a.readOn.localeCompare(b.readOn)).at(-1);
+  const last = wholeRead(data.reads);
   const packed = days => { const p = buildPayload({ ...data, reads: days.map(d => ({ ...last, readOn: later("2099-03-01", -d) })) }); return [packPayload(p), p]; };
   const [some, whole] = packed([HISTORY_DAYS + 1, HISTORY_DAYS, 1, 0]);
   for (const role in some.trends) assert.deepEqual(some.trends[role].map(r => r.date), [later("2099-03-01", -HISTORY_DAYS), "2099-02-28", "2099-03-01"]);

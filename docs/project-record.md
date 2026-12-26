@@ -360,10 +360,11 @@
     every spec dropped 18px on a 375px phone and 36px on a 768px tablet. The lines now keep that room at
     the widths where it happens, which costs nothing there, and between 760 and 859px the news line
     counts a moved grade instead of naming it. With Segoe UI and with Arial standing in, the first row
-    now keeps its place at every width tried. A link to one role can still move a line between 364 and
-    392px, as it did before. Loading the tracker's fonts as `optional`, like the static pages, would end
-    every such move, but a first visit would then show system fonts throughout, so that is left to
-    Riley.
+    now keeps its place at every width tried. The last of those widths, 402px, is an iPhone 16 Pro's:
+    only Safari's engine wraps the date line there, so the other two give it a line it does not need. A
+    link to one role can still move a line between 364 and 392px, as it did before. Loading the
+    tracker's fonts as `optional`, like the static pages, would end every such move, but a first visit
+    would then show system fonts throughout, so that is left to Riley.
   - *A fold that hid itself.* On a phone with a word in the search box, closing How to read it took away
     the line it stood on, and the keyboard's place with it. The ? button takes the focus now.
   - *Letters drawn wider.* GitHub's own machine rounds each letter up to a whole pixel. The date under a
@@ -381,8 +382,9 @@
     counts nowhere until somebody reads it.
   - *Legal days that failed a test.* Fourteen made-up later days were run through the suite. A spec with
     no parses in one raid failed ten tests of the merge check, and a spec that every list drops failed
-    one of the build's. Either would have stopped the site from publishing with nothing wrong in the
-    data.
+    one of the build's. So did a morning on which no list of one role could be read, which had been so
+    for some time: two size tests copy the newest read and expected every role in it. Each would have
+    stopped the site from publishing with nothing wrong in the data.
   - *What followed a buff or nerf.* The log medians cover two weeks and each read replaced the last, so
     no page could say whether a change by Blizzard showed up in the logs. A spec's own page now has one
     line under its log table. While part of the 14 days is from before the spec's newest buff, nerf or
