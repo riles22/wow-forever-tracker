@@ -19,20 +19,28 @@ Owner decisions 2026-12-07:
 ## What a take is
 
 One creator's stated view of how a spec (or a whole class) performs in Forever PvE, or of how
-a change affects it: where it stands, why, what it is good or bad at in the raids or dungeons.
+a change affects it: where it stands, why, what it is good or bad at in the raids or dungeons,
+which build or gear suits it.
 
 - **In the tracker's own words**, 400 characters at most. Never a quotation, never a transcript
   line, never a list of talents or a rotation.
 - **Faithful.** The view is the creator's, not ours. If they hedge, the take hedges. If the
-  video gives no view of a spec's standing, there is no take: a how-to-play guide usually has
-  none.
+  video gives no view of a spec, there is no take.
+- **Useful** (owner decision 2026-12-25). A take tells a player something the letters and the log
+  table do not: which fights the spec suits, the build or gear choice that matters most, or what a
+  change did. A placing alone is not a take.
+- **A number names its measure.** Say whether it is a sim or a raid log. A log placing also says
+  which logs it counts (every parse, or each spec's best 100): the page's own table is the median of
+  every parse.
 - **Cited.** `url` is the video (`https://www.youtube.com/watch?v=<id>&t=<seconds>s`, the
   moment the view is stated) or the written page. `date` is the day it was published.
 - **In scope.** A specialist is quoted only on their own class, and only on their `specs`
   when they have that list (validation refuses anything else). A general creator may be
   quoted on any spec or class.
 - **One live take per creator per spec.** When a creator's newer video replaces their view,
-  add the new take and set `supersededBy` on the old one; never delete a take.
+  add the new take and set `supersededBy` on the old one; never delete a take. When a creator
+  publishes a list again, check all their live takes on the specs it ranks, and replace each one
+  that quotes the old list or no longer agrees with the new one.
 
 ## Each run
 
@@ -147,10 +155,13 @@ a change affects it: where it stands, why, what it is good or bad at in the raid
    run tries again, with the video the block was met on last in line. Report the gap and
    honor the pause. A nonzero exit can still include earlier ready items. Never retry
    with credentials or another client. Read approved written guides when Riley asks,
-   and cite the page and its version date separately from video records.
+   and cite the page and its version date separately from video records. When the date of a
+   page a live take cites moves, compare the take with the page that morning and replace it
+   with one of the new date, reworded only where the view changed. (Owner decision 2026-12-25.
+   The merge check leaves such a morning to Riley.)
 8. **Read and decide**, per video:
    - not about WoW: Forever (retail, another classic version, off-topic): `not-forever`;
-   - about Forever but with no view of a spec's PvE standing: `none`;
+   - about Forever but with nothing that makes a take (above): `none`;
    - otherwise write the takes and record `takes`.
    Every video read gets one `seen` entry (`video`, `creator`, `date`, `outcome`), so no run
    reads it twice.

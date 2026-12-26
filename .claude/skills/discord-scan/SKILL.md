@@ -239,4 +239,8 @@ trust a fixed wait. In order:
   against the newer pins on the same server before landing it.
 - **A public bug tracker exists.** Several servers point to
   `github.com/ClassicWoWCommunity/forever-bugs`, which Priest Classic's staff describe as
-  set up by the Classic team. It is not a source here yet; adding it is an owner decision.
+  set up by the Classic team. It is a pointer, not a source: on each scan look up the issues
+  that match our open bugs, and when one has changed, read the bug's own server again. Nothing is
+  opened, reworded or closed on the tracker's word alone. The first one to look at is the Lone Wolf
+  thread (`hunter-lone-wolf-resummon`): issues 685 and 720 say the player's loss is fixed and the
+  pet's is not.

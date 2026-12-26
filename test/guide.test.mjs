@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGE_LIMIT } from "../src/build.mjs";
 import { HOTFIX_DIRECTIONS } from "../src/hotfixes.mjs";
-import { SEEN_OUTCOMES } from "../src/validate.mjs";
+import { SEEN_OUTCOMES, TAKE_MAX } from "../src/validate.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const text = name => readFileSync(join(root, name), "utf8").replace(/\r\n/g, "\n");
@@ -39,4 +39,26 @@ test("the numbers and lists the guide states match the code", () => {
   for (const o of SEEN_OUTCOMES) assert.ok(guide.includes("`" + o + "`"), "video outcome " + o);
   const commands = JSON.parse(text("package.json")).scripts;
   for (const [, name] of guide.matchAll(/npm run ([a-z:]+)/g)) assert.ok(commands[name], "npm run " + name);
+});
+
+/* What makes a take is said twice in the creator skill: where it is defined, and where a run files
+   each video. While the two could be read apart, one creator's build guide gave two takes and the
+   next one none (audit 2026-12-25). */
+test("the creator skill files a video by its own definition of a take, and says when a live one is replaced", () => {
+  const skill = text(".claude/skills/watch-creators/SKILL.md").replace(/\s+/g, " ");
+  const part = (from, to) => skill.slice(skill.indexOf(from), skill.indexOf(to));
+  const definition = part("## What a take is", "## Each run");
+  assert.ok(definition.includes(`${TAKE_MAX} characters at most`), "the limit the validator holds");
+  for (const rule of ["A placing alone is not a take", "A number names its measure", "replace each one that quotes the old list"])
+    assert.ok(definition.includes(rule), rule);
+  assert.ok(part("8. **Read and decide**", "9. **Record coverage").includes("nothing that makes a take (above): `none`"), "step 8 leans on the definition");
+  assert.ok(part("7. **Captions.**", "8. **Read and decide**").includes("When the date of a page a live take cites moves"), "step 7 watches the written pages");
+});
+
+test("the community bug tracker is a pointer wherever it is named, never a source", () => {
+  for (const file of ["CLAUDE.md", ".claude/skills/discord-scan/SKILL.md"]) {
+    const [, ...after] = text(file).replace(/\s+/g, " ").split("ClassicWoWCommunity/forever-bugs");
+    assert.equal(after.length, 1, `${file} names it once`);
+    assert.match(after[0].slice(0, 200), /\bpointer\b[^.]*\bnot a source\b/, file);
+  }
 });
