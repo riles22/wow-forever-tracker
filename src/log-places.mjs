@@ -92,7 +92,10 @@ const daysFrom = (from, to) => (Date.parse(to) - Date.parse(from)) / 864e5;
 export function logChange(spec, { hotfixes, warcraftlogs, logPlaces, opened = "" }) {
   // A tank has no logs here, and no raid log is older than the raids.
   if (!warcraftlogs?.medians.some(m => m.spec === spec.id && m.score !== null)) return null;
-  const changes = tuningBetween(hotfixes, spec, opened, "9999").filter(c => c.date > opened);
+  const tuned = tuningBetween(hotfixes, spec, opened, "9999").filter(c => c.date > opened);
+  /* A post nobody has read yet has no direction. It may be a bug fix, or about another spec of the
+     class, so it is never named, and nothing is compared across it (below). */
+  const changes = tuned.filter(c => c.direction), unread = tuned.filter(c => !c.direction);
   const newest = changes.at(-1);
   if (!newest) return null;
   const since = daysFrom(newest.date, warcraftlogs.read.on);
@@ -107,7 +110,7 @@ export function logChange(spec, { hotfixes, warcraftlogs, logPlaces, opened = ""
   const upTo = day => reads.findLast(r => r.on <= day);
   let first = changes.length - 1, before = upTo(newest.date);
   while (before && first > 0 && daysFrom(changes[first - 1].date, before.on) < LOG_DAYS) before = upTo(changes[--first].date);
-  if (!before || !after) return null;
+  if (!before || !after || unread.some(c => daysFrom(c.date, before.on) < LOG_DAYS && c.date < after.on)) return null;
   const place = (read, raid) => read.places[spec.id]?.[read.raids.indexOf(raid.id)] ?? null;
   const raids = warcraftlogs.raids.map(r => ({ raid: r.name, from: place(before, r), to: place(after, r) })).filter(r => r.from !== null && r.to !== null);
   return raids.length ? { changes: changes.slice(first), before: before.on, after: after.on, raids } : null;

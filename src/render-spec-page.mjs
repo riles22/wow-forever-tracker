@@ -330,9 +330,11 @@ function logChangeLine({ role, logChange }, lg) {
       : `about ${older} of the ${LOG_DAYS} days of logs here ${older === 1 ? "is" : "are"}`;
     return line(`Blizzard ${tunedAs(last)} this spec on ${time(last.date)}, so ${part} from before that.`);
   }
+  const year = c => c?.date.slice(0, 4);
   const tuned = changes.map((c, i) => {
     const how = i === 0 ? `${tunedAs(c)} this spec` : tunedAs(c) === tunedAs(changes[i - 1]) ? "again" : `${tunedAs(c)} it`;
-    return `${how} on ${c === last ? time(c.date) : dayOnly(c.date)}`;
+    // "Dec 29 and Jan 5, 2027" would put both days in 2027.
+    return `${how} on ${year(c) === year(changes[i + 1]) ? dayOnly(c.date) : time(c.date)}`;
   });
   const moved = raids.filter(r => r.from !== r.to).map(r => `from ${ordinal(r.from)} to ${ordinal(r.to)} in ${esc(r.raid)}`);
   const stayed = [...Map.groupBy(raids.filter(r => r.from === r.to), r => r.to)].map(([place, same]) => `${ordinal(place)} in ${joinWords(same.map(r => esc(r.raid)))}`);

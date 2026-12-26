@@ -202,7 +202,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   read without them. The morning run may file only that day's.
 - A spec's own page, not the tracker, gives one line to its newest buff, nerf or mixed change: how
   many of the 14 days of logs are older than it or, once none are, its places before and after. The
-  line names every such change between those two reads, and never says one caused the move.
+  line names every such change between those two reads, and never says one caused the move. It never
+  names a hotfix nobody has read yet, or compares places across one.
 
 ### Computed by the build
 - **Movement** compares today's letters with the lists just before the newest read that changed

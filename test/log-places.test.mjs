@@ -208,7 +208,6 @@ test("while the newest change is inside the two weeks of logs, the line says how
   assert.equal(line("2026-12-25"), "Blizzard buffed this spec on Dec 22, 2026, so about 11 of the 14 days of logs here are from before that.");
   assert.match(line("2026-12-25", "down"), /^Blizzard nerfed this spec on Dec 22, 2026, so about 11 /);
   assert.match(line("2026-12-25", "mixed"), /^Blizzard changed this spec on Dec 22, 2026, so about 11 /);
-  assert.match(line("2026-12-25", null), /^Blizzard changed this spec on Dec 22, 2026, so about 11 /, "a post nobody has read yet");
   const all = "Blizzard buffed this spec on Dec 22, 2026, so all or nearly all of the logs here are from before that.";
   assert.equal(line("2026-12-20"), all, "logs last read before the change");
   assert.equal(line("2026-12-22"), all, "logs read that day");
@@ -283,6 +282,27 @@ test("a comparison never crosses a second change without naming it", () => {
   assert.match(line(apart, ["2026-12-15", "2026-12-28", "2027-01-12"]), /^After Blizzard buffed this spec on Dec 15 and nerfed it on Dec 29, 2026, its .*\(logs read Dec 15 and Jan 12\)/, "a day short of that");
 });
 
+/* The hotfix job files a post's classes before anyone has read it. It may turn out to be a bug fix, or
+   about another spec of the class. */
+test("a post nobody has read yet is never named, and no places are compared across it", () => {
+  const read = ["2026-12-29", "up"], reads = { "2026-12-29": [9, 9], "2027-01-12": [7, 8], "2027-01-19": [1, 1] };
+  const line = (...changes) => lineOn(dps, { changes, reads }), unread = day => [day, null], said = line(read);
+  assert.match(said, /^After Blizzard buffed this spec on Dec 29, 2026, its .*\(logs read Dec 29 and Jan 12\)/);
+  assert.equal(line(unread("2027-01-18")), "", "it is all there is");
+  for (const day of ["2026-12-16", "2026-12-28", "2026-12-30", "2027-01-11"]) assert.equal(line(read, unread(day)), "", day + " may be why the place moved");
+  // As old in both reads, or in neither: a read counts as from before a change dated the same day.
+  for (const day of ["2026-12-15", "2027-01-12", "2027-01-18"]) assert.equal(line(read, unread(day)), said, day);
+  assert.match(lineOn(dps, { changes: [read, unread("2027-01-05")], on: "2027-01-08" }), /^Blizzard buffed this spec on Dec 29, 2026, so about 4 of/, "the change before it keeps its own line");
+  assert.match(line(read, unread("2026-12-29")), /^After Blizzard changed this spec on Dec 29, 2026, its /, "two posts that day, and one of them was a buff");
+});
+
+test("changes on both sides of New Year each keep their own year", () => {
+  const line = (...changes) => lineOn(dps, { changes, reads: { "2026-12-15": [9, 9], "2027-01-26": [7, 8] } });
+  assert.match(line(["2026-12-29", "up"], ["2027-01-05", "down"]), /^After Blizzard buffed this spec on Dec 29, 2026 and nerfed it on Jan 5, 2027, its /);
+  assert.match(line(["2026-12-22", "up"], ["2026-12-29", "up"], ["2027-01-05", "down"]), /^After Blizzard buffed this spec on Dec 22, again on Dec 29, 2026 and nerfed it on Jan 5, 2027, its /);
+  assert.match(line(["2026-12-29", "up"], ["2027-01-05", "up"], ["2027-01-12", "down"]), /^After Blizzard buffed this spec on Dec 29, 2026, again on Jan 5 and nerfed it on Jan 12, 2027, its /);
+});
+
 test("a change that is not tuning, or came before the raids, is not one the logs can speak of", () => {
   const reads = { "2026-12-10": [5, 5], "2026-12-15": [5, 5], "2026-12-29": [3, 3] };
   const line = (changes, on) => lineOn(dps, { changes, reads, ...(on && { on }) });
@@ -303,17 +323,19 @@ test("any schedule of changes and reads: the days compared are clean of every ch
   const later = (day, other) => (Date.parse(other) - Date.parse(day)) / 864e5;
   for (let run = 0; run < 400; run++) {
     const days = (count, span) => [...new Set(Array.from({ length: count }, () => addDays(OPENED, next(span) - 3)))].sort();
-    const changes = days(1 + next(5), 60), readDays = days(2 + next(40), 90);
-    const made = facts(dps, { changes: changes.map(day => [day, ["up", "down", "mixed"][next(3)]]), reads: Object.fromEntries(readDays.map(day => [day, [1 + next(20), 1 + next(20)]])) });
-    const said = logChange(dps, made), counted = changes.filter(day => day > OPENED), on = readDays.at(-1), what = JSON.stringify({ changes, readDays, said });
+    // null is a post nobody has read yet.
+    const changes = days(1 + next(5), 60).map(day => [day, ["up", "down", "mixed", null][next(4)]]), readDays = days(2 + next(40), 90);
+    const made = facts(dps, { changes, reads: Object.fromEntries(readDays.map(day => [day, [1 + next(20), 1 + next(20)]])) });
+    const said = logChange(dps, made), counted = changes.filter(([day]) => day > OPENED), on = readDays.at(-1), what = JSON.stringify({ changes, readDays, said });
     if (!said) continue;
-    assert.equal(said.changes.at(-1).date, counted.at(-1), "the newest change is always named: " + what);
-    if (said.older) { assert.ok(later(counted.at(-1), on) < LOG_DAYS, what); continue; }
+    const known = counted.filter(([, direction]) => direction).map(([day]) => day), named = said.changes.map(c => c.date);
+    assert.equal(named.at(-1), known.at(-1), "the newest change somebody has read is always named: " + what);
+    assert.ok(named.every(day => known.includes(day)), "a post nobody has read never is: " + what);
+    if (said.older) { assert.ok(later(known.at(-1), on) < LOG_DAYS, what); continue; }
     compared++;
     assert.ok(readDays.includes(said.before) && readDays.includes(said.after) && said.before > OPENED, what);
-    const named = said.changes.map(c => c.date);
     for (const day of named) assert.ok(day >= said.before && later(day, said.after) >= LOG_DAYS, "both reads are clean of it: " + what);
-    for (const day of counted.filter(day => !named.includes(day))) assert.ok(later(day, said.before) >= LOG_DAYS, "one left out is as old in both: " + what);
+    for (const [day] of counted.filter(([day]) => !named.includes(day))) assert.ok(later(day, said.before) >= LOG_DAYS || day >= said.after, "one left out is as old in both, or in neither: " + what);
   }
   assert.ok(compared > 50, `only ${compared} schedules led to a comparison`);
 });
@@ -325,11 +347,12 @@ test("the line sits under the log table of its own page, and says places only", 
   wcl.raids[0].name = bad;
   const then = placesEntry(wcl, data.specs);
   const logPlaces = { reads: [{ ...then, on: "2026-12-15", places: { ...then.places, [spec]: [1, 1] } }, { ...then, places: { ...then.places, [spec]: [2, 1] } }] };
-  // The change from before the raids is not named, and does not spoil the read of December 15.
+  /* The change from before the raids is not named, and does not spoil the read of December 15. The post
+     of the 30th names the whole class, and nobody has read it. */
   const sources = { ...data.sources, raids: { ...data.sources.raids, unlock: OPENED } };
-  const payload = buildPayload({ ...data, sources, warcraftlogs: wcl, logPlaces, hotfixes: hotfixes(row, [["2026-12-08", "up"], ["2026-12-15", "down"]]) });
+  const payload = buildPayload({ ...data, sources, warcraftlogs: wcl, logPlaces, hotfixes: hotfixes(row, [["2026-12-08", "up"], ["2026-12-15", "down"], ["2026-12-30", null]]) });
   const pages = renderSpecPages(payload, { siteUrl: SITE_URL }), own = specPagePlan(payload).find(p => p.spec.id === spec).name;
-  assert.deepEqual(pages.filter(p => p.html.includes("data-tuned")).map(p => p.name), [own], "one spec was tuned");
+  assert.deepEqual(pages.filter(p => p.html.includes("data-tuned")).map(p => p.name), [own], "one spec is known to be tuned");
   const { html } = pages.find(p => p.name === own);
   assert.match(html, /<\/table>\n<p class="note" data-tuned>After Blizzard nerfed this spec on <time datetime="2026-12-15">Dec 15, 2026<\/time>, .*\(logs read <time datetime="2026-12-15">Dec 15<\/time> and <time datetime="2026-12-29">Dec 29<\/time>\)\..*<\/p>\n<p class="note">Rank compares/);
   assert.ok(!html.includes("<img src=x") && words(html).includes(`from 1st to 2nd in ${bad}, and stayed 1st in Test Keep`));
