@@ -49,8 +49,8 @@ test("the creator skill files a video by its own definition of a take, and says 
   const part = (from, to) => skill.slice(skill.indexOf(from), skill.indexOf(to));
   const definition = part("## What a take is", "## Each run");
   assert.ok(definition.includes(`${TAKE_MAX} characters at most`), "the limit the validator holds");
-  for (const rule of ["A placing alone is not a take", "A number names its measure", "replace each one that quotes the old list"])
-    assert.ok(definition.includes(rule), rule);
+  for (const rule of ["A placing alone is not a take", "A number names its measure", "says how much of it comes from gear",
+    "replace each one that quotes the old list"]) assert.ok(definition.includes(rule), rule);
   assert.ok(part("8. **Read and decide**", "9. **Record coverage").includes("nothing that makes a take (above): `none`"), "step 8 leans on the definition");
   assert.ok(part("7. **Captions.**", "8. **Read and decide**").includes("When the date of a page a live take cites moves"), "step 7 watches the written pages");
 });
@@ -61,4 +61,13 @@ test("the community bug tracker is a pointer wherever it is named, never a sourc
     assert.equal(after.length, 1, `${file} names it once`);
     assert.match(after[0].slice(0, 200), /\bpointer\b[^.]*\bnot a source\b/, file);
   }
+});
+
+/* The scheduled scan leaves a quiet bug thread closed. The exception stands beside that rule too, or a
+   run that follows the rule never acts on what the tracker told it (audit 2026-12-25). */
+test("an issue updated on the bug tracker sends the scan to a thread it would leave closed", () => {
+  const skill = text(".claude/skills/discord-scan/SKILL.md").replace(/\s+/g, " ");
+  const bullet = name => skill.slice(skill.indexOf(`- **${name}**`)).split(" - **")[0];
+  assert.match(bullet("Open bugs."), /do not open it, unless the public bug tracker/);
+  assert.match(bullet("A public bug tracker exists."), /updated since `scan\.through`, read the bug's own server again, even if/);
 });

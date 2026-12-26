@@ -31,7 +31,7 @@ which build or gear suits it.
   change did. A placing alone is not a take.
 - **A number names its measure.** Say whether it is a sim or a raid log. A log placing also says
   which logs it counts (every parse, or each spec's best 100): the page's own table is the median of
-  every parse.
+  every parse. A stat total, such as hit, says how much of it comes from gear, or is left out.
 - **Cited.** `url` is the video (`https://www.youtube.com/watch?v=<id>&t=<seconds>s`, the
   moment the view is stated) or the written page. `date` is the day it was published.
 - **In scope.** A specialist is quoted only on their own class, and only on their `specs`

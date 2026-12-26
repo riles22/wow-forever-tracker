@@ -247,6 +247,58 @@
     move daily and nothing else may have. Every page links the pre-raid page, which only the home page
     did. The share card no longer says "Every WoW: Forever tier list", which was never true. A wrong
     address shows a small page of links instead of GitHub's own.
+  - *Which raid logs a take counts.* Thirteen of Good Game Azeroth's 15 live takes named a raid-log
+    placing, and six clashed with the page's own Warcraft Logs table: a take called Fury third, and the
+    table had it 10th, 9th and 12th. Their source ranks each spec's best 100 logs per boss, the table is
+    the median of every log, and both are right. The six takes now name their measure. The creator's
+    credit line names it beside the other seven, so those were left alone. The Arcane take had also
+    given a five-target sim's result to the raid logs. The creator skill now asks every number to name
+    its measure.
+  - *Credit lines.* DoubleZug's said no outlet stood behind it, and Crix Forever's that its Mobalytics
+    guides were unconfirmed. Both write class guides on Mobalytics, one of the four outlets, and the
+    lines now say so. Perfect Gaming Weather and Good Game Azeroth, who hold 35 of the 64 live takes,
+    use the same simulator, MythicSim. Both lines name it, because two takes that agree there are one
+    check and not two. MadSkillzzTV's line told readers it was "added at the owner's request". A test
+    now keeps the owner out of these lines.
+  - *What makes a take* (owner decision). A video with no view of a spec's standing used to give none,
+    and that was read two ways: a video comparing Druid builds gave two takes, and one comparing Priest
+    builds the next day gave none. A take now has to tell a player something the letters and the log
+    table do not, such as the fights a spec suits, the build or gear that matters most, or what a change
+    did. A placing alone is not a take. The skill's two places say the same thing, and a test holds them
+    together. The rule counts from this day: the takes already live were not judged again. Two videos
+    filed as `none` were read again and gave one take each, on Affliction Warlock's raid gear and on
+    Shadow Priest's builds.
+  - *Takes behind their own source.* Perfect Gaming Weather published a new list on December 21. Three
+    live takes still quoted the one from December 8: Shadow stood at 17 in a take and at 13 in the new
+    list. A fourth called Beast Mastery level with Marksmanship, and the new list has it three points
+    behind. Beast Mastery, Affliction and Destruction have new takes from that list. Shadow's comes from
+    the December 18 video on its builds instead: a creator has one live take per spec, the builds help a
+    player more, and the video states no placing, so the take claims none. Riyani's eight takes cited
+    two Wowhead pages that had been updated on December 20. Each has a new take of that date, two of
+    them reworded. The skill now says when to look: when a creator publishes a list again, and when the
+    date of a cited page moves. The merge check always leaves a take from a written page to Riley, so
+    such a morning waits.
+  - *Who is watched* (owner decision). Farmerfarms is off the list: no take, no video read, and nothing
+    uploaded since November 9. Jurdi (Protection Paladin only) and Sqwurrelly (all three Rogue specs)
+    are on it. The Rogue server marks no experts, and most Rogue takes rested on one simulator that
+    Sqwurrelly does not use. Three others were looked at and left out: a healer whose verdict came from
+    dungeons and battlegrounds, a Warrior writer whose guides were older than the December 15 tuning,
+    and a Priest writer whose pages the checks do not allow yet. YouTube's feeds failed on both tries
+    that evening, so nothing from the two new channels has been read. The morning runs take the backlog,
+    12 videos at a time.
+  - *Old commentary called current.* `npm run status` counted any take, however old, and printed 20/20,
+    3/3 and 5/5 while seven specs had nothing written since the raids and their own last tuning. It now
+    counts takes and notes newer than both and names the specs without one. Two were left that evening,
+    Arcane and Fire Mage, both tuned on December 22. One written the same day as a tuning does not
+    count, because nothing says which came first.
+  - *Tuning dates in takes and notes.* Blizzard announced one set of changes on December 4 and made most
+    of it live on December 7, and its posts go up after midnight UTC, so takes gave the same change up
+    to three dates. Six takes and one expert note now use the dates of the hotfix list. A note on Feral
+    tanks had a talent's name wrong.
+  - *The community bug tracker* (owner decision). `ClassicWoWCommunity/forever-bugs` is now a pointer
+    for the Discord scan: when an issue there changes, the scan reads the bug's own server again. It
+    settles nothing by itself, because the people who answer there are not known to be Blizzard. Four of
+    our five open bugs are on it, and its Lone Wolf issues suggest that our text is out of date.
 
 ---
 

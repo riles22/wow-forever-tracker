@@ -97,7 +97,7 @@
       "spec": "warlock-affliction-dps",
       "date": "2026-12-23",
       "url": "https://www.youtube.com/watch?v=A2L1Xf0-M64&t=2631s",
-      "text": "For Affliction raid gear they say suiting a few pieces to each boss matters more than the drops you hope for, because some give more spell power in one kind of zone or against one creature type. A green quest trinket is their pick for all of Hyjal Summit. They skip the Tier 1 set, whose bonuses they call poor, and stop near 13% hit, because crit is worth more. Their sims and own raiding."
+      "text": "For Affliction raid gear they say suiting a few pieces to each boss matters more than the drops you hope for, because some give more spell power in one kind of zone or against one creature type. A green quest trinket is their pick for all of Hyjal Summit. They skip the Tier 1 set because of its poor bonuses and stop near 13% hit (8% gear, 5% talent), as crit is worth more. Their sims and raiding."
     },
     {
       "id": "gga-mage-arcane-2026-12-21",
@@ -105,7 +105,7 @@
       "spec": "mage-arcane-dps",
       "date": "2026-12-21",
       "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=75s",
-      "text": "Their raid pick for Mage is Arcane with a Fire sub-spec. On one boss in full raid gear it sims about 6% behind Deep Fire, and every Mage spec sims below the median DPS spec. In a separate five-target sim it is first of all DPS specs. In the first ten days of raid logs, counting only each spec's best 100 per boss, it is ninth of 20 and ahead of Fire on every boss."
+      "text": "Their raid pick for Mage is Arcane with a Fire sub-spec. On one boss in full raid gear it sims about 6% behind Deep Fire, and all the Mage specs land in the lower half of those sims. In a separate five-target sim it is first of all DPS specs. In the first ten days of raid logs, counting only each spec's best 100 per boss, it is ninth of 20 and ahead of Fire on every boss."
     },
     {
       "id": "gga-mage-fire-2026-12-21",
