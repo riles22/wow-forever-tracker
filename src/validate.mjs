@@ -424,6 +424,8 @@ const LINK_HOSTS = {
 };
 const TAKE_HOSTS = ["www.youtube.com", "youtu.be", "www.icy-veins.com", "www.wowhead.com"];
 export const SEEN_OUTCOMES = ["takes", "none", "not-forever", "no-captions", "stream", "unavailable"];
+/* The video id in a take's address. A written page gives its path, which no video record holds. */
+export const videoOf = url => { try { const u = new URL(url); return u.searchParams.get("v") ?? u.pathname.slice(1); } catch { return null; } };
 const httpsOn = (v, hosts) => { try { const u = new URL(v); return u.protocol === "https:" && hosts.includes(u.hostname); } catch { return false; } };
 function validateCreators(creators, specs, errors, today) {
   if (creators === undefined || creators === null) return;
@@ -494,16 +496,63 @@ function validateCreators(creators, specs, errors, today) {
     else if (isIsoDate(by.date) && isIsoDate(t.date) && by.date < t.date) errors.push(`${where}: take "${t.id}" is superseded by an older take`);
   }
 
-  const seen = new Set();
+  const seen = new Map();
   for (const s of creators.seen ?? []) {
     const w = `${where}: seen "${s?.video}"`;
     if (typeof s?.video !== "string" || !/^[\w-]{11}$/.test(s.video)) { errors.push(`${where}: every seen entry needs its 11-character video id`); continue; }
     if (seen.has(s.video)) errors.push(`${w} is listed twice`);
-    seen.add(s.video);
+    seen.set(s.video, s.date);
     if (!byId.has(s.creator)) errors.push(`${w}: "${s.creator}" is not an approved creator`);
     dateOk(s.date, `${w}: date`);
     if (!SEEN_OUTCOMES.includes(s.outcome)) errors.push(`${w}: outcome must be one of ${SEEN_OUTCOMES.join(", ")}`);
   }
+  /* Readers judge a take by its date, so an old view must not carry a new one. */
+  for (const t of takes.values()) {
+    const day = seen.get(videoOf(t.url));
+    if (day !== undefined && day !== t.date) errors.push(`${where}: take "${t.id}" is dated ${t.date}, but its video came out on ${day}`);
+  }
+}
+
+/* Every field these files may hold. No page or check reads any other, so text saved under one would
+   be published with nobody seeing it (audit 2026-12-25). A new field is added here first. */
+const rows = v => [v ?? []].flat();
+const fieldLists = ({ discord, creators, warcraftlogs, logPlaces, reads }) => [
+  ["discord.json", discord, "_comment scan servers experts notes bugs"],
+  ["discord.json: scan", discord?.scan, "through hotfixesThrough"],
+  ["discord.json: a server", discord?.servers, "name classes counts"],
+  ["discord.json: an expert", discord?.experts, "id name class specs mark"],
+  ["discord.json: an expert's mark", rows(discord?.experts).map(e => e?.mark), "server role verifiedDate"],
+  ["discord.json: a note", discord?.notes, "id spec class expert date channel text supersededBy"],
+  ["discord.json: a bug", discord?.bugs, "id spec specs class title detail reported server channel expert status fixed fixedNote hotfixesChecked"],
+  ["creators.json", creators, "_comment watch creators takes seen"],
+  ["creators.json: watch", creators?.watch, "since"],
+  ["creators.json: a creator", creators?.creators, "id name kind class specs credential links channelId approved"],
+  ["creators.json: a take", creators?.takes, "id creator spec class date url text supersededBy"],
+  ["creators.json: a video record", creators?.seen, "video creator date outcome"],
+  ["warcraftlogs.json", warcraftlogs, "read raids medians"],
+  ["warcraftlogs.json: read", warcraftlogs?.read, "on by"],
+  ["warcraftlogs.json: a raid", warcraftlogs?.raids, "id zone name"],
+  ["warcraftlogs.json: a row", warcraftlogs?.medians, "raid spec score parses"],
+  ["log-places.json", logPlaces, "_comment reads"],
+  ["log-places.json: a read", logPlaces?.reads, "on raids places"],
+  ...rows(reads).flatMap(r => [
+    [`reads/${r?.readOn}`, r, "readOn readBy patch pages ratings"],
+    [`reads/${r?.readOn}: patch`, r?.patch, "label readFrom"],
+    [`reads/${r?.readOn}: a page`, r?.pages, "source role pageDate listChanged note"],
+    [`reads/${r?.readOn}: a rating`, r?.ratings, "source role class spec tier"]
+  ])
+];
+/* Who read the pages, and how. A day read in two parts joins both texts: December's raid evening
+   and an ordinary morning would make 233 characters. */
+export const READ_BY_MAX = 500;
+function validateFields(data, errors) {
+  for (const [label, held, list] of fieldLists(data)) {
+    const known = new Set(list.split(" "));
+    const extra = new Set(rows(held).flatMap(row => Object.keys(row ?? {})).filter(field => !known.has(field)));
+    if (extra.size) errors.push(`${label} has a field that validate.mjs does not list: ${[...extra].join(", ").slice(0, 80)}`);
+  }
+  for (const [label, by] of [["warcraftlogs.json: read.by", data.warcraftlogs?.read?.by], ...rows(data.reads).map(r => [`reads/${r?.readOn}: readBy`, r?.readBy])])
+    if (by != null && (typeof by !== "string" || by.length > READ_BY_MAX)) errors.push(`${label} must be a text of ${READ_BY_MAX} characters or fewer`);
 }
 
 /* What a read says about a page: why a date is what it is, or what was odd. Not the page's
@@ -547,6 +596,7 @@ function validateReads(reads, errors, today) {
 
 export function validateData({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs, logPlaces, reads }, { today = null } = {}) {
   const errors = [];
+  validateFields({ discord, creators, warcraftlogs, logPlaces, reads }, errors);
   validateReads(reads, errors, today);
   validateCreators(creators, specs, errors, today);
   validateWarcraftLogs(warcraftlogs, specs, errors, today);

@@ -28,15 +28,20 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
    [refresh-tiers](.claude/skills/refresh-tiers/SKILL.md) for recovery and recording. Keep
    changes on the review branch until Riley approves them. The morning run alone may merge an
    ordinary day by itself (hard rule 11).
-3. For edits, run `npm run validate`, `npm test` and `npm run build`, and read the skip count.
-4. Check the [20:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
+3. The scheduled runs use the main checkout. Do everything else in a git worktree on a branch of its
+   own (Claude Code: `.claude/worktrees/`; Codex: its own folder). Leave the main checkout on `main`
+   with nothing changed or untracked, and never check out `main` or `claude/creator-watch` in a
+   worktree: either can stop the 7:35 am run and the January 5 read. For edits, run
+   `npm run validate`, `npm test` and `npm run build`, and read the skip count.
+4. Check the [16:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
    checks are documented on an open pull request, not that they are live. Use
    [discord-scan](.claude/skills/discord-scan/SKILL.md) for a Discord scan outside the morning run.
 
 ## Commands
 
-- `npm test`: validation, engine, build and browser tests (`node --test`, no dependencies). The
-  browser files (`test/ui.test.mjs`, `test/landing-ui.test.mjs`) **skip without Playwright**. Run
+- `npm test`: validation, engine, build and browser tests (`node --test`, no dependencies). GitHub
+  runs Node 26 and this PC 22, so code has to work on both. The browser files (`test/ui.test.mjs`,
+  `test/landing-ui.test.mjs`) **skip without Playwright**. Run
   `npm i --no-save playwright@1.61.1 && npx playwright install chromium`, or set `PLAYWRIGHT_PATH`
   to a `package.json` whose `node_modules` holds it. `REQUIRE_UI=1` turns a missing browser into a
   failure. `PLAYWRIGHT_BROWSER` picks `chromium`, `firefox` or `webkit`: run changed browser tests
@@ -58,7 +63,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 - `node src/daily-status.mjs --record [--wcl-checked N]`: write the day's receipt,
   `data/reviews/<date>.json`, on the morning branch. `--watch` checks the receipts.
 - `node src/merge-check.mjs`: may the morning run merge its own branch? Fetches `main`, then prints
-  `CLEAR` or `HOLD` with the reasons. Changes nothing else.
+  `CLEAR` or `HOLD` with the reasons. Changes nothing else. The run also asks before it pushes, so a
+  stray file or a private commit address stays on this PC.
 
 ## Hard rules
 
@@ -93,11 +99,13 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
     passes: every list, log page and creator feed read that day, and the Discords when a scan was
     due (owner decision 2026-12-24); at most five letters moved, each by one step, on a page whose
     date moved too (Archon's runs behind); no letter appearing or vanishing, no published note, take,
-    bug or current summary reworded, no log number that leaps, no bug marked fixed; and no change to
-    code, rules, the roster, outlets, scales, creators or named experts. Every GitHub job must pass
-    and no review comment may be open. Only CodeQL may be missing, when GitHub never started it
-    (owner decision 2026-12-22): the check lets no code through for it to scan. Anything else waits
-    for Riley. Loosening it is an owner decision, never a run's.
+    bug or current summary reworded, no log number that leaps, alone or with its page; no changelog
+    date that moves without a letter; no Discord note or bug without a finished scan; no run log that
+    loses lines; no bug marked fixed; and no change to code, rules, the roster, outlets, scales,
+    creators or named experts. Every GitHub job must pass and no review comment may be open. Only
+    CodeQL may be missing, when GitHub never started it (owner decision 2026-12-22): the check lets
+    no code through for it to scan. Anything else waits for Riley. Loosening it is an owner decision,
+    never a run's.
 
 **Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians and places,
 the raid date and movement never change a letter, a score or a rank. Tests compare the page with and
@@ -105,7 +113,9 @@ without each lane.
 
 ## Data model
 
-Validation (`src/validate.mjs`) enforces the shapes; the record has each field's full history.
+Validation (`src/validate.mjs`) enforces the shapes; the record has each field's full history. In the
+reads and the Discord, creator and Warcraft Logs files it refuses any field it does not list, so a
+new one goes there first.
 
 ### `data/specs.json`
 - `{ id, class, spec, role, aliases?, ratings }`, one spec per line: 28 role-specs (20 DPS, 3 Tank,
@@ -143,8 +153,9 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - A read is `{ readOn, readBy, patch?: { label, readFrom }, pages: [{ source, role, pageDate,
   listChanged, note }], ratings: [{ source, role, class, spec, tier }] }`: every page read, with the
   role's full block of ratings (`tier: null` for a spec left off), and `pageDate` and `listChanged`
-  given explicitly, `null` where the outlet gives none. `note` is ours, 320 characters at most.
-  Commit every read, changed or not. Movement and trends replay these files.
+  given explicitly, `null` where the outlet gives none. `note` is ours, 320 characters at most;
+  `readBy`, and `by` in the Warcraft Logs file, 500. Commit every read, changed or not. Movement and
+  trends replay these files.
 - A review is the morning's receipt: counts, UTC times and the scan outcome only.
 
 ### `data/discord.json`
@@ -191,7 +202,7 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   words, cited to the video or page, and superseded, never deleted. A specialist is quoted only
   inside their class and `specs`.
 - `seen[]` has one `{ video, creator, date, outcome }` per video read: `takes`, `none`, `not-forever`, `no-captions`,
-  `unavailable` or `stream`.
+  `unavailable` or `stream`. A take carries its video's date.
 
 ### `data/warcraftlogs.json` and `data/log-places.json`
 - WCL's normalized score at the **50th percentile** per raid (`dataset=50`; the default view is a
@@ -291,7 +302,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 |---|---|---|
 | `forever-creator-watch`, the desktop task | 7:35 am Pacific daily | branch `claude/creator-watch` and its pull request, which it may merge (hard rule 11) |
 | `hotfixes.yml` | 09:17 UTC, usually many hours late | `data/hotfixes.json` on `main`, then starts the deploy |
-| `morning-review.yml` | 20:37 UTC, and 16:17 on the two raid days | nothing: checks `main`, then the open morning pull request |
+| `morning-review.yml` | 16:37 UTC, and 16:17 on the two raid days | nothing: checks `main`, then the open morning pull request |
 | `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |
 | `deploy.yml` | pushes to `main` | the site; then compares the live pages with the build and tells IndexNow |
 

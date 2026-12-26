@@ -32,7 +32,7 @@ test("a role page opens with the best-rated spec, the day the lists were read an
   assert.equal(plain(roleLede(p, "Healer")), `${nameOf(first)} is the best-rated healer in WoW: Forever PvE as of Mar 5, 2027. It scores S, 100 of 100, averaged across ${names.slice(0, -1).join(", ")} and ${names.at(-1)}.`);
   assert.equal(roleDescription(p, "Healer"), `Best-rated healer in WoW Forever: ${nameOf(first)} (S), then ${nameOf(second)}. ${of(d, "Healer").length} healers, ${names.length} tier lists averaged. Read Mar 5, 2027.`);
   assert.equal(roleLede(p, "DPS"), "No grades are available yet.");
-  assert.doesNotMatch(roleDescription(p, "DPS"), /undefined|null|Best-rated/);
+  assert.match(roleDescription(p, "DPS"), /^WoW Forever DPS tier list\. \d+ DPS specs, \d+ tier lists averaged\. Read Mar 5, 2027\.$/);
   const page = renderRolePages(p, { siteUrl: SITE_URL }).find(x => x.name === "roles/healer.html").html;
   assert.ok(page.includes(`<p class="lede">${roleLede(p, "Healer")}</p>`));
   assert.ok(page.includes(`<meta name="description" content="${esc(roleDescription(p, "Healer"))}">`));
@@ -146,7 +146,7 @@ test("the home page opens with the three leaders, and its title and description 
   const line = `Best rated in WoW: Forever PvE as of Mar 5, 2027. DPS: ${top("DPS")}. Tank: ${top("Tank")}. Healer: ${top("Healer")}.`;
   assert.equal(homeLine(p), line);
   assert.equal(plain(html.match(/<p class="note" id="leaders">(.*?)<\/p>/)[1]), line);
-  assert.ok(html.includes(`<meta name="description" content="${esc(homeDescription(p))}">`) && homeDescription(p).startsWith(line));
+  assert.ok(html.includes(`<meta name="description" content="${esc(homeDescription(p))}">`) && homeDescription(p) === `${line} Several tier lists, one grade per spec.`);
   const title = html.match(/<title>([^<]*)<\/title>/)[1];
   for (const s of data.specs) assert.ok(!title.includes(s.class), title);
   for (const role of ["DPS", "Tank", "Healer"]) for (const s of data.specs) assert.ok(!roleTitle(role).includes(s.class) && roleTitle(role).length <= 60);

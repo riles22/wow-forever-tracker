@@ -58,7 +58,8 @@ async function readJson(url, fetchImpl) {
   return res.json();
 }
 
-const TRANSIENT = new Set(["ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET"]);
+/* The last two are what the same drops are called over HTTP/2, which Node 26 uses wherever a server offers it. */
+const TRANSIENT = new Set(["ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET", "UND_ERR_INFO", "ERR_HTTP2_STREAM_ERROR"]);
 export async function getJson(url, fetchImpl = fetch, wait = sleep) {
   for (let attempt = 0; ; attempt++) {
     try { return await readJson(url, fetchImpl); }

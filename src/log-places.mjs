@@ -51,8 +51,6 @@ export function validatePlaces(history, wcl, specs, errors, today) {
     if (today && r.on > today) errors.push(`${w} is in the future`);
     if (r.on <= last) errors.push(`${w} ${r.on === last ? "is listed twice" : `is listed after ${last}: the oldest goes first`}`);
     last = r.on;
-    const extra = Object.keys(r).filter(k => !["on", "raids", "places"].includes(k));
-    if (extra.length) errors.push(`${w}: holds ${extra.join(", ")}; an entry is on, raids and places, never a score`);
     const raids = Array.isArray(r.raids) ? r.raids : [];
     if (!raids.length || raids.some(id => typeof id !== "string" || !KEBAB.test(id)) || new Set(raids).size !== raids.length) { errors.push(`${w}: raids must list each raid's id once`); continue; }
     const rows = r.places && typeof r.places === "object" && !Array.isArray(r.places) ? Object.entries(r.places) : [];

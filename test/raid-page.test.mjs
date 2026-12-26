@@ -167,7 +167,7 @@ test("an outlet's newer pre-raid list is named with what it would have matched, 
   const total = o => data.specs.filter(s => o.pages.some(p => p.role === s.role)).length;
   /* Every list said B before the raids and A after. Two DPS lists had already moved to A by the read in between. */
   const between = (first, second) => {
-    const r = read("2026-12-10", (s, id) => s.role !== "DPS" || [a.id, b.id].includes(id) ? "A" : "B");
+    const r = read("2026-12-10", (s, id) => id === a.id && s.id === data.specs.filter(x => x.role === "DPS")[1].id ? "S" : s.role !== "DPS" || [a.id, b.id].includes(id) ? "A" : "B");
     for (const [o, day] of [[a, first], [b, second]]) r.pages.find(p => p.source === o.id && p.role === "DPS").listChanged = day;
     return r;
   };
@@ -179,10 +179,10 @@ test("an outlet's newer pre-raid list is named with what it would have matched, 
   };
   const said = html => unesc(html.match(/<p class="note" data-newer>(.*?)<\/p>/)?.[1] ?? "");
   const one = page(between("2026-12-08", "2026-12-09"));
-  assert.equal(said(one), `${a.name} put out a newer pre-raid DPS list on Dec 8, after our Dec 7 reading. With those letters, ${a.name} would have matched ${dps} of ${total(a)} on Dec 23.`, "a change on the unlock day is not pre-raid by its date");
+  assert.equal(said(one), `${a.name} put out a newer pre-raid DPS list on Dec 8, after our Dec 7 reading. With those letters, ${a.name} would have matched ${dps - 1} of ${total(a)} on Dec 23.`, "a change on the unlock day is not pre-raid by its date");
   assert.deepEqual(listsOf(one)[a.id][0], [0, total(a)], "the table still grades the list read on December 7");
   assert.equal(said(page(between("2026-12-08", "2026-12-09"), "2026-12-09")),
-    `${a.name} and ${b.name} put out newer pre-raid DPS lists on Dec 8 and Dec 9, after our Dec 7 reading. With those letters, ${a.name} would have matched ${dps} of ${total(a)} on Dec 23 and ${b.name} ${dps}.`, "unless the outlet calls it that");
+    `${a.name} and ${b.name} put out newer pre-raid DPS lists on Dec 8 and Dec 9, after our Dec 7 reading. With those letters, ${a.name} would have matched ${dps - 1} of ${total(a)} on Dec 23 and ${b.name} ${dps}.`, "unless the outlet calls it that");
   assert.equal(said(page(between("2026-12-10", null))), "", "a list changed after the unlock is not a pre-raid one");
   assert.equal(said(page(between("2026-12-10", "2026-12-12"), "2026-12-09")), "", "nor is a change made after the one its outlet called pre-raid");
   /* A list with the same change date in both reads is the one we already had. */

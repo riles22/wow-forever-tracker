@@ -413,6 +413,62 @@
     of December 14 and 15 rest on five or six days of raiding, against two full weeks after. Blizzard
     also eased the raids in those days, and Feral DPS, which nobody had tuned, rose from 18th to 8th in
     Barrow Deeps between December 15 and 25. That is why the line never says a change worked.
+  - *Mornings that look wrong.* Nineteen made-up bad mornings, one fault each on top of the real
+    December 25 run, all came back `CLEAR` with clean validation. Validation now refuses six: text under
+    a field name no list holds (in the Discord, creator, Warcraft Logs and reads files), more than 500
+    characters saying who read the pages, and a take dated apart from its video. The merge check holds
+    eight: log scores all too high or off both ways, changelog dates that move with no letter, a new bug
+    or expert note without a finished scan, a run log cut short, a commit under a private address, and a
+    file committed and then taken out. Five still pass: yesterday's log table under today's date, a
+    wrong page date with no letter behind it (one page or all of them), videos filed as read that nobody
+    opened, and five letters one step off.
+  - *Tried and not chosen.* Holding a repeated log table, or three lists re-dated with no letter moved:
+    both have happened on real reads. Holding more videos than were queued would guard almost nothing. A
+    limit of 200 characters on `readBy` would have refused the January 6 backup read, because a day read
+    in two parts joins both texts: December's evening and an ordinary morning would make 233.
+  - *The log limit is 3 points.* Between two reads the 75 scores never moved more than 1.4 points on
+    average, and the page's default view would be about 6 too high. It is the average size of the moves,
+    because errors both ways cancel out: 40 scores off by 9 points either way are 4.9 by size and near
+    zero without it. One page of the six read 11% too high moves that average by only 0.5 to 1.8 points,
+    so each raid and role is also held above 5. None of the 15 real pairs of reads one after another
+    passes that. Over a gap of three to five days one healer page has moved 5.0 to 5.4, so the morning
+    after such a gap may wait for Riley.
+  - *What the new rules cost.* Replayed on the 18 morning merges that can be compared, they add no hold
+    and take none away, and none of the 54 past versions of the data files is newly refused. A real
+    rebase of the log scores, or a changelog that catches up a day after its letters, would hold one
+    morning. A new data field needs its line in `validate.mjs` first.
+  - *Asked before the push.* The check ran only once the branch was public, and no code looked at a
+    commit's address. The run now asks once before it pushes as well: the check needs a commit, never a
+    pushed branch. It reads every commit on the branch, because a file that a second commit takes out is
+    still published. It names the commit and never the address, because its reasons go in a public pull
+    request.
+  - *One checkout for the scheduled runs.* One stray file, or another branch checked out, stops the 7:35
+    am run at its first check, and neither agent's guide said so. On December 9 the run ended that way
+    after 18 seconds. Both guides now ask for a worktree; the folder named is Claude Code's, and Codex
+    keeps its own outside the repo. `.claude/worktrees/` is in `.gitignore` because only this PC's own
+    exclude file kept a worktree there from counting as a stray file.
+  - *The daily check starts at 16:37 UTC, not 20:37.* GitHub starts it hours late: eight of the twelve
+    checks since December 14 began after their UTC day had ended. With the delays of December 16 to 24,
+    17:37 would have been in time on eight days of nine and 16:37 on all nine. If GitHub is ever on time
+    after a late morning, the check reports a read that is still coming: the pull requests of December
+    12 and 20 opened after 16:37.
+  - *Page text cut at 1,000 characters.* The browser tool cuts any single string there and marks the
+    cut. The Icy Veins DPS list was cut on three reads from December 22 to 25, which cost a second page
+    load. Nothing wrong was saved, because validation refuses a missing row. The scripts now return an
+    object or a list, and a test runs all five on made-up pages. A long list is cut as well: tried on
+    the live page, the first new Icy Veins script handed back the article's lines too, and 98 of 157
+    arrived. The tier list was whole in them, and the script now stops where that list ends. Mobalytics,
+    Archon and Warcraft Logs, one page of each, answered whole.
+  - *Node 26 on GitHub.* Support for Node 22 ends on April 30, 2027. Node 24 was not chosen: it ends a
+    year before 26 does (April 30, 2029) and gets only maintenance fixes already. This PC still runs 22,
+    so code has to work on both, and a test keeps every job on one version. Node 26 also speaks HTTP/2
+    wherever a server offers it, and a dropped request then carries another name. On a local server the
+    hotfix feed gave up at the first one, where it tries again over HTTP/1.1, so it now knows both
+    names.
+  - *Two habits of the run.* The PC's path guard refused at least one shell call in 15 of the 16 runs
+    from December 11 to 24, so the skill now says to write a script to a file first. On December 25 the
+    run spent 110 and 54 seconds after the deploy check, mostly waiting for the tests on `main`. It now
+    stops when `verify` ends.
 
 ---
 
