@@ -65,16 +65,43 @@ test("the Discords are due on Wednesdays and Saturdays, and a missed scan stays 
   assert.match(dailyStatus(d, "2099-01-01"), /Discord scan through 2098-12-27 — due today\./);
 });
 
-test("creator coverage counts each spec once and includes written commentary", () => {
+/* Made-up hotfix days, takes and notes, counted from the raid unlock. The real ones change by
+   themselves, and a test they could fail would stop a morning. */
+test("a spec counts as current only with a take or note newer than the raids and its last tuning", () => {
   const d = loadData();
-  d.creators.takes = [];
-  const tank = d.specs.find(s => s.role === "Tank");
-  const date = "2026-12-12";
-  const creator = d.creators.creators.find(c => c.kind === "general").id;
-  const take = { spec: tank.id, creator, date, text: "A written assessment.", url: "https://www.wowhead.com/" };
-  d.creators.takes = [{ ...take, id: "one", supersededBy: "two" }, { ...take, id: "two" }];
-  const summary = dailyStatus(d, date);
-  assert.match(summary, /Tank 1\/3/);
-  assert.match(summary, /Healer 0\/5/);
-  assert.match(summary, /DPS 0\/20/);
+  const on = n => new Date(Date.parse(d.sources.raids.unlock) + n * 86400000).toISOString().slice(0, 10);
+  const tank = d.specs.find(s => s.role === "Tank" && d.specs.filter(x => x.class === s.class && x.spec === s.spec).length === 1);
+  const creator = d.creators.creators.find(c => c.kind === "general").id, expert = d.discord.experts[0].id;
+  const take = (n, more) => ({ id: "t" + n, creator, spec: tank.id, date: on(n), url: "https://www.wowhead.com/", text: "A made-up view.", ...more });
+  const note = n => ({ id: "n" + n, expert, spec: tank.id, date: on(n), channel: "#made-up", text: "A made-up note." });
+  const change = (n, direction) => ({ date: on(n), post: 900 + n, version: 1, general: 0,
+    scopes: [{ class: tank.class, lines: 1, ...(direction && { summary: "A made-up change.", direction, summaryVersion: 1 }) }] });
+  const line = ({ takes = [], notes = [], days = [] }) => {
+    d.creators.takes = takes;
+    d.discord.notes = notes;
+    d.hotfixes.days = days;
+    return dailyStatus(d, on(20)).split("\n").find(l => l.includes("newer than the raids and their last tuning")) ?? "";
+  };
+  for (const [what, lanes, current] of [
+    ["nothing on file", {}, false],
+    ["a take from the day the raids opened", { takes: [take(0)] }, false],
+    ["a take from the day after", { takes: [take(1)] }, true],
+    ["a note counts too", { notes: [note(1)] }, true],
+    ["a superseded take does not", { takes: [take(1, { supersededBy: "t2" })] }, false],
+    ["tuned since", { takes: [take(1)], notes: [note(1)], days: [change(2, "up")] }, false],
+    ["tuned that same day", { takes: [take(2)], days: [change(2, "down")] }, false],
+    ["a change nobody has read yet", { takes: [take(1)], days: [change(2)] }, false],
+    ["a note newer than the tuning", { takes: [take(1)], notes: [note(3)], days: [change(2, "mixed")] }, true],
+    ["a later fix and leveling change are not tuning", { takes: [take(3)], days: [change(5, "leveling"), change(4, "fix"), change(2, "up")] }, true]
+  ]) {
+    const [, tanks, older] = line(lanes).match(/ Tank (\d+)\/\d+,.* Older: (.+)\.$/) ?? [];
+    assert.equal(tanks, current ? "1" : "0", what);
+    assert.equal(older.split(", ").includes(`${tank.spec} ${tank.class}`), !current, `${what}: named`);
+  }
+  // A take on a whole class counts once for each of its specs, whatever else those have.
+  const wide = (cls, i) => take(1, { id: "c" + i, spec: undefined, class: cls });
+  const count = (role, rows) => `${role} ${rows.filter(s => s.role === role).length}/${d.specs.filter(s => s.role === role).length}`;
+  const text = line({ takes: [wide(tank.class, 0), take(2)] });
+  for (const role of ["DPS", "Tank", "Healer"]) assert.ok(text.includes(count(role, d.specs.filter(s => s.class === tank.class))), role);
+  assert.match(line({ takes: [...new Set(d.specs.map(s => s.class))].map(wide) }), / Older: none\.$/);
 });
