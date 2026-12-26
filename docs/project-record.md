@@ -375,6 +375,14 @@
     named for the wrong list. Each now has a test that fails on it. One new test also hung on the news:
     it counted the rows that fit on a role page, and each split spec adds a line, so a morning with
     three more splits would have failed it. It counts without those lines now.
+  - *Whose days a description gives.* A spec's search description counted the lists that rate it and
+    then gave the days of every list of its role. It gives only theirs now. An outlet put on file before
+    its first read counted as one more list and took the read date off every page of its roles; it
+    counts nowhere until somebody reads it.
+  - *Legal days that failed a test.* Fourteen made-up later days were run through the suite. A spec with
+    no parses in one raid failed ten tests of the merge check, and a spec that every list drops failed
+    one of the build's. Either would have stopped the site from publishing with nothing wrong in the
+    data.
 
 ---
 

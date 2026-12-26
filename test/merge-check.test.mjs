@@ -25,6 +25,8 @@ const VIDEO = "fixture0001";
 // An ordinary morning: letters at the limit, a take, a summary, a bug check, new dates and logs.
 function morning() {
   const base = loadData();
+  // A spec nobody logged has no score to move. Give it one here, or that day's own tests would stop the site.
+  for (const r of base.warcraftlogs.medians) if (r.score === null) Object.assign(r, { score: 50, parses: 100 });
   base.discord.notes.push({ id: "fixture-note", text: "Fixture" });
   base.discord.bugs.push({ id: "fixture-open", status: "open", title: "Fixture", hotfixesChecked: "2026-12-01" },
     { id: "fixture-fixed", status: "fixed", title: "Fixture", fixed: "2026-12-01", hotfixesChecked: "2026-12-01" });

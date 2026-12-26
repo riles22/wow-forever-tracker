@@ -101,7 +101,7 @@ const rankedIn = (payload, role) => (payload.specs ?? []).filter(s => s.role ===
 // Only the outlet's own letter changelog can date a revision. The page date
 // can move without changing a letter, and one outlet can have three different cuts.
 export function roleDateNotes(role, payload) {
-  const lists = listsFor({ role }, payload);
+  const lists = readLists(role, payload);
   const early = lists.filter(({ page }) => page.raid === "before");
   const missing = lists.filter(({ page }) => !page.listChanged && page.raid !== "before").map(({ source }) => esc(source.name));
   const parts = [];
@@ -121,8 +121,11 @@ export function roleDateNotes(role, payload) {
   return parts.join(" ");
 }
 
+// An outlet on file that nobody has read yet, and that rates nobody, counts nowhere.
+export const readLists = (role, payload) => listsFor({ role }, payload).filter(({ source, page }) =>
+  page.snapshot || (payload.specs ?? []).some(s => s.role === role && s.ratings?.[source.id] != null));
 // A successful read for one role cannot date the other roles or a held list.
-export const listDates = (role, payload) => listsFor({ role }, payload).map(({ page }) => page.snapshot);
+export const listDates = (role, payload) => readLists(role, payload).map(({ page }) => page.snapshot);
 function listCheckDates(spec, payload, format = time) {
   const dates = listDates(spec.role, payload).sort();
   if (!dates.length || !dates.every(validDay)) return "";
@@ -400,12 +403,12 @@ function onTheTracker(spec) {
 
 /** Title, description and address of one spec's page. Like the tracker's own, the title
     names no patch, so nothing in it goes stale; the description states the letter and the days
-    this role's lists were read, because a search engine shows its copy for weeks. */
+    the lists behind it were read, because a search engine shows its copy for weeks. */
 export function specPageMeta(entry, payload, { siteUrl }) {
   const { spec } = entry, c = spec.consensus;
   const name = `${spec.spec} ${spec.class}`;
   const place = spec.rank != null ? `${placeText(spec, payload)} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "";
-  const read = daySpan(listDates(spec.role, payload));
+  const read = daySpan(listsFor(spec, payload).filter(l => spec.ratings?.[l.source.id] != null).map(l => l.page.snapshot));
   return {
     name, slug: entry.slug,
     title: `${name} ${spec.role} Tier List | WoW: Forever PvE`,
