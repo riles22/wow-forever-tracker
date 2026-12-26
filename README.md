@@ -87,8 +87,10 @@ See the [test instructions](CLAUDE.md#commands) to run them locally.
 
 The desktop review proposes tier lists, Warcraft Logs and creator updates
 in a pull request. The [morning check](.github/workflows/morning-review.yml)
-distinguishes pending review from changes already on `main`. Only the
-[daily hotfix feed](.github/workflows/hotfixes.yml) commits automatically,
+distinguishes pending review from changes already on `main`. On an ordinary day,
+as [`src/merge-check.mjs`](src/merge-check.mjs) defines it, the review may merge its
+own pull request; anything else waits for the owner. Only the
+[daily hotfix feed](.github/workflows/hotfixes.yml) commits straight to `main`,
 and it can change only `data/hotfixes.json`.
 
 A push to `main` runs [validation, tests and deployment](.github/workflows/deploy.yml).

@@ -54,7 +54,10 @@ test("role pages: every ranked spec links to its own role's page and shows the t
       assert.ok(html.includes(`href="${esc(list.url)}"`), list.url);
       assert.ok(html.includes(`checked ${dayText(list.snapshot) ?? "date unavailable"}${list.pageDate ? " · page dated " + dayText(list.pageDate) : ""} · last letter change ${dayText(list.listChanged) ?? "not stated"}`));
     }
+    /* The one simulator link (owner decision 2026-12-25): tanks only, and it says what it is. */
+    assert.equal(html.includes('href="https://swingtimer.com/tank-comparison/"'), role === "Tank", name);
     if (role === "Tank") {
+      assert.ok(html.includes("It is a model, not raid results, and never changes a grade here."));
       assert.doesNotMatch(html, /Test Hall|Test Keep/);
     } else {
       for (const raid of P.logs.raids) {
