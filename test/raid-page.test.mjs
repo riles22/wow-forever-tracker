@@ -12,6 +12,7 @@ import { consensusFor, matchesRating } from "../src/normalize.mjs";
 import { raidBenchmark } from "../src/raid-benchmark.mjs";
 import { RAID_PAGE, raidReport, renderRaidPage } from "../src/render-raid-page.mjs";
 import { renderSpecPages, specPagePlan, esc } from "../src/render-spec-page.mjs";
+import { renderRolePages } from "../src/render-role-pages.mjs";
 import { VISIT_COUNTER, visitPixelHTML } from "../src/analytics.mjs";
 
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
@@ -115,6 +116,8 @@ test("until a reading is graded there is no page, link or sitemap entry, and an 
     assert.ok(built.pages.includes(RAID_PAGE) && existsSync(page) && sitemap().includes(SITE_URL + RAID_PAGE));
     assert.equal(sitemapDates(built.payload).get(RAID_PAGE), FIRST);
     assert.ok(renderHtml(template, built.payload).includes(`<a href="${RAID_PAGE}">Pre-raid lists</a>`), "linked from the tracker's page list");
+    for (const { name, html } of [...renderSpecPages(built.payload, { siteUrl: SITE_URL }), ...renderRolePages(built.payload, { siteUrl: SITE_URL })])
+      assert.ok(html.includes(`href="../${RAID_PAGE}"`), `${name} links it`);
     const early = upTo("2026-12-22"), rebuilt = writeSite(early, out);
     assert.equal(raidReport(early), null);
     assert.equal(rebuilt.payload.raids.report, undefined);
@@ -164,12 +167,12 @@ test("an outlet's newer pre-raid list is named with what it would have matched, 
   const total = o => data.specs.filter(s => o.pages.some(p => p.role === s.role)).length;
   /* Every list said B before the raids and A after. Two DPS lists had already moved to A by the read in between. */
   const between = (first, second) => {
-    const r = read("2026-12-10", (s, id) => s.role === "DPS" && [a.id, b.id].includes(id) ? "A" : "B");
+    const r = read("2026-12-10", (s, id) => s.role !== "DPS" || [a.id, b.id].includes(id) ? "A" : "B");
     for (const [o, day] of [[a, first], [b, second]]) r.pages.find(p => p.source === o.id && p.role === "DPS").listChanged = day;
     return r;
   };
   const page = (r, stated) => {
-    const d = made(() => "B", () => "A", { sources: structuredClone(data.sources) });
+    const d = made(() => "B", (s, id) => s.id === data.specs.find(x => x.role === "DPS").id && id === a.id ? "S" : "A", { sources: structuredClone(data.sources) });
     for (const p of d.sources.sources.flatMap(o => o.pages)) delete p.preRaidChange;
     if (stated) d.sources.sources.find(o => o.id === b.id).pages.find(p => p.role === "DPS").preRaidChange = stated;
     return pageOf({ ...d, reads: [...d.reads, r].sort((x, y) => x.readOn.localeCompare(y.readOn)) });
@@ -181,6 +184,13 @@ test("an outlet's newer pre-raid list is named with what it would have matched, 
   assert.equal(said(page(between("2026-12-08", "2026-12-09"), "2026-12-09")),
     `${a.name} and ${b.name} put out newer pre-raid DPS lists on Dec 8 and Dec 9, after our Dec 7 reading. With those letters, ${a.name} would have matched ${dps} of ${total(a)} on Dec 23 and ${b.name} ${dps}.`, "unless the outlet calls it that");
   assert.equal(said(page(between("2026-12-10", null))), "", "a list changed after the unlock is not a pre-raid one");
+  assert.equal(said(page(between("2026-12-10", "2026-12-12"), "2026-12-09")), "", "nor is a change made after the one its outlet called pre-raid");
+  /* A list with the same change date in both reads is the one we already had. */
+  const old = structuredClone(between(null, null)), d = made(() => "B", () => "A");
+  for (const r of [d.reads[0], old]) r.pages.find(p => p.source === a.id && p.role === "DPS").listChanged = "2026-12-01";
+  assert.equal(said(pageOf({ ...d, reads: [d.reads[0], old, d.reads[1]] })), "", "an unchanged list is not a newer one");
+  const wide = between("2026-12-08", null); wide.pages.find(p => p.source === a.id && p.role === "Healer").listChanged = "2026-12-08";
+  assert.match(said(page(wide)), / put out newer pre-raid DPS and Healer lists on Dec 8, /);
   assert.equal(said(pageOf(made(() => "B", () => "A"))), "", "nothing to name, nothing said");
 });
 

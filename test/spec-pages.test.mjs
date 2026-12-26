@@ -401,7 +401,7 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     const days = [...new Set(P.sources.flatMap(s => s.pages.filter(p => p.role === spec.role).map(p => p.snapshot)))];
     if (spec.consensus && days.length === 1) assert.ok(description.endsWith(`, read ${dayText(days[0])}.`), description);
     if (spec.consensus) assert.ok(description.includes(`Based on ${spec.consensus.count} tier list`));
-    if (spec.consensus) assert.match(description, new RegExp(`(ranked ${spec.rank}|tied for ${spec.rank}(st|nd|rd|th)) of ${P.specs.filter(s => s.role === spec.role && s.consensus).length} `), `${name}: ranked within its role`);
+    if (spec.consensus) assert.match(description, new RegExp(`${P.specs.filter(s => s.role === spec.role && s.rank === spec.rank).length > 1 ? `tied for ${spec.rank}(st|nd|rd|th)` : `ranked ${spec.rank}`} of ${P.specs.filter(s => s.role === spec.role && s.consensus).length} `), `${name}: ranked within its role`);
     titles.add(title); descriptions.add(description);
     const url = SITE_URL + name;
     const crumbs = tag(html, /<nav class="crumbs"([^]*?)<\/nav>/);
@@ -542,6 +542,10 @@ test("spec pages: the last change to how a spec plays stays in view behind later
   assert.doesNotMatch(list().join(""), / · buff · /);
   s.hotfixes = s.hotfixes.filter(h => h.direction === "fix"); rows = list();
   assert.doesNotMatch(rows.join(""), /Later hotfix/);
+  for (const [direction, said] of [["down", "nerf"], ["mixed", "mixed"], ["leveling", "leveling only"]]) {
+    s.hotfixes = [{ date: "2026-10-09", summary: "a change", direction, url }];
+    assert.ok(list().join("").includes(`Blizzard hotfix</a></b> · ${said} · `), direction);
+  }
 });
 
 test("spec pages: the newest take, up to three more since the raids, and every expert note", () => {
@@ -580,6 +584,11 @@ test("spec pages: what stands now comes before what changed, and one line near t
   const entry = specPagePlan(p).find(e => e.spec.role === "DPS"), log = entry.spec.logs[0];
   entry.spec.logs = [{ ...log, raid: "One", rank: 11, of: 20 }, { ...log, raid: "Two", rank: 2, of: 20 }, { ...log, raid: "Three", rank: 3, of: 18 }, { ...log, raid: "Four", rank: null }];
   assert.ok(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).includes("</b> 11th of 20 in One, 2nd in Two and 3rd of 18 in Three, by median "));
+  /* Archon's letter is built from those logs: said where Archon gives one, and only there. */
+  for (const tier of ["A", null]) {
+    entry.spec.ratings = { ...entry.spec.ratings, archon: tier };
+    assert.equal(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).includes("Archon's own letter is built from the same Hyjal Summit logs."), tier !== null);
+  }
 });
 
 test("grade explanations group the votes, distinguish observed changes and omit unrated specs", () => {

@@ -240,6 +240,7 @@ test("phone: cards, no sideways scroll, every letter labelled, and every control
   assert.ok(m.over <= 0, `the page is ${m.over}px wider than the phone`);
   assert.equal(m.head, "none");
   assert.equal(m.tags.length, 1 + P.sources.length, "the column headers are hidden on a phone, so each letter carries its own label");
+  assert.equal(m.tags[0], "Grade");
   assert.deepEqual(m.small, []);
 }));
 
@@ -288,9 +289,10 @@ test("on a phone the filters wait behind one button that counts the choices in u
     assert.deepEqual([await shown(), await button.getAttribute("aria-expanded")], [[true, true, true], "true"]);
     await page.locator('[data-g="class"]').tap();
     await page.selectOption("#sortsel", P.sources[0].id);
+    await page.locator(".toggle:has(#staronly)").tap();
     await button.tap();
     assert.deepEqual(await shown(), [false, false, false]);
-    assert.equal(await button.textContent(), "Filters(2) in use");
+    assert.equal(await button.textContent(), "Filters(3) in use");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     /* Turned sideways or on a tablet the button goes and every control is there, open or not. */
     await page.setViewportSize({ width: 760, height: 812 });
@@ -777,7 +779,9 @@ test("published changes and the effect of one list stay in the open spec drawer"
 test("the closed news line names the one grade that moved where it fits, and counts several", { skip }, async () => {
   const moved = (p, ids) => {
     for (const s of p.specs) s.moved = ids.includes(s.id) ? { rank: null, sources: { [p.sources[0].id]: { from: "B", to: "A", dir: "up" } }, consensus: { from: "B+", fromScore: 57, to: "A+", toScore: 82, delta: 25, dir: "up" } } : null;
-    p.changes = { from: "2026-12-23", to: "2026-12-24", consensus: ids.length, letters: ids.length, of: 84, joined: [] };
+    /* Another spec's score moved further inside its grade. It is no moved grade, and never the one to name. */
+    p.specs.find(s => !ids.includes(s.id)).moved = { rank: null, sources: {}, consensus: { from: "A", fromScore: 69, to: "A", toScore: 81, delta: 30, dir: "up" } };
+    p.changes = { from: "2026-12-23", to: "2026-12-24", consensus: ids.length + 1, letters: ids.length + 1, of: 84, joined: [] };
     return p;
   };
   const names = { "shaman-enhancement-dps": "Enhancement Shaman", "hunter-marksmanship-dps": "Marksmanship Hunter", "druid-feral-tank": "Feral Druid · Tank" };
@@ -1264,7 +1268,7 @@ test("on a phone the read date, raid unlock, pre-raid count and publisher key ar
       const p = s.pages.find(pg => pg.role === role);
       assert.equal(text.includes(s.name), Boolean(p && p.raid !== "after"), `${role}: only relevant lists`);
       if (p?.raid === "before") assert.match(text, /days? before the/);
-      if (p?.raid === "unstated") assert.match(text, /say when (it|they) last changed a letter/);
+      if (p?.raid === "unstated") assert.match(text, RAID.sources.filter(o => o.pages.find(pg => pg.role === role)?.raid === "unstated").length === 1 ? /doesn't say when it last/ : /don't say when they last/);
     }
     assert.ok(await line.isVisible(), `${role} dates are visible with no hover`);
   }
@@ -1296,6 +1300,8 @@ test("the pre-raid list switch recalculates grades, ranks and comparisons but co
     await page.selectOption("#sortsel", excluded.id);
     await toggle.press("Space");
     assert.equal(await page.evaluate(() => document.activeElement.id), "exclude-outdated");
+    assert.ok(await page.locator("#leaders").isHidden(), "it names the published leaders, which this table may not have on top");
+    assert.equal(await page.locator("#filterbtn").textContent(), "Filters(1) in use");
     assert.equal(await page.locator("#sortsel").inputValue(), "consensus");
     assert.ok(await page.locator(`#sortsel option[value="${excluded.id}"]`).isDisabled());
     assert.ok((await page.locator("#scenario").innerText()).includes(excluded.name + " Tank (Dec 1)"));
@@ -1351,6 +1357,7 @@ test("the pre-raid list switch recalculates grades, ranks and comparisons but co
     await toggle.press("Space");
     assert.deepEqual(await rows.allTextContents(), published);
     assert.ok(await page.locator("#scenario").isHidden());
+    assert.ok(await page.locator("#leaders").isVisible());
     assert.deepEqual(problems, []);
   }));
 
@@ -1840,11 +1847,13 @@ test("role pages: from 760px most of a row is one line, and nothing is cut off i
       try {
         const at = `${path} at ${width}px${touch ? " touch" : ""}`;
         const seen = await page.locator(".rank-list").evaluate(table => ({
-          rows: [...table.tBodies[0].rows].filter(r => r.getBoundingClientRect().bottom <= innerHeight).length,
           cut: [...table.querySelectorAll("th, td")].filter(c => c.scrollWidth > c.clientWidth + 1).length,
           compare: Math.min(...[...table.querySelectorAll(".pair-link")].map(a => a.offsetHeight)),
           why: Math.min(...[...table.querySelectorAll(".why")].map(a => a.offsetHeight)),
-          page: document.documentElement.scrollWidth - innerWidth
+          page: document.documentElement.scrollWidth - innerWidth,
+          // Counted last and without the split line: how many specs split is the day's news, not the layout's.
+          rows: (table.querySelectorAll(".rank-spec small").forEach(line => line.remove()),
+            [...table.tBodies[0].rows].filter(r => r.getBoundingClientRect().bottom <= innerHeight).length)
         }));
         assert.equal(seen.cut, 0, `${at}: a cell cuts its text off`);
         assert.ok(seen.page <= 0, `${at}: sideways scroll`);
@@ -2284,6 +2293,8 @@ test("between 860 and 1099px the Notes heading goes with its column", { skip }, 
         return Math.abs(act(document.querySelector(".head")) - act(document.querySelector(".row")));
       });
       assert.ok(cells < 2, `the header's last column sits over the rows' at ${width}`);
+      const spare = await o.page.locator(".row").first().evaluate(row => row.getBoundingClientRect().right - row.querySelector(".actcell").getBoundingClientRect().right);
+      assert.ok(spare < 30, `${spare}px empty after the last column at ${width}${touch ? " touch" : ""}`);
     } finally { await o.ctx.close(); }
   }
 });
