@@ -192,7 +192,8 @@ test("raids is optional; when present it needs real dates, a name, and a Blizzar
 
 /* ---------- Warcraft Logs (made-up numbers: test/fixtures/warcraftlogs.mjs) ---------- */
 
-const withLogs = () => { const d = fresh(); d.warcraftlogs = logsFixture(d.specs); return d; };
+// The places filed beside a read have tests of their own (test/log-places.test.mjs).
+const withLogs = () => { const d = fresh(); d.warcraftlogs = logsFixture(d.specs); d.logPlaces = null; return d; };
 const logErrors = (d, opts) => errorsOf(d, opts).filter(e => e.startsWith("warcraftlogs.json"));
 
 test("warcraftlogs is optional, and a complete read with a spec that has no parses validates clean", () => {

@@ -24,6 +24,7 @@ export function loadData(dir = DATA) {
     hotfixes: existsSync(join(dir, "hotfixes.json")) ? readJson(join(dir, "hotfixes.json")) : null,
     creators: existsSync(join(dir, "creators.json")) ? readJson(join(dir, "creators.json")) : null,
     warcraftlogs: existsSync(join(dir, "warcraftlogs.json")) ? readJson(join(dir, "warcraftlogs.json")) : null,
+    logPlaces: existsSync(join(dir, "log-places.json")) ? readJson(join(dir, "log-places.json")) : null,
     reads: loadReads(dir)
   };
 }

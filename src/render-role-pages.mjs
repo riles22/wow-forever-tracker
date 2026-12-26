@@ -3,7 +3,7 @@
 import { roleDescription, roleLede, roleTitle } from "./answers.mjs";
 import { ROLES, meanChange } from "./normalize.mjs";
 import { specPagePlan } from "./spec-page-plan.mjs";
-import { comparisonLink, dayText, esc, historyReason, letterChip, publishedContext, readSpecPageTemplate, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
+import { comparisonLink, dayText, esc, historyReason, letterChip, publishedContext, readLists, readSpecPageTemplate, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
 
 export const ROLE_DIR = "roles";
 export const rolePath = role => `${ROLE_DIR}/${role.toLowerCase()}.html`;
@@ -112,7 +112,7 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
       return `<li>${outlet} · checked ${esc(dayText(page.snapshot) ?? "date unavailable")}${page.pageDate ? " · page dated " + esc(dayText(page.pageDate)) : ""} · last letter change ${esc(dayText(page.listChanged) ?? "not stated")}</li>`;
     });
     const history = roleHistory(role, rows, payload);
-    const raids = raidContext(role, rows, payload.logs, sources);
+    const raids = raidContext(role, rows, payload.logs, readLists(role, payload));
     const hasLogs = role !== "Tank" && !!raids;
     const meta = {
       name: "WoW Forever",

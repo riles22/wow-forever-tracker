@@ -375,6 +375,44 @@
     named for the wrong list. Each now has a test that fails on it. One new test also hung on the news:
     it counted the rows that fit on a role page, and each split spec adds a line, so a morning with
     three more splits would have failed it. It counts without those lines now.
+  - *Whose days a description gives.* A spec's search description counted the lists that rate it and
+    then gave the days of every list of its role. It gives only theirs now. An outlet put on file before
+    its first read counted as one more list and took the read date off every page of its roles; it
+    counts nowhere until somebody reads it.
+  - *Legal days that failed a test.* Fourteen made-up later days were run through the suite. A spec with
+    no parses in one raid failed ten tests of the merge check, and a spec that every list drops failed
+    one of the build's. Either would have stopped the site from publishing with nothing wrong in the
+    data.
+  - *What followed a buff or nerf.* The log medians cover two weeks and each read replaced the last, so
+    no page could say whether a change by Blizzard showed up in the logs. A spec's own page now has one
+    line under its log table. While part of the 14 days is from before the spec's newest buff, nerf or
+    mixed change, the line says how much (eight pages on December 25). Once none of it is, the line
+    gives the spec's places before and after, with both read dates, and says that this does not prove
+    the change did it.
+  - *Places on file, never scores* (owner decision). `data/log-places.json` holds one line a day: every
+    DPS and healer spec's place in its role, raid by raid. It was filled in from git for all 16 days
+    since the first read, December 10, and each of the 1,200 places was checked against the scores git
+    still holds. `node src/log-places.mjs` files a new read, validation refuses a read without its
+    places, and the merge check lets a morning file only its own day. The tracker page carries none of
+    it and came out byte for byte the same.
+  - *Which two reads are compared.* Reads and changes are filed by the day, so the first read that is
+    all from after a change is the one 14 days later: December 28 for Frost Mage's nerf of December 14,
+    December 29 for the changes of the 15th, January 5 for those of the 22nd. The line keeps that first
+    read for good. Comparing with the latest read instead was not chosen: the table above already shows
+    today's place, and other specs' later tuning would keep moving the answer. Changes and reads up to
+    the day the raids opened do not count.
+  - *Two changes close together.* For a spec buffed on December 15 and nerfed on December 22, the read
+    of December 22 is part before and part after the buff. The line goes back to the last read from
+    before both and names both changes. With changes 14 days or more apart, and a read between them that
+    is clean of the first, it names only the newest.
+  - *A post nobody has read yet.* The hotfix job files a post's classes hours before anyone reads it,
+    and the first version of the line called every spec of those classes changed. Tried on the seven
+    thread days since the raids opened, it would have said so on 33 pages, and our own later reading
+    found no tuning for 27 of them. The line now leaves such a post out, and compares nothing across it.
+  - *What the line cannot show.* The raids opened on December 9, so the places from before the changes
+    of December 14 and 15 rest on five or six days of raiding, against two full weeks after. Blizzard
+    also eased the raids in those days, and Feral DPS, which nobody had tuned, rose from 18th to 8th in
+    Barrow Deeps between December 15 and 25. That is why the line never says a change worked.
 
 ---
 

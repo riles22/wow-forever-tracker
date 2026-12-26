@@ -15,17 +15,18 @@ import { ARCHON_SITE, ARCHON_VIEW, ARCHON_SLUGS, archonBuildUrl } from "../src/a
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const payloadOf = html => JSON.parse(html.match(/<script id="payload" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 
-test("the payload carries every spec, each with a consensus and a rank in its role", () => {
+test("the payload carries every spec, with a consensus and a rank in its role for each one a list rates", () => {
   const data = loadData();
   const p = buildPayload(data);
   assert.equal(p.specs.length, data.specs.length);
   for (const s of p.specs) {
-    assert.ok(s.consensus, `${s.id} has no consensus`);
-    assert.ok(Number.isInteger(s.rank) && s.rank >= 1, `${s.id} has no rank`);
+    const rated = Object.values(s.ratings).some(Boolean);
+    assert.equal(!!s.consensus, rated, `${s.id}: a grade, if any list rates it`);
+    assert.ok(rated ? Number.isInteger(s.rank) && s.rank >= 1 : s.rank === null, `${s.id}: rank ${s.rank}`);
     assert.deepEqual(Object.keys(s.ratings), p.sources.map(x => x.id));
   }
   for (const role of p.roles) {
-    const ranks = p.specs.filter(s => s.role === role).map(s => s.rank);
+    const ranks = p.specs.filter(s => s.role === role && s.rank !== null).map(s => s.rank);
     assert.equal(Math.min(...ranks), 1, `${role} ranking starts at 1`);
   }
   const snapshots = data.sources.sources.flatMap(s => s.pages.map(pg => pg.snapshot)).filter(Boolean).sort();
@@ -99,6 +100,10 @@ test("raids: a list the outlet says it reviewed after the unlock is not pre-raid
   assert.deepEqual(state(), [0, 0, "after", null, "2026-12-20"], "with no changelog too");
 });
 
+/* What a spec's page says of its newest change in the logs starts from the day the raids opened, so it
+   may differ here. It has tests of its own (test/log-places.test.mjs). */
+const withoutLogChange = specs => specs.map(({ logChange, ...rest }) => rest);
+
 test("raids: without the entry the payload says nothing, and with it no letter, score or rank moves", () => {
   const withRaids = structuredClone(loadData());
   withRaids.sources.raids = { unlock: "2026-12-09", name: "A raid post", url: "https://news.blizzard.com/en-us/article/1/x", asOf: "2026-12-08" };
@@ -107,7 +112,7 @@ test("raids: without the entry the payload says nothing, and with it no letter, 
   const a = buildPayload(withRaids), b = buildPayload(without);
   assert.equal(b.raids, null);
   assert.ok(b.sources.every(s => s.pages.every(pg => pg.raid === null)));
-  assert.deepEqual(a.specs, b.specs);
+  assert.deepEqual(withoutLogChange(a.specs), withoutLogChange(b.specs));
   assert.deepEqual(a.changes, b.changes);
 });
 
@@ -137,7 +142,7 @@ test("excluding pre-raid lists re-ranks only their roles, retains unknown dates 
   delete d.sources.raids;
   const original = buildPayload(d);
   assert.deepEqual(original.withoutPreRaid, {});
-  assert.deepEqual(p.specs, original.specs);
+  assert.deepEqual(withoutLogChange(p.specs), withoutLogChange(original.specs));
   assert.deepEqual(p.trends, original.trends);
 });
 
@@ -151,7 +156,7 @@ test("log numbers: with or without them, no letter, score, rank or change moves"
   const a = buildPayload(withLogs), b = buildPayload(without);
   assert.equal(b.logs, null);
   assert.ok(b.specs.every(s => s.logs.length === 0));
-  const strip = specs => specs.map(({ logs, ...rest }) => rest);
+  const strip = specs => specs.map(({ logs, logChange, ...rest }) => rest);
   assert.deepEqual(strip(a.specs), strip(b.specs));
   assert.deepEqual(a.changes, b.changes);
   assert.deepEqual(a.sources, b.sources);
@@ -237,6 +242,7 @@ test("the rendered page embeds the payload once and round-trips it", () => {
   delete embedded.takes;
   delete embedded.trendFields;
   delete embedded.trendsTrimmed;
+  for (const spec of original.specs) delete spec.logChange; // printed on the spec's own page only
   assert.deepEqual(embedded, original);
   if (p.specs.some(s => s.hotfixes.length)) assert.ok(embedJson(payloadOf(html)).length < embedJson(p).length);
 });

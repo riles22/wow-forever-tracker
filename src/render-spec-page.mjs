@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { ROOT } from "./load.mjs";
 import { VISIT_PIXEL_IMG_SRC, visitPixelHTML } from "./analytics.mjs";
 import { closestPeer, specPagePlan } from "./spec-page-plan.mjs";
+import { LOG_DAYS } from "./log-places.mjs";
 import { staticFontsHTML } from "./fonts.mjs";
 import { changesPlay } from "./hotfixes.mjs";
 
@@ -101,7 +102,7 @@ const rankedIn = (payload, role) => (payload.specs ?? []).filter(s => s.role ===
 // Only the outlet's own letter changelog can date a revision. The page date
 // can move without changing a letter, and one outlet can have three different cuts.
 export function roleDateNotes(role, payload) {
-  const lists = listsFor({ role }, payload);
+  const lists = readLists(role, payload);
   const early = lists.filter(({ page }) => page.raid === "before");
   const missing = lists.filter(({ page }) => !page.listChanged && page.raid !== "before").map(({ source }) => esc(source.name));
   const parts = [];
@@ -121,8 +122,11 @@ export function roleDateNotes(role, payload) {
   return parts.join(" ");
 }
 
+// An outlet on file that nobody has read yet, and that rates nobody, counts nowhere.
+export const readLists = (role, payload) => listsFor({ role }, payload).filter(({ source, page }) =>
+  page.snapshot || (payload.specs ?? []).some(s => s.role === role && s.ratings?.[source.id] != null));
 // A successful read for one role cannot date the other roles or a held list.
-export const listDates = (role, payload) => listsFor({ role }, payload).map(({ page }) => page.snapshot);
+export const listDates = (role, payload) => readLists(role, payload).map(({ page }) => page.snapshot);
 function listCheckDates(spec, payload, format = time) {
   const dates = listDates(spec.role, payload).sort();
   if (!dates.length || !dates.every(validDay)) return "";
@@ -312,6 +316,35 @@ ${notes.map(note => `<li><b>Expert · ${esc(note.who)}</b> · ${byline(note)}${o
 </section>`;
 }
 
+/* What the logs can say about Blizzard's newest change to the spec. src/log-places.mjs decides which
+   of the two lines it is. Places and dates only: never a past score, a letter or a verdict. */
+const TUNED = { up: "buffed", down: "nerfed" };
+const tunedAs = c => TUNED[c.direction] ?? "changed";
+const dayOnly = d => time(d).replace(/, \d{4}(?=<)/, "");
+function logChangeLine({ role, logChange }, lg) {
+  if (!logChange) return "";
+  const { changes, older, before, after, raids } = logChange, last = changes.at(-1);
+  const line = text => `\n<p class="note" data-tuned>${text}</p>`;
+  if (older) {
+    const part = older === LOG_DAYS ? "all or nearly all of the logs here are"
+      : `about ${older} of the ${LOG_DAYS} days of logs here ${older === 1 ? "is" : "are"}`;
+    return line(`Blizzard ${tunedAs(last)} this spec on ${time(last.date)}, so ${part} from before that.`);
+  }
+  const year = c => c?.date.slice(0, 4);
+  const tuned = changes.map((c, i) => {
+    const how = i === 0 ? `${tunedAs(c)} this spec` : tunedAs(c) === tunedAs(changes[i - 1]) ? "again" : `${tunedAs(c)} it`;
+    // "Dec 29 and Jan 5, 2027" would put both days in 2027.
+    return `${how} on ${year(c) === year(changes[i + 1]) ? dayOnly(c.date) : time(c.date)}`;
+  });
+  const moved = raids.filter(r => r.from !== r.to).map(r => `from ${ordinal(r.from)} to ${ordinal(r.to)} in ${esc(r.raid)}`);
+  const stayed = [...Map.groupBy(raids.filter(r => r.from === r.to), r => r.to)].map(([place, same]) => `${ordinal(place)} in ${joinWords(same.map(r => esc(r.raid)))}`);
+  const places = [moved.length && `went ${joinWords(moved)}`, stayed.length && `stayed ${joinWords(stayed)}`].filter(Boolean).join(", and ");
+  const them = changes.length === 1 ? "the change" : "the changes";
+  return line(`After Blizzard ${joinWords(tuned)}, its place by median ${esc(lg.measures?.[role] ?? "")} ${places} (logs read ${dayOnly(before)} and ${dayOnly(after)}). ` +
+    (moved.length ? `Other specs moved too, so this does not prove ${them} did it.`
+      : `A place also depends on how other specs do, so this does not prove ${them} did nothing.`));
+}
+
 /* Warcraft Logs medians for this spec, a raid per row, read off the payload exactly as the
    tracker's drawer draws them. Numbers, never letters (hard rule 7). A tank page says why it
    has none; with no log file on record the section is left out. */
@@ -337,7 +370,7 @@ function logsSection(spec, payload) {
 <tbody>
 ${rows}
 </tbody>
-</table>
+</table>${logChangeLine(spec, lg)}
 <p class="note">Rank compares ${esc(LOG_ROLE[spec.role] ?? roleGroup(spec.role))} in the same raid. A log number sits beside the letters above and never changes one.${spec.ratings?.archon != null ? " Archon's own letter is built from the same Hyjal Summit logs." : ""}</p>
 </section>`;
 }
@@ -400,12 +433,12 @@ function onTheTracker(spec) {
 
 /** Title, description and address of one spec's page. Like the tracker's own, the title
     names no patch, so nothing in it goes stale; the description states the letter and the days
-    this role's lists were read, because a search engine shows its copy for weeks. */
+    the lists behind it were read, because a search engine shows its copy for weeks. */
 export function specPageMeta(entry, payload, { siteUrl }) {
   const { spec } = entry, c = spec.consensus;
   const name = `${spec.spec} ${spec.class}`;
   const place = spec.rank != null ? `${placeText(spec, payload)} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "";
-  const read = daySpan(listDates(spec.role, payload));
+  const read = daySpan(listsFor(spec, payload).filter(l => spec.ratings?.[l.source.id] != null).map(l => l.page.snapshot));
   return {
     name, slug: entry.slug,
     title: `${name} ${spec.role} Tier List | WoW: Forever PvE`,

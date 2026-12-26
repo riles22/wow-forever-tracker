@@ -7,7 +7,7 @@ import { loadData } from "../src/load.mjs";
 import { buildPayload, renderHtml, SITE_URL } from "../src/build.mjs";
 import { homeDescription, homeLine, roleDescription, roleLede, roleTitle } from "../src/answers.mjs";
 import { renderRolePages } from "../src/render-role-pages.mjs";
-import { specPageMeta, specPagePlan, renderSpecPage, readSpecPageTemplate, esc } from "../src/render-spec-page.mjs";
+import { specPageMeta, specPagePlan, renderSpecPage, readSpecPageTemplate, roleDateNotes, esc } from "../src/render-spec-page.mjs";
 
 const data = loadData();
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
@@ -70,6 +70,29 @@ test("a tie, a list that leaves the leader out, a single list and lists read on 
   const undated = buildPayload(d);
   assert.match(plain(roleLede(undated, "DPS")), /is the best-rated DPS spec in WoW: Forever PvE\. It scores/);
   assert.doesNotMatch(roleDescription(undated, "DPS"), /Read/);
+});
+
+test("a spec's description is dated by the lists that rate it, not by every list of its role", () => {
+  const d = blank(), [spec, other] = of(d, "DPS"), lists = d.sources.sources.filter(s => s.pages.some(p => p.role === "DPS"));
+  spec.ratings = { [lists[0].id]: "S" }; everyList(d, other, "A");
+  lists[1].pages.find(p => p.role === "DPS").snapshot = "2027-03-02";
+  const p = buildPayload(d), said = s => specPageMeta(specPagePlan(p).find(e => e.spec.id === s.id), p, { siteUrl: SITE_URL }).description;
+  assert.match(said(spec), /Based on 1 tier list, read Mar 5, 2027\.$/);
+  assert.match(said(other), new RegExp(`Based on ${lists.length} tier lists, read Mar 2 to Mar 5, 2027\\.$`));
+});
+
+test("an outlet put on file before its first read counts nowhere, and hides nobody's date", () => {
+  const d = { ...blank(), warcraftlogs: data.warcraftlogs };
+  everyList(d, of(d, "DPS")[0], "S");
+  const lists = d.sources.sources.filter(s => s.pages.some(p => p.role === "DPS")).length;
+  d.sources.sources.push({ ...structuredClone(d.sources.sources[0]), id: "unread", name: "Unread Outlet", short: "Un",
+    pages: [{ role: "DPS", url: "https://example.com/x", snapshot: null, pageDate: null, listChanged: null }] });
+  const p = buildPayload(d), page = renderRolePages(p, { siteUrl: SITE_URL }).find(x => x.name === "roles/dps.html").html;
+  assert.ok(roleDescription(p, "DPS").endsWith(`, ${lists} tier lists averaged. Read Mar 5, 2027.`), roleDescription(p, "DPS"));
+  assert.match(plain(roleLede(p, "DPS")), / as of Mar 5, 2027\./);
+  assert.match(homeLine(p), /^Best rated in WoW: Forever PvE as of Mar 5, 2027\./);
+  assert.doesNotMatch(roleDateNotes("DPS", p), /Unread Outlet/);
+  assert.ok(page.includes(`one of the ${lists} that count`));
 });
 
 test("every search description fits in 160 characters, over New Year and with long names on top", () => {

@@ -15,7 +15,7 @@
 
    data/warcraftlogs.json holds one read: { read: { on, by }, raids: [{ id, zone, name }],
    medians: [{ raid, spec, score, parses }] }. A new read replaces the file; git keeps the
-   old ones. Nothing here reads a clock. */
+   old ones, and src/log-places.mjs each day's places. Nothing here reads a clock. */
 
 export const WCL_SITE = "https://forever.warcraftlogs.com/";
 export const WCL_PERCENTILE = 50;
@@ -31,9 +31,9 @@ export const WCL_SCORE_MAX = 200;
 export const statisticsUrl = (zone, role) => `${WCL_SITE}zone/statistics/${zone}?${WCL_ROLES[role].query}dataset=${WCL_PERCENTILE}`;
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const isIsoDate = v => typeof v === "string" && ISO.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z"))
+export const isIsoDate = v => typeof v === "string" && ISO.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z"))
   && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
-const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /* Every error names the file, so a test can filter to this lane. */
 export function validateWarcraftLogs(wcl, specs, errors, today) {

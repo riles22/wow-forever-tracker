@@ -3,6 +3,7 @@
 import { ROLES, rosterName } from "./normalize.mjs";
 import { loadData } from "./load.mjs";
 import { validateWarcraftLogs } from "./warcraftlogs.mjs";
+import { validatePlaces } from "./log-places.mjs";
 import { HOTFIX_DIRECTIONS, changesPlay, byNewest, dayKey } from "./hotfixes.mjs";
 import { pathToFileURL } from "node:url";
 
@@ -544,11 +545,12 @@ function validateReads(reads, errors, today) {
   }
 }
 
-export function validateData({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs, reads }, { today = null } = {}) {
+export function validateData({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs, logPlaces, reads }, { today = null } = {}) {
   const errors = [];
   validateReads(reads, errors, today);
   validateCreators(creators, specs, errors, today);
   validateWarcraftLogs(warcraftlogs, specs, errors, today);
+  validatePlaces(logPlaces, warcraftlogs, specs, errors, today);
   validateScales(scales, errors);
   validateSources(sources, scales, errors, today);
   validateSpecs(specs, sources, scales, errors);

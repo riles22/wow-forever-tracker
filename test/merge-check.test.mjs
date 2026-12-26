@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { applyRatings } from "../src/apply-ratings.mjs";
 import { loadData, ROOT, saveData } from "../src/load.mjs";
 import { check, LETTER_LIMIT, LOG_JUMP, mergeHolds, movedLetters } from "../src/merge-check.mjs";
+import { filePlaces, placesEntry } from "../src/log-places.mjs";
 
 const today = "2099-01-01";
 const full = n => ({ checked: n, total: n });
@@ -25,6 +26,8 @@ const VIDEO = "fixture0001";
 // An ordinary morning: letters at the limit, a take, a summary, a bug check, new dates and logs.
 function morning() {
   const base = loadData();
+  // A spec nobody logged has no score to move. Give it one here, or that day's own tests would stop the site.
+  for (const r of base.warcraftlogs.medians) if (r.score === null) Object.assign(r, { score: 50, parses: 100 });
   base.discord.notes.push({ id: "fixture-note", text: "Fixture" });
   base.discord.bugs.push({ id: "fixture-open", status: "open", title: "Fixture", hotfixesChecked: "2026-12-01" },
     { id: "fixture-fixed", status: "fixed", title: "Fixture", fixed: "2026-12-01", hotfixesChecked: "2026-12-01" });
@@ -49,9 +52,11 @@ function morning() {
   head.discord.scan.through = today;
   head.warcraftlogs.read.on = today;
   for (const r of head.warcraftlogs.medians) { r.score += 2; r.parses = Math.ceil(r.parses * 1.5); }
+  head.logPlaces = filePlaces(head.logPlaces, placesEntry(head.warcraftlogs, head.specs));
   return {
     base, head, today,
     files: [{ status: "M", path: "data/specs.json" }, { status: "A", path: `data/reads/${today}.json` },
+      { status: "M", path: "data/log-places.json" },
       { status: "M", path: ".claude/skills/watch-creators/log.md" }],
     review: { tiers: full(11), wcl: full(6), creators: { ...full(7), pending: 2, outcome: "partial" } }
   };
@@ -133,6 +138,7 @@ const cases = {
     const values = rows.map(({ score, parses }) => ({ score, parses }));
     rows.forEach((r, i) => Object.assign(r, values[(i + 1) % values.length]));
   }, /Check these Warcraft Logs numbers/],
+  "an earlier day's log places changed": [m => { m.head.logPlaces.reads[0].on = "2026-12-01"; }, /changes data\/log-places\.json other than to file today's places/],
   "a log row that vanishes": [m => { m.head.warcraftlogs.medians.pop(); }, /Warcraft Logs rows appear or vanish/],
   "a tier page left unread": [m => { m.review.tiers.checked = 10; }, /tier lists were read today \(10\/11\)/],
   "a log page left unread": [m => { m.review.wcl.checked = 5; }, /Warcraft Logs pages were read today \(5\/6\)/],
@@ -199,6 +205,7 @@ test("the check reads the real branch: it fetches main, sees every file and need
   data.discord.scan.through = data.warcraftlogs.read.on = today;
   write("discord.json", data.discord);
   write("warcraftlogs.json", data.warcraftlogs);
+  write("log-places.json", filePlaces(data.logPlaces, placesEntry(data.warcraftlogs, data.specs)));
   const feeds = data.creators.creators.filter(c => c.approved && c.channelId).length;
   mkdirSync(join(here, "data", "reviews"), { recursive: true });
   write(`reviews/${today}.json`, { recordedAt: now, tiers: full(pages.length), wcl: full(data.warcraftlogs.raids.length * 2),

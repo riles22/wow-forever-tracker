@@ -1,7 +1,7 @@
 /* The first words a reader or a search result gets: which spec is rated best, on what day and by
    whose lists. Every name, letter and date comes from the payload, so a tie, a list read on another
    day or a role with one list reads true. A search description is held to 160 characters. */
-import { daySpan, esc, joinWords, listDates, listsFor } from "./render-spec-page.mjs";
+import { daySpan, esc, joinWords, listDates, readLists } from "./render-spec-page.mjs";
 
 const NOUN = { DPS: ["DPS spec", "DPS specs"], Tank: ["tank", "tanks"], Healer: ["healer", "healers"] };
 const LIMIT = 160;
@@ -15,7 +15,7 @@ function standing(payload, role) {
   const second = ranked.find(s => s.rank > 1)?.rank;
   return {
     first: ranked.filter(s => s.rank === 1), next: ranked.filter(s => s.rank === second), total: specs.length,
-    lists: listsFor({ role }, payload).map(l => l.source), days: listDates(role, payload)
+    lists: readLists(role, payload).map(l => l.source), days: listDates(role, payload)
   };
 }
 // "as of" one day, or the span when the lists were read on different ones. Nothing when a date is missing.
