@@ -190,7 +190,7 @@ const hotfixes = (spec, changes) => ({ thread: { url: "https://example.com/t/1" 
   date, post: 100 + i, version: 1, general: 0, scopes: [{ class: spec.class, lines: 1, ...(direction && { summary: "Made up.", direction, summaryVersion: 1, reach: { [spec.id]: direction } }) }] })) });
 const P = buildPayload({ ...data, warcraftlogs: logsFixture(data.specs), logPlaces: null });
 const unesc = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-const words = html => [...html.matchAll(/<p class="note" data-tuned>([\s\S]*?)<\/p>/g)].map(m => unesc(m[1].replace(/<[^>]*>/g, ""))).join(" | ");
+const words = html => [...html.matchAll(/<p class="note" data-tuned>([\s\S]*?)<\/p>/g)].map(m => unesc(m[1].split(/<[^>]*>/).join(""))).join(" | ");
 /* `changes` is [[day, direction]], `reads` is { day: [a place per raid] }, and the page's own logs are
    from the last of those days unless `on` names another. */
 const facts = (spec, { changes, reads = {}, on = Object.keys(reads).sort().at(-1), raids = [HALL, KEEP] }) => ({
