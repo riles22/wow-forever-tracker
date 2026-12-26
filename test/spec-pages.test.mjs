@@ -269,15 +269,19 @@ test("a spec's list dates describe only its role, including partial refreshes", 
   const pages = p.sources.flatMap(s => s.pages).filter(pg => pg.role === entry.spec.role);
   const intro = () => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).match(/<p class="lede">([^]*?)<\/p>/)[1];
   const preview = () => specPageMeta(entry, p, { siteUrl: SITE_URL }).previewDescription;
-  p.latestSnapshot = "2026-12-12";
+  const under = () => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).match(/<p class="kicker">([^<]*)<\/p>/)[1];
+  p.latestSnapshot = p.patch.asOf = "2026-12-12";
   for (const pg of pages) pg.snapshot = "2026-12-10";
+  assert.ok(under().endsWith(` · patch ${p.patch.label} · checked Dec 10, 2026`), "the day of the lists, not of the patch label");
   assert.match(intro(), /Lists checked <time datetime="2026-12-10">/);
   assert.ok(preview().startsWith(`WoW: Forever PvE · Patch ${p.patch.label} · Published grades. Lists checked Dec 10, 2026.`));
   pages[0].snapshot = "2026-12-06";
   assert.match(preview(), /List checks span Dec 6, 2026 to Dec 10, 2026/);
+  assert.ok(under().endsWith(" · checked Dec 6 to Dec 10, 2026"));
   assert.match(intro(), /List checks span <time datetime="2026-12-06">[^<]+<\/time> to <time datetime="2026-12-10">/);
   delete pages[0].snapshot;
   assert.match(preview(), /List check dates incomplete/);
+  assert.ok(under().endsWith(" · check date not stated"));
   assert.doesNotMatch(intro(), /<time/);
 });
 
@@ -618,17 +622,17 @@ test("spec pages: the history shows where a spec stands now and its last five le
         else if (from && to) assert.ok(lines[i].includes(`${from} → ${to}`));
       }
     });
-    if (changed.length && changed[0] !== checks.at(-1)) assert.ok(lines[0].includes(`No change since <time datetime="${changed[0].date}">`), spec.id);
+    if (changed.length && changed[0] !== checks.at(-1)) assert.ok(lines[0].includes(`No letter change since <time datetime="${changed[0].date}">`), spec.id);
   }
   /* Made up: no list has ever moved this spec. */
   const p = structuredClone(P), entry = specPagePlan(p)[0], checks = p.trends[entry.spec.role];
   for (const d of checks) { delete d.rows[entry.spec.id].changes; delete d.rows[entry.spec.id].held; }
   const quiet = history(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }));
   assert.equal(quiet.length, 1);
-  assert.match(quiet[0], new RegExp(`No change since our first check on <time datetime="${checks[0].date}">`));
+  assert.match(quiet[0], new RegExp(`No letter change since our first check on <time datetime="${checks[0].date}">`));
   /* Made up: one list could not be read on the newest day, so its letter was carried forward. */
   checks.at(-1).rows[entry.spec.id].held = [p.sources[0].id];
-  assert.match(history(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }))[0], new RegExp(`No change since .* · Carried forward from ${esc(p.sources[0].name)}</span>`));
+  assert.match(history(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }))[0], new RegExp(`No letter change since .* · Carried forward from ${esc(p.sources[0].name)}</span>`));
 });
 
 test("spec pages: the page template is presentation only, with the tracker's brand mark", () => {

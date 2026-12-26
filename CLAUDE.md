@@ -66,7 +66,7 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 2. **One outlet, one vote.** A second list from the same outlet is an owner decision.
 3. **Only real tier-list outlets.** Most other search hits are boosting or gold-selling sites. A
    new outlet is a reviewed edit to `data/sources.json` and `data/scales.json` with its host
-   pinned. A rejected one is recorded under `notListed`.
+   pinned. A rejected one is recorded under `notListed` or in the record.
 4. **The template is presentation only.** `src/template.html` and `src/spec-page-template.html`
    hold no Forever data; tests check for spec names, dates, the patch label and people's names.
 5. **Plan first.** A refresh writes a reads file, dry-runs it and shows Riley the diff before it is
@@ -126,7 +126,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   pre-raid page reads it), or when it has no changelog and the whole page is dated earlier. A later page date proves nothing, so such a list
   is `unstated`. A list its outlet went over after the unlock and kept is not pre-raid either:
   `raidReviewed`, a reviewed edit, holds that day. Keep the entry: the raid benchmark reads it.
-- `notListed` records every outlet looked at and left out, with the reason.
+- `notListed` holds the left-out outlets the footer names, with the reason. The record names the others
+  looked at (2026-12-25).
 
 ### `data/scales.json`
 - S 100, A 75, B 50, C 25, D 0, and F 0, shown as F. The same letter has the same value at every

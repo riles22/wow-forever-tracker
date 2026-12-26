@@ -1746,7 +1746,7 @@ test("page start: with scripts on, the grid's mount and the list are held until 
 
 test("page start: nothing below the header jumps when the search box and the filter bar arrive, at any width", { skip }, async () => {
   // 12px of room: the pre-raid switch, on the days it shows, can make the bar up to 10px taller.
-  await Promise.all([true, false].flatMap(touch => ["", "raid"].map(async path => {
+  await Promise.all([true, false].flatMap(touch => ["", "raid", "partial"].map(async path => {
     const held = await open({ path: "held", touch }), drawn = await open({ path, touch });
     try {
       for (const width of [320, 375, 430, 600, 768, 900, 1019, 1020, 1440]) {
@@ -2295,6 +2295,29 @@ test("with a reader's own wider text spacing, no list's date runs into the next 
     assert.equal(over, 0, `${width}px`);
   }
 }));
+
+/* Some systems round each letter's width up to a whole pixel, GitHub's own machine among them (2026-12-26):
+   the date under a list's name took a second line, and the taller heading covered the opened row. */
+test("a list's date drawn a little wider stays on one line, and a taller heading never covers the opened row", { skip }, async () => {
+  const { id } = SPEC_PLAN.find(p => p.spec.role === P.roles.at(-1)).spec;
+  await Promise.all([860, 1099, 1440].map(async width => {
+    const { ctx, page } = await open({ viewport: { width, height: 700 } });
+    try {
+      await page.addStyleTag({ content: ".hqual { letter-spacing: .3px !important; }" });
+      const wrapped = await page.locator(".head .hqual").evaluateAll(els => els.filter(el => {
+        const text = document.createRange(); text.selectNodeContents(el);
+        return text.getClientRects().length > 1;
+      }).map(el => el.textContent));
+      assert.deepEqual(wrapped, [], `${width}px`);
+      await page.addStyleTag({ content: ".hqual { width: 45px; }" });
+      await page.evaluate(hash => { location.hash = hash; }, "#spec=" + id);
+      await page.locator(`.row.open[data-id="${id}"]`).waitFor();
+      const hidden = await page.locator(`.row[data-id="${id}"]`).evaluate(el =>
+        el.closest(".matrix").querySelector(".head").getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+      assert.ok(hidden <= 1, `${width}px: the heading covers ${Math.round(hidden)}px of the row`);
+    } finally { await ctx.close(); }
+  }));
+});
 
 test("a fold opened in a drawer stays open when the table is drawn again", { skip }, async () => {
   const r = P.specs.find(s => P.trends[s.role].length > 1);

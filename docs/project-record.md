@@ -232,8 +232,9 @@
   - *What the logs feed.* The role pages said "Logs do not affect grades". The medians never do, but
     Archon's list is built from the same Hyjal Summit logs. The number of grades that would change
     without Archon (8 of 25) is not printed: leaving out Wowhead changes 10, so it shows nothing
-    special. Neighbours less than a point apart swapped places by the next reading in 41 of 189 cases,
-    and those further apart never did, so the DPS page says that once instead of marking ranges.
+    special. DPS neighbours less than a point apart swapped places by the next reading in 41 of 189
+    cases from December 18 to 25, and those further apart never did in that time, so the DPS page says
+    that once instead of marking ranges.
   - *Plainer words.* "No letter-change date from", "is the nearest whole score in the", "Removing any
     one list keeps" and "label read" each needed a second reading. 17 of 28 averages sit exactly
     half-way between two grades since Archon became the fourth list, and all round up, so the page says
@@ -343,14 +344,17 @@
   - *A page that holds still.* On a slow phone the search box and the filter bar arrived with the script
     and pushed the page down by 100 to 200px. They now keep their own room. Fixed heights were wrong
     between 560 and 1019px, so nothing is written down. The test allows 12px, because the pre-raid
-    switch can make the bar 10px taller on the days it shows.
+    switch can make the bar 10px taller on the days it shows. It also tries a day with one list unread,
+    when the status text is longer: at 164px that column took a second line and moved the page 14px, so
+    it is 176px.
   - *The one grade that moved.* The closed What changed line said "1 grade" and now names it. The
     longest names need a 375px screen beside Hotfixes, so a narrower one still gets the count.
   - *Smaller ones.* Eleven more words players type ("destro", "hpal", "rsham"). "Shammy" is left out: it
     holds "mm", which finds Marksmanship. A search that only the role or Starred is hiding now offers
     "Search all specs" and keeps the words. "Letters held" reads "letters kept", like the page it links.
-    The Notes column was 76px wide between 1020 and 1099px and wrapped five names, for 23 empty cells of
-    28. Moving the counts into that column was not chosen: it changes the look and shortens nothing.
+    The Notes column was 72 to 143px wide between 1020 and 1099px and wrapped three to five names, for
+    23 empty cells of 28. Moving the counts into that column was not chosen: it changes the look and
+    shortens nothing.
 
 ---
 
@@ -480,7 +484,7 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 3. **Only real tier-list outlets.** Most other "WoW Forever tier list" search hits are
    boosting or gold-selling sites; they are never sources. A new outlet is a reviewed edit to
    `data/sources.json` and `data/scales.json`, with its host pinned, and is recorded under
-   `notListed` when rejected.
+   `notListed`, or only in this record, when rejected.
 4. **The template is presentation only.** `src/template.html` holds no Forever data; tests
    check it for spec names, the patch label, dates, and any Discord server or expert name.
 5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
@@ -541,8 +545,9 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
     The apply command also refuses a `readOn` after today (it passes its own clock; until
     2026-12-07 a read dated 2099 applied with no error).
 - `url` must be https on the outlet's `host`.
-- `notListed[]`: `{ name, reason, asOf }` for every outlet or data source looked at and left
-  out, so the next session does not re-investigate it. Shown in the page footer.
+- `notListed[]`: `{ name, reason, asOf }` for an outlet or data source looked at and left
+  out, so the next session does not re-investigate it. Shown in the page footer. Since
+  2026-12-25 the footer names only those a reader may come across; that day's entry names the rest.
 - `patch.label` is the live Forever patch as the named outlet prints it, `readFrom` that
   outlet's id and `asOf` the day it was read. **The apply step writes all three, never a
   hand edit**: a reads file carries `"patch": { "label", "readFrom" }` and the date is its
@@ -955,7 +960,8 @@ Search, sort and stars stay local to the view.)
   and link-preview tools that ask the site's root for `/favicon.ico` without reading the
   page, which got a 404. Redraw it with the PNGs if the mark changes; a build test pins
   its three sizes. The head also carries a description, canonical link, and Open
-  Graph and Twitter tags, patch-agnostic so nothing there goes stale.
+  Graph and Twitter tags, patch-agnostic so nothing there goes stale. Since 2026-12-25 the
+  description names the leaders and the day, and every build rewrites it.
 - **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
   site. The build writes both (`robotsTxt`, `sitemapDates`, `sitemapXml` in build.mjs). The sitemap is
   the tracker page and every static page the build wrote. For each role, `lastmod`
@@ -964,8 +970,9 @@ Search, sort and stars stay local to the view.)
   dates across all roles. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
   where the 192px icon drew a thumbnail. Its source is `src/assets/og-card.html`, which is
   not published: edit it, screenshot it at 1200x630 with web fonts loaded, and save over
-  `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever PvE Tier
-  List Consensus — Forever Spec Tracker". Build tests pin all of it. Until the static grid
+  `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever Tier
+  List, Best PvE Specs — Forever Spec Tracker" ("WoW: Forever PvE Tier List Consensus" until
+  2026-12-25). Build tests pin all of it. Until the static grid
   and the spec pages (the next three items) the HTML before the script ran named no spec.
 - **Static grid** (2026-12-08; `staticGridRows` and `staticGridHtml` in build.mjs). The
   build writes a plain table into the grid's mount, `<div id="tables">`, from the same

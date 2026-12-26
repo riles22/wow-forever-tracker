@@ -259,7 +259,7 @@ function historySection(spec, payload) {
   const checks = payload.trends?.[spec.role] ?? [];
   if (checks.length < 2) return "";
   const changed = checks.filter(read => read.rows[spec.id].changes);
-  const since = `No change since ${changed.length ? "" : "our first check on "}${time((changed.at(-1) ?? checks[0]).date)}`;
+  const since = `No letter change since ${changed.length ? "" : "our first check on "}${time((changed.at(-1) ?? checks[0]).date)}`;
   const rows = [...new Set([checks.at(-1), ...changed.slice(-CHANGES_SHOWN).reverse()])].map(read => {
     const point = read.rows[spec.id], reason = historyReason(point, read, payload);
     const score = point.rank == null ? "Unrated" : `#${esc(point.rank)} · ${esc(point.tier)} · ${esc(point.score)}/100`;
@@ -453,6 +453,8 @@ ${safeHref(spec.archon) ? '<a href="#h-builds">Builds</a>' : ""}</nav>`;
 /** Every static page shares the same navigation, privacy settings and script-free policy. */
 export function renderStaticPage(template, siteUrl, payload, meta, label, role, body) {
   const parent = meta.slug ? `roles/${role.toLowerCase()}.html` : null;
+  // The days this role's own lists were read: the patch label can be newer than all of them.
+  const read = daySpan(listDates(role, payload));
   const tokens = {
     __TITLE__: esc(meta.title),
     __PREVIEW_TITLE__: esc(meta.previewTitle),
@@ -470,7 +472,7 @@ export function renderStaticPage(template, siteUrl, payload, meta, label, role, 
     __POSITION__: parent ? "3" : "2",
     __SUBJECT__: esc(meta.subject ?? `${role} tier list`),
     __PATCH__: esc(payload.patch?.label ?? ""),
-    __KICKER__: meta.kicker ?? `patch ${esc(payload.patch?.label ?? "")} · ${validDay(payload.patch?.asOf) ? `checked ${time(payload.patch.asOf)}` : "check date not stated"}`,
+    __KICKER__: meta.kicker ?? `patch ${esc(payload.patch?.label ?? "")} · ${read ? `checked ${esc(read)}` : "check date not stated"}`,
     __FOOT__: meta.foot ?? `This page is built from the same data as <a href="${esc(meta.trackerHref)}">the interactive tracker</a>, so a letter here is the letter there. Letters belong to their outlets; follow the links for their reasoning.`,
     /* Every static page sits one folder below the site root. */
     __FONTS__: staticFontsHTML("../"),
