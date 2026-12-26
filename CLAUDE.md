@@ -53,6 +53,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 - `npm run creators:review [-- --collect]`: poll the approved feeds, and with `--collect` fetch one
   caption file per eligible video into ignored `scratch/`.
 - `node src/recover-read.mjs --plan | --dry-run <file> | --record <file>`: recover a partial read.
+- `node src/log-places.mjs`: file the places of the Warcraft Logs read on file. Running it again
+  changes nothing.
 - `node src/daily-status.mjs --record [--wcl-checked N]`: write the day's receipt,
   `data/reviews/<date>.json`, on the morning branch. `--watch` checks the receipts.
 - `node src/merge-check.mjs`: may the morning run merge its own branch? Fetches `main`, then prints
@@ -97,9 +99,9 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
     (owner decision 2026-12-22): the check lets no code through for it to scan. Anything else waits
     for Riley. Loosening it is an owner decision, never a run's.
 
-**Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians, the raid
-date and movement never change a letter, a score or a rank. Tests compare the page with and without
-each lane.
+**Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians and places,
+the raid date and movement never change a letter, a score or a rank. Tests compare the page with and
+without each lane.
 
 ## Data model
 
@@ -191,10 +193,16 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - `seen[]` has one `{ video, creator, date, outcome }` per video read: `takes`, `none`, `not-forever`, `no-captions`,
   `unavailable` or `stream`.
 
-### `data/warcraftlogs.json`
+### `data/warcraftlogs.json` and `data/log-places.json`
 - WCL's normalized score at the **50th percentile** per raid (`dataset=50`; the default view is a
   different, higher number): damage for DPS specs, healing for healers, nothing for tanks. One read
   replaces the last, all six pages or none.
+- `log-places.json` keeps each day's **places**, never a past score: every spec's rank in its role,
+  raid by raid. `node src/log-places.mjs` files them after a complete read, and validation refuses a
+  read without them. The morning run may file only that day's.
+- A spec's own page, not the tracker, gives one line to its newest buff, nerf or mixed change: how
+  many of the 14 days of logs are older than it or, once none are, its places before and after. The
+  line names every such change between those two reads, and never says one caused the move.
 
 ### Computed by the build
 - **Movement** compares today's letters with the lists just before the newest read that changed
@@ -310,7 +318,7 @@ Merged branches are deleted by hand.
 
 ## Left out on purpose
 
-PTR tracking, forecasts, Warcraft Logs beyond the per-raid medians, Archon's other lists
+PTR tracking, forecasts, Warcraft Logs beyond the per-raid medians and places, Archon's other lists
 (Popularity, Barrow Deeps, tanks), Mobalytics' "by Progress" lists, PvP, and any refresh that
 publishes letters without review, apart from the morning run's own (hard rule 11). Add one only when Riley asks. The community bug tracker
 `ClassicWoWCommunity/forever-bugs` is a pointer for the Discord scan, not a source.
@@ -318,12 +326,14 @@ publishes letters without review, apart from the morning run's own (hard rule 11
 ## Layout
 
 ```
-data/     specs · sources · scales · reads/ · reviews/ · discord · hotfixes · creators · warcraftlogs
+data/     specs · sources · scales · reads/ · reviews/ · discord · hotfixes · creators · warcraftlogs ·
+          log-places
 src/      normalize (scores, bands) · changes (movement, trends) · grade-context · build (payload,
           policy, static table, sizes) · answers · template.html · render-spec-page · render-role-pages · render-raid-page ·
           spec-page-plan · spec-page-template.html · validate · apply-ratings · recover-read ·
-          hotfixes + fetch-hotfixes · tuning-posts · creator-review · warcraftlogs · archon · raid-benchmark ·
-          daily-status · daily-review · check-morning · merge-check · analytics · indexnow · serve · assets/
+          hotfixes + fetch-hotfixes · tuning-posts · creator-review · warcraftlogs · log-places · archon ·
+          raid-benchmark · daily-status · daily-review · check-morning · merge-check · analytics ·
+          indexnow · serve · assets/
 test/     one file per module, plus ui and landing-ui (browsers) and workflows (job shapes)
 docs/     project-record.md: the full history of these rules, never instructions
 .claude/  skills/<name>/ with SKILL.md (the procedure) and log.md

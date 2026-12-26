@@ -58,9 +58,11 @@ run", below); a session can still run it whenever Riley asks.
    addresses are in the footer of the built page and in `src/warcraftlogs.mjs`. Navigate the
    tab to each and run the script under "Warcraft Logs" below. Rewrite the file whole: `read`
    with today's date, and a row for every DPS and healer spec in every raid (a spec the page
-   does not list gets `parses: 0, score: null`). Never tanks. `npm run validate` refuses a
-   missing, extra or misread row. Show Riley the numbers that moved with the tier diff in
-   step 5. They are display only and move no letter.
+   does not list gets `parses: 0, score: null`). Never tanks. Then run
+   `node src/log-places.mjs`: it files each spec's place that day in `data/log-places.json`.
+   `npm run validate` refuses a missing, extra or misread row, and a read without its places.
+   Show Riley the numbers that moved with the tier diff in step 5. They are display only and
+   move no letter.
 8. Append a dated line to `log.md` (pages read, letter changes, anything new about the
    pages), then commit `data/` and `log.md`. Pushing `main` publishes the page (public since
    2026-12-07), so push only what Riley approved in step 5, then check the deploy run and
@@ -106,8 +108,10 @@ skill's step 11). Nothing is pushed to `main`. What changes from the steps above
   or the UTC day turns over, stop and report it for review.
 - **Warcraft Logs is all or nothing.** Read all six planned pages in this run,
   even if a previous batch failed on only one. If any fails, leave
-  `data/warcraftlogs.json` exactly as committed and say which page failed. If due
-  with an empty raid registry, report the missing registry instead of guessing.
+  `data/warcraftlogs.json` and `data/log-places.json` exactly as committed and say
+  which page failed. If due with an empty raid registry, report the missing registry
+  instead of guessing. Once all six are written, file their places with
+  `node src/log-places.mjs`, never by hand.
   After the writes, run `npm run validate` and `node src/recover-read.mjs --plan`.
   Report what recovered and what remains due. Do not start another retry loop.
   Pass the number of successfully checked log pages to the creator watch's
@@ -123,10 +127,10 @@ skill's step 11). Nothing is pushed to `main`. What changes from the steps above
   off the scale), drop that page from the scratch addition, repeat the preview for
   the rest, and say why in the pull request.
 - **Step 8: commit, never push `main`.** Commit the reads file, `data/specs.json`,
-  `data/sources.json` and `data/warcraftlogs.json` on the branch; `watch-creators` pushes the
-  branch and opens or updates the pull request. Add a line to this skill's `log.md` only when
-  a letter, a page date or the patch label moved, or something new was learned about a page;
-  the `watch-creators` log records every morning's read either way.
+  `data/sources.json`, `data/warcraftlogs.json` and `data/log-places.json` on the branch;
+  `watch-creators` pushes the branch and opens or updates the pull request. Add a line to this
+  skill's `log.md` only when a letter, a page date or the patch label moved, or something new was
+  learned about a page; the `watch-creators` log records every morning's read either way.
 - **Archon watch** (owner decision 2026-12-11; a manual refresh may run it too). Archon's
   Hyjal Summit Throughput lists for DPS and healers are an outlet since 2026-12-12 and are
   read with the others (script below). Separately, each spec links its raid build page
@@ -159,10 +163,10 @@ January 6, Pacific. What counts is the file's `readOn`, not when its pull reques
 - **Read in the evening first** (owner request 2026-12-21), after 4 pm Pacific on December 22 and
   January 5. Run `node src/recover-read.mjs --plan`: its `readOn` must be the comparison day. If it
   still shows the day before, it is too early. Then follow "Scheduled run" above for the lists and
-  the Warcraft Logs pages on `claude/creator-watch` (added to if its pull request is open, fresh from
-  `origin/main` if not). Leave out the creators, the Discords and the hotfixes. Finish with
-  `node src/daily-status.mjs --record`, `npm run validate && npm test && npm run build` and the
-  pull request. **Never merge it**: only the morning run may, and only one it opened itself.
+  the Warcraft Logs pages with their places on `claude/creator-watch` (added to if its pull request
+  is open, fresh from `origin/main` if not). Leave out the creators, the Discords and the hotfixes.
+  Finish with `node src/daily-status.mjs --record`, `npm run validate && npm test && npm run build`
+  and the pull request. **Never merge it**: only the morning run may, and only one it opened itself.
 - **Check the public page.** Once every January 6 list is applied, `npm run build` moves
   `raids/pre-raid-lists.html` and the line above the rankings to that day by itself. Read the built
   page before the pull request, and put its first sentence in the report. While a list is missing, the

@@ -19,6 +19,7 @@ import { isDeepStrictEqual } from "node:util";
 import { loadData, ROOT } from "./load.mjs";
 import { currentReview, discordScan } from "./daily-review.mjs";
 import { dayKey, scopeLabel } from "./hotfixes.mjs";
+import { placesHolds } from "./log-places.mjs";
 
 /* The same five that make refresh-tiers name a page first. Across a whole morning it is
    ordinary churn: of the mornings from Dec 14 to Dec 19, only Dec 18 (nine) went past it. */
@@ -29,7 +30,7 @@ const DATE_LAGS = new Set(["archon"]);
    than doubled. A table filed one row off breaks the second rule for most of its rows. */
 export const LOG_JUMP = 15, LOG_GROWTH = 2;
 
-const DATA_FILES = new Set(["creators", "hotfixes", "discord", "specs", "sources", "warcraftlogs"].map(n => `data/${n}.json`));
+const DATA_FILES = new Set(["creators", "hotfixes", "discord", "specs", "sources", "warcraftlogs", "log-places"].map(n => `data/${n}.json`));
 const LOGS = new Set(["watch-creators", "refresh-tiers", "discord-scan"].map(n => `.claude/skills/${n}/log.md`));
 
 const omit = (obj, ...keys) => Object.fromEntries(Object.entries(obj).filter(([k]) => !keys.includes(k)));
@@ -156,6 +157,7 @@ export function mergeHolds({ base, head, files, review, today }) {
   if (letters.length > LETTER_LIMIT)
     holds.push(`${letters.length} letters move, more than ${LETTER_LIMIT}: ${letters.map(say).join("; ")}.`);
   holds.push(...oddLetters(letters, base, head), ...rewrites(base, head), ...unreadTakes(base, head), ...oddLogs(base, head));
+  holds.push(...placesHolds(base.logPlaces, head.logPlaces, today));
 
   const wasFixed = new Set(base.discord.bugs.filter(b => b.status === "fixed").map(b => b.id));
   for (const b of head.discord.bugs)
@@ -189,6 +191,7 @@ export function check(root, now) {
     .map(line => { const [status, path] = line.split("\t"); return { status, path }; });
   const base = Object.fromEntries(["specs", "sources", "discord", "hotfixes", "creators", "warcraftlogs"]
     .map(name => [name, JSON.parse(git("show", `${main}:data/${name}.json`))]));
+  base.logPlaces = JSON.parse(git("show", `${main}:data/log-places.json`));
   const head = loadData(join(root, "data"));
   return answer(mergeHolds({ base, head, files, review: currentReview(root, head, now), today: now.slice(0, 10) }));
 }

@@ -183,9 +183,9 @@ which build or gear suits it.
     the next one is due, and anything blocked. Then commit `data/creators.json`,
     `data/hotfixes.json`, `data/discord.json` (only when step 3 or the Discord scan changed it),
     `.claude/skills/discord-scan/log.md` when the scan ran, what step 4 wrote
-    (`data/reads/<today>.json`, `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`, and
-    `.claude/skills/refresh-tiers/log.md` when it gained a line), step 9's
-    `data/reviews/<today>.json` when written and this skill's `log.md` only.
+    (`data/reads/<today>.json`, `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`,
+    `data/log-places.json`, and `.claude/skills/refresh-tiers/log.md` when it gained a line), step
+    9's `data/reviews/<today>.json` when written and this skill's `log.md` only.
     Use the repo's noreply address. Push `claude/creator-watch` by name.
     Open the pull request, or leave a comment on the open one saying what this run added.
     Wait for `test` and all three `ui` jobs, 30 minutes at most (GitHub's own limit for a `ui`

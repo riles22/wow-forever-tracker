@@ -15,6 +15,7 @@ import { movementFor, trendsFor } from "./changes.mjs";
 import { gradeCheck } from "./grade-context.mjs";
 import { hotfixFeed, pageStart } from "./hotfixes.mjs";
 import { logsFor } from "./warcraftlogs.mjs";
+import { logChange } from "./log-places.mjs";
 import { archonBuildUrl } from "./archon.mjs";
 import { specPagePlan, SPEC_PAGE_DIR } from "./spec-page-plan.mjs";
 import { esc, dayText, retailPath, specPageLinksHtml, renderSpecPages } from "./render-spec-page.mjs";
@@ -259,7 +260,7 @@ function creatorsFor(creators) {
   };
 }
 
-export function buildPayload({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs, reads }) {
+export function buildPayload({ specs, sources, scales, discord, hotfixes, creators, warcraftlogs, logPlaces, reads }) {
   const tierSources = sources.sources.filter(s => s.kind === "tier-list");
   const lane = discordFor(discord, hotfixes);
   const watch = creatorsFor(creators);
@@ -280,6 +281,7 @@ export function buildPayload({ specs, sources, scales, discord, hotfixes, creato
       notes: lane.notes(s), bugs: lane.bugs(s), takes: watch.takes(s),
       hotfixes: hf.list, hotfixNewer: hf.newer, ...(hf.older && { hotfixesOlder: hf.older }),
       logs: logs.forSpec(s),
+      logChange: logChange(s, { hotfixes, warcraftlogs, logPlaces, opened: sources.raids?.unlock }),
       /* Archon's Hyjal Summit build page for the spec (src/archon.mjs): a link, never a letter. */
       archon: archonBuildUrl(s.id)
     };
@@ -422,7 +424,10 @@ function compactTakes(payload) {
   return { ...payload, takes, specs };
 }
 
-export const packPayload = payload => compactTakes(compactTrends(compactHotfixes(payload)));
+/* What the logs say about a spec's newest change is printed on its own page only. */
+const dropLogChange = payload => ({ ...payload, specs: payload.specs.map(({ logChange: _static, ...spec }) => spec) });
+
+export const packPayload = payload => compactTakes(compactTrends(compactHotfixes(dropLogChange(payload))));
 
 /* The template's slots. The payload supplies the JSON the page's script reads, the
    static table, the list of spec pages, the opening line, the search description and the
