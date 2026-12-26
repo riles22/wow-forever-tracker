@@ -39,8 +39,9 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 
 ## Commands
 
-- `npm test`: validation, engine, build and browser tests (`node --test`, no dependencies). The
-  browser files (`test/ui.test.mjs`, `test/landing-ui.test.mjs`) **skip without Playwright**. Run
+- `npm test`: validation, engine, build and browser tests (`node --test`, no dependencies). GitHub
+  runs Node 26 and this PC 22, so code has to work on both. The browser files (`test/ui.test.mjs`,
+  `test/landing-ui.test.mjs`) **skip without Playwright**. Run
   `npm i --no-save playwright@1.61.1 && npx playwright install chromium`, or set `PLAYWRIGHT_PATH`
   to a `package.json` whose `node_modules` holds it. `REQUIRE_UI=1` turns a missing browser into a
   failure. `PLAYWRIGHT_BROWSER` picks `chromium`, `firefox` or `webkit`: run changed browser tests

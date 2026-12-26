@@ -8,7 +8,7 @@ const code = yml => yml.split("\n").filter(l => !l.trim().startsWith("#")).join(
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
 const skill = readFileSync(new URL("../.claude/skills/watch-creators/SKILL.md", import.meta.url), "utf8").replace(/\s+/g, " ");
 
-test("every workflow pins its actions by commit and runs on one named image", () => {
+test("every workflow pins its actions by commit and runs on one named image and one Node", () => {
   const files = readdirSync(dir).filter(f => f.endsWith(".yml"));
   assert.ok(files.length >= 3);
   for (const f of files) {
@@ -17,6 +17,8 @@ test("every workflow pins its actions by commit and runs on one named image", ()
     assert.ok(uses.every(u => /@[0-9a-f]{40}$/.test(u)), `${f}: every action pinned by commit`);
     const images = [...body.matchAll(/runs-on:\s*(\S+)/g)].map(m => m[1]);
     assert.ok(images.length > 0 && images.every(i => i === "ubuntu-24.04"), `${f}: runs on ubuntu-24.04`);
+    const nodes = [...body.matchAll(/node-version:\s*(\S+)/g)].map(m => m[1]);
+    assert.deepEqual(nodes, uses.filter(u => u.startsWith("actions/setup-node@")).map(() => '"26"'), `${f}: every job names Node 26`);
   }
 });
 
