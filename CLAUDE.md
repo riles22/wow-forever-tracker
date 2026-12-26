@@ -105,7 +105,9 @@ without each lane.
 
 ## Data model
 
-Validation (`src/validate.mjs`) enforces the shapes; the record has each field's full history.
+Validation (`src/validate.mjs`) enforces the shapes; the record has each field's full history. In the
+reads and the Discord, creator and Warcraft Logs files it refuses any field it does not list, so a
+new one goes there first.
 
 ### `data/specs.json`
 - `{ id, class, spec, role, aliases?, ratings }`, one spec per line: 28 role-specs (20 DPS, 3 Tank,
@@ -143,8 +145,9 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - A read is `{ readOn, readBy, patch?: { label, readFrom }, pages: [{ source, role, pageDate,
   listChanged, note }], ratings: [{ source, role, class, spec, tier }] }`: every page read, with the
   role's full block of ratings (`tier: null` for a spec left off), and `pageDate` and `listChanged`
-  given explicitly, `null` where the outlet gives none. `note` is ours, 320 characters at most.
-  Commit every read, changed or not. Movement and trends replay these files.
+  given explicitly, `null` where the outlet gives none. `note` is ours, 320 characters at most;
+  `readBy`, and `by` in the Warcraft Logs file, 500. Commit every read, changed or not. Movement and
+  trends replay these files.
 - A review is the morning's receipt: counts, UTC times and the scan outcome only.
 
 ### `data/discord.json`
@@ -191,7 +194,7 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   words, cited to the video or page, and superseded, never deleted. A specialist is quoted only
   inside their class and `specs`.
 - `seen[]` has one `{ video, creator, date, outcome }` per video read: `takes`, `none`, `not-forever`, `no-captions`,
-  `unavailable` or `stream`.
+  `unavailable` or `stream`. A take carries its video's date.
 
 ### `data/warcraftlogs.json` and `data/log-places.json`
 - WCL's normalized score at the **50th percentile** per raid (`dataset=50`; the default view is a

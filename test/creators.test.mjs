@@ -54,6 +54,9 @@ test("validation refuses what the lane promises not to hold", () => {
     [f => { f.seen[0].video = "short"; }, /11-character video id/],
     [f => { f.seen[1].outcome = "maybe"; }, /outcome must be one of/],
     [f => { f.seen.push(clone(f.seen[0])); }, /listed twice/],
+    [f => { f.takes[0].date = "2026-12-03"; }, /take "hunter-old" is dated 2026-12-03, but its video came out on 2026-12-02/],
+    [f => { f.takes[0].url += "&t=95s"; f.seen[0].date = "2026-12-01"; }, /take "hunter-old" is dated 2026-12-02, but its video came out on 2026-12-01/],
+    [f => { f.seen.push({ video: "ccccccccccc", creator: "test-general", date: "2026-12-05", outcome: "takes" }); }, /take "general-hunter" is dated 2026-12-06, but its video/],
     [f => { f.watch.since = "soon"; }, /watch\.since must be a real/]
   ];
   for (const [mutate, want] of cases) {

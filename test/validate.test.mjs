@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadData } from "../src/load.mjs";
-import { validateData, specId, READ_NOTE_MAX } from "../src/validate.mjs";
+import { validateData, specId, READ_BY_MAX, READ_NOTE_MAX } from "../src/validate.mjs";
+import { creatorFixture } from "./fixtures/creators.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 
 const fresh = () => structuredClone(loadData());
@@ -94,6 +95,41 @@ test("a read's note on a page is ours and short, so a page's own text cannot be 
   const noteErrors = note => { const d = fresh(); d.reads.at(-1).pages[0].note = note; return errorsOf(d).filter(e => /the note on/.test(e)); };
   for (const fine of [undefined, null, "", "x".repeat(READ_NOTE_MAX)]) assert.deepEqual(noteErrors(fine), []);
   for (const bad of ["x".repeat(READ_NOTE_MAX + 1), 7, ["a list"]]) assert.equal(noteErrors(bad).length, 1);
+});
+
+test("who read the pages is short too, with room for the two halves of a raid day", () => {
+  const d = fresh();
+  for (const [held, key] of [[d.reads.at(-1), "readBy"], [d.warcraftlogs.read, "by"]]) {
+    const errors = by => { held[key] = by; return errorsOf(d).filter(e => e.startsWith("reads/") === (key === "readBy") && e.endsWith(`must be a text of ${READ_BY_MAX} characters or fewer`)); };
+    for (const fine of [undefined, "x".repeat(134) + " / " + "y".repeat(96), "x".repeat(READ_BY_MAX)]) assert.deepEqual(errors(fine), []);
+    for (const bad of ["x".repeat(READ_BY_MAX + 1), ["a list"]]) assert.equal(errors(bad).length, 1);
+  }
+});
+
+/* Raw text under a name nothing reads would be on GitHub and in no review (audit 2026-12-25). */
+test("a field that is not listed is refused, wherever a morning's files could hold one", () => {
+  const d = fresh(), read = d.reads.at(-1), day = `reads/${read.readOn}`;
+  read.patch = { label: "Fixture", readFrom: "wowhead" };
+  const { discord } = d, made = d.creators = creatorFixture(d.specs), logs = d.warcraftlogs = logsFixture(d.specs);
+  const places = d.logPlaces = { _comment: "Fixture", reads: [{ on: "2026-12-01", raids: ["test-hall"], places: {} }] };
+  const unlisted = () => errorsOf(d).filter(e => e.includes("does not list"));
+  assert.deepEqual(unlisted(), []);
+  for (const [label, held] of [
+    ["discord.json", discord], ["discord.json: scan", discord.scan], ["discord.json: a server", discord.servers.at(-1)],
+    ["discord.json: an expert", discord.experts.at(-1)], ["discord.json: an expert's mark", discord.experts.at(-1).mark],
+    ["discord.json: a note", discord.notes.at(-1)], ["discord.json: a bug", discord.bugs.at(-1)],
+    ["creators.json", made], ["creators.json: watch", made.watch], ["creators.json: a creator", made.creators.at(-1)],
+    ["creators.json: a take", made.takes.at(-1)], ["creators.json: a video record", made.seen.at(-1)],
+    ["warcraftlogs.json", logs], ["warcraftlogs.json: read", logs.read], ["warcraftlogs.json: a raid", logs.raids.at(-1)],
+    ["warcraftlogs.json: a row", logs.medians.at(-1)], ["log-places.json", places], ["log-places.json: a read", places.reads.at(-1)],
+    [day, read], [`${day}: patch`, read.patch], [`${day}: a page`, read.pages.at(-1)], [`${day}: a rating`, read.ratings.at(-1)]
+  ]) {
+    held.raw = "Fixture";
+    assert.deepEqual(unlisted(), [`${label} has a field that validate.mjs does not list: raw`]);
+    delete held.raw;
+  }
+  d.logPlaces = null;
+  assert.deepEqual(unlisted(), [], "a missing file is fine");
 });
 
 test("a letter without a snapshot date on its page is refused", () => {
