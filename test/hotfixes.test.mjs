@@ -158,8 +158,11 @@ test("near misses of the Classes heading are read, and a class under an unknown 
   assert.deepEqual(odd("<p><strong>Classes</strong></p>" + list("Mage") + "<p><strong>Quests</strong></p>" + list("Paladin")), [], "a class quest is not a tuning change");
 });
 
+/* Rated by every list, whatever the real lists do with it later. */
+const survival = { ...data.specs.find(s => s.id === "hunter-survival-dps"), ratings: Object.fromEntries(data.sources.sources.map(s => [s.id, "A"])) };
+
 test("a leveling-only change stays on file and never reads as tuning the lists have missed", () => {
-  const spec = data.specs.find(s => s.id === "hunter-survival-dps");
+  const spec = survival;
   const of = direction => hotfixFeed({ days: [{ date: "2099-01-01", post: 2, version: 1, general: 0, scopes: [{ class: "Hunter", lines: 1, summary: "x", direction, summaryVersion: 1 }] }] },
     data.specs, data.sources.sources.filter(s => s.kind === "tier-list")).forSpec(spec);
   assert.ok(of("up").newer, "a buff newer than every list is flagged");
@@ -335,7 +338,7 @@ test("newer: the outlets whose page is dated before a spec's newest change; a fi
   const after = d => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
   const day = (date, scopes) => ({ date, post: 30, version: 1, general: 0, scopes });
   const feedFor = scopes => hotfixFeed({ ...FILE, days: [day(after(dates[0]), scopes)] }, data.specs, tier);
-  const spec = data.specs.find(s => s.id === "hunter-survival-dps");
+  const spec = survival;
   const older = tier.filter(s => pageDate(s.id, "DPS") < after(dates[0])).map(s => s.id);
 
   const tuned = feedFor([{ class: "Hunter", lines: 1, summary: "A tuning change.", direction: "down", summaryVersion: 1 }]).forSpec(spec);

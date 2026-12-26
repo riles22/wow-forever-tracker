@@ -387,6 +387,7 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.ok(unesc(description).length <= 160, `${name}: the description is ${description.length} characters`);
     assert.ok(!description.includes("Lists read"), "a site's latest check is not a date for every contributing list");
     if (spec.consensus) assert.ok(description.includes(`Based on ${spec.consensus.count} tier list`));
+    if (spec.consensus) assert.match(description, new RegExp(`(ranked ${spec.rank}|tied for ${spec.rank}(st|nd|rd|th)) of ${P.specs.filter(s => s.role === spec.role && s.consensus).length} `), `${name}: ranked within its role`);
     titles.add(title); descriptions.add(description);
     const url = SITE_URL + name;
     const crumbs = tag(html, /<nav class="crumbs"([^]*?)<\/nav>/);
@@ -524,6 +525,8 @@ test("grade explanations group the votes, distinguish observed changes and omit 
   assert.match(render(), /Test &lt;vote&gt;.*held at A over the last 2 checks/);
   p.trends.DPS[0].rows[spec.id].changes = { [a.id]: ["B", "A"] };
   assert.match(render(), /Latest change observed <time datetime="2026-12-10".*A &amp; B B → A/);
+  p.trends.DPS[1].rows[spec.id].changes = { [a.id]: ["S", "A"] };
+  assert.match(render(), /Latest change observed <time datetime="2026-12-11"/, "the newest of two");
   spec.consensus = null;
   assert.equal(render(), undefined);
 });

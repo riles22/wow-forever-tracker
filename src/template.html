@@ -986,7 +986,7 @@ p.fine { margin-top: 18px; }
       (d.scopes.length ? `<ul class="hf-scopes">${d.scopes.map(scopeRow).join("")}</ul>` : "") + `</li>`;
     $("hotfixes").innerHTML = `<details class="changes" id="hotfixbox"><summary><h2>Hotfixes</h2>` +
       `<span class="sum-short">${esc(fmtShort(newest.date))}</span>` +
-      `<span class="sum-long">Newest ${esc(fmtDate(newest.date))}: ${esc(listOf([...new Set(newest.scopes.map(s => s.class))]) || "no class named")}.</span>` +
+      `<span class="sum-long">Newest ${esc(fmtDate(newest.date))}: ${esc(listOf([...new Set(HF.days.filter(d => d.date === newest.date).flatMap(d => d.scopes.map(s => s.class)))]) || "no class named")}.</span>` +
       /* Outlets at 0 are left off the chip (Archon's page is dated by its daily rebuild, so it
          is always 0, and its "AR 0" wrapped this line at 900px); the note below names all. */
       (behind.some(([, n]) => n) ? `<span class="chchip">Specs changed since each list was dated: ${behind.filter(([, n]) => n).map(([s, n]) => `${esc(shortName(s))} ${n}`).join(" · ")}</span>` : "") +
@@ -1297,7 +1297,7 @@ p.fine { margin-top: 18px; }
       `<p>${hfBody(e)}</p><span class="by">Blizzard hotfix · ${esc(plural(e.lines, "change line"))}${e.url ? ` · <a href="${esc(e.url)}" rel="noopener noreferrer">read the post</a>` : ""}</span></li>`;
     const hn = r.hotfixNewer;
     // Day notes can narrow a buff to particular spell ranks or explain its intent.
-    const context = hn && HF?.days.find(d => d.date === hn.date)?.note;
+    const context = hn && HF?.days.filter(d => d.date === hn.date && r.hotfixes.some(h => h.url === d.url && changesPlay(h.direction))).map(d => d.note).filter(Boolean).join(" ");
     const dated = id => { const s = sourceById.get(id), pg = s?.pages.find(p => p.role === r.role); return `${esc(s?.name ?? id)} (${esc(fmtShort(pg?.pageDate))})`; };
     const first = r.hotfixes.slice(0, HF_OPEN), rest = r.hotfixes.slice(HF_OPEN);
     return `<div class="d-sec"><h3 class="d-h hf-h" tabindex="-1">Hotfixes</h3>` +

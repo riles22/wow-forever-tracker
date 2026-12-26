@@ -152,7 +152,7 @@ function discordFor(discord, hotfixes) {
      pending and the page says nothing. Reads no clock. */
   const hotfixesThrough = d.scan?.hotfixesThrough ?? null;
   const hotfixesPending = hotfixesThrough === null ? []
-    : (hotfixes?.days ?? []).map(x => x.date).filter(x => x > hotfixesThrough).sort().reverse();
+    : [...new Set((hotfixes?.days ?? []).map(x => x.date).filter(x => x > hotfixesThrough))].sort().reverse();
   /* A checked day Blizzard edited since, or a second post on one, needs another look. An
      edit can sit in lines filed under no class, so it counts for every class's bugs. */
   const hotfixesRecheck = hotfixesThrough === null ? []
