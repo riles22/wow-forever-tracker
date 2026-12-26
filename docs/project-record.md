@@ -214,8 +214,10 @@
     the same line; its robots file shuts out a list of AI crawlers by name, Claude's among them, and
     allows the guides to other visitors. Warcraft Logs and Archon belong to one company. Their robots
     files allow the pages read here, and neither site links any terms of use, but the company's API
-    terms (April 28, 2025) say its sites' data may be gathered only through its API. Riley decides
-    whether anything changes.
+    terms (April 28, 2025) say its sites' data may be gathered only through its API. Both trackers go
+    on using Warcraft Logs and Archon as they do now (owner decision the same evening). The project's
+    own rule stands: stop if a site objects, and never get around a verification page. That decision did
+    not cover Wowhead or Mobalytics.
   - *The answer first.* The word "best" was on none of the home and role pages, and no page said on what
     day its leader led. The home page now opens with the best-rated spec of each role and the day, each
     role page with a sentence that names the lists behind it, and their titles and search descriptions

@@ -261,9 +261,9 @@ function historySection(spec, payload) {
   const changed = checks.filter(read => read.rows[spec.id].changes);
   const since = `No change since ${changed.length ? "" : "our first check on "}${time((changed.at(-1) ?? checks[0]).date)}`;
   const rows = [...new Set([checks.at(-1), ...changed.slice(-CHANGES_SHOWN).reverse()])].map(read => {
-    const point = read.rows[spec.id];
+    const point = read.rows[spec.id], reason = historyReason(point, read, payload);
     const score = point.rank == null ? "Unrated" : `#${esc(point.rank)} · ${esc(point.tier)} · ${esc(point.score)}/100`;
-    return `<li>${time(read.date)}<b>${score}</b><span>${historyReason(point, read, payload) || since}</span></li>`;
+    return `<li>${time(read.date)}<b>${score}</b><span>${point.changes ? reason : [since, reason].filter(Boolean).join(" · ")}</span></li>`;
   });
   return `<section aria-labelledby="history">
 <h2 id="history">Ranking history</h2>

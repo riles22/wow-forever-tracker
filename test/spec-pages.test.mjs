@@ -626,6 +626,9 @@ test("spec pages: the history shows where a spec stands now and its last five le
   const quiet = history(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }));
   assert.equal(quiet.length, 1);
   assert.match(quiet[0], new RegExp(`No change since our first check on <time datetime="${checks[0].date}">`));
+  /* Made up: one list could not be read on the newest day, so its letter was carried forward. */
+  checks.at(-1).rows[entry.spec.id].held = [p.sources[0].id];
+  assert.match(history(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }))[0], new RegExp(`No change since .* · Carried forward from ${esc(p.sources[0].name)}</span>`));
 });
 
 test("spec pages: the page template is presentation only, with the tracker's brand mark", () => {
