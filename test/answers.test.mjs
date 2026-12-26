@@ -11,7 +11,8 @@ import { specPageMeta, specPagePlan, renderSpecPage, readSpecPageTemplate, esc }
 
 const data = loadData();
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
-const plain = html => html.replace(/<[^>]+>/g, "").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+/* These lines hold no tag but <b>, and no entity but the apostrophe's. */
+const plain = html => html.replaceAll("<b>", "").replaceAll("</b>", "").replaceAll("&#39;", "'");
 const nameOf = s => `${s.spec} ${s.class}`;
 const of = (d, role) => d.specs.filter(s => s.role === role);
 
