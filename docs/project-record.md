@@ -150,7 +150,7 @@
     "B+ up from B+" for Shadow Priest and "B+ down from B+" for Demonology Warlock. How to read it
     also said an arrow marks a letter. The label now reads "unchanged, score up from 57 to 63 on Dec
     20", and the notes show the same scores and date. When both scores round to one number, they give
-    the average's own change. Rows drop their notes from 860 to 1019px, so a row like this keeps them:
+    the average's own change. Rows drop their notes from 860 to 1099px, so a row like this keeps them:
     nothing else there says what its arrow means.
   - *The keyboard after Back* (the same look). A rebuilt page put the keyboard at its top, or on Close
     in a comparison. It now goes to the link the reader left by, scrolled clear of a comparison's
@@ -235,7 +235,8 @@
   - *Plainer words.* "No letter-change date from", "is the nearest whole score in the", "Removing any
     one list keeps" and "label read" each needed a second reading. 17 of 28 averages sit exactly
     half-way between two grades since Archon became the fourth list, and all round up, so the page says
-    so. "AVG" for "CONS" was not chosen, because the word is "Consensus" everywhere else.
+    so. "AVG" for "CONS" was not chosen. A phone card now says "Grade", the word the page explains just
+    above the cards.
   - *Newer pre-raid lists* (owner decision). Wowhead and Icy Veins changed their DPS lists on December 9
     and 8, after the reading the comparison starts from. The start stays, because it was set before any
     result was known and both readings need the same one. One computed sentence says what those lists
@@ -322,6 +323,24 @@
   - *Two small ones.* A tap on BUG on a phone scrolled to the heading and left the report itself below
     the screen for six of eight specs. In high contrast the pre-raid page's dots vanished into the
     background.
+  - *The first screen of a phone.* Three rows of controls took 162px and the first spec started 540px
+    down. Grouping, sort and Starred now wait behind one Filters button, as on Retail, which leaves one
+    row of 61px. The number of specs in view is still read out, and each heading prints its own. The
+    three news lines cannot share a row: they need 446px, and a 375px phone has 343.
+  - *Searching on a phone.* The results sat behind the keyboard. They now come right under the controls.
+    Scrolling to the first result was tried and does not work, because the browser pulls the box back
+    into view at every key. Hiding the controls as well moved the reader's place after Back.
+  - *A page that holds still.* On a slow phone the search box and the filter bar arrived with the script
+    and pushed the page down by 100 to 200px. They now keep their own room. Fixed heights were wrong
+    between 560 and 1019px, so nothing is written down. The test allows 12px, because the pre-raid
+    switch can make the bar 10px taller on the days it shows.
+  - *The one grade that moved.* The closed What changed line said "1 grade" and now names it. The
+    longest names need a 375px screen beside Hotfixes, so a narrower one still gets the count.
+  - *Smaller ones.* Eleven more words players type ("destro", "hpal", "rsham"). "Shammy" is left out: it
+    holds "mm", which finds Marksmanship. A search that only the role or Starred is hiding now offers
+    "Search all specs" and keeps the words. "Letters held" reads "letters kept", like the page it links.
+    The Notes column was 76px wide between 1020 and 1099px and wrapped five names, for 23 empty cells of
+    28. Moving the counts into that column was not chosen: it changes the look and shortens nothing.
 
 ---
 
@@ -1111,9 +1130,9 @@ Search, sort and stars stay local to the view.)
   count), class, consensus (bar, score, letter, move arrow and ⚑ in fixed slots so a mark
   never shifts a letter), one column per outlet with its "changed" date under the header,
   a notes line (the two lists furthest apart on a split spec, then each moved letter), and
-  ＋ compare and ▸ open. The notes column drops from 860 to 1019px; under 860px rows are
-  cards, the column headers are hidden and every letter carries its own label (Cons, WH,
-  IV, MB, AR). Anything explained by a `title` also has visible text. The Consensus header
+  ＋ compare and ▸ open. The notes column drops from 860 to 1099px (to 1019px until 2026-12-25);
+  under 860px rows are cards, the column headers are hidden and every letter carries its own
+  label (Grade, WH, IV, MB, AR). Anything explained by a `title` also has visible text. The Consensus header
   says how many outlets that role's table averages ("of 3 outlets" for tanks, which Archon
   does not rate).
 - **Starred**: ☆ per row, kept in `localStorage` (`fst-starred`), and a Starred filter.

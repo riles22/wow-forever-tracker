@@ -214,19 +214,23 @@ The browser tests pin most of this. Read the record before you restyle anything 
 
 - Same structure and type as Retail in Forever's own warm colours, dark only. The name stays
   "Forever Spec Tracker". Every text colour measures at least 5.5:1.
-- Wide rows from 860px, cards below. The Notes column and its heading go from 860 to 1019px. Four
+- Wide rows from 860px, cards below. The Notes column and its heading go from 860 to 1099px. Four
   outlets must fit at every width with no sideways scroll, no spec name breaking mid-word, and all
   five letters on one line of a 375px card.
 - Anything a `title` explains also has visible text. Under `pointer: coarse` main controls are 40px.
   Motion follows the OS setting.
 - An arrow beside a grade that stayed the same is for its score: its label and the row's notes give
-  both scores and the date, from 860 to 1019px too.
+  both scores and the date, from 860 to 1099px too.
+- **Phones, under 760px.** Grouping, sort, Starred and the pre-raid switch wait behind one Filters
+  button, which counts the ones in use. While the search box holds text, its results come right under
+  the controls. Wider, the box around those controls does nothing, so no closed fold can hide one.
 - A row opens when its drawer has something to show. Search matches class, spec, role, aliases and
   nicknames. Search, grouping, sort, stars, the pre-raid filter and open folds stay local to the
   view. Back returns all of them, and the keyboard to the link the reader left by (`keepView` saves
   both on the history entry), a reload keeps only the stars, and no address carries them.
 - A fold's name is an `h2` inside its `summary`. What changed and Hotfixes each show the date of
-  their own news while closed: the read date above them is another fact. A spec named in What
+  their own news while closed: the read date above them is another fact. One moved grade is named there,
+  several are counted. A spec named in What
   changed links to its page. The pre-raid line beside them stays four weeks after a reading, and its
   link at the foot of the page for good.
 - **The answer comes first.** `src/answers.mjs` writes the home page's opening line, the role pages'
@@ -244,7 +248,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 - **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
   shared links and the default page keep the published grades.
 - **Page start.** The static table stays hidden until the script has drawn the grid or failed. Hold
-  the mount, not the table, or the page shifts.
+  the mount, not the table, or the page shifts. The search box and the filter bar keep their room too.
 - The static table and the static pages (spec, role and pre-raid) carry no script and must fit any
   fallback font at 320px. Their letters come from the payload the same build wrote, but the pre-raid
   page's come from two past reads. On static pages a link outside a sentence is at least 24px tall

@@ -170,6 +170,10 @@ button { font-family: inherit; }
   .controls-row .toolstatus { order: -1; flex: 0 0 164px; }
 }
 .toolstatus { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-align: right; min-width: 0; }
+/* On a phone everything after the role buttons waits behind one button. Wider, the box is not there at
+   all, so a fold left closed can never hide a control. */
+#filterbtn { display: none; }
+#filters { display: contents; }
 
 /* ---------- the premise, and how to read the page ---------- */
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 72px; }
@@ -237,7 +241,9 @@ summary > h2 { display: inline; margin: 0; font: inherit; }
 .changes > summary h2 { color: var(--ink); font-size: 13px; font-weight: 600; }
 .changes > summary:hover h2 { color: var(--accent); }
 .changes > summary .sum-short { color: var(--accent-2); }
-.changes[open] > summary .sum-short, .changes:not([open]) :is(.sum-long, .chchip) { display: none; }
+.changes[open] > summary .sum-short, .changes:not([open]) :is(.sum-long, .chchip), .sum-count { display: none; }
+/* Beside Hotfixes the longest spec name needs a 375px screen, so a narrower one gets the count. */
+@media (max-width: 374px) { .sum-one { display: none; } .sum-count { display: inline; } }
 .changes[open] { padding-bottom: 10px; }
 .chchip { font-family: var(--mono); font-size: 11px; white-space: nowrap; color: var(--ink); }
 .mvr-note { margin: 8px 0 10px; max-width: 86ch; color: var(--ink-dim); }
@@ -320,7 +326,7 @@ section.role > h2 .ranking-link { margin-left: auto; font: 12px var(--body); tex
 .hsort.on { color: var(--accent); }
 .hcaret { font-size: 8px; line-height: 1; min-width: 6px; }
 /* Says which date the letters under a column carry, so a screenshot cannot misdate them. */
-.hqual { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 9.5px; white-space: nowrap; }
+.hqual { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 9.5px; }
 .row { border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 12px; min-height: 36px; }
 .row:last-child { border-bottom: 0; }
 .row:focus-within { background: var(--bg-3); }
@@ -371,7 +377,7 @@ span.bugbadge { cursor: default; min-height: 0; }
 .chevbtn[aria-expanded="true"] { transform: rotate(90deg); color: var(--accent); }
 /* Four outlet columns (Archon joined 2026-12-12) did not fit here at the old widths: every
    row overflowed at 900px. The fixed columns are trimmed to their content instead. */
-@media (min-width: 860px) and (max-width: 1019px) {
+@media (min-width: 860px) and (max-width: 1099px) {
   .head, .row { grid-template-columns: 50px minmax(100px, 1fr) 64px 128px repeat(var(--nsrc, 3), 82px) 56px; padding-left: 10px; padding-right: 10px; }
   .head > span.notecell:not(.metaline), .row .notecell { display: none; }
   .row .notecell:has(.published, .nscore) { display: block; grid-column: 2 / -1; grid-row: 2; }
@@ -410,12 +416,11 @@ span.bugbadge { cursor: default; min-height: 0; }
    failed start shows the table. */
 @media (scripting: enabled) {
   html:not(.booted) #tables, html:not(.booted) .specnav { visibility: hidden; }
+  /* The search box and the filter bar keep their room too, at every width: arriving with the
+     script, they pushed the page down by 100 to 200px. */
+  html:not(.booted) :is(#search, .controls) { display: block; visibility: hidden; }
 }
-/* Reserve the single-row filter bar before its controls are populated. */
-@media (scripting: enabled) and (min-width: 1020px) {
-  html:not(.booted) .controls { display: block; visibility: hidden; }
-  .controls-row { min-height: 40px; }
-}
+@media (scripting: enabled) and (min-width: 1020px) { .controls-row { min-height: 40px; } }
 
 /* ---------- a row's drawer: what its class Discord says ---------- */
 .drawer { border-bottom: 1px solid var(--hair); background: var(--bg-3); }
@@ -470,7 +475,7 @@ span.bugbadge { cursor: default; min-height: 0; }
   .conscell .single-source { overflow-wrap: normal; }
   .publisher-key:not(:empty) { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 6px 0; font-size: 12px; }
   .ovnum { min-width: 22px; }
-  .conscell .ovbar { width: 20px; }
+  .conscell .ovbar { width: 13px; }
   .conscell .mv:empty, .conscell .flag:empty, .tcol .mv:empty { display: none; }
   .mtag { display: inline; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
   .tier { min-width: 0; }
@@ -495,9 +500,11 @@ span.bugbadge { cursor: default; min-height: 0; }
   .seg button { flex: 1; }
   .ts-unit { display: none; }
   .sortsel { padding-inline: 5px; }
-  /* Keep both button groups intact and the count beside the role filter. */
-  #roles { order: -2; flex-basis: calc(100% - 76px); }
-  .controls-row .toolstatus { order: -1; flex: 0 0 68px; }
+  #roles { flex: 1 0 calc(100% - 94px); }
+  #filterbtn { display: inline-flex; flex: 0 0 86px; min-height: 40px; justify-content: center; padding-inline: 4px; }
+  #filterbtn[aria-expanded="false"] + #filters { display: none; }
+  /* Said, not shown: every heading below already gives its own count. */
+  .controls-row .toolstatus { position: absolute; clip-path: inset(50%); }
   #outdated-filter { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
   .strips { gap: 0 12px; justify-content: space-between; }
   .changes > summary { gap: 3px 5px; min-height: 44px; }
@@ -508,6 +515,9 @@ span.bugbadge { cursor: default; min-height: 0; }
   .readout { gap: 2px 10px; }
   .readout .note { font-size: 12px; }
   section.role { margin-top: 12px; }
+  /* A phone's keyboard covers what is lower down, so while the search box holds text its results come
+     straight after the controls. How to read it and Trends stay if the reader has one open. */
+  html.finding :is(.pitch:not(:has([open])), .readout, .strips, #publisher-key, .role-dates) { display: none; }
 }
 /* Move arrows take the room the bar had, so the last outlet's letter stays on the line. */
 @media (max-width: 430px) {
@@ -515,10 +525,6 @@ span.bugbadge { cursor: default; min-height: 0; }
   .metaline:has(.mv:not(:empty)) .ovbar { display: none; }
 }
 
-@media (min-width: 560px) and (max-width: 759px) {
-  #roles, #groupseg { order: -2; flex-basis: calc(50% - 42px); }
-  .controls-row .seg button { padding-inline: 6px; }
-}
 /* A phone stacks each strip's name over its date, so the two still share one line. */
 @media (max-width: 559px) {
   .changes > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 0 5px; line-height: 1.25; }
@@ -652,7 +658,7 @@ p.fine { margin-top: 18px; }
   html { scroll-padding-top: 84px; }
   .head, .row { grid-template-columns: 64px minmax(0, 1.3fr) 64px 128px repeat(var(--nsrc, 3), 82px) minmax(0, 1fr) 84px; }
 }
-@media (pointer: coarse) and (min-width: 860px) and (max-width: 1019px) {
+@media (pointer: coarse) and (min-width: 860px) and (max-width: 1099px) {
   .head, .row { grid-template-columns: 64px minmax(0, 1fr) 64px 124px repeat(var(--nsrc, 3), 78px) 84px; }
 }
 /* The narrowest table on a touch screen: the longest names broke mid-word. The bar repeats
@@ -698,7 +704,9 @@ p.fine { margin-top: 18px; }
 </header>
 <div class="controls" role="region" aria-label="Ranking filters and display">
   <div class="controls-row">
-    <div class="seg" role="group" aria-label="Show role" id="roles"></div>
+    <div class="seg" role="group" aria-label="Show role" id="roles"><button type="button">All</button></div>
+    <button type="button" class="toolbtn" id="filterbtn" aria-expanded="false" aria-controls="filters">Filters<span class="n" id="filtercount"></span></button>
+    <div id="filters">
     <div class="seg" role="group" aria-label="Group rankings" id="groupseg">
       <button type="button" data-g="role" aria-pressed="true">By role</button>
       <button type="button" data-g="class" aria-pressed="false">By class</button>
@@ -710,6 +718,7 @@ p.fine { margin-top: 18px; }
     </div>
     <label class="toggle"><input type="checkbox" id="staronly"><span class="switch"></span>★<span class="star-text">Starred</span></label>
     <label class="toggle" id="outdated-filter" hidden><input type="checkbox" id="exclude-outdated" autocomplete="off" aria-controls="tables" aria-describedby="outdated-rule"><span class="switch"></span>Exclude pre-raid lists</label>
+    </div>
     <span class="toolstatus" id="toolstatus" role="status" aria-live="polite"></span>
   </div>
 </div>
@@ -832,7 +841,7 @@ p.fine { margin-top: 18px; }
   })());
   const saveStars = () => { try { localStorage.setItem(STAR_KEY, JSON.stringify([...starred])); } catch { /* private mode: stars last for this visit */ } };
   const DEFAULT_SORT = { key: "consensus", dir: "desc" };
-  const state = { role: "All", group: "role", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, excludeOutdated: false, cmp: [] };
+  const state = { role: "All", group: "role", sort: { ...DEFAULT_SORT }, open: new Set(), starOnly: false, excludeOutdated: false, cmp: [], filters: false };
   const retail = document.querySelector(".gameswitch a");
   let currentSpec = null;
   function updateRetail() {
@@ -1003,7 +1012,7 @@ p.fine { margin-top: 18px; }
 
   /* ---------- the pre-raid lists, on a page of their own ---------- */
   const report = P.raids?.report;
-  if (report?.news) $("raidreport").innerHTML = `<a class="strip-link" href="${esc(report.path)}"><b>Pre-raid lists</b> <span>${esc(fmtShort(report.date))} · ${esc(report.kept)} of ${esc(report.of)} letters held</span></a>`;
+  if (report?.news) $("raidreport").innerHTML = `<a class="strip-link" href="${esc(report.path)}"><b>Pre-raid lists</b> <span>${esc(fmtShort(report.date))} · ${esc(report.kept)} of ${esc(report.of)} letters kept</span></a>`;
 
   /* ---------- what changed ---------- */
   const ch = P.changes;
@@ -1034,8 +1043,11 @@ p.fine { margin-top: 18px; }
     const joinedBy = [...new Set((ch.joined ?? []).map(j => j.source))].map(id => ({
       name: sourceById.get(id)?.name ?? id, roles: (ch.joined ?? []).filter(j => j.source === id).map(j => j.role) }));
     const joinedText = listOf(joinedBy.map(j => `${j.name}'s ${listOf(j.roles)} ${j.roles.length > 1 ? "lists" : "list"}`));
+    const counted = `${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtShort(ch.to))} · ${gradeCount ? plural(gradeCount, "grade") : ch.consensus ? plural(ch.consensus, "score") : plural(ch.letters, "letter")}`;
+    // One grade moved: name it where the longest name fits. Several are counted.
+    const only = gradeCount === 1 ? consMoves[0] : null, step = only?.moved.consensus;
     $("changes").innerHTML = `<details class="changes" id="changesbox"><summary><h2>What changed</h2>` +
-      `<span class="sum-short">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtShort(ch.to))} · ${gradeCount ? plural(gradeCount, "grade") : ch.consensus ? plural(ch.consensus, "score") : plural(ch.letters, "letter")}</span>` +
+      `<span class="sum-short">${step?.from && step.to ? `<span class="sum-one">${esc(fmtShort(ch.to))} · ${esc(pickName(only))} ${esc(step.from)} → ${esc(step.to)}</span><span class="sum-count">${counted}</span>` : counted}</span>` +
       `<span class="sum-long">${ch.from ? esc(fmtShort(ch.from)) + " → " : ""}${esc(fmtDate(ch.to))}: ` +
       (!ch.letters && joinedBy.length
         ? `${esc(listOf(joinedBy.map(j => j.name)))} joined, moving ${plural(ch.consensus, "consensus score")}.`
@@ -1189,7 +1201,8 @@ p.fine { margin-top: 18px; }
       early.length ? `<strong>${state.excludeOutdated ? "Excluded pre-raid lists" : "Pre-raid lists"}</strong> · ${early.join(" · ")}. ${effect}` : "",
       ...P.sources.flatMap(source => source.pages.filter(p => p.role === role && p.reviewed && p.listChanged)
         .map(p => `${esc(source.name)} last changed a letter ${esc(fmtShort(p.listChanged))} and reviewed its list ${esc(fmtShort(p.reviewed))}, after raids opened.`)),
-      unknown.length ? `${listOf(unknown)} ${unknown.length === 1 ? "doesn't say when it" : "don't say when they"} last changed a letter.` : ""
+      // With one role chosen, the line above the news already gives each list's own date or says it has none.
+      unknown.length && state.role === "All" ? `${listOf(unknown)} ${unknown.length === 1 ? "doesn't say when it" : "don't say when they"} last changed a letter.` : ""
     ].filter(Boolean);
     const prefix = state.group !== "role" && state.role === "All" ? `<b>${esc(role)}</b> · ` : "";
     return notes.length ? `<p class="role-dates">${prefix}${notes.join(" ")}</p>` : "";
@@ -1267,10 +1280,10 @@ p.fine { margin-top: 18px; }
       (r.notes.length ? `<span class="notemark">${plural(r.notes.length, "note")}</span>` : "") +
       (r.takes.length ? `<span class="notemark takemark">${plural(r.takes.length, "take")}</span>` : "");
     const cons = c
-      ? `<span class="conscell" role="cell" style="${tierVar(c.tier)}" title="${esc(c.scoreNote)}"><span class="mtag">Cons</span>` +
+      ? `<span class="conscell" role="cell" style="${tierVar(c.tier)}" title="${esc(c.scoreNote)}"><span class="mtag">Grade</span>` +
         `<span class="ovbar" aria-hidden="true"><i style="width:${Number(c.score)}%"></i></span><span class="ovnum">${esc(c.score)}</span>` +
         `${tierHtml(c.tier)}${mvHtml(r.moved?.consensus)}<span class="flag">${c.split ? `<span aria-hidden="true">⚑</span><span class="vh">outlets split</span>` : ""}</span>${singleSource(c)}</span>`
-      : `<span class="conscell" role="cell"><span class="mtag">Cons</span><span></span><span></span>${tierHtml(null)}<span class="mv"></span><span class="flag"></span></span>`;
+      : `<span class="conscell" role="cell"><span class="mtag">Grade</span><span></span><span></span>${tierHtml(null)}<span class="mv"></span><span class="flag"></span></span>`;
     const srcCells = P.sources.map(s => `<span class="tcol" role="cell"><span class="mtag" aria-hidden="true">${esc(shortName(s))}</span><span class="vh">${esc(s.name)} </span>${sourceCell(r, s)}</span>`).join("");
     const parts = noteParts(r);
     const noteText = parts.map(p => p.title ?? p.text).join(" · ");
@@ -1400,14 +1413,16 @@ p.fine { margin-top: 18px; }
     }
     let shown = 0;
     const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    // Set here, not where the typing is heard, so Back finds the page as it was.
+    document.documentElement.classList.toggle("finding", terms.length > 0);
     const roles = state.role === "All" ? P.roles : [state.role];
     const roster = P.specs.filter(s => roles.includes(s.role));
+    const named = s => terms.every(term => s.search.includes(term));
     const groups = state.group === "role" ? roles : state.group === "class"
       ? [...new Set(roster.map(s => s.class))].sort() : [null];
     const html = groups.map(group => {
       const all = group ? roster.filter(s => s[state.group] === group) : roster;
-      const rows = all.filter(s => (!state.starOnly || starred.has(s.id)) &&
-        terms.every(term => s.search.includes(term))).map(viewRow);
+      const rows = all.filter(s => (!state.starOnly || starred.has(s.id)) && named(s)).map(viewRow);
       if (!rows.length) return "";
       shown += rows.length;
       const heading = esc(group || (state.role === "All" ? "All roles" : state.role));
@@ -1426,7 +1441,7 @@ p.fine { margin-top: 18px; }
     const folds = openFolds(tables);
     $("group-dates").innerHTML = roles.length > 1 ? dates : "";
     tables.innerHTML = (roles.length === 1 && shown ? dates : "") + html + (shown === 0
-      ? `<div class="empty">${terms.length ? "No match with these filters." : state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters">Show all specs</button></div>`
+      ? `<div class="empty">${terms.length ? "No match with these filters." : state.starOnly ? "No starred specs here yet. Use ☆ in a row to star one." : "Nothing to show."}<button type="button" class="toolbtn" id="clearfilters"${terms.length && P.specs.some(named) ? " data-keep>Search all specs" : ">Show all specs"}</button></div>`
       : "");
     unfold(folds);
     updateRetail();
@@ -1434,6 +1449,10 @@ p.fine { margin-top: 18px; }
     for (const b of $("groupseg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.g === state.group));
     sortSel.value = state.sort.key;
     $("staronly").checked = state.starOnly;
+    // How many choices behind the button are not the usual ones.
+    const used = [state.group !== "role", state.sort.key !== DEFAULT_SORT.key || state.sort.dir !== DEFAULT_SORT.dir, state.starOnly, state.excludeOutdated].filter(Boolean).length;
+    $("filterbtn").setAttribute("aria-expanded", String(state.filters));
+    $("filtercount").innerHTML = used ? `(${used})<span class="vh"> in use</span>` : "";
     $("toolstatus").innerHTML = `${shown} of ${P.specs.length} <span class="ts-unit">specs</span> <span class="ts-x">${partial ? readLabel : "lists read"} ${esc(fmtShort(P.latestSnapshot))}</span>`;
   }
   const refocus = sel => tables.querySelector(sel)?.focus();
@@ -1454,6 +1473,7 @@ p.fine { margin-top: 18px; }
     render();
   });
   sortSel.addEventListener("change", () => { state.sort = { key: sortSel.value, dir: sortSel.value === "spec" ? "asc" : "desc" }; render(); });
+  $("filterbtn").addEventListener("click", () => { state.filters = !state.filters; render(); });
   $("staronly").addEventListener("change", e => { state.starOnly = e.target.checked; render(); });
   $("exclude-outdated").addEventListener("change", e => {
     state.excludeOutdated = !!RAID && e.target.checked;
@@ -1503,7 +1523,9 @@ p.fine { margin-top: 18px; }
       render();
       refocus(`section[aria-labelledby="${CSS.escape(heading)}"] button[data-sort="${CSS.escape(key)}"]`);
     } else if (hit("#clearfilters")) {
-      search.value = ""; state.starOnly = false; setRole("All"); render();
+      // A word that only the role or Starred is hiding stays in the box.
+      if (!("keep" in e.target.closest("#clearfilters").dataset)) search.value = "";
+      state.starOnly = false; setRole("All"); render();
       rolesEl.querySelector('[aria-pressed="true"]').focus();
     } else if (!hit("button, a") && (b = hit(".row.clickable"))) {
       /* A click anywhere else on a row that has something to show opens it; the ▸ button
@@ -1797,7 +1819,7 @@ p.fine { margin-top: 18px; }
     link: link ? placeOf(link) : null,
     picks: state.cmp, excludeOutdated: state.excludeOutdated,
     comparing: !!ov.querySelector(".cmp-scroll") && ov.classList.contains("open"),
-    find: search.value, group: state.group, sort: state.sort, starOnly: state.starOnly,
+    find: search.value, group: state.group, sort: state.sort, starOnly: state.starOnly, filters: state.filters,
     open: [...state.open], spec: currentSpec, folds: openFolds()
   }, "");
   for (const type of ["click", "input", "keydown"]) document.addEventListener(type, e => {
@@ -1818,6 +1840,7 @@ p.fine { margin-top: 18px; }
     if (["class", "rank"].includes(saved.group)) state.group = saved.group;
     if ([...sortSel.options].some(o => o.value === saved.sort?.key)) state.sort = { key: saved.sort.key, dir: saved.sort.dir === "asc" ? "asc" : "desc" };
     state.starOnly = saved.starOnly === true;
+    state.filters = saved.filters === true;
     state.open = new Set(known(saved.open));
     currentSpec = known([saved.spec])[0] ?? null;
   }

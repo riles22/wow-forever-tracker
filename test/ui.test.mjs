@@ -275,6 +275,61 @@ test("phone search filters class, spec and role and keeps comparisons and links 
     assert.equal(await search.inputValue(), "");
   }));
 
+test("on a phone the filters wait behind one button that counts the choices in use, and no wider screen can lose them", { skip }, async () => {
+  const behind = ["#groupseg", "#sortsel", ".toggle:has(#staronly)"];
+  for (const width of [320, 375, 600, 759]) await using({ viewport: { width, height: 812 }, touch: true }, async ({ page, problems }) => {
+    const button = page.locator("#filterbtn"), shown = async () => Promise.all(behind.map(s => page.locator(s).isVisible()));
+    const bar = await page.locator(".controls").boundingBox();
+    assert.ok(bar.height <= 64, `${width}px: the bar is one row, ${bar.height}px`);
+    assert.ok((await button.boundingBox()).height >= 40);
+    assert.deepEqual([await shown(), await button.getAttribute("aria-expanded"), (await button.innerText()).trim()], [[false, false, false], "false", "Filters"]);
+    assert.equal(await page.locator("#toolstatus").textContent().then(t => t.trim().startsWith(`${P.specs.length} of ${P.specs.length}`)), true, "the count is still said");
+    await button.tap();
+    assert.deepEqual([await shown(), await button.getAttribute("aria-expanded")], [[true, true, true], "true"]);
+    await page.locator('[data-g="class"]').tap();
+    await page.selectOption("#sortsel", P.sources[0].id);
+    await button.tap();
+    assert.deepEqual(await shown(), [false, false, false]);
+    assert.equal(await button.textContent(), "Filters(2) in use");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    /* Turned sideways or on a tablet the button goes and every control is there, open or not. */
+    await page.setViewportSize({ width: 760, height: 812 });
+    // WebKit answers before it has drawn the new size. The controls must come in the frame the button goes.
+    await page.waitForFunction(() => !document.getElementById("filterbtn").getClientRects().length);
+    assert.deepEqual([await shown(), await button.isVisible()], [[true, true, true], false]);
+    assert.deepEqual(problems, []);
+  })();
+  await using({ viewport: PHONE, touch: true }, async ({ page }) => {
+    await page.locator("#filterbtn").tap();
+    await page.locator("#tables .ranking-link").first().tap();
+    await page.waitForURL("**/roles/*.html");
+    await page.goBack();
+    await page.waitForSelector("html.booted");
+    assert.equal(await page.locator("#filterbtn").getAttribute("aria-expanded"), "true", "Back finds the filters open");
+  })();
+});
+
+test("on a phone a search puts its results right under the controls, and clearing it puts the page back", { skip }, using({ viewport: PHONE, touch: true }, async ({ page, problems }) => {
+  const top = selector => page.locator(selector).first().evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
+  const before = { box: await top("#search"), row: await top(".row"), tall: await page.evaluate(() => document.documentElement.scrollHeight) };
+  await page.locator("#search").fill("fury");
+  assert.ok(await top(".row") <= 240, `the first result starts at ${await top(".row")}px`);
+  assert.equal(await top("#search"), before.box, "the box stays under the finger");
+  /* The help button still opens what it names. */
+  await page.locator("#helpbtn").tap();
+  assert.ok(await page.locator("#howto-in").isVisible());
+  await page.locator("#howto > summary").tap();
+  await page.locator(".row .ranking-link").tap();
+  await page.waitForURL("**/specs/*.html");
+  await page.goBack();
+  await page.waitForSelector("html.booted");
+  assert.equal(await page.locator("#search").inputValue(), "fury");
+  assert.ok(await top(".row") <= 240, "Back finds the results where they were");
+  await page.locator("#search").fill("");
+  assert.deepEqual({ box: await top("#search"), row: await top(".row"), tall: await page.evaluate(() => document.documentElement.scrollHeight) }, before);
+  assert.deepEqual(problems, []);
+}));
+
 test("a star survives a reload, and Starred shows only starred specs", { skip }, using({}, async ({ page }) => {
   const id = P.specs[0].id;
   await page.click(`button[data-star="${id}"]`);
@@ -643,6 +698,7 @@ test("320px grouped rows distinguish shared names and preserve selections and re
   using({ path: "raid", viewport: { width: 320, height: 720 }, touch: true }, async ({ page, problems }) => {
     const id = "druid-feral-tank";
     await page.locator("#search").fill("Feral Druid");
+    await page.locator("#filterbtn").tap();
     await page.locator(`[data-star="${id}"]`).tap();
     await page.locator(`[data-cmp="${id}"]`).tap();
     await page.locator(`[data-open="${id}"]`).tap();
@@ -685,8 +741,11 @@ test("published changes and the effect of one list stay in the open spec drawer"
     assert.equal(await page.locator(".grade-context").count(), 0);
     if (changed.length) {
       const day = date => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-      const summary = page.locator("#changesbox .sum-short");
-      assert.equal(await summary.innerText(), `${P.changes.from ? day(P.changes.from) + " → " : ""}${day(P.changes.to)} · ${changed.length} grade${changed.length === 1 ? "" : "s"}`,
+      const summary = page.locator("#changesbox .sum-short"), { from, to } = changed[0].moved.consensus;
+      const shared = P.specs.some(s => s !== changed[0] && s.class === changed[0].class && s.spec === changed[0].spec);
+      assert.equal(await summary.innerText(), changed.length === 1 && from && to
+        ? `${day(P.changes.to)} · ${changed[0].spec} ${changed[0].class}${shared ? " · " + changed[0].role : ""} ${from} → ${to}`
+        : `${P.changes.from ? day(P.changes.from) + " → " : ""}${day(P.changes.to)} · ${changed.length} grade${changed.length === 1 ? "" : "s"}`,
         "the closed line says when the grades moved, not only when the lists were read");
     }
     if (P.changes && P.hotfixes.days.length) for (const width of [320, 360, 390, 430]) {
@@ -709,6 +768,28 @@ test("published changes and the effect of one list stay in the open spec drawer"
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), PHONE.width);
     assert.deepEqual(problems, []);
   }));
+
+/* The names take 166 to 240px beside the Hotfixes fold, so the longest three stand for all of them. */
+test("the closed news line names the one grade that moved where it fits, and counts several", { skip }, async () => {
+  const moved = (p, ids) => {
+    for (const s of p.specs) s.moved = ids.includes(s.id) ? { rank: null, sources: { [p.sources[0].id]: { from: "B", to: "A", dir: "up" } }, consensus: { from: "B+", fromScore: 57, to: "A+", toScore: 82, delta: 25, dir: "up" } } : null;
+    p.changes = { from: "2026-12-23", to: "2026-12-24", consensus: ids.length, letters: ids.length, of: 84, joined: [] };
+    return p;
+  };
+  const names = { "shaman-enhancement-dps": "Enhancement Shaman", "hunter-marksmanship-dps": "Marksmanship Hunter", "druid-feral-tank": "Feral Druid · Tank" };
+  for (const id of Object.keys(names)) PAGES["/one-" + id] = pageOf(moved(structuredClone(P), [id]));
+  PAGES["/one-several"] = pageOf(moved(structuredClone(P), Object.keys(names)));
+  await Promise.all([...Object.keys(names), "several"].map(id => using({ path: "one-" + id, touch: true }, async ({ page }) => {
+    for (const width of [320, 374, 375, 390, 430, 860, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      const text = await page.locator("#changesbox .sum-short").innerText();
+      assert.equal(text, id === "several" ? "Dec 23 → Dec 24 · 3 grades" : width < 375 ? "Dec 23 → Dec 24 · 1 grade" : `Dec 24 · ${names[id]} B+ → A+`, `${id} at ${width}px`);
+      const folds = await page.locator(".changes > summary").evaluateAll(els => els.map(el => el.getBoundingClientRect()).map(b => [Math.round(b.top), Math.round(b.height)]));
+      assert.ok(folds.every(([top, height]) => top === folds[0][0] && height <= 44), `${id} at ${width}px: ${JSON.stringify(folds)}`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+  })()));
+});
 
 test("ranking trends and the drawer share dated, keyboard-accessible outlet history", { skip },
   using({}, async ({ page, problems }) => {
@@ -1191,6 +1272,7 @@ test("the pre-raid list switch recalculates grades, ranks and comparisons but co
   using({ path: "raid", hash: "#tank", viewport: PHONE, touch: true }, async ({ page, problems }) => {
     await fakeClipboard(page);
     const toggle = page.getByRole("checkbox", { name: "Exclude pre-raid lists" });
+    await page.locator("#filterbtn").tap();
     const tankPages = RAID.sources.flatMap(s => s.pages.filter(p => p.role === "Tank"));
     assert.ok((await page.locator("#freshnote").innerText()).includes(`${tankPages.filter(p => p.raid === "before").length} of ${tankPages.length} lists pre-raid`));
     const rows = page.locator("section:not([hidden]) .row");
@@ -1272,6 +1354,7 @@ test("Back from outlet grades restores the filtered votes and picks while a shar
     const tanks = RAID.specs.filter(s => s.role === "Tank").slice(0, 2);
     const ids = tanks.map(s => s.id);
     const toggle = page.locator("#exclude-outdated");
+    await page.locator("#filterbtn").tap();
     await toggle.press("Space");
     for (const id of ids) await page.locator(`[data-cmp="${id}"]`).press("Enter");
     await page.locator("#cmpgo").press("Enter");
@@ -1656,6 +1739,20 @@ test("page start: with scripts on, the grid's mount and the list are held until 
   } finally { await held.ctx.close(); await broken.ctx.close(); }
 });
 
+test("page start: nothing below the header jumps when the search box and the filter bar arrive, at any width", { skip }, async () => {
+  // 12px of room: the pre-raid switch, on the days it shows, can make the bar up to 10px taller.
+  await Promise.all([true, false].flatMap(touch => ["", "raid"].map(async path => {
+    const held = await open({ path: "held", touch }), drawn = await open({ path, touch });
+    try {
+      for (const width of [320, 375, 430, 600, 768, 900, 1019, 1020, 1440]) {
+        const top = async o => { await o.page.setViewportSize({ width, height: 800 }); return Math.round((await o.page.locator(".pitchline").boundingBox()).y); };
+        const moved = Math.abs(await top(drawn) - await top(held));
+        assert.ok(moved <= 12, `${width}px${touch ? " touch" : ""}: PvE rankings moved ${moved}px`);
+      }
+    } finally { await held.ctx.close(); await drawn.ctx.close(); }
+  })));
+});
+
 test("interactive rankings link directly to the published role and spec pages", { skip }, using({ viewport: NARROW, touch: true }, async ({ page, problems }) => {
   const links = await page.locator("#tables .row a.ranking-link").evaluateAll(as =>
     Object.fromEntries(as.map(a => [a.closest(".row").dataset.id, a.getAttribute("href")])));
@@ -1856,7 +1953,7 @@ PAGES["/oldnews"] = pageOf(OLD_NEWS);
 test("the pre-raid lists get one line above the rankings while a reading is news, and Back returns the keyboard to it", { skip }, async () => {
   for (const touch of [true, false]) await using({ path: "news", viewport: NARROW, touch }, async ({ page, problems }) => {
     const line = page.locator("#raidreport a");
-    assert.equal(await line.innerText(), "Pre-raid lists Dec 23 · 9 of 28 letters held");
+    assert.equal(await line.innerText(), "Pre-raid lists Dec 23 · 9 of 28 letters kept");
     for (const width of [320, 375, 430, 860, 1440]) {
       await page.setViewportSize({ width, height: 812 });
       const m = await line.evaluate(a => ({ tall: a.getBoundingClientRect().height, least: matchMedia("(pointer: coarse)").matches ? 40 : 24, over: document.documentElement.scrollWidth - innerWidth }));
@@ -2147,14 +2244,29 @@ test("search finds the names players use, and plural roles", { skip }, using({},
   assert.deepEqual(await found("BM"), ["hunter-beast-mastery-dps"]);
   assert.deepEqual(await found("mm"), ["hunter-marksmanship-dps"]);
   for (const word of ["bear", "guardian"]) assert.deepEqual(await found(word), ["druid-feral-tank"], word);
+  for (const [word, id] of Object.entries({ destro: "warlock-destruction-dps", affy: "warlock-affliction-dps", hpal: "paladin-holy-healer", ppal: "paladin-protection-tank",
+    rpal: "paladin-retribution-dps", hpriest: "priest-holy-healer", dpriest: "priest-discipline-healer", spriest: "priest-shadow-dps", rdruid: "druid-restoration-healer",
+    rsham: "shaman-restoration-healer", boomy: "druid-balance-dps" })) assert.deepEqual(await found(word), [id], word);
+  /* A word only the chosen role or Starred is hiding stays in the box. One that matches nothing does not. */
+  await page.locator('[data-role="DPS"]').click();
+  assert.deepEqual(await found("holy priest"), []);
+  assert.equal(await page.locator("#clearfilters").innerText(), "Search all specs");
+  await page.locator("#clearfilters").click();
+  assert.equal(await page.inputValue("#search"), "holy priest");
+  assert.deepEqual(await page.locator(".row").evaluateAll(rows => rows.map(r => r.dataset.id)), ["priest-holy-healer"]);
+  await page.locator('[data-role="DPS"]').click();
+  assert.deepEqual(await found("zzz"), []);
+  assert.equal(await page.locator("#clearfilters").innerText(), "Show all specs");
+  await page.locator("#clearfilters").click();
+  assert.equal(await page.inputValue("#search"), "");
   assert.deepEqual(await found("tanks"), ids(s => s.role === "Tank"));
   assert.deepEqual(await found("healers"), ids(s => s.role === "Healer"));
   assert.deepEqual(await found("resto druid"), ["druid-restoration-healer"]);
   assert.deepEqual(await found("frost mage"), ["mage-frost-dps"]);
 }));
 
-test("between 860 and 1019px the Notes heading goes with its column", { skip }, async () => {
-  for (const touch of [false, true]) for (const [width, shown] of [[860, false], [1019, false], [1100, true]]) {
+test("between 860 and 1099px the Notes heading goes with its column", { skip }, async () => {
+  for (const touch of [false, true]) for (const [width, shown] of [[860, false], [1099, false], [1100, true]]) {
     const o = await open({ viewport: { width, height: 900 }, touch });
     try {
       assert.equal(await o.page.locator(".head .notecell").first().isVisible(), shown, width + (touch ? " touch" : ""));
@@ -2166,6 +2278,18 @@ test("between 860 and 1019px the Notes heading goes with its column", { skip }, 
     } finally { await o.ctx.close(); }
   }
 });
+
+test("with a reader's own wider text spacing, no list's date runs into the next one's", { skip }, using({}, async ({ page }) => {
+  await page.addStyleTag({ content: "* { letter-spacing: .12em !important; word-spacing: .16em !important; line-height: 1.5 !important; }" });
+  for (const width of [860, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const over = await page.locator(".head").first().locator(".tcol-h").evaluateAll(cells => cells.map(c => {
+      const text = document.createRange(); text.selectNodeContents(c.querySelector(".hqual"));
+      return text.getBoundingClientRect().right;
+    }).slice(0, -1).filter((right, i) => right > cells[i + 1].getBoundingClientRect().left).length);
+    assert.equal(over, 0, `${width}px`);
+  }
+}));
 
 test("a fold opened in a drawer stays open when the table is drawn again", { skip }, async () => {
   const r = P.specs.find(s => P.trends[s.role].length > 1);
