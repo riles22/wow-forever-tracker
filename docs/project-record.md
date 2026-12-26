@@ -370,6 +370,11 @@
     list's name then took a second line, and the taller heading covered 7px of an opened row. The date
     may now use the gap beside it, an opened row leaves room for a taller heading, and the status column
     fits its text. A test draws the date wider on purpose.
+  - *Edits no test caught.* A reviewer broke this day's code on purpose, one small edit at a time, and
+    22 of those edits passed every test: a tie read as a rank, one late list dating every role, a letter
+    named for the wrong list. Each now has a test that fails on it. One new test also hung on the news:
+    it counted the rows that fit on a role page, and each split spec adds a line, so a morning with
+    three more splits would have failed it. It counts without those lines now.
 
 ---
 

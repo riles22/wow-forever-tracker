@@ -47,6 +47,9 @@ test("a tie, a list that leaves the leader out, a single list and lists read on 
   const two = plain(roleLede(buildPayload(d), "DPS"));
   assert.ok(two.includes("Both score S") && [a, b].every(s => two.includes(nameOf(s))) && !two.includes(nameOf(c)));
   assert.match(homeLine(buildPayload(d)), /DPS: .+ and .+ \(tied\)\./);
+  /* Two lists each, but not the same two. */
+  a.ratings = { [lists[0].id]: "S", [lists[1].id]: "S" }; b.ratings = { [lists[0].id]: "S", [lists[2].id]: "S" };
+  assert.match(plain(roleLede(buildPayload(d), "DPS")), /averaged across the lists that rate each one\.$/);
   /* One of the two is on one list only: the sentence may not claim every list for both. */
   b.ratings = { [lists[0].id]: "S" };
   assert.match(plain(roleLede(buildPayload(d), "DPS")), /averaged across the lists that rate each one\.$/);
@@ -56,6 +59,12 @@ test("a tie, a list that leaves the leader out, a single list and lists read on 
   const late = buildPayload(d);
   assert.match(plain(roleLede(late, "DPS")), /in WoW: Forever PvE, on lists read Mar 2 to Mar 5, 2027\. It scores/);
   assert.match(homeLine(late), /^Best rated in WoW: Forever PvE, on lists read Mar 2 to Mar 5, 2027\. DPS: /);
+  /* One late healer list dates the healers and the home page, and nobody else. */
+  const h = blank(); for (const role of ["DPS", "Healer"]) everyList(h, of(h, role)[0], "S");
+  h.sources.sources[0].pages.find(p => p.role === "Healer").snapshot = "2027-03-02";
+  const apart = buildPayload(h), span = /, on lists read Mar 2 to Mar 5, 2027\./;
+  assert.ok(span.test(homeLine(apart)) && span.test(plain(roleLede(apart, "Healer"))));
+  assert.match(plain(roleLede(apart, "DPS")), / as of Mar 5, 2027\./);
   /* A page whose day is missing gets no date at all, never someone else's. */
   lists[0].pages.find(p => p.role === "DPS").snapshot = null;
   const undated = buildPayload(d);
@@ -85,6 +94,13 @@ test("every search description fits in 160 characters, over New Year and with lo
       assert.match(description, /, read Dec 30 to Jan 2, 2027\.$/, "a spec's own role dates it");
     }
   }
+  /* Who shares first place, and who shares the next one, is said in full where there is room. */
+  const d = blank(), [a, b, c] = of(d, "Healer"), both = (...s) => s.map(nameOf).sort((x, y) => x.localeCompare(y, "en")).join(" and ");
+  const text = () => roleDescription(buildPayload(d), "Healer").split(/\. \d/)[0];
+  everyList(d, a, "S"); everyList(d, b, "A"); everyList(d, c, "A");
+  assert.equal(text(), `Best-rated healer in WoW Forever: ${nameOf(a)} (S), then ${both(b, c)}`);
+  everyList(d, b, "S");
+  assert.equal(text(), `Best-rated healer in WoW Forever: ${both(a, b)}, tied (S), then ${nameOf(c)}`);
 });
 
 test("a rank other specs share is called tied, on the page, in its description and in its preview", () => {
