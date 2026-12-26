@@ -22,12 +22,12 @@ const next = page => ({ title: "Fixture | Site", getElementById: () => ({ textCo
 const pages = {
   "Wowhead": [showing(`Updated: 1/1/2099 Patch 9.9.9\nTIER LIST FOR WOW\nS\n${best.join("\n")}\nA\n${rest.join("\n")}\nHow We Ranked\nChangelog\nDate\n1/1/2099`),
     a => { for (const n of names) assert.ok(a.list.includes(n), n); assert.equal(a.p, "Patch 9.9.9"); }],
-  // The write-ups under the list are longer than one string may be.
+  // The write-ups under the list, each opening with its class and spec, are far longer than the list.
   "Icy Veins": [showing(`Last Updated: 1 Jan. 2099\nTier List for World of Warcraft Forever\nIntro\nTier List for World of Warcraft Forever\nS\t\n${best.join("\n")}\n\n` +
-    `A\t\n${rest.join("\n")}\n\n${("A made-up write-up. ".repeat(20) + "\n").repeat(5)}Changelog\n1 Jan. 2099: Update.`),
-    a => { assert.deepEqual(a.list.slice(0, 22), ["S\t", ...best, "A\t", ...rest]); assert.match(a.changelog, /1 Jan\. 2099/); }],
+    `A\t\n${rest.join("\n")}\n\nClass\n${best[0]}\nCurrent Tier: S\n${("A made-up write-up. ".repeat(20) + "\n").repeat(5)}Changelog\n1 Jan. 2099: Update.`),
+    a => { assert.deepEqual(a.list, ["S\t", ...best, "A\t", ...rest, "Class", best[0]]); assert.match(a.changelog, /1 Jan\. 2099/); }],
   "Mobalytics": [showing(`Updated on\nJan 1, 2099\nIntro\nS\n${best.map(n => n + " - Talents, Rotations & More").join("\n")}\nA\n${rest.join("\n")}\nMore Tier Lists\nStray`),
-    a => { assert.deepEqual(a.blk.trim().split("\n"), ["S", ...best, "A", ...rest]); assert.match(a.u, /Jan 1, 2099/); }],
+    a => { assert.deepEqual(a.list, ["S", ...best, "A", ...rest]); assert.match(a.u, /Jan 1, 2099/); }],
   "Archon": [next({ lastUpdated: "2099-01-01", totalParses: 9, specTierListSection: { tierLists: [{ metric: "popularity", tiers: [] },
     { metric: "throughput", tiers: [["S", best], ["A", rest]].map(([tier, specs]) => ({ tier, entries: specs.map(name => [{ name }]) })) }] } }),
     a => assert.deepEqual(a.list, ["S: " + best.join(", "), "A: " + rest.join(", ")])],

@@ -208,14 +208,14 @@ const cl=t.indexOf('Changelog\nDate');
 ```js
 await new Promise(r=>setTimeout(r,2500));
 const t=(document.querySelector('main')||document.body).innerText;
-const k='Tier List for World of Warcraft Forever\n'; const i=t.lastIndexOf(k); const j=t.indexOf('S-Tier', i);
+const k='Tier List for World of Warcraft Forever\n'; const i=t.lastIndexOf(k);
+const ends=['Current Tier','S-Tier'].map(s=>t.indexOf(s,i)).filter(x=>x>i);
 const a=t.search(/Last Updated/); const cl=t.indexOf('Changelog');
-({updated:t.slice(a,a+60), list:t.slice(i+k.length,j).split('\n').filter(x=>x.trim()), changelog:cl>0?t.slice(cl,cl+200):null})
+({updated:t.slice(a,a+60), list:t.slice(i+k.length, ends.length?Math.min(...ends):i+1500).split('\n').filter(x=>x.trim()), changelog:cl>0?t.slice(cl,cl+200):null})
 ```
 
 - The heading appears more than once (intro and list); `lastIndexOf` finds the list. It reads
-  `S\t\nHoly Priest\nRestoration Shaman\n\nA\t\n...` and stops before the per-tier
-  "S-Tier" write-ups.
+  `S`, `Holy Priest`, `Restoration Shaman`, `A` and so on, one entry a line.
 - Dates come from the changelog (`15 Nov. 2026: Tier List Pre-Raid Update.`). Both
   `pageDate` and `listChanged` were 2026-11-15 on 2026-11-30.
 - These are raid lists, marked NOT FINAL by the page.
@@ -224,10 +224,10 @@ const a=t.search(/Last Updated/); const cl=t.indexOf('Changelog');
   themselves every read; keep the page's stated dates and say so in the note.
 - **The healer list has an F row since its 2026-12-16 update** (Holy Paladin that day), and no
   D row. Record the letter as F. Every outlet's scale carries D and F at 0 since 2026-12-21.
-- **Since the page's 2026-12-05 format change the list no longer stops at "S-Tier".** It runs
-  on into the per-spec write-ups, which open with a bare class line ("Druid", then "Balance
-  Druid"). Cut after the last spec of the lowest row and check the count against the roster
-  (found 2026-12-10).
+- **The last two lines are not part of the list.** Since the page's 2026-12-05 format change the
+  per-spec write-ups follow it directly, each opening with its class and spec ("Druid", "Balance
+  Druid"), then "Current Tier", where the script stops. Cut after the last spec of the lowest row
+  and check the count against the roster.
 
 ### Mobalytics (`mobalytics.gg/wow-forever/tier-lists/{dps,tanking,healing}`)
 
@@ -237,10 +237,11 @@ const t=(document.querySelector('main')||document.body).innerText;
 const u=(t.match(/Updated on\n[^\n]+/)||[''])[0]; const i=t.search(/\nS\n/);
 const ends=['More Tier Lists','Class Leveling'].map(s=>t.indexOf(s,i)).filter(x=>x>i);
 const blk=t.slice(i, ends.length?Math.min(...ends):i+3000);
-({title:document.title,u,blk:blk.replace(/ - Talents, Rotations(, Races)? & More/g,'')})
+({title:document.title,u,list:blk.replace(/ - Talents, Rotations(, Races)? & More/g,'').split('\n').filter(x=>x.trim())})
 ```
 
-- The list reads `S\nHoly Priest Guide\nPriest\nA\n...`: each entry is the guide link text.
+- The list reads `S`, `Holy Priest Guide`, `Priest`, `A` and so on: each entry is the guide link's
+  text, then the class.
 - **The C row collects stray links.** After the list come leveling-guide links ("Feral Druid",
   "Fire Mage", "Hunter Leveling", "Shaman Leveling"), which a naive parser files under the
   last letter. On 2026-11-30 the real C rows on all three pages were empty. Cut the block at
