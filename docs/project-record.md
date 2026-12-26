@@ -214,10 +214,10 @@
     the same line; its robots file shuts out a list of AI crawlers by name, Claude's among them, and
     allows the guides to other visitors. Warcraft Logs and Archon belong to one company. Their robots
     files allow the pages read here, and neither site links any terms of use, but the company's API
-    terms (April 28, 2025) say its sites' data may be gathered only through its API. Both trackers go
-    on using Warcraft Logs and Archon as they do now (owner decision the same evening). The project's
-    own rule stands: stop if a site objects, and never get around a verification page. That decision did
-    not cover Wowhead or Mobalytics.
+    terms (April 28, 2025) say its sites' data may be gathered only through its API. Both trackers go on
+    using Warcraft Logs and Archon as they do now (owner decision the same evening). The project's own
+    rule stands: stop if a site objects, and never get around a verification page. That decision did not
+    cover Wowhead or Mobalytics.
   - *The answer first.* The word "best" was on none of the home and role pages, and no page said on what
     day its leader led. The home page now opens with the best-rated spec of each role and the day, each
     role page with a sentence that names the lists behind it, and their titles and search descriptions
@@ -256,7 +256,8 @@
     the median of every log, and both are right. The six takes now name their measure. The creator's
     credit line names it beside the other seven, so those were left alone. The Arcane take had also
     given a five-target sim's result to the raid logs. The creator skill now asks every number to name
-    its measure.
+    its measure, and a stat total to say how much of it comes from gear: a first draft on Affliction
+    gave 13% hit without saying that 5 of those points come from a talent.
   - *Credit lines.* DoubleZug's said no outlet stood behind it, and Crix Forever's that its Mobalytics
     guides were unconfirmed. Both write class guides on Mobalytics, one of the four outlets, and the
     lines now say so. Perfect Gaming Weather and Good Game Azeroth, who hold 35 of the 64 live takes,
@@ -281,14 +282,18 @@
     them reworded. The skill now says when to look: when a creator publishes a list again, and when the
     date of a cited page moves. The merge check always leaves a take from a written page to Riley, so
     such a morning waits.
+  - *Words from the captions.* 112 takes, 48 of them live, were compared with the saved captions of the
+    videos they cite. The live take on Arcane Mage shared nine words in a row with its video, and a
+    replaced one on Combat Rogue eight. Both were reworded, and none now shares more than seven. No test
+    holds this, because captions never enter the repo and there is nothing there to compare with.
   - *Who is watched* (owner decision). Farmerfarms is off the list: no take, no video read, and nothing
     uploaded since November 9. Jurdi (Protection Paladin only) and Sqwurrelly (all three Rogue specs)
     are on it. The Rogue server marks no experts, and most Rogue takes rested on one simulator that
     Sqwurrelly does not use. Three others were looked at and left out: a healer whose verdict came from
     dungeons and battlegrounds, a Warrior writer whose guides were older than the December 15 tuning,
-    and a Priest writer whose pages the checks do not allow yet. YouTube's feeds failed on both tries
-    that evening, so nothing from the two new channels has been read. The morning runs take the backlog,
-    12 videos at a time.
+    and a Priest writer whose pages the checks do not allow yet. The new channels' first read was tried
+    twice that evening. No YouTube feed could be read either time, so nothing was fetched, and the
+    morning runs take the backlog, 12 videos at a time.
   - *Old commentary called current.* `npm run status` counted any take, however old, and printed 20/20,
     3/3 and 5/5 while seven specs had nothing written since the raids and their own last tuning. It now
     counts takes and notes newer than both and names the specs without one. Two were left that evening,
@@ -299,9 +304,12 @@
     to three dates. Six takes and one expert note now use the dates of the hotfix list. A note on Feral
     tanks had a talent's name wrong.
   - *The community bug tracker* (owner decision). `ClassicWoWCommunity/forever-bugs` is now a pointer
-    for the Discord scan: when an issue there changes, the scan reads the bug's own server again. It
-    settles nothing by itself, because the people who answer there are not known to be Blizzard. Four of
-    our five open bugs are on it, and its Lone Wolf issues suggest that our text is out of date.
+    for the Discord scan: when an issue there was updated since the last scan, the scan reads the bug's
+    own server again. It settles nothing by itself, because the people who answer there are not known to
+    be Blizzard. The scheduled scan does not open a bug thread with no new activity, so that rule now
+    names this exception. Four of our five open bugs are on the tracker, and its two Lone Wolf issues
+    suggest that our text is out of date. Both were last updated before the last scan, so the skill asks
+    once for a look at that thread by name.
   - *Spec pages: what stands now comes first.* The history was the first section on all 28 pages, and
     139 of its 140 rows said "No grade change". On a phone the letters started about 2,160px down and
     now start near 830. The raid logs come before the history, because the history repeats the last
