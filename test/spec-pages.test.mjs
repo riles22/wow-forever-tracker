@@ -226,10 +226,13 @@ test("letter age uses the role's own check and changelog, never the page date or
   const payload = buildPayload(d);
   const note = roleDateNotes("Tank", payload);
   assert.ok(note.includes(tank[0].name) && note.includes("28 days before the") && note.includes("Dec 11, 2026"));
-  assert.ok(note.includes(`No letter-change date from ${tank[1].name}.`));
+  assert.ok(note.includes(`${tank[1].name} doesn't say when it last changed a letter.`));
   assert.equal(roleDateNotes("DPS", payload), "", "unlock day is not pre-raid");
   first.listChanged = "2026-12-09";
-  assert.equal(roleDateNotes("Tank", buildPayload(d)), `No letter-change date from ${tank[1].name}.`);
+  assert.equal(roleDateNotes("Tank", buildPayload(d)), `${tank[1].name} doesn't say when it last changed a letter.`);
+  tank[2].pages.find(p => p.role === "Tank").listChanged = null;
+  assert.equal(roleDateNotes("Tank", buildPayload(d)), `${tank[1].name} and ${tank[2].name} don't say when they last changed a letter.`);
+  tank[2].pages.find(p => p.role === "Tank").listChanged = "2026-12-09";
   first.preRaidChange = "2026-12-09";
   assert.match(roleDateNotes("Tank", buildPayload(d)), /calls its <time[^>]+>Dec 9, 2026<\/time> letter change pre-raid/);
   Object.assign(first, { listChanged: "2026-11-13", raidReviewed: "2026-12-10" });
@@ -240,7 +243,7 @@ test("letter age uses the role's own check and changelog, never the page date or
   tank[1].pages.find(p => p.role === "Tank").pageDate = "2026-12-07";
   const early = roleDateNotes("Tank", buildPayload(d));
   assert.match(early, /last updated its page on <time[^>]+>Dec 7, 2026/);
-  assert.doesNotMatch(early, /No letter-change date/);
+  assert.doesNotMatch(early, /say when/);
 });
 
 test("a boundary mean keeps its grade while explaining the displayed score", () => {
@@ -251,8 +254,13 @@ test("a boundary mean keeps its grade while explaining the displayed score", () 
   const entry = specPagePlan(p).find(e => e.spec.id === spec.id);
   const c = entry.spec.consensus;
   assert.deepEqual([c.mean, c.tier, c.score], [56.25, "B+", 57]);
-  assert.equal(c.scoreNote, "Mean 56.25 · 57 is the nearest whole score in the B+ range.");
+  assert.equal(c.scoreNote, "Average 56.25, shown as 57 because 56 would be a B.");
   assert.ok(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).includes(c.scoreNote));
+  const said = letters => { spec.ratings = letters; return buildPayload(d).specs.find(s => s.id === spec.id).consensus.scoreNote; };
+  assert.equal(said({ wowhead: "S", icyveins: "S", mobalytics: "A", archon: "B" }), "Average 81.25, shown as 82 because 81 would be an A.");
+  assert.equal(said({ wowhead: "A", icyveins: "A", mobalytics: "A", archon: "B" }), "Average 68.75, shown as 69.");
+  assert.equal(said({ wowhead: "S", icyveins: "S", mobalytics: "B" }), "Average 83.33, shown as 83.");
+  assert.equal(said({ wowhead: "A" }), "Average 75.");
 });
 
 test("a spec's list dates describe only its role, including partial refreshes", () => {
@@ -385,7 +393,9 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.ok(!title.includes(P.patch.label), "the title names no patch, so it cannot go stale");
     if (spec.consensus) assert.ok(unesc(description).includes(`consensus ${spec.consensus.tier}, ${spec.consensus.score} of 100`), `${name}: the description states the letter`);
     assert.ok(unesc(description).length <= 160, `${name}: the description is ${description.length} characters`);
-    assert.ok(!description.includes("Lists read"), "a site's latest check is not a date for every contributing list");
+    /* Dated by this role's own lists: a site-wide check date is not true of every one of them. */
+    const days = [...new Set(P.sources.flatMap(s => s.pages.filter(p => p.role === spec.role).map(p => p.snapshot)))];
+    if (spec.consensus && days.length === 1) assert.ok(description.endsWith(`, read ${dayText(days[0])}.`), description);
     if (spec.consensus) assert.ok(description.includes(`Based on ${spec.consensus.count} tier list`));
     if (spec.consensus) assert.match(description, new RegExp(`(ranked ${spec.rank}|tied for ${spec.rank}(st|nd|rd|th)) of ${P.specs.filter(s => s.role === spec.role && s.consensus).length} `), `${name}: ranked within its role`);
     titles.add(title); descriptions.add(description);
@@ -436,7 +446,7 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.match(spec.id, /^[a-z0-9-]+$/, "an id the tracker's hash reader accepts");
     /* Every other page it links is one the build writes, by a name relative to specs/. */
     const local = [...html.matchAll(/<a[^>]* href="([^"]*)"/g)].map(m => m[1]).filter(h => !/^https:\/\//.test(h) && !h.startsWith("#"));
-    const known = new Set(["../", back, ...rolePages, ...plan.map(p => `${p.slug}.html`)]);
+    const known = new Set(["../", back, ...rolePages, ...plan.map(p => `${p.slug}.html`), ...(P.raids?.report ? ["../" + P.raids.report.path] : [])]);
     for (const { spec: other } of plan) {
       if (other.id !== spec.id && other.role === spec.role && spec.rank != null && other.rank != null)
         known.add(`../#compare=${spec.id},${other.id}`);

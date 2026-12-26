@@ -122,8 +122,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
 - `patch` is the label the named outlet prints. The apply step writes it from the reads file.
 - `raids` is the day the raids unlocked, as Blizzard states it. **A list counts as pre-raid** when
   its `listChanged` is before that day, when the outlet itself calls its newest change pre-raid
-  (`preRaidChange`, a reviewed edit that lapses once `listChanged` moves on), or when it has no
-  changelog and the whole page is dated earlier. A later page date proves nothing, so such a list
+  (`preRaidChange`, a reviewed edit that lapses once `listChanged` moves on; keep the entry, the
+  pre-raid page reads it), or when it has no changelog and the whole page is dated earlier. A later page date proves nothing, so such a list
   is `unstated`. A list its outlet went over after the unlock and kept is not pre-raid either:
   `raidReviewed`, a reviewed edit, holds that day. Keep the entry: the raid benchmark reads it.
 - `notListed` records every outlet looked at and left out, with the reason.
@@ -205,7 +205,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   the backup (`refresh-tiers`, "Raid comparison days").
 - **Pre-raid page** (`src/render-raid-page.mjs`, `raids/pre-raid-lists.html`): the newest graded day
   of that benchmark, spec by spec and list by list. It moves to the second day by itself, keeps the
-  first if the second is incomplete, and **never says which outlet was right**.
+  first if the second is incomplete, and **never says which outlet was right**. One sentence counts
+  what an outlet's newer pre-raid list would have matched. That list is graded nowhere.
 
 ## Page rules
 
@@ -228,6 +229,10 @@ The browser tests pin most of this. Read the record before you restyle anything 
   their own news while closed: the read date above them is another fact. A spec named in What
   changed links to its page. The pre-raid line beside them stays four weeks after a reading, and its
   link at the foot of the page for good.
+- **The answer comes first.** `src/answers.mjs` writes the home page's opening line, the role pages'
+  titles and first sentences, and their search descriptions: who is rated best, by which lists, on
+  what day. Titles name no spec. Every search description that gives a grade gives the day its lists
+  were read, and none passes 160 characters. A rank that specs share reads "tied for".
 - Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
 - Compare holds three specs. A fourth pick asks which one to replace. Closing keeps all three.
 - **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
@@ -303,7 +308,7 @@ publishes letters without review, apart from the morning run's own (hard rule 11
 ```
 data/     specs · sources · scales · reads/ · reviews/ · discord · hotfixes · creators · warcraftlogs
 src/      normalize (scores, bands) · changes (movement, trends) · grade-context · build (payload,
-          policy, static table, sizes) · template.html · render-spec-page · render-role-pages · render-raid-page ·
+          policy, static table, sizes) · answers · template.html · render-spec-page · render-role-pages · render-raid-page ·
           spec-page-plan · spec-page-template.html · validate · apply-ratings · recover-read ·
           hotfixes + fetch-hotfixes · tuning-posts · creator-review · warcraftlogs · archon · raid-benchmark ·
           daily-status · daily-review · check-morning · merge-check · analytics · indexnow · serve · assets/

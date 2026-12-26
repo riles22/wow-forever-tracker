@@ -15,7 +15,7 @@ export function gradeCheck(consensus, ratings, outlets, scales) {
     if (!outcomes.has(tier)) outcomes.set(tier, []);
     outcomes.get(tier).push(vote.label);
   }
-  if (!outcomes.size) return `Removing any one list keeps ${consensus.tier}.`;
+  if (!outcomes.size) return `Leave out any one list and it is still ${consensus.tier}.`;
   // "Without X, Y or Z" reads as leaving out all three.
   return [...outcomes].map(([tier, names]) => names.length === 1 ? `${tier} without ${names[0]}`
     : `${tier} if ${names.length === 2 ? "either" : "any one of"} ${names.slice(0, -1).join(", ")} or ${names.at(-1)} is left out`).join(" · ") + ".";

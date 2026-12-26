@@ -1154,7 +1154,7 @@ test("on a phone the read date, raid unlock, pre-raid count and publisher key ar
       const p = s.pages.find(pg => pg.role === role);
       assert.equal(text.includes(s.name), Boolean(p && p.raid !== "after"), `${role}: only relevant lists`);
       if (p?.raid === "before") assert.match(text, /days? before the/);
-      if (p?.raid === "unstated") assert.match(text, /No letter-change date/);
+      if (p?.raid === "unstated") assert.match(text, /say when (it|they) last changed a letter/);
     }
     assert.ok(await line.isVisible(), `${role} dates are visible with no hover`);
   }

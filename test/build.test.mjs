@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { loadData } from "../src/load.mjs";
-import { buildPayload, packPayload, HISTORY_DAYS, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
+import { buildPayload, packPayload, HISTORY_DAYS, renderHtml, embedJson, finishHtml, ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, MISSING_PAGE, STATIC_ASSETS, SITE_URL, robotsTxt, sitemapXml, VISIT_COUNTER_TOKENS } from "../src/build.mjs";
 import { VISIT_COUNTER, VISIT_COUNTER_HOSTS, visitPixelHTML } from "../src/analytics.mjs";
+import { ROLES } from "../src/normalize.mjs";
+import { rolePath } from "../src/render-role-pages.mjs";
 import { PAGE_DAYS, pageStart } from "../src/hotfixes.mjs";
 import { logsFixture } from "./fixtures/warcraftlogs.mjs";
 import { ARCHON_SITE, ARCHON_VIEW, ARCHON_SLUGS, archonBuildUrl } from "../src/archon.mjs";
@@ -489,6 +491,23 @@ test("link previews and the canonical address name this site, and the page is da
   }
   assert.ok(template.includes('<meta name="color-scheme" content="dark">'));
   assert.ok(!template.includes("prefers-color-scheme"), "one theme: the retail tracker is dark only and so is this one");
+});
+
+/* GitHub Pages shows it for any wrong address, at any depth: a relative one would break under /specs/. */
+test("the page for a wrong address stands alone and links the main pages from the site's root", () => {
+  assert.ok(STATIC_ASSETS.includes(MISSING_PAGE));
+  const html = readFileSync(new URL(`../src/assets/${MISSING_PAGE}`, import.meta.url), "utf8");
+  assert.doesNotMatch(html, /<script|\son[a-z]+=|@import|url\(/i);
+  assert.ok(html.includes(`content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'"`));
+  assert.deepEqual([...html.matchAll(/<a href="([^"]*)"/g)].map(m => m[1]), ["/", ...ROLES.map(r => "/" + rolePath(r))]);
+  assert.deepEqual([...html.matchAll(/<link [^>]*href="([^"]*)"/g)].map(m => m[1]), ["/" + ICON_ASSETS[0]]);
+});
+
+/* The site averages some outlets and leaves others out, so no preview may say it has them all. */
+test("the share card and its alt text do not claim every tier list", () => {
+  const card = readFileSync(new URL("../src/assets/og-card.html", import.meta.url), "utf8"), pages = readFileSync(new URL("../src/spec-page-template.html", import.meta.url), "utf8");
+  for (const text of [card.slice(card.indexOf("<body>")), template, pages]) assert.doesNotMatch(text, /every WoW: Forever tier list/i);
+  for (const page of [template, pages]) assert.ok(page.includes('<meta property="og:image:alt" content="Forever Spec Tracker: WoW: Forever tier lists, one consensus">'));
 });
 
 test("the template holds no Forever data of its own", () => {
