@@ -15,25 +15,11 @@
       "approved": "2026-12-08"
     },
     {
-      "id": "farmerfarms",
-      "name": "Farmerfarms",
-      "kind": "specialist",
-      "class": "Mage",
-      "specs": ["mage-arcane-dps", "mage-fire-dps"],
-      "credential": "Writes Icy Veins' WoW: Forever Arcane and Fire Mage guides.",
-      "links": {
-        "youtube": "https://www.youtube.com/@Farmer_Farms",
-        "guide": "https://www.icy-veins.com/wow-forever/arcane-mage-ranged-dps-pve-guide"
-      },
-      "channelId": "UCWcR4UMso5jqb6jv7vd0oUg",
-      "approved": "2026-12-08"
-    },
-    {
       "id": "crix-forever",
       "name": "Crix Forever",
       "kind": "specialist",
       "class": "Warlock",
-      "credential": "Warlock guide channel. It says it writes Mobalytics' Warlock guides; that was not confirmed on Mobalytics' own site.",
+      "credential": "Warlock guide channel. Also writes the Warlock guides on Mobalytics, one of the outlets counted here.",
       "links": { "youtube": "https://www.youtube.com/@CrixForeverGuides" },
       "channelId": "UCPhMcl-ppbEqGDulH_Kf1MQ",
       "approved": "2026-12-08"
@@ -42,7 +28,7 @@
       "id": "perfect-gaming-weather",
       "name": "Perfect Gaming Weather",
       "kind": "general",
-      "credential": "Publishes a simulated WoW: Forever DPS tier list, redone after each hotfix. No outlet stands behind it.",
+      "credential": "Publishes a WoW: Forever DPS tier list run on the MythicSim simulator, redone after each hotfix. No outlet stands behind it.",
       "links": { "youtube": "https://www.youtube.com/@Perfectgamingweather" },
       "channelId": "UC1DbFfl3Ca4dBU2ibkVjB_w",
       "approved": "2026-12-08"
@@ -51,7 +37,7 @@
       "id": "doublezug",
       "name": "DoubleZug",
       "kind": "general",
-      "credential": "Pre-raid gear, healer tier list and tuning analysis videos for WoW: Forever. No outlet stands behind it.",
+      "credential": "Healer gear guides, tier lists and tuning videos for WoW: Forever. Also writes Druid guides on Mobalytics, one of the outlets counted here.",
       "links": { "youtube": "https://www.youtube.com/@doublezug" },
       "channelId": "UCejjdupOkilDs-1x8Hak94A",
       "approved": "2026-12-08"
@@ -60,7 +46,7 @@
       "id": "good-game-azeroth",
       "name": "Good Game Azeroth",
       "kind": "general",
-      "credential": "Simulated WoW: Forever raid guides, spec by spec. A small channel; no outlet stands behind it.",
+      "credential": "Raid guides, spec by spec, from MythicSim simulations and from log rankings that count only each spec's best 100 parses per boss. A small channel; no outlet stands behind it.",
       "links": { "youtube": "https://www.youtube.com/@GoodGameAzeroth" },
       "channelId": "UCtCOhrQ0jxLW8u_bcI2YGWQ",
       "approved": "2026-12-08"
@@ -69,10 +55,31 @@
       "id": "madskillzztv",
       "name": "MadSkillzzTV",
       "kind": "general",
-      "credential": "Healer-focused channel that ranks the WoW: Forever healers. Added at the owner's request; no outlet stands behind it.",
+      "credential": "Healer-focused channel that ranks the WoW: Forever healers. No outlet stands behind it.",
       "links": { "youtube": "https://www.youtube.com/@MadSkillzzTV" },
       "channelId": "UCh9tBg-00bU299M4wc9YUDQ",
       "approved": "2026-12-08"
+    },
+    {
+      "id": "jurdi",
+      "name": "Jurdi",
+      "kind": "specialist",
+      "class": "Paladin",
+      "specs": ["paladin-protection-tank"],
+      "credential": "Protection Paladin channel with raid and gear guides. Writes Method's Protection Paladin guide and says they also write for Wowhead, one of the outlets counted here.",
+      "links": { "youtube": "https://www.youtube.com/@JurdiJD" },
+      "channelId": "UCshWkDaeHhEcVPM55QEMJqA",
+      "approved": "2026-12-25"
+    },
+    {
+      "id": "sqwurrelly",
+      "name": "Sqwurrelly",
+      "kind": "specialist",
+      "class": "Rogue",
+      "credential": "Rogue guide channel: builds, rotations and gear for all three specs, checked in simulators.",
+      "links": { "youtube": "https://www.youtube.com/@Sqwurrelly" },
+      "channelId": "UCRr-zARO2h8aZixF0jpZzaA",
+      "approved": "2026-12-25"
     }
   ],
   "takes": [
@@ -85,12 +92,20 @@
       "text": "For the raid's optional hard boss with 10 players they strongly recommend bringing a Restoration Druid, and find it easiest to heal with a Holy Priest alongside. Its very cheap low-rank heals suit a long fight where mana is tight. They call most other bosses trivial to heal since the nerfs. Opinion, from their own kill."
     },
     {
+      "id": "crix-warlock-affliction-2026-12-23",
+      "creator": "crix-forever",
+      "spec": "warlock-affliction-dps",
+      "date": "2026-12-23",
+      "url": "https://www.youtube.com/watch?v=A2L1Xf0-M64&t=2631s",
+      "text": "For Affliction raid gear they say suiting a few pieces to each boss matters more than the drops you hope for, because some give more spell power in one kind of zone or against one creature type. A green quest trinket is their pick for all of Hyjal Summit. They skip the Tier 1 set, whose bonuses they call poor, and stop near 13% hit, because crit is worth more. Their sims and own raiding."
+    },
+    {
       "id": "gga-mage-arcane-2026-12-21",
       "creator": "good-game-azeroth",
       "spec": "mage-arcane-dps",
       "date": "2026-12-21",
       "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=75s",
-      "text": "Their raid pick for Mage is Arcane with a Fire sub-spec. It sims about 6% behind Deep Fire in full raid gear, but in the first ten days of raid logs it is ninth of 20 DPS specs, ahead of Fire on every boss and the top spec of all on five targets. They add that every Mage spec sims below the median DPS spec."
+      "text": "Their raid pick for Mage is Arcane with a Fire sub-spec. On one boss in full raid gear it sims about 6% behind Deep Fire, and every Mage spec sims below the median DPS spec. In a separate five-target sim it is first of all DPS specs. In the first ten days of raid logs, counting only each spec's best 100 per boss, it is ninth of 20 and ahead of Fire on every boss."
     },
     {
       "id": "gga-mage-fire-2026-12-21",
@@ -98,7 +113,7 @@
       "spec": "mage-fire-dps",
       "date": "2026-12-21",
       "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=29s",
-      "text": "Deep Fire is the best Mage spec in their full raid gear sims, about 6% ahead of Arcane, yet only seventeenth of 20 DPS specs in the first ten days of raid logs and behind Arcane on every boss. They see it as the higher ceiling with crit-heavy gear on long, clean fights, and note Mage has had no damage buff since launch."
+      "text": "Deep Fire is the best Mage spec in their full raid gear sims, about 6% ahead of Arcane. Yet in the first ten days of raid logs, counting only each spec's best 100 per boss, it is seventeenth of 20 DPS specs and behind Arcane on every boss. They see it as the higher ceiling with crit-heavy gear on long, clean fights."
     },
     {
       "id": "gga-mage-frost-2026-12-21",
@@ -133,12 +148,36 @@
       "text": "Arcane scores 15 in their Dec 20 sim tier list, up one from their Dec 18 list, whose sim now includes the Dec 17 Arcane Wrath change. That ties Fire, three short of S: A on both boss fights, B on three targets, where Arcane Explosion does most of its damage. Sims plus their own forecast letter, not raid logs."
     },
     {
+      "id": "pgw-hunter-beast-mastery-2026-12-21",
+      "creator": "perfect-gaming-weather",
+      "spec": "hunter-beast-mastery-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=F_lDxTU035I&t=424s",
+      "text": "Beast Mastery scores 16 of 20 in their Dec 20 sim tier list, two short of S tier and three behind Marksmanship: S on three targets in the two-minute fight, A in the other three. Sims plus their own forecast letter, not raid logs."
+    },
+    {
+      "id": "pgw-warlock-affliction-2026-12-21",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-affliction-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=F_lDxTU035I&t=466s",
+      "text": "Affliction scores 17 of 20 in their Dec 20 sim tier list, unchanged since Dec 18, level with Demonology and one point short of S tier: S on one boss at both lengths and on three targets over five minutes, A on three targets over two. Sims plus their own forecast letter, not raid logs."
+    },
+    {
+      "id": "pgw-warlock-destruction-2026-12-21",
+      "creator": "perfect-gaming-weather",
+      "spec": "warlock-destruction-dps",
+      "date": "2026-12-21",
+      "url": "https://www.youtube.com/watch?v=F_lDxTU035I&t=298s",
+      "text": "Destruction scores 14 of 20 in their Dec 20 sim tier list, unchanged since Dec 18 and three behind Affliction and Demonology: A on one boss at both lengths and on three targets over five minutes, B on three targets over two. Sims plus their own forecast letter, not raid logs."
+    },
+    {
       "id": "gga-warrior-arms-2026-12-20",
       "creator": "good-game-azeroth",
       "spec": "warrior-arms-dps",
       "date": "2026-12-20",
       "url": "https://www.youtube.com/watch?v=_UyJ8awYVoc&t=24s",
-      "text": "Re-simmed after the Dec 15 tuning, Arms leads Fury by almost 4% on one boss in pre-raid gear, then ties it in full raid gear and trails on three targets. Their pick for anyone without Fury's two rare weapons, since Arms needs only one. It has risen from twentieth to twelfth in raid logs that still include days from before the buff. Mostly sims."
+      "text": "Re-simmed after the Dec 15 tuning, Arms leads Fury by almost 4% on one boss in pre-raid gear, then ties it in full raid gear and trails on three targets. Their pick for anyone without Fury's two rare weapons, since Arms needs only one. Counting only each spec's best 100 raid logs, it has risen from twentieth to twelfth, with days from before the buff still included. Mostly sims."
     },
     {
       "id": "gga-warrior-fury-2026-12-20",
@@ -146,7 +185,71 @@
       "spec": "warrior-fury-dps",
       "date": "2026-12-20",
       "url": "https://www.youtube.com/watch?v=_UyJ8awYVoc&t=24s",
-      "text": "Their sims after the Dec 15 tuning put Fury almost 4% behind Arms on one boss in pre-raid gear, level with it in full raid gear and about 4% ahead on three targets, so they favor it for cleave and trash. The Enrage change barely matters in a raid, they say, because it needs you to be hit. Still third in raid logs."
+      "text": "Their sims after the Dec 15 tuning put Fury almost 4% behind Arms on one boss in pre-raid gear, level with it in full raid gear and about 4% ahead on three targets, so they favor it for cleave and trash. The Enrage change barely matters in a raid, they say, because it needs you to be hit. Counting only each spec's best 100 raid logs, it is still third."
+    },
+    {
+      "id": "riyani-druid-feral-tank-2026-12-20",
+      "creator": "riyani",
+      "spec": "druid-feral-tank",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+      "text": "Riyani’s pick for steady incoming damage. High armor helps the bear absorb hits, and swapping to Cat Form keeps damage high when the other tank has the boss. The trade-off is fewer emergency defenses than a Warrior."
+    },
+    {
+      "id": "riyani-paladin-protection-tank-2026-12-20",
+      "creator": "riyani",
+      "spec": "paladin-protection-tank",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+      "text": "Riyani says Protection can push damage and threat very high by giving up some defense. It has a useful answer to magic damage but is more vulnerable to sudden physical hits. Their Dec 20 update puts it just ahead of Protection Warrior, both still in A."
+    },
+    {
+      "id": "riyani-warrior-protection-tank-2026-12-20",
+      "creator": "riyani",
+      "spec": "warrior-protection-tank",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
+      "text": "Riyani favors Warrior for main-tanking hard physical hits, especially early on. Shield Block and major defensive cooldowns help, and maintaining enemy debuffs costs the raid less damage. Magic damage is a weaker matchup."
+    },
+    {
+      "id": "riyani-druid-restoration-healer-2026-12-20",
+      "creator": "riyani",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani highlights sustained healing across the raid. The repeated group damage in Hyjal Summit gives the Druid time to get full value from healing over time. Burst healing is available, but can be expensive."
+    },
+    {
+      "id": "riyani-priest-holy-healer-2026-12-20",
+      "creator": "riyani",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani sees Holy as the usual Priest choice for raid healing. It can cover several injured players efficiently while still handling a single target. Discipline becomes more appealing when the group needs less healing."
+    },
+    {
+      "id": "riyani-priest-discipline-healer-2026-12-20",
+      "creator": "riyani",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani would consider Discipline for lighter raid damage and short bursts of healing on the tank. It can contribute damage and Power Infusion between heals, but struggles to match Holy when the whole raid is under pressure."
+    },
+    {
+      "id": "riyani-shaman-restoration-healer-2026-12-20",
+      "creator": "riyani",
+      "spec": "shaman-restoration-healer",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani likes Restoration when the tank and nearby allies take damage together. Chain Heal covers both, and totems help the group. Raid-wide totem effects reduce the need to bring several Shamans."
+    },
+    {
+      "id": "riyani-paladin-holy-healer-2026-12-20",
+      "creator": "riyani",
+      "spec": "paladin-holy-healer",
+      "date": "2026-12-20",
+      "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
+      "text": "Riyani values Holy for efficient tank healing. The harder question is what it adds when other Paladins already cover the raid’s blessings. A group needing broader healing may get more from another healer."
     },
     {
       "id": "msz-shaman-restoration-2026-12-19",
@@ -155,6 +258,14 @@
       "date": "2026-12-19",
       "url": "https://www.youtube.com/watch?v=YUMJ8Xg1yVU&t=462s",
       "text": "After testing the buffs they put Restoration Shaman in a better position, though still not the top healer on output. It feels much stronger in five-player dungeons, Ubers and raid fights where people stack up. On bosses too big or spread out to bounce Chain Heal off a Riptide target the gain is limited, and mana can still run short. Play experience, with Barrow Deeps not retested."
+    },
+    {
+      "id": "pgw-priest-shadow-2026-12-18",
+      "creator": "perfect-gaming-weather",
+      "spec": "priest-shadow-dps",
+      "date": "2026-12-18",
+      "url": "https://www.youtube.com/watch?v=ljXGevTjoH0&t=396s",
+      "text": "Six published Shadow builds sim within 2% of each other on a two-minute boss, about 905 to 920 DPS in pre-raid gear, so they say who each suits. Method's is for fighting groups too, the raid build Mobalytics and Wowhead share is for keeping Silence and casting while hit, and Wowhead's dungeon build is for mana between packs. Smite does about a quarter less. Dec 17 sims, not raid logs."
     },
     {
       "id": "dz-druid-restoration-2026-12-17",
@@ -235,7 +346,7 @@
       "spec": "hunter-survival-dps",
       "date": "2026-12-15",
       "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=22s",
-      "text": "Still first in the raid gear sims, but only fifteenth in the first week of Warcraft Logs and the lowest of the three Hunter specs there. The explanation given: the sim weaves melee hits between shots, a timing the sim site itself calls unproven in raids. Logs also reflect who plays a spec and how well."
+      "text": "Still first in the raid gear sims, but only fifteenth in the first week of Warcraft Logs, and the lowest of the three Hunter specs there, counting only each spec's best 100 logs. The explanation given: the sim weaves melee hits between shots, a timing the sim site itself calls unproven in raids. Logs also reflect who plays a spec and how well."
     },
     {
       "id": "gga-rogue-subtlety-2026-12-15",
@@ -251,7 +362,7 @@
       "spec": "shaman-enhancement-dps",
       "date": "2026-12-15",
       "url": "https://www.youtube.com/watch?v=e-ecaCIezD0&t=1s",
-      "text": "Does better in real raids than in the sims: second of all DPS specs in the first week of Warcraft Logs. Week-one logs, which also reflect who plays a spec and how well."
+      "text": "Does better in real raids than in the sims: second of all DPS specs in the first week of Warcraft Logs, counting only each spec's best 100 logs. Week-one logs, which also reflect who plays a spec and how well."
     },
     {
       "id": "gga-warrior-fury-2026-12-15",
@@ -464,7 +575,8 @@
       "spec": "druid-feral-tank",
       "date": "2026-12-09",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
-      "text": "Riyani’s pre-raid pick for steady incoming damage. High armor helps the bear absorb hits, and swapping to Cat Form keeps damage high when the other tank has the boss. The trade-off is fewer emergency defenses than a Warrior."
+      "text": "Riyani’s pre-raid pick for steady incoming damage. High armor helps the bear absorb hits, and swapping to Cat Form keeps damage high when the other tank has the boss. The trade-off is fewer emergency defenses than a Warrior.",
+      "supersededBy": "riyani-druid-feral-tank-2026-12-20"
     },
     {
       "id": "riyani-paladin-protection-tank-2026-12-09",
@@ -472,7 +584,8 @@
       "spec": "paladin-protection-tank",
       "date": "2026-12-09",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
-      "text": "In Riyani’s pre-raid models, Protection can push damage and threat very high by giving up some defense. It has a useful answer to magic damage but is more vulnerable to sudden physical hits."
+      "text": "In Riyani’s pre-raid models, Protection can push damage and threat very high by giving up some defense. It has a useful answer to magic damage but is more vulnerable to sudden physical hits.",
+      "supersededBy": "riyani-paladin-protection-tank-2026-12-20"
     },
     {
       "id": "riyani-warrior-protection-tank-2026-12-09",
@@ -480,7 +593,8 @@
       "spec": "warrior-protection-tank",
       "date": "2026-12-09",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/tank-pve-rankings",
-      "text": "Riyani favors Warrior for main-tanking hard physical hits, especially early on. Shield Block and major defensive cooldowns help, and maintaining enemy debuffs costs the raid less damage. Magic damage is a weaker matchup."
+      "text": "Riyani favors Warrior for main-tanking hard physical hits, especially early on. Shield Block and major defensive cooldowns help, and maintaining enemy debuffs costs the raid less damage. Magic damage is a weaker matchup.",
+      "supersededBy": "riyani-warrior-protection-tank-2026-12-20"
     },
     {
       "id": "riyani-druid-restoration-healer-2026-12-10",
@@ -488,7 +602,8 @@
       "spec": "druid-restoration-healer",
       "date": "2026-12-10",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
-      "text": "Riyani highlights sustained healing across the raid. The repeated group damage in Hyjal Summit gives the Druid time to get full value from healing over time. Burst healing is available, but can be expensive."
+      "text": "Riyani highlights sustained healing across the raid. The repeated group damage in Hyjal Summit gives the Druid time to get full value from healing over time. Burst healing is available, but can be expensive.",
+      "supersededBy": "riyani-druid-restoration-healer-2026-12-20"
     },
     {
       "id": "riyani-priest-holy-healer-2026-12-10",
@@ -496,7 +611,8 @@
       "spec": "priest-holy-healer",
       "date": "2026-12-10",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
-      "text": "Riyani sees Holy as the usual Priest choice for raid healing. It can cover several injured players efficiently while still handling a single target. Discipline becomes more appealing when the group needs less healing."
+      "text": "Riyani sees Holy as the usual Priest choice for raid healing. It can cover several injured players efficiently while still handling a single target. Discipline becomes more appealing when the group needs less healing.",
+      "supersededBy": "riyani-priest-holy-healer-2026-12-20"
     },
     {
       "id": "riyani-priest-discipline-healer-2026-12-10",
@@ -504,7 +620,8 @@
       "spec": "priest-discipline-healer",
       "date": "2026-12-10",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
-      "text": "Riyani would consider Discipline for lighter raid damage and short bursts of healing on the tank. It can contribute damage and Power Infusion between heals, but struggles to match Holy when the whole raid is under pressure."
+      "text": "Riyani would consider Discipline for lighter raid damage and short bursts of healing on the tank. It can contribute damage and Power Infusion between heals, but struggles to match Holy when the whole raid is under pressure.",
+      "supersededBy": "riyani-priest-discipline-healer-2026-12-20"
     },
     {
       "id": "riyani-shaman-restoration-healer-2026-12-10",
@@ -512,7 +629,8 @@
       "spec": "shaman-restoration-healer",
       "date": "2026-12-10",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
-      "text": "Riyani likes Restoration when the tank and nearby allies take damage together. Chain Heal covers both, and totems help the group. Raid-wide totem effects reduce the need to bring several Shamans."
+      "text": "Riyani likes Restoration when the tank and nearby allies take damage together. Chain Heal covers both, and totems help the group. Raid-wide totem effects reduce the need to bring several Shamans.",
+      "supersededBy": "riyani-shaman-restoration-healer-2026-12-20"
     },
     {
       "id": "riyani-paladin-holy-healer-2026-12-10",
@@ -520,7 +638,8 @@
       "spec": "paladin-holy-healer",
       "date": "2026-12-10",
       "url": "https://www.wowhead.com/forever/guide/classes/tier-lists/healer-pve-rankings",
-      "text": "Riyani values Holy for efficient tank healing. The harder question is what it adds when other Paladins already cover the raid’s blessings. A group needing broader healing may get more from another healer."
+      "text": "Riyani values Holy for efficient tank healing. The harder question is what it adds when other Paladins already cover the raid’s blessings. A group needing broader healing may get more from another healer.",
+      "supersededBy": "riyani-paladin-holy-healer-2026-12-20"
     },
     {
       "id": "pgw-rogue-subtlety-2026-12-11",
@@ -528,7 +647,7 @@
       "spec": "rogue-subtlety-dps",
       "date": "2026-12-11",
       "url": "https://www.youtube.com/watch?v=eHYrdpcYgTA&t=713s",
-      "text": "Their Dec 11 sims of every published rogue build, run after the Dec 8 rogue buffs: Subtlety with Death Mark does the most rogue damage on a long single boss, about 1,140 to 1,195 DPS in their gear set. Death Mark pays off most on enemies that live long. Sims of a stand-still boss, not raid logs."
+      "text": "Their Dec 11 sims of every published rogue build, run after the Dec 7 rogue buffs: Subtlety with Death Mark does the most rogue damage on a long single boss, about 1,140 to 1,195 DPS in their gear set. Death Mark pays off most on enemies that live long. Sims of a stand-still boss, not raid logs."
     },
     {
       "id": "pgw-rogue-combat-2026-12-11",
@@ -552,7 +671,7 @@
       "spec": "hunter-survival-dps",
       "date": "2026-12-11",
       "url": "https://www.youtube.com/watch?v=bTauJbayNVk&t=943s",
-      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs: Survival's weaving builds do the most hunter damage on a single boss, about 1,010 to 1,175 DPS, and pure melee Survival is a strong, simpler choice. They stress it assumes perfect positioning and enough mana, and that how you play matters more than the spec."
+      "text": "Their Dec 11 hunter build sims, after the Dec 4 and Dec 8 hunter nerfs: Survival's weaving builds do the most hunter damage on a single boss, about 1,010 to 1,175 DPS, and pure melee Survival is a strong, simpler choice. They stress it assumes perfect positioning and enough mana, and that how you play matters more than the spec."
     },
     {
       "id": "pgw-hunter-beast-mastery-2026-12-11",
@@ -560,7 +679,8 @@
       "spec": "hunter-beast-mastery-dps",
       "date": "2026-12-11",
       "url": "https://www.youtube.com/watch?v=bTauJbayNVk&t=943s",
-      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs, put Beast Mastery builds at about 890 to 975 DPS on a single boss, level with Marksmanship and below Survival in melee or weaving. Builds with three points in Efficiency last a five-minute fight on mana. How you play matters more than the spec, they say."
+      "text": "Their Dec 11 hunter build sims, after the Dec 5 and Dec 9 hunter nerfs, put Beast Mastery builds at about 890 to 975 DPS on a single boss, level with Marksmanship and below Survival in melee or weaving. Builds with three points in Efficiency last a five-minute fight on mana. How you play matters more than the spec, they say.",
+      "supersededBy": "pgw-hunter-beast-mastery-2026-12-21"
     },
     {
       "id": "pgw-hunter-marksmanship-2026-12-11",
@@ -629,7 +749,8 @@
       "spec": "warlock-destruction-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=254s",
-      "text": "Destruction scores 14 in their Dec 8 sim tier list, low A tier and one down from Dec 5, rating A in three of four fights. Affliction does 5 to 7% more damage than it in every fight."
+      "text": "Destruction scores 14 in their Dec 8 sim tier list, low A tier and one down from Dec 5, rating A in three of four fights. Affliction does 5 to 7% more damage than it in every fight.",
+      "supersededBy": "pgw-warlock-destruction-2026-12-21"
     },
     {
       "id": "pgw-mage-fire-2026-12-09",
@@ -664,7 +785,8 @@
       "spec": "warlock-affliction-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=410s",
-      "text": "Affliction scores 17 in their Dec 8 sim tier list, one short of S: S on both boss fights and the long group fight, and 5 to 7% above Destruction everywhere. Their separate forecast letter for it is a B."
+      "text": "Affliction scores 17 in their Dec 8 sim tier list, one short of S: S on both boss fights and the long group fight, and 5 to 7% above Destruction everywhere. Their separate forecast letter for it is a B.",
+      "supersededBy": "pgw-warlock-affliction-2026-12-21"
     },
     {
       "id": "pgw-rogue-assassination-2026-12-09",
@@ -681,7 +803,8 @@
       "spec": "priest-shadow-dps",
       "date": "2026-12-09",
       "url": "https://www.youtube.com/watch?v=JUKOd3LED88&t=504s",
-      "text": "Shadow scores 17 in their Dec 8 sim tier list, up four points from Dec 5 with 62 to 81 more DPS after the Shadow Weaving buff, the biggest climb in the list. A on the short fights, S on the long ones; their separate forecast letter is a C."
+      "text": "Shadow scores 17 in their Dec 8 sim tier list, up four points from Dec 5 with 62 to 81 more DPS after the Shadow Weaving buff, the biggest climb in the list. A on the short fights, S on the long ones; their separate forecast letter is a C.",
+      "supersededBy": "pgw-priest-shadow-2026-12-18"
     },
     {
       "id": "pgw-hunter-beast-mastery-2026-12-09",
@@ -830,7 +953,8 @@
       "spec": "warlock-affliction-dps",
       "date": "2026-12-08",
       "url": "https://www.youtube.com/watch?v=uGwDZ4ctu-Y&t=94s",
-      "text": "Before the raids opened: Affliction sims slightly ahead of both Demonology builds on single target, and they call it the safe pick for the first raid because nobody yet knew how bosses would treat Warlock pets. Sims plus their own judgement of the risk."
+      "text": "Before the raids opened: Affliction sims slightly ahead of both Demonology builds on single target, and they call it the safe pick for the first raid because nobody yet knew how bosses would treat Warlock pets. Sims plus their own judgement of the risk.",
+      "supersededBy": "crix-warlock-affliction-2026-12-23"
     },
     {
       "id": "crix-warlock-demonology-2026-12-08",
@@ -1031,7 +1155,7 @@
       "spec": "druid-feral-tank",
       "date": "2026-12-04",
       "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=143s",
-      "text": "Reading the Dec 4 tuning: modest bear changes. Separating the bear and cat builds means a cat-built Druid tanks worse, which they think is healthy, since a bear should be a good off-tank without always being the default. They see the tanks as fairly balanced. Opinion from healing them."
+      "text": "Reading Blizzard's Dec 4 preview of the Dec 7 tuning: modest bear changes. Separating the bear and cat builds means a cat-built Druid tanks worse, which they think is healthy, since a bear should be a good off-tank without always being the default. They see the tanks as fairly balanced. Opinion from healing them."
     },
     {
       "id": "dz-paladin-protection-tank-2026-12-04",
@@ -1039,7 +1163,7 @@
       "spec": "paladin-protection-tank",
       "date": "2026-12-04",
       "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=428s",
-      "text": "Reading the Dec 4 tuning: Protection Paladin gets a very large threat buff plus more absorb and damage reduction; they had not noticed Paladin tanks short on threat in dungeons. Reading the notes and their dungeon play."
+      "text": "Reading Blizzard's Dec 4 preview of the Dec 7 tuning: Protection Paladin gets a very large threat buff plus more absorb and damage reduction; they had not noticed Paladin tanks short on threat in dungeons. Reading the notes and their dungeon play."
     },
     {
       "id": "dz-hunter-2026-12-04",
@@ -1055,7 +1179,7 @@
       "spec": "priest-shadow-dps",
       "date": "2026-12-04",
       "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=948s",
-      "text": "Reading the Dec 4 tuning: even after the Vampiric Embrace nerf (about 40%) they expect Shadow Priest to be overpowered in raids and to fill race setups; it feels very strong in their dungeon play, so the small buffs were a surprise to them."
+      "text": "Reading Blizzard's Dec 4 preview of the Dec 7 tuning: even after the Vampiric Embrace nerf (about 40%) they expect Shadow Priest to be overpowered in raids and to fill race setups; it feels very strong in their dungeon play, so the small buffs were a surprise to them."
     },
     {
       "id": "dz-rogue-2026-12-04",
@@ -1063,7 +1187,7 @@
       "class": "Rogue",
       "date": "2026-12-04",
       "url": "https://www.youtube.com/watch?v=I9ZUsFniPSc&t=1042s",
-      "text": "Reading the Dec 4 tuning: Rogues got significant damage buffs. They had not seen them do well in dungeons, being single-target, and thinks the buffs may deliver the best raid single target they were promised. Dungeon observation."
+      "text": "Reading Blizzard's Dec 4 preview of the Dec 7 tuning: Rogues got significant damage buffs. They had not seen them do well in dungeons, being single-target, and think the buffs may deliver the best raid single target they were promised. Dungeon observation."
     },
     {
       "id": "dz-shaman-elemental-2026-12-04",
@@ -1359,7 +1483,7 @@
     { "video": "pssgRZIvur8", "creator": "perfect-gaming-weather", "date": "2026-12-24", "outcome": "none" },
     { "video": "dy2xMVIi7Is", "creator": "doublezug", "date": "2026-12-23", "outcome": "takes" },
     { "video": "_N1RVgBI73Q", "creator": "perfect-gaming-weather", "date": "2026-12-23", "outcome": "none" },
-    { "video": "A2L1Xf0-M64", "creator": "crix-forever", "date": "2026-12-23", "outcome": "none" },
+    { "video": "A2L1Xf0-M64", "creator": "crix-forever", "date": "2026-12-23", "outcome": "takes" },
     { "video": "Il64ibVC-SU", "creator": "riyani", "date": "2026-12-22", "outcome": "stream" },
     { "video": "MCrNKJ37JZU", "creator": "perfect-gaming-weather", "date": "2026-12-22", "outcome": "none" },
     { "video": "rnYDS0ohouA", "creator": "good-game-azeroth", "date": "2026-12-21", "outcome": "none" },
@@ -1372,7 +1496,7 @@
     { "video": "_UyJ8awYVoc", "creator": "good-game-azeroth", "date": "2026-12-20", "outcome": "takes" },
     { "video": "YUMJ8Xg1yVU", "creator": "madskillzztv", "date": "2026-12-19", "outcome": "takes" },
     { "video": "qdWiXOA_Hi0", "creator": "riyani", "date": "2026-12-18", "outcome": "stream" },
-    { "video": "ljXGevTjoH0", "creator": "perfect-gaming-weather", "date": "2026-12-18", "outcome": "none" },
+    { "video": "ljXGevTjoH0", "creator": "perfect-gaming-weather", "date": "2026-12-18", "outcome": "takes" },
     { "video": "n6JOg-y2qSA", "creator": "doublezug", "date": "2026-12-17", "outcome": "takes" },
     { "video": "rcRTW6na6BU", "creator": "perfect-gaming-weather", "date": "2026-12-17", "outcome": "takes" },
     { "video": "dSMseCbwpkU", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
