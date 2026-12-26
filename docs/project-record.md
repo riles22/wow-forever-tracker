@@ -346,7 +346,7 @@
     between 560 and 1019px, so nothing is written down. The test allows 12px, because the pre-raid
     switch can make the bar 10px taller on the days it shows. It also tries a day with one list unread,
     when the status text is longer: at 164px that column took a second line and moved the page 14px, so
-    it is 176px.
+    it fits its text.
   - *The one grade that moved.* The closed What changed line said "1 grade" and now names it. The
     longest names need a 375px screen beside Hotfixes, so a narrower one still gets the count.
   - *Smaller ones.* Eleven more words players type ("destro", "hpal", "rsham"). "Shammy" is left out: it
@@ -355,6 +355,21 @@
     The Notes column was 72 to 143px wide between 1020 and 1099px and wrapped three to five names, for
     23 empty cells of 28. Moving the counts into that column was not chosen: it changes the look and
     shortens nothing.
+  - *When the site's font arrives.* On a slow first visit the page shows in the reader's own font until
+    Inter is there. Three lines this day's changes added or made longer then took one more line, and
+    every spec dropped 18px on a 375px phone and 36px on a 768px tablet. The lines now keep that room at
+    the widths where it happens, which costs nothing there, and between 760 and 859px the news line
+    counts a moved grade instead of naming it. With Segoe UI and with Arial standing in, the first row
+    now keeps its place at every width tried. A link to one role can still move a line between 364 and
+    392px, as it did before. Loading the tracker's fonts as `optional`, like the static pages, would end
+    every such move, but a first visit would then show system fonts throughout, so that is left to
+    Riley.
+  - *A fold that hid itself.* On a phone with a word in the search box, closing How to read it took away
+    the line it stood on, and the keyboard's place with it. The ? button takes the focus now.
+  - *Letters drawn wider.* GitHub's own machine rounds each letter up to a whole pixel. The date under a
+    list's name then took a second line, and the taller heading covered 7px of an opened row. The date
+    may now use the gap beside it, an opened row leaves room for a taller heading, and the status column
+    fits its text. A test draws the date wider on purpose.
 
 ---
 

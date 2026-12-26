@@ -266,7 +266,8 @@ The browser tests pin most of this. Read the record before you restyle anything 
   visit counter. Any new outside request is a reviewed edit. Escape everything data-driven.
 - The fonts are this site's own files (`src/fonts.mjs`, `src/assets/fonts/`), with inline rules and
   no stylesheet link. Static pages load them as `optional`, so text never moves; a slow first visit
-  may show system fonts. The tracker keeps `swap` and no preload.
+  may show system fonts. The tracker keeps `swap` and no preload, so try a new line above the
+  rankings in a system font too: one that wraps only in Inter drops the page when the font arrives.
 - `src/analytics.mjs` is the only place the visit counter is written, with this site's own code and
   never Retail's. **Every browser test wraps its browser in `withoutVisitCounting`.**
 - The two footers carry the same fan-site notice. If the mark changes, redraw every icon from the

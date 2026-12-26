@@ -160,14 +160,14 @@ button { font-family: inherit; }
 .excluded { font: 11px var(--mono); }
 @media (min-width: 760px) {
   .controls-row .seg button { padding-inline: 8px; }
-  .controls-row .toolstatus { flex: 1 1 100px; margin-left: auto; }
+  .controls-row .toolstatus { flex: 1 1 80px; margin-left: auto; }
   .ts-x { display: block; }
   #outdated-filter { min-height: 40px; }
 }
 @media (min-width: 760px) and (max-width: 1019px) {
-  .controls-row .seg { order: -2; flex: 1 0 calc(50% - 96px); }
+  .controls-row .seg { order: -2; flex: 1 0 calc(50% - 104px); }
   .seg button { flex: 1; }
-  .controls-row .toolstatus { order: -1; flex: 0 0 176px; }
+  .controls-row .toolstatus { order: -1; flex: 0 0 auto; min-width: 164px; white-space: nowrap; }
 }
 .toolstatus { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-align: right; min-width: 0; }
 /* On a phone everything after the role buttons waits behind one button. Wider, the box is not there at
@@ -242,8 +242,9 @@ summary > h2 { display: inline; margin: 0; font: inherit; }
 .changes > summary:hover h2 { color: var(--accent); }
 .changes > summary .sum-short { color: var(--accent-2); }
 .changes[open] > summary .sum-short, .changes:not([open]) :is(.sum-long, .chchip), .sum-count { display: none; }
-/* Beside Hotfixes the longest spec name needs a 375px screen, so a narrower one gets the count. */
-@media (max-width: 374px) { .sum-one { display: none; } .sum-count { display: inline; } }
+/* Beside Hotfixes the longest spec name needs a 375px screen, and beside the pre-raid line too an 860px one.
+   Elsewhere the count stands in for it. */
+@media (max-width: 374px), (min-width: 760px) and (max-width: 859px) { .sum-one { display: none; } .sum-count { display: inline; } }
 .changes[open] { padding-bottom: 10px; }
 .chchip { font-family: var(--mono); font-size: 11px; white-space: nowrap; color: var(--ink); }
 .mvr-note { margin: 8px 0 10px; max-width: 86ch; color: var(--ink-dim); }
@@ -541,6 +542,11 @@ span.bugbadge { cursor: default; min-height: 0; }
   .strips { gap: 0 4px; }
   .changes > summary { gap: 0 3px; font-size: 12px; }
 }
+/* At these widths a line above the first row wraps in the site's font and not in the narrower ones most
+   systems have. It keeps the room, or the page drops a line when the font arrives. */
+@media (max-width: 379px) { #leaders { min-height: 54px; } }
+@media (max-width: 358px) { #publisher-key { min-height: 38px; } }
+@media (max-width: 401px) { .role-dates { max-width: 320px; } }
 
 /* ---------- footer ---------- */
 footer { margin-top: 34px; font-size: 13px; color: var(--ink-dim); }
@@ -1537,6 +1543,10 @@ p.fine { margin-top: 18px; }
     e.preventDefault();
     search.value = ""; state.sort = { ...DEFAULT_SORT }; state.open.clear(); state.starOnly = false; state.excludeOutdated = false;
     state.group = "role"; setRole("All"); render(); scrollTo(0, 0);
+  });
+  // While a phone's reader has a word typed, a fold closed here goes with its whole line. The ? button stays.
+  for (const id of ["howto", "trends"]) $(id).addEventListener("toggle", e => {
+    if (!e.target.open && !e.target.getClientRects().length) $("helpbtn").focus();
   });
   $("helpbtn").addEventListener("click", () => {
     const d = $("howto");

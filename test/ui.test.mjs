@@ -318,7 +318,11 @@ test("on a phone a search puts its results right under the controls, and clearin
   /* The help button still opens what it names. */
   await page.locator("#helpbtn").tap();
   assert.ok(await page.locator("#howto-in").isVisible());
+  /* Closing it takes its whole line away, so the keyboard's place goes back to the button. */
   await page.locator("#howto > summary").tap();
+  const back = () => page.evaluate(() => [document.activeElement?.id, document.querySelector("#search").getBoundingClientRect().top >= 0]);
+  await until(async () => (await back()).join() === "helpbtn,true");
+  assert.deepEqual(await back(), ["helpbtn", true], "the button has the focus, and the search box is on screen");
   await page.locator(".row .ranking-link").tap();
   await page.waitForURL("**/specs/*.html");
   await page.goBack();
@@ -780,10 +784,10 @@ test("the closed news line names the one grade that moved where it fits, and cou
   for (const id of Object.keys(names)) PAGES["/one-" + id] = pageOf(moved(structuredClone(P), [id]));
   PAGES["/one-several"] = pageOf(moved(structuredClone(P), Object.keys(names)));
   await Promise.all([...Object.keys(names), "several"].map(id => using({ path: "one-" + id, touch: true }, async ({ page }) => {
-    for (const width of [320, 374, 375, 390, 430, 860, 1440]) {
+    for (const width of [320, 374, 375, 390, 430, 760, 859, 860, 1440]) {
       await page.setViewportSize({ width, height: 812 });
       const text = await page.locator("#changesbox .sum-short").innerText();
-      assert.equal(text, id === "several" ? "Dec 23 → Dec 24 · 3 grades" : width < 375 ? "Dec 23 → Dec 24 · 1 grade" : `Dec 24 · ${names[id]} B+ → A+`, `${id} at ${width}px`);
+      assert.equal(text, id === "several" ? "Dec 23 → Dec 24 · 3 grades" : width < 375 || (width >= 760 && width < 860) ? "Dec 23 → Dec 24 · 1 grade" : `Dec 24 · ${names[id]} B+ → A+`, `${id} at ${width}px`);
       const folds = await page.locator(".changes > summary").evaluateAll(els => els.map(el => el.getBoundingClientRect()).map(b => [Math.round(b.top), Math.round(b.height)]));
       assert.ok(folds.every(([top, height]) => top === folds[0][0] && height <= 44), `${id} at ${width}px: ${JSON.stringify(folds)}`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
