@@ -180,6 +180,8 @@ ul.readings li { grid-template-columns: minmax(150px, 1fr) 150px minmax(0, 2fr);
 .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 22px 0 0; }
 .key span { display: inline-flex; align-items: center; gap: 7px; }
 .key .is { background: var(--ink-dim); }
+/* High contrast drops backgrounds, and these three marks are nothing else. */
+@media (forced-colors: active) { .trk::before, .trk::after, .key .is { forced-color-adjust: none; background: CanvasText; } }
 .bylist th:first-child { width: 28%; }
 /* On a phone a name keeps its words whole in any font, and the track takes what is left. */
 @media (max-width: 560px) {
@@ -245,6 +247,16 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
   .rank-spec { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
   .rank-list tbody tr > * { vertical-align: middle; }
 }
+/* From here the grade, its score and "Why?" share a line, and so do the lists where they fit. They
+   may still wrap, so a wide fallback font never cuts a letter off. */
+@media (min-width: 760px) {
+  .rank-list th:first-child { width: 52px; }
+  .rank-list th:nth-child(2) { width: 33%; }
+  .rank-list th:nth-child(3) { width: 162px; }
+  .rank-list tbody tr > * { padding-block: 5px; }
+  .rank-list td small { display: inline-block; margin: 0 4px 0 8px; }
+}
+@media (min-width: 760px) and (pointer: fine) { .rank-spec .pair-link { min-height: 32px; } }
 .rank-list tbody tr:first-child { background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .vote { display: inline-block; margin-right: 10px; font-size: 12px; color: var(--ink-dim); }
 .vote b { color: var(--ink); }

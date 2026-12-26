@@ -150,7 +150,7 @@
     "B+ up from B+" for Shadow Priest and "B+ down from B+" for Demonology Warlock. How to read it
     also said an arrow marks a letter. The label now reads "unchanged, score up from 57 to 63 on Dec
     20", and the notes show the same scores and date. When both scores round to one number, they give
-    the average's own change. Rows drop their notes from 860 to 1019px, so a row like this keeps them:
+    the average's own change. Rows drop their notes from 860 to 1099px, so a row like this keeps them:
     nothing else there says what its arrow means.
   - *The keyboard after Back* (the same look). A rebuilt page put the keyboard at its top, or on Close
     in a comparison. It now goes to the link the reader left by, scrolled clear of a comparison's
@@ -214,8 +214,10 @@
     the same line; its robots file shuts out a list of AI crawlers by name, Claude's among them, and
     allows the guides to other visitors. Warcraft Logs and Archon belong to one company. Their robots
     files allow the pages read here, and neither site links any terms of use, but the company's API
-    terms (April 28, 2025) say its sites' data may be gathered only through its API. Riley decides
-    whether anything changes.
+    terms (April 28, 2025) say its sites' data may be gathered only through its API. Both trackers go on
+    using Warcraft Logs and Archon as they do now (owner decision the same evening). The project's own
+    rule stands: stop if a site objects, and never get around a verification page. That decision did not
+    cover Wowhead or Mobalytics.
   - *The answer first.* The word "best" was on none of the home and role pages, and no page said on what
     day its leader led. The home page now opens with the best-rated spec of each role and the day, each
     role page with a sentence that names the lists behind it, and their titles and search descriptions
@@ -230,12 +232,14 @@
   - *What the logs feed.* The role pages said "Logs do not affect grades". The medians never do, but
     Archon's list is built from the same Hyjal Summit logs. The number of grades that would change
     without Archon (8 of 25) is not printed: leaving out Wowhead changes 10, so it shows nothing
-    special. Neighbours less than a point apart swapped places by the next reading in 41 of 189 cases,
-    and those further apart never did, so the DPS page says that once instead of marking ranges.
+    special. DPS neighbours less than a point apart swapped places by the next reading in 41 of 189
+    cases from December 18 to 25, and those further apart never did in that time, so the DPS page says
+    that once instead of marking ranges.
   - *Plainer words.* "No letter-change date from", "is the nearest whole score in the", "Removing any
     one list keeps" and "label read" each needed a second reading. 17 of 28 averages sit exactly
     half-way between two grades since Archon became the fourth list, and all round up, so the page says
-    so. "AVG" for "CONS" was not chosen, because the word is "Consensus" everywhere else.
+    so. "AVG" for "CONS" was not chosen. A phone card now says "Grade", the word the page explains just
+    above the cards.
   - *Newer pre-raid lists* (owner decision). Wowhead and Icy Veins changed their DPS lists on December 9
     and 8, after the reading the comparison starts from. The start stays, because it was set before any
     result was known and both readings need the same one. One computed sentence says what those lists
@@ -253,7 +257,8 @@
     the median of every log, and both are right. The six takes now name their measure. The creator's
     credit line names it beside the other seven, so those were left alone. The Arcane take had also
     given a five-target sim's result to the raid logs. The creator skill now asks every number to name
-    its measure.
+    its measure, and a stat total to say how much of it comes from gear: a first draft on Affliction
+    gave 13% hit without saying that 5 of those points come from a talent.
   - *Credit lines.* DoubleZug's said no outlet stood behind it, and Crix Forever's that its Mobalytics
     guides were unconfirmed. Both write class guides on Mobalytics, one of the four outlets, and the
     lines now say so. Perfect Gaming Weather and Good Game Azeroth, who hold 35 of the 64 live takes,
@@ -278,14 +283,18 @@
     them reworded. The skill now says when to look: when a creator publishes a list again, and when the
     date of a cited page moves. The merge check always leaves a take from a written page to Riley, so
     such a morning waits.
+  - *Words from the captions.* 112 takes, 48 of them live, were compared with the saved captions of the
+    videos they cite. The live take on Arcane Mage shared nine words in a row with its video, and a
+    replaced one on Combat Rogue eight. Both were reworded, and none now shares more than seven. No test
+    holds this, because captions never enter the repo and there is nothing there to compare with.
   - *Who is watched* (owner decision). Farmerfarms is off the list: no take, no video read, and nothing
     uploaded since November 9. Jurdi (Protection Paladin only) and Sqwurrelly (all three Rogue specs)
     are on it. The Rogue server marks no experts, and most Rogue takes rested on one simulator that
     Sqwurrelly does not use. Three others were looked at and left out: a healer whose verdict came from
     dungeons and battlegrounds, a Warrior writer whose guides were older than the December 15 tuning,
-    and a Priest writer whose pages the checks do not allow yet. YouTube's feeds failed on both tries
-    that evening, so nothing from the two new channels has been read. The morning runs take the backlog,
-    12 videos at a time.
+    and a Priest writer whose pages the checks do not allow yet. The new channels' first read was tried
+    twice that evening. No YouTube feed could be read either time, so nothing was fetched, and the
+    morning runs take the backlog, 12 videos at a time.
   - *Old commentary called current.* `npm run status` counted any take, however old, and printed 20/20,
     3/3 and 5/5 while seven specs had nothing written since the raids and their own last tuning. It now
     counts takes and notes newer than both and names the specs without one. Two were left that evening,
@@ -296,9 +305,71 @@
     to three dates. Six takes and one expert note now use the dates of the hotfix list. A note on Feral
     tanks had a talent's name wrong.
   - *The community bug tracker* (owner decision). `ClassicWoWCommunity/forever-bugs` is now a pointer
-    for the Discord scan: when an issue there changes, the scan reads the bug's own server again. It
-    settles nothing by itself, because the people who answer there are not known to be Blizzard. Four of
-    our five open bugs are on it, and its Lone Wolf issues suggest that our text is out of date.
+    for the Discord scan: when an issue there was updated since the last scan, the scan reads the bug's
+    own server again. It settles nothing by itself, because the people who answer there are not known to
+    be Blizzard. The scheduled scan does not open a bug thread with no new activity, so that rule now
+    names this exception. Four of our five open bugs are on the tracker, and its two Lone Wolf issues
+    suggest that our text is out of date. Both were last updated before the last scan, so the skill asks
+    once for a look at that thread by name.
+  - *Spec pages: what stands now comes first.* The history was the first section on all 28 pages, and
+    139 of its 140 rows said "No grade change". On a phone the letters started about 2,160px down and
+    now start near 830. The raid logs come before the history, because the history repeats the last
+    moves the letters table already gives. Counting only checks that changed the score left Feral Druid
+    (DPS) with nothing, so a row is a check where a list changed its letter or joined.
+  - *The last buff or nerf.* 11 of 28 pages showed only bug fixes: Arms and Fury did not mention their
+    December 15 buff. Eight expert notes in the tracker were older than the spec's last change and did
+    not say so. A change on the same day never counts as later, because a day proves no order within
+    itself.
+  - *More takes on the spec pages* (owner decision). Until now a page printed one take and one note.
+    Printing every take would have added 17 opinions from before the raids, so those stay in the
+    tracker.
+  - *Raid-log places.* "How does it do in raids" was the commonest question in the forum threads read.
+    One line near the top of a page and a Compare row answer it. "Worse than its grade" was not written:
+    the gap moves from day to day, and in Hyjal Summit it is close to nothing, because Archon's vote is
+    built from those logs. The role pages opened Onyxia, which has about a seventh of Hyjal Summit's
+    parses.
+  - *Role pages.* Five DPS rows fitted a desktop screen and now eleven do. The first trial cut names off
+    in the site's own fonts below 768px, so rows may still wrap. The recent changes looked at five
+    checks only, so the tank and healer pages said nothing had moved five days after three specs had.
+  - *Two small ones.* A tap on BUG on a phone scrolled to the heading and left the report itself below
+    the screen for six of eight specs. In high contrast the pre-raid page's dots vanished into the
+    background.
+  - *The first screen of a phone.* Three rows of controls took 162px and the first spec started 540px
+    down. Grouping, sort and Starred now wait behind one Filters button, as on Retail, which leaves one
+    row of 61px. The number of specs in view is still read out, and each heading prints its own. The
+    three news lines cannot share a row: they need 446px, and a 375px phone has 343.
+  - *Searching on a phone.* The results sat behind the keyboard. They now come right under the controls.
+    Scrolling to the first result was tried and does not work, because the browser pulls the box back
+    into view at every key. Hiding the controls as well moved the reader's place after Back.
+  - *A page that holds still.* On a slow phone the search box and the filter bar arrived with the script
+    and pushed the page down by 100 to 200px. They now keep their own room. Fixed heights were wrong
+    between 560 and 1019px, so nothing is written down. The test allows 12px, because the pre-raid
+    switch can make the bar 10px taller on the days it shows. It also tries a day with one list unread,
+    when the status text is longer: at 164px that column took a second line and moved the page 14px, so
+    it fits its text.
+  - *The one grade that moved.* The closed What changed line said "1 grade" and now names it. The
+    longest names need a 375px screen beside Hotfixes, so a narrower one still gets the count.
+  - *Smaller ones.* Eleven more words players type ("destro", "hpal", "rsham"). "Shammy" is left out: it
+    holds "mm", which finds Marksmanship. A search that only the role or Starred is hiding now offers
+    "Search all specs" and keeps the words. "Letters held" reads "letters kept", like the page it links.
+    The Notes column was 72 to 143px wide between 1020 and 1099px and wrapped three to five names, for
+    23 empty cells of 28. Moving the counts into that column was not chosen: it changes the look and
+    shortens nothing.
+  - *When the site's font arrives.* On a slow first visit the page shows in the reader's own font until
+    Inter is there. Three lines this day's changes added or made longer then took one more line, and
+    every spec dropped 18px on a 375px phone and 36px on a 768px tablet. The lines now keep that room at
+    the widths where it happens, which costs nothing there, and between 760 and 859px the news line
+    counts a moved grade instead of naming it. With Segoe UI and with Arial standing in, the first row
+    now keeps its place at every width tried. A link to one role can still move a line between 364 and
+    392px, as it did before. Loading the tracker's fonts as `optional`, like the static pages, would end
+    every such move, but a first visit would then show system fonts throughout, so that is left to
+    Riley.
+  - *A fold that hid itself.* On a phone with a word in the search box, closing How to read it took away
+    the line it stood on, and the keyboard's place with it. The ? button takes the focus now.
+  - *Letters drawn wider.* GitHub's own machine rounds each letter up to a whole pixel. The date under a
+    list's name then took a second line, and the taller heading covered 7px of an opened row. The date
+    may now use the gap beside it, an opened row leaves room for a taller heading, and the status column
+    fits its text. A test draws the date wider on purpose.
 
 ---
 
@@ -428,7 +499,7 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
 3. **Only real tier-list outlets.** Most other "WoW Forever tier list" search hits are
    boosting or gold-selling sites; they are never sources. A new outlet is a reviewed edit to
    `data/sources.json` and `data/scales.json`, with its host pinned, and is recorded under
-   `notListed` when rejected.
+   `notListed`, or only in this record, when rejected.
 4. **The template is presentation only.** `src/template.html` holds no Forever data; tests
    check it for spec names, the patch label, dates, and any Discord server or expert name.
 5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
@@ -489,8 +560,9 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
     The apply command also refuses a `readOn` after today (it passes its own clock; until
     2026-12-07 a read dated 2099 applied with no error).
 - `url` must be https on the outlet's `host`.
-- `notListed[]`: `{ name, reason, asOf }` for every outlet or data source looked at and left
-  out, so the next session does not re-investigate it. Shown in the page footer.
+- `notListed[]`: `{ name, reason, asOf }` for an outlet or data source looked at and left
+  out, so the next session does not re-investigate it. Shown in the page footer. Since
+  2026-12-25 the footer names only those a reader may come across; that day's entry names the rest.
 - `patch.label` is the live Forever patch as the named outlet prints it, `readFrom` that
   outlet's id and `asOf` the day it was read. **The apply step writes all three, never a
   hand edit**: a reads file carries `"patch": { "label", "readFrom" }` and the date is its
@@ -789,7 +861,7 @@ the reasons, the statistics address per raid and role, and the validator.
   page (raid, median, parses, rank among the role in that raid, each raid linked to the page
   it was read from); a tank's spec page says why it has none. "How to read it" and a footer
   paragraph explain it and link every raid's two statistics pages. All of it appears only
-  when the file is on record. Not built: a Compare row or a column in the grid.
+  when the file is on record. A Compare row came on 2026-12-25. Not built: a column in the grid.
 - `buildPayload` hangs `logs` on each spec and a `logs` summary on the payload, and reads
   nothing from them for a letter; `test/build.test.mjs` compares every letter, score, rank
   and change with and without the file. The tests use made-up numbers
@@ -903,7 +975,8 @@ Search, sort and stars stay local to the view.)
   and link-preview tools that ask the site's root for `/favicon.ico` without reading the
   page, which got a 404. Redraw it with the PNGs if the mark changes; a build test pins
   its three sizes. The head also carries a description, canonical link, and Open
-  Graph and Twitter tags, patch-agnostic so nothing there goes stale.
+  Graph and Twitter tags, patch-agnostic so nothing there goes stale. Since 2026-12-25 the
+  description names the leaders and the day, and every build rewrites it.
 - **Crawler basics** (2026-12-08). `robots.txt` and `sitemap.xml` returned 404 on the live
   site. The build writes both (`robotsTxt`, `sitemapDates`, `sitemapXml` in build.mjs). The sitemap is
   the tracker page and every static page the build wrote. For each role, `lastmod`
@@ -912,8 +985,9 @@ Search, sort and stars stay local to the view.)
   dates across all roles. `og:image` is `og-card.png`, a 1200x630 card shown large (`summary_large_image`),
   where the 192px icon drew a thumbnail. Its source is `src/assets/og-card.html`, which is
   not published: edit it, screenshot it at 1200x630 with web fonts loaded, and save over
-  `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever PvE Tier
-  List Consensus — Forever Spec Tracker". Build tests pin all of it. Until the static grid
+  `src/assets/og-card.png`. The title leads with the search phrase, "WoW: Forever Tier
+  List, Best PvE Specs — Forever Spec Tracker" ("WoW: Forever PvE Tier List Consensus" until
+  2026-12-25). Build tests pin all of it. Until the static grid
   and the spec pages (the next three items) the HTML before the script ran named no spec.
 - **Static grid** (2026-12-08; `staticGridRows` and `staticGridHtml` in build.mjs). The
   build writes a plain table into the grid's mount, `<div id="tables">`, from the same
@@ -990,8 +1064,8 @@ Search, sort and stars stay local to the view.)
   establish survival rankings, so tank pages omit those numbers. Show the read
   date, stated page date and last known letter change separately. A recently checked
   list can still predate the raid, and an unknown change date stays unknown.
-  Among the last five checks for the role, show the latest adjacent pair with
-  a score change. Link the largest rise and fall, including ties, to the matching
+  Show the latest adjacent pair of checks with a score change, however long ago
+  (2026-12-25; until then only the last five checks were searched). Link the largest rise and fall, including ties, to the matching
   spec histories. Skip unpaired scores and label gaps.
 - **A page per spec** (2026-12-08; `src/render-spec-page.mjs`,
   `src/spec-page-template.html`). One static, script-free page per spec in `dist/specs/`,
@@ -1007,12 +1081,13 @@ Search, sort and stars stay local to the view.)
   for the role, with its letter (or "not on this list"), the day its letters last changed,
   the page's own date, the day it was read, the **pre-raid** tag and a link to the list.
   The raid-unlock and newer-hotfix paragraphs appear on the same conditions as on the
-  tracker. Breadcrumbs lead through the matching role. The last five recorded checks
-  show rank, grade, score, new lists, changed grades and carried votes. Each page
-  includes the newest Blizzard hotfix day for that spec and its last targeted change
-  if a class-wide fix came later. Edited and unsummarised posts link back for review.
-  The newest active creator take and expert note retain their dates, scope and
-  attribution. Mark pre-raid context. Include applicable bug reports, review dates,
+  tracker. Breadcrumbs lead through the matching role. The history gives the newest
+  check and the last five where a list changed its letter for the spec or joined (the
+  last five checks, until 2026-12-25), with rank, grade, score and carried votes. Each
+  page includes the newest Blizzard hotfix day for that spec, its last targeted change
+  and its last buff or nerf. Edited and unsummarised posts link back for review.
+  The newest creator take, up to three more since the raids and every current expert
+  note retain their dates, scope and attribution. Mark pre-raid context. Include applicable bug reports, review dates,
   pending checks and confirmed fixes. The full history stays in the tracker
   (`../index.html#spec=<id>`). The tracker links every page twice: from the static
   table, and from a folded "Spec pages" list in a `<nav>` under the footer, which the
@@ -1087,9 +1162,9 @@ Search, sort and stars stay local to the view.)
   count), class, consensus (bar, score, letter, move arrow and ⚑ in fixed slots so a mark
   never shifts a letter), one column per outlet with its "changed" date under the header,
   a notes line (the two lists furthest apart on a split spec, then each moved letter), and
-  ＋ compare and ▸ open. The notes column drops from 860 to 1019px; under 860px rows are
-  cards, the column headers are hidden and every letter carries its own label (Cons, WH,
-  IV, MB, AR). Anything explained by a `title` also has visible text. The Consensus header
+  ＋ compare and ▸ open. The notes column drops from 860 to 1099px (to 1019px until 2026-12-25);
+  under 860px rows are cards, the column headers are hidden and every letter carries its own
+  label (Grade, WH, IV, MB, AR). Anything explained by a `title` also has visible text. The Consensus header
   says how many outlets that role's table averages ("of 3 outlets" for tanks, which Archon
   does not rate).
 - **Starred**: ☆ per row, kept in `localStorage` (`fst-starred`), and a Starred filter.

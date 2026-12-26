@@ -269,15 +269,19 @@ test("a spec's list dates describe only its role, including partial refreshes", 
   const pages = p.sources.flatMap(s => s.pages).filter(pg => pg.role === entry.spec.role);
   const intro = () => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).match(/<p class="lede">([^]*?)<\/p>/)[1];
   const preview = () => specPageMeta(entry, p, { siteUrl: SITE_URL }).previewDescription;
-  p.latestSnapshot = "2026-12-12";
+  const under = () => renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).match(/<p class="kicker">([^<]*)<\/p>/)[1];
+  p.latestSnapshot = p.patch.asOf = "2026-12-12";
   for (const pg of pages) pg.snapshot = "2026-12-10";
+  assert.ok(under().endsWith(` · patch ${p.patch.label} · checked Dec 10, 2026`), "the day of the lists, not of the patch label");
   assert.match(intro(), /Lists checked <time datetime="2026-12-10">/);
   assert.ok(preview().startsWith(`WoW: Forever PvE · Patch ${p.patch.label} · Published grades. Lists checked Dec 10, 2026.`));
   pages[0].snapshot = "2026-12-06";
   assert.match(preview(), /List checks span Dec 6, 2026 to Dec 10, 2026/);
+  assert.ok(under().endsWith(" · checked Dec 6 to Dec 10, 2026"));
   assert.match(intro(), /List checks span <time datetime="2026-12-06">[^<]+<\/time> to <time datetime="2026-12-10">/);
   delete pages[0].snapshot;
   assert.match(preview(), /List check dates incomplete/);
+  assert.ok(under().endsWith(" · check date not stated"));
   assert.doesNotMatch(intro(), /<time/);
 });
 
@@ -519,6 +523,65 @@ test("spec pages: hotfix review states, omitted older notes, pre-raid context an
   assert.doesNotMatch(render(), /(?:id="|href="#)(?:updates|history)"/);
 });
 
+test("spec pages: the last change to how a spec plays stays in view behind later fixes, and an older take or note says one came after it", () => {
+  const p = structuredClone(P), e = specPagePlan(p)[0], s = e.spec, url = "https://example.com/post";
+  const list = () => renderSpecPage(e, p, { template: pageTemplate, siteUrl: SITE_URL }).split('<h2 id="updates">')[1].split("</section>")[0].split("<li>").slice(1);
+  const by = (who, date) => ({ who, date, text: who + " said so", credential: "x", role: "x", server: "x", channel: "x", url });
+  s.hotfixes = [{ date: "2026-10-09", summary: "newest fix", direction: "fix", classWide: true, url }, { date: "2026-10-08", summary: "own fix", direction: "fix", url },
+    { date: "2026-10-05", summary: "the buff", direction: "up", classWide: true, url }, { date: "2026-10-05", summary: "same-day fix", direction: "fix", classWide: true, url },
+    { date: "2026-10-04", summary: "older nerf", direction: "down", url }];
+  s.takes = [by("Early", "2026-10-04")]; s.notes = [by("Sameday", "2026-10-05"), by("Before", "2026-10-03")];
+  let rows = list();
+  assert.deepEqual(["newest fix", "own fix", "the buff", "same-day fix", "older nerf"].map(t => rows.filter(r => r.includes(t)).length), [1, 1, 1, 0, 0]);
+  assert.match(rows.find(r => r.includes("the buff")), /Blizzard hotfix<\/a><\/b> · buff · /);
+  assert.match(rows.find(r => r.includes("newest fix")), /Blizzard hotfix<\/a><\/b> · fix · /);
+  for (const who of ["Early", "Before"]) assert.match(rows.find(r => r.includes(who + " said")), /Later hotfix on <time datetime="2026-10-05">/);
+  assert.doesNotMatch(rows.find(r => r.includes("Sameday said")), /Later hotfix/, "the same day proves no order, and a later fix is no tuning");
+  /* An edited post may say something else by now, so its old direction is not repeated. */
+  s.hotfixes[2].edited = true;
+  assert.doesNotMatch(list().join(""), / · buff · /);
+  s.hotfixes = s.hotfixes.filter(h => h.direction === "fix"); rows = list();
+  assert.doesNotMatch(rows.join(""), /Later hotfix/);
+});
+
+test("spec pages: the newest take, up to three more since the raids, and every expert note", () => {
+  const p = structuredClone(P), e = specPagePlan(p)[0], s = e.spec, url = "https://example.com/watch";
+  const by = (who, date) => ({ who, date, text: who + " said so", credential: "x", role: "x", server: "x", channel: "x", url });
+  const names = () => [...renderSpecPage(e, p, { template: pageTemplate, siteUrl: SITE_URL }).matchAll(/<p>(\w+) said so<\/p>/g)].map(m => m[1]);
+  p.raids = { unlock: "2026-10-04" };
+  s.notes = [by("Noteone", "2026-10-20"), by("Notetwo", "2026-09-01")];
+  s.takes = [by("Newest", "2026-10-09"), by("Second", "2026-10-08"), by("Onday", "2026-10-04"), by("Early", "2026-10-03")];
+  assert.deepEqual(names(), ["Newest", "Second", "Onday", "Noteone", "Notetwo"], "the unlock day counts, the day before does not");
+  s.takes = ["Aa", "Bb", "Cc", "Dd", "Ee"].map((who, i) => by(who, `2026-10-${20 - i}`));
+  assert.deepEqual(names(), ["Aa", "Bb", "Cc", "Dd", "Noteone", "Notetwo"], "four at most");
+  s.takes = [by("Early", "2026-10-03"), by("Earlier", "2026-10-02")]; s.notes = [];
+  assert.deepEqual(names(), ["Early"], "the newest is shown whatever its age");
+});
+
+test("spec pages: what stands now comes before what changed, and one line near the top gives the raid places", () => {
+  const p = buildPayload({ ...data, warcraftlogs: logsFixture(data.specs) });
+  for (const entry of specPagePlan(p)) {
+    const { spec } = entry, html = renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL });
+    const order = ["h-ratings", "h-logs", "history", "bugs", "updates", "h-builds"];
+    const linked = [...html.match(/<nav class="speclinks" aria-label="On this page">([^]*?)<\/nav>/)[1].matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(linked, order.filter(id => linked.includes(id)), spec.id);
+    const at = linked.map(id => html.indexOf(`<h2 id="${id}">`));
+    assert.ok(at.every((x, i) => x > (at[i - 1] ?? 0)), `${spec.id}: the sections keep the links' order`);
+    const read = p.logs.readOn, day = `<time datetime="${read}">${dayText(read)}</time>`;
+    const line = (html.match(/<p class="note" data-log-line>(.*?)<\/p>/)?.[1] ?? "").replace("<b>", "").replace("</b>", "").replace(day, dayText(read));
+    const placed = spec.logs.filter(l => l.rank != null);
+    assert.equal(Boolean(line), placed.length > 0, spec.id);
+    if (!line) continue;
+    assert.ok(html.indexOf("data-log-line") < html.indexOf('class="cta"'));
+    for (const l of placed) assert.match(line, new RegExp(`\\b${l.rank}(st|nd|rd|th)( of ${l.of})? in ${l.raid}\\b`), spec.id);
+    assert.ok(line.endsWith(`, by median ${p.logs.measures[spec.role]} (${dayText(p.logs.readOn)}).`), line);
+  }
+  /* Each raid can rank a different number of specs, and the line may not carry one raid's count to the next. */
+  const entry = specPagePlan(p).find(e => e.spec.role === "DPS"), log = entry.spec.logs[0];
+  entry.spec.logs = [{ ...log, raid: "One", rank: 11, of: 20 }, { ...log, raid: "Two", rank: 2, of: 20 }, { ...log, raid: "Three", rank: 3, of: 18 }, { ...log, raid: "Four", rank: null }];
+  assert.ok(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }).includes("</b> 11th of 20 in One, 2nd in Two and 3rd of 18 in Three, by median "));
+});
+
 test("grade explanations group the votes, distinguish observed changes and omit unrated specs", () => {
   const p = structuredClone(P), entry = specPagePlan(p).find(x => x.spec.role === "DPS");
   const { spec } = entry;
@@ -541,25 +604,35 @@ test("grade explanations group the votes, distinguish observed changes and omit 
   assert.equal(render(), undefined);
 });
 
-test("spec pages: at most five checks per role, newest first, keeping ranks, scores and the outlet evidence", () => {
+test("spec pages: the history shows where a spec stands now and its last five letter changes, newest first, with the outlet evidence", () => {
+  const history = html => [...(html.match(/<ol class="readings">([^]*?)<\/ol>/)?.[1] ?? "").matchAll(/<li>([^]*?)<\/li>/g)].map(m => m[1]);
   const pages = new Map(renderSpecPages(P, { siteUrl: SITE_URL }).map(x => [x.name, x.html]));
   for (const { spec, name } of specPagePlan(P)) {
-    const dates = P.trends[spec.role].slice(-5).reverse();
-    const list = pages.get(name).match(/<ol class="readings">([^]*?)<\/ol>/)?.[1] ?? "";
-    assert.deepEqual([...list.matchAll(/datetime="([^"]+)"/g)].map(m => m[1]), dates.length < 2 ? [] : dates.map(d => d.date));
-    if (dates.length < 2) continue;
-    for (const d of dates) {
+    const checks = P.trends[spec.role], lines = history(pages.get(name));
+    if (checks.length < 2) { assert.equal(lines.length, 0); continue; }
+    const changed = checks.filter(d => d.rows[spec.id].changes).slice(-5).reverse();
+    const shown = [checks.at(-1), ...changed.filter(d => d !== checks.at(-1))];
+    assert.deepEqual(lines.map(l => l.match(/datetime="([^"]+)"/)[1]), shown.map(d => d.date), spec.id);
+    shown.forEach((d, i) => {
       const r = d.rows[spec.id];
-      const line = list.split(`datetime="${d.date}"`)[1].split("</li>")[0];
-      assert.ok(line.includes(r.rank == null ? "Unrated" : `#${r.rank} · ${r.tier} · ${r.score}/100`));
+      assert.ok(lines[i].includes(r.rank == null ? "Unrated" : `#${r.rank} · ${r.tier} · ${r.score}/100`));
       for (const [id, [from, to]] of Object.entries(r.changes ?? {})) {
-        const outlet = P.sources.find(s => s.id === id).name;
-        assert.ok(line.includes(esc(outlet)));
-        if (d.added.includes(id)) assert.ok(line.includes(`joined at ${to}`));
-        else if (from && to) assert.ok(line.includes(`${from} → ${to}`));
+        assert.ok(lines[i].includes(esc(P.sources.find(s => s.id === id).name)));
+        if (d.added.includes(id)) assert.ok(lines[i].includes(`joined at ${to}`));
+        else if (from && to) assert.ok(lines[i].includes(`${from} → ${to}`));
       }
-    }
+    });
+    if (changed.length && changed[0] !== checks.at(-1)) assert.ok(lines[0].includes(`No letter change since <time datetime="${changed[0].date}">`), spec.id);
   }
+  /* Made up: no list has ever moved this spec. */
+  const p = structuredClone(P), entry = specPagePlan(p)[0], checks = p.trends[entry.spec.role];
+  for (const d of checks) { delete d.rows[entry.spec.id].changes; delete d.rows[entry.spec.id].held; }
+  const quiet = history(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }));
+  assert.equal(quiet.length, 1);
+  assert.match(quiet[0], new RegExp(`No letter change since our first check on <time datetime="${checks[0].date}">`));
+  /* Made up: one list could not be read on the newest day, so its letter was carried forward. */
+  checks.at(-1).rows[entry.spec.id].held = [p.sources[0].id];
+  assert.match(history(renderSpecPage(entry, p, { template: pageTemplate, siteUrl: SITE_URL }))[0], new RegExp(`No letter change since .* · Carried forward from ${esc(p.sources[0].name)}</span>`));
 });
 
 test("spec pages: the page template is presentation only, with the tracker's brand mark", () => {

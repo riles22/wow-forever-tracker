@@ -66,7 +66,7 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 2. **One outlet, one vote.** A second list from the same outlet is an owner decision.
 3. **Only real tier-list outlets.** Most other search hits are boosting or gold-selling sites. A
    new outlet is a reviewed edit to `data/sources.json` and `data/scales.json` with its host
-   pinned. A rejected one is recorded under `notListed`.
+   pinned. A rejected one is recorded under `notListed` or in the record.
 4. **The template is presentation only.** `src/template.html` and `src/spec-page-template.html`
    hold no Forever data; tests check for spec names, dates, the patch label and people's names.
 5. **Plan first.** A refresh writes a reads file, dry-runs it and shows Riley the diff before it is
@@ -126,7 +126,8 @@ Validation (`src/validate.mjs`) enforces the shapes; the record has each field's
   pre-raid page reads it), or when it has no changelog and the whole page is dated earlier. A later page date proves nothing, so such a list
   is `unstated`. A list its outlet went over after the unlock and kept is not pre-raid either:
   `raidReviewed`, a reviewed edit, holds that day. Keep the entry: the raid benchmark reads it.
-- `notListed` records every outlet looked at and left out, with the reason.
+- `notListed` holds the left-out outlets the footer names, with the reason. The record names the others
+  looked at (2026-12-25).
 
 ### `data/scales.json`
 - S 100, A 75, B 50, C 25, D 0, and F 0, shown as F. The same letter has the same value at every
@@ -214,31 +215,41 @@ The browser tests pin most of this. Read the record before you restyle anything 
 
 - Same structure and type as Retail in Forever's own warm colours, dark only. The name stays
   "Forever Spec Tracker". Every text colour measures at least 5.5:1.
-- Wide rows from 860px, cards below. The Notes column and its heading go from 860 to 1019px. Four
+- Wide rows from 860px, cards below. The Notes column and its heading go from 860 to 1099px. Four
   outlets must fit at every width with no sideways scroll, no spec name breaking mid-word, and all
   five letters on one line of a 375px card.
 - Anything a `title` explains also has visible text. Under `pointer: coarse` main controls are 40px.
   Motion follows the OS setting.
 - An arrow beside a grade that stayed the same is for its score: its label and the row's notes give
-  both scores and the date, from 860 to 1019px too.
+  both scores and the date, from 860 to 1099px too.
+- **Phones, under 760px.** Grouping, sort, Starred and the pre-raid switch wait behind one Filters
+  button, which counts the ones in use. While the search box holds text, its results come right under
+  the controls. Wider, the box around those controls does nothing, so no closed fold can hide one.
 - A row opens when its drawer has something to show. Search matches class, spec, role, aliases and
   nicknames. Search, grouping, sort, stars, the pre-raid filter and open folds stay local to the
   view. Back returns all of them, and the keyboard to the link the reader left by (`keepView` saves
   both on the history entry), a reload keeps only the stars, and no address carries them.
 - A fold's name is an `h2` inside its `summary`. What changed and Hotfixes each show the date of
-  their own news while closed: the read date above them is another fact. A spec named in What
+  their own news while closed: the read date above them is another fact. One moved grade is named there,
+  several are counted. A spec named in What
   changed links to its page. The pre-raid line beside them stays four weeks after a reading, and its
   link at the foot of the page for good.
 - **The answer comes first.** `src/answers.mjs` writes the home page's opening line, the role pages'
   titles and first sentences, and their search descriptions: who is rated best, by which lists, on
   what day. Titles name no spec. Every search description that gives a grade gives the day its lists
   were read, and none passes 160 characters. A rank that specs share reads "tied for".
+- **Spec pages** say what stands now before what changed: the grades, the raid logs, the history (today's
+  place and the last five letter changes), bugs, then updates. Updates always hold the spec's newest
+  buff or nerf, its newest take, up to three more since the raids, and every expert note. A take or note
+  older than the spec's last change says so, here and in the tracker's drawers.
+- Raid-log places stand near the top of a spec page and in Compare as places, never as a verdict on the
+  grade. A role page opens the raid with the most logged parses.
 - Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
 - Compare holds three specs. A fourth pick asks which one to replace. Closing keeps all three.
 - **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
   shared links and the default page keep the published grades.
 - **Page start.** The static table stays hidden until the script has drawn the grid or failed. Hold
-  the mount, not the table, or the page shifts.
+  the mount, not the table, or the page shifts. The search box and the filter bar keep their room too.
 - The static table and the static pages (spec, role and pre-raid) carry no script and must fit any
   fallback font at 320px. Their letters come from the payload the same build wrote, but the pre-raid
   page's come from two past reads. On static pages a link outside a sentence is at least 24px tall
@@ -255,7 +266,8 @@ The browser tests pin most of this. Read the record before you restyle anything 
   visit counter. Any new outside request is a reviewed edit. Escape everything data-driven.
 - The fonts are this site's own files (`src/fonts.mjs`, `src/assets/fonts/`), with inline rules and
   no stylesheet link. Static pages load them as `optional`, so text never moves; a slow first visit
-  may show system fonts. The tracker keeps `swap` and no preload.
+  may show system fonts. The tracker keeps `swap` and no preload, so try a new line above the
+  rankings in a system font too: one that wraps only in Inter drops the page when the font arrives.
 - `src/analytics.mjs` is the only place the visit counter is written, with this site's own code and
   never Retail's. **Every browser test wraps its browser in `withoutVisitCounting`.**
 - The two footers carry the same fan-site notice. If the mark changes, redraw every icon from the

@@ -3,7 +3,7 @@
 import { roleDescription, roleLede, roleTitle } from "./answers.mjs";
 import { ROLES, meanChange } from "./normalize.mjs";
 import { specPagePlan } from "./spec-page-plan.mjs";
-import { comparisonLink, dayText, esc, historyReason, letterChip, publishedContext, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
+import { comparisonLink, dayText, esc, historyReason, letterChip, publishedContext, readSpecPageTemplate, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
 
 export const ROLE_DIR = "roles";
 export const rolePath = role => `${ROLE_DIR}/${role.toLowerCase()}.html`;
@@ -14,7 +14,7 @@ export const roleLinks = (prefix = "", except) => ROLES.filter(r => r !== except
 /* No other site has this page, and a link from every page is how a search engine finds it. */
 const raidPageLink = payload => payload.raids?.report ? ` <a href="../${esc(payload.raids.report.path)}">Pre-raid lists</a>` : "";
 
-function raidTable(raid, role, rows, index) {
+function raidTable(raid, role, rows, open) {
   const entries = rows.map(({ spec, name, label }) => ({
     spec, name, label, log: spec.logs.find(l => l.raid === raid.name)
   })).filter(e => e.log);
@@ -28,7 +28,7 @@ function raidTable(raid, role, rows, index) {
   });
   const url = entries[0].log.url;
   const source = /^https:\/\//i.test(url) ? `<p class="note"><a href="${esc(url)}" rel="noopener noreferrer">${esc(raid.name)} on Warcraft Logs</a></p>` : "";
-  return `<details class="raid"${index === 0 ? " open" : ""}><summary>${esc(raid.name)} · ${role} comparison</summary>
+  return `<details class="raid"${open ? " open" : ""}><summary>${esc(raid.name)} · ${role} comparison</summary>
 <table class="raid-results" aria-label="${esc(raid.name)} ${role} rankings by median score">
 <thead><tr><th scope="col">Spec</th><th scope="col">Log rank</th><th scope="col">Median</th><th scope="col">Parses</th></tr></thead>
 <tbody>${body.join("\n")}</tbody></table>${source}</details>`;
@@ -47,7 +47,10 @@ function raidContext(role, rows, logs, sources) {
     });
     return [`<li><b>${esc(raid.name)}</b> · ${names.join(" and ")}</li>`];
   });
-  const tables = logs.raids.map((raid, i) => raidTable(raid, role, rows, i)).join("\n");
+  /* The raid most people log is the one most readers came for. */
+  const parses = raid => rows.reduce((sum, { spec }) => sum + (spec.logs.find(l => l.raid === raid.name)?.parses ?? 0), 0);
+  const busiest = [...logs.raids].sort((a, b) => parses(b) - parses(a))[0];
+  const tables = logs.raids.map(raid => raidTable(raid, role, rows, raid === busiest)).join("\n");
   if (!tables) return "";
   return `<h2 id="raid-logs">Compare Warcraft Logs by raid</h2>
 <p class="note">Median ${role === "DPS" ? "damage" : "healing"} scores over two weeks, checked ${esc(dayText(logs.readOn))}. Log rank compares normalized scores within each raid. List rank shows the PvE consensus above. These medians never change a grade${sources.some(({ source }) => source.id === "archon") ? `, but Archon's list, one of the ${sources.length} that count, is built from the same Hyjal Summit logs` : ""}.${role === "DPS" ? " Specs less than a point apart can swap places from one check to the next." : ""} A dash means no rank or score.</p>
@@ -55,10 +58,10 @@ ${leaders.length ? `<h3>Highest medians</h3><ul class="note">${leaders.join("")}
 ${tables}`;
 }
 
-/* A quiet check should not hide the last score change. Stay within the dates
-   linked spec pages display, skip unpaired scores, and include all tied moves. */
+/* A quiet week should not hide the last score change, so look back as far as it takes. The linked
+   spec pages show it too. Skip unpaired scores, and include all tied moves. */
 function roleHistory(role, rows, payload) {
-  const dates = recentChecks(payload, role);
+  const dates = payload.trends?.[role] ?? [];
   if (dates.length < 2) return "";
   const title = `<h2 id="changes">Recent ${role} score changes</h2>`;
   let paired = false;

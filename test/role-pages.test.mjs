@@ -98,6 +98,15 @@ test("role pages compare all raid scores beside list ranks, keeping ties, missin
   }
 });
 
+test("role pages: the raid with the most logged parses is the one that starts open", () => {
+  const p = structuredClone(P), last = p.logs.raids.at(-1).name;
+  const open = role => [...pages(p).find(x => x.name === `roles/${role}.html`).html.matchAll(/<details class="raid"( open)?><summary>([^<]*) ·/g)].filter(m => m[1]).map(m => m[2]);
+  for (const s of p.specs) for (const l of s.logs) l.parses = l.raid === last ? 500 : 10;
+  assert.deepEqual([open("dps"), open("healer")], [[last], [last]]);
+  for (const s of p.specs) for (const l of s.logs) l.parses = 10;
+  assert.deepEqual(open("dps"), [p.logs.raids[0].name], "level counts keep the page's own order");
+});
+
 test("role pages: ties share first place, the next rank skips to third, missing grades never turn into votes", () => {
   const d = structuredClone(data);
   const dps = d.specs.filter(s => s.role === "DPS");
@@ -134,6 +143,8 @@ test("role pages: keep every tied leader and link dated changes to the matching 
   changed.rows[tanks[2].spec.id] = { score: 40, mean: 40, changes: { [first.id]: [null, "C"] }, held: [second.id] };
   p.trends.Tank = [before, changed, { ...changed, date: "2026-12-08" }];
   const render = () => pages(p).find(x => x.name === "roles/tank.html").html;
+  /* Six quiet checks later the change is still the latest one, and the page must still say so. */
+  for (let day = 9; day < 15; day++) p.trends.Tank.push({ ...changed, date: `2026-12-${String(day).padStart(2, "0")}` });
   const html = render();
   assert.ok(html.includes("Dec 6, 2026 and Dec 7, 2026"));
   assert.equal(html.split("50 → 60 (average +10)").length - 1, 2);

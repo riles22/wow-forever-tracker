@@ -49,8 +49,8 @@ or repost it, please keep the credit.
   grade before the raids opened against two and four weeks in. It shows how far the
   lists moved, not which one was right.
 
-The page footer lists every outlet, each page read, and the lists that exist but are not
-counted, with the reason.
+The page footer lists every outlet, each page read, and the main lists that are not counted,
+with the reason.
 
 Page visits are counted with [GoatCounter](https://www.goatcounter.com/), which sets no
 cookies. `src/analytics.mjs` is the one place it is configured.

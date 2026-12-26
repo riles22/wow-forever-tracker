@@ -225,9 +225,14 @@ function raidsFor(sources, tierSources) {
 /* What people type for a spec besides its name. The roster's aliases are the outlets' own
    spellings; these are the players'. They only feed the tracker's search box. */
 const NICKNAMES = {
-  "druid-balance-dps": "boomkin moonkin", "druid-feral-dps": "cat", "druid-feral-tank": "bear guardian",
-  "hunter-survival-dps": "sv"
+  "druid-balance-dps": "boomkin moonkin boomy", "druid-feral-dps": "cat", "druid-feral-tank": "bear guardian",
+  "druid-restoration-healer": "rdruid", "hunter-survival-dps": "sv",
+  "paladin-holy-healer": "hpaladin hpally", "paladin-protection-tank": "ppaladin ppally", "paladin-retribution-dps": "rpaladin rpally",
+  "priest-discipline-healer": "dpriest", "priest-holy-healer": "hpriest", "priest-shadow-dps": "spriest",
+  "shaman-restoration-healer": "rshaman", "warlock-affliction-dps": "affy", "warlock-destruction-dps": "destro"
 };
+/* Part of a word is enough for a match, so "hpally" also answers to hpal. "shammy" is left out: it
+   holds "mm", which is what players type for Marksmanship. */
 const CLASS_NICKNAMES = { Paladin: "pally", Warlock: "lock" };
 const searchWords = s => [s.spec, s.class, s.role, s.role + "s", ...(s.aliases ?? []), NICKNAMES[s.id], CLASS_NICKNAMES[s.class]]
   .filter(Boolean).join(" ").toLowerCase();
