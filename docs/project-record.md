@@ -183,9 +183,9 @@
 - **2026-12-25: that day's audit** (owner: "go ahead and fix/implement everything and for the decisions
   go with your picks").
   - *Two Blizzard posts on one day.* On a made-up day with two posts, a spec's open row showed the other
-    post's note, the Hotfixes line named only one post's classes, and the line about unchecked days
-    read "Dec 24 to Dec 24". No day on file has two, but Blizzard expects more class changes in January.
-    The note now comes from the post that changed the spec.
+    post's note, the Hotfixes line named only one post's classes, and the line about unchecked days read
+    "Dec 24 to Dec 24". No day on file has two, but Blizzard expects more class changes in January. The
+    note now comes from the post that changed the spec.
   - *Words no test read.* Eleven wrong edits, made at once to text readers see, passed every test. One
     made-up page and a line or two in seven tests now catch all eleven. Three tests could also have
     stopped an ordinary morning on correct data: two leaned on Survival Hunter's real letters, and one
@@ -198,9 +198,9 @@
     beta play. MythicSim and Swing Timer rank simulated fights. Also looked at and left out, but not
     named in the footer: SeeMeta, Kami Labs and wowtbc.gg (built from raid logs, so each would be a
     second log vote beside Archon), MeinMMO (beta and simulations), PC Games (German press, dated before
-    the raids, but it means to come back to it), WoW Forever Tier List (one
-    author, not reviewed since December 8), RankedBoost (talent trees and player votes) and
-    forevermeta.gg (an average of other sites' lists and videos). The next look is January 25.
+    the raids, but it means to come back to it), WoW Forever Tier List (one author, not reviewed since
+    December 8), RankedBoost (talent trees and player votes) and forevermeta.gg (an average of other
+    sites' lists and videos). The next look is January 25.
   - *Who runs the site* (owner decision). Both footers now name riles22 and say that an AI assistant
     reads the lists and writes the summaries. They do not say Riley checks everything, because an
     ordinary morning merges by itself (hard rule 11).
@@ -208,13 +208,45 @@
     outlets tie the two Protection specs, and it is the only free page found that compares how tanks
     survive. MythicSim gives the same order but other sizes, so neither's figures are printed.
   - *What the five sites say about automated reading*, read in the browser that day. Icy Veins: nothing
-    against it in its terms (August 27, 2026) or robots file. Mobalytics: its terms (July 23, 2026) allow
-    its own tools and ordinary web browsers, and bar crawlers, data mining and use for AI training; its
-    robots file allows the pages read here. Wowhead: its owner's terms (May 14, 2025) draw the same line;
-    its robots file shuts out a list of AI crawlers by name, Claude's among them, and allows the guides
-    to other visitors. Warcraft Logs and Archon belong to one company. Their robots files allow the pages
-    read here, and neither site links any terms of use, but the company's API terms (April 28, 2025) say
-    its sites' data may be gathered only through its API. Riley decides whether anything changes.
+    against it in its terms (August 27, 2026) or robots file. Mobalytics: its terms (July 23, 2026)
+    allow its own tools and ordinary web browsers, and bar crawlers, data mining and use for AI
+    training; its robots file allows the pages read here. Wowhead: its owner's terms (May 14, 2025) draw
+    the same line; its robots file shuts out a list of AI crawlers by name, Claude's among them, and
+    allows the guides to other visitors. Warcraft Logs and Archon belong to one company. Their robots
+    files allow the pages read here, and neither site links any terms of use, but the company's API
+    terms (April 28, 2025) say its sites' data may be gathered only through its API. Riley decides
+    whether anything changes.
+  - *The answer first.* The word "best" was on none of the home and role pages, and no page said on what
+    day its leader led. The home page now opens with the best-rated spec of each role and the day, each
+    role page with a sentence that names the lists behind it, and their titles and search descriptions
+    say the same. The wording was tried on all 18 past reads: ties, a list that leaves the leader out,
+    one list only, lists read on different days, and no grades. The longest description was 157 of 160
+    characters. Titles name no spec, because a search engine keeps its copy for weeks. The line hides
+    while "Exclude pre-raid lists" is on.
+  - *Dates and ties on the spec pages.* Their search descriptions gave a grade and a rank with no date.
+    They now end with the days that role's own lists were read; a site-wide date had been taken out on
+    December 12 because it was not true of every list. The year comes once, or a late list over New Year
+    would pass 160 characters. 19 of 28 specs share a rank and no page said so.
+  - *What the logs feed.* The role pages said "Logs do not affect grades". The medians never do, but
+    Archon's list is built from the same Hyjal Summit logs. The number of grades that would change
+    without Archon (8 of 25) is not printed: leaving out Wowhead changes 10, so it shows nothing
+    special. Neighbours less than a point apart swapped places by the next reading in 41 of 189 cases,
+    and those further apart never did, so the DPS page says that once instead of marking ranges.
+  - *Plainer words.* "No letter-change date from", "is the nearest whole score in the", "Removing any
+    one list keeps" and "label read" each needed a second reading. 17 of 28 averages sit exactly
+    half-way between two grades since Archon became the fourth list, and all round up, so the page says
+    so. "AVG" for "CONS" was not chosen, because the word is "Consensus" everywhere else.
+  - *Newer pre-raid lists* (owner decision). Wowhead and Icy Veins changed their DPS lists on December 9
+    and 8, after the reading the comparison starts from. The start stays, because it was set before any
+    result was known and both readings need the same one. One computed sentence says what those lists
+    would have matched: Wowhead 19 of 28 and Icy Veins 8. Counting Wowhead's healer change of December
+    10 would give 20, but Wowhead itself dates that one after the raids. Moving the start to December 10
+    would have left Blizzard's December 7 and 8 changes out.
+  - *Found and shared.* The site's name is marked up on the home page, because a search engine shows the
+    parent domain's name for a subdomain without it. A "last changed" date is not marked up: check dates
+    move daily and nothing else may have. Every page links the pre-raid page, which only the home page
+    did. The share card no longer says "Every WoW: Forever tier list", which was never true. A wrong
+    address shows a small page of links instead of GitHub's own.
 
 ---
 

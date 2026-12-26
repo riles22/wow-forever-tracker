@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WoW: Forever PvE Tier List Consensus — Forever Spec Tracker</title>
-<!-- The title stays patch-independent. The build dates the preview for shared comparisons. -->
-<meta name="description" content="Compare WoW: Forever PvE tier lists for DPS, tanks and healers. See each spec’s consensus grade, outlet ratings, recent changes, hotfixes and known bugs.">
+<title>WoW: Forever Tier List, Best PvE Specs — Forever Spec Tracker</title>
+<!-- The title names no patch and no spec, so it cannot go stale. The build writes the description
+     (src/answers.mjs) and dates it and the preview. -->
+<meta name="description" content="__DESCRIPTION__">
 <meta name="author" content="riles22">
 <meta name="theme-color" content="#19120C">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://forever.wowspectracker.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Forever Spec Tracker">
-<meta property="og:title" content="WoW: Forever PvE Tier List Consensus — Forever Spec Tracker">
+<meta property="og:title" content="WoW: Forever Tier List, Best PvE Specs — Forever Spec Tracker">
 <meta property="og:description" content="__SHARE_HEADER__. Compare DPS, tanks and healers across PvE tier lists.">
 <meta property="og:url" content="https://forever.wowspectracker.com/">
 <meta property="og:image" content="https://forever.wowspectracker.com/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Forever Spec Tracker: every WoW: Forever tier list, one consensus">
+<meta property="og:image:alt" content="Forever Spec Tracker: WoW: Forever tier lists, one consensus">
 <meta name="twitter:card" content="summary_large_image">
 <!-- The brand mark: the retail tracker's three tier bars, in this tracker's own colours.
      The bars are S, A and B in the item-quality colours the letters use; the tile and its
@@ -719,7 +720,10 @@ p.fine { margin-top: 18px; }
     <details id="trends" hidden><summary><h2>Trends</h2></summary></details>
     <details class="howto" id="howto"><summary><h2>How to read it</h2></summary><div class="howto-in" id="howto-in"></div></details>
   </div>
+  <!-- The site's name for search engines, which show the parent domain's without it. -->
+  <div itemscope itemtype="https://schema.org/WebSite"><link itemprop="url" href="https://forever.wowspectracker.com/"><meta itemprop="name" content="Forever Spec Tracker"></div>
   <div class="readout">
+    __LEADERS__
     <p class="note" id="scorenote"></p>
     <p class="note" id="freshnote"></p>
   </div>
@@ -940,7 +944,7 @@ p.fine { margin-top: 18px; }
   }
 
   $("howto-in").innerHTML =
-    `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter. ` +
+    `<p><b>Consensus</b> is the average of the outlets' letters on one scale (${scaleLine}), rounded to the nearest half letter, and up when it is exactly half-way. ` +
     (plusBand ? `A plus marks a half step in the average. For example, S and A average to <b>A+</b>. A wider mix can give the same grade. ` : "") +
     `Only outlets that rate the spec count, once each. The letter, rank and changes use the unrounded mean. The score is the nearest whole number inside that letter's range. Select a spec name for its published grades. Use ▸ to see its mean and whether leaving out one list at a time changes its grade.</p>` +
     `<p id="source-dates"></p><div id="group-dates"></div>` +
@@ -972,7 +976,7 @@ p.fine { margin-top: 18px; }
       : "") +
     (LG
       ? `<p><b>Warcraft Logs</b>: a DPS or healer row's ▸ opens its median score in each raid from Warcraft Logs, with the number of parses behind it and its rank among its role. ` +
-        `It is a number from logged raids, shown beside the letters, and it never changes one. Tanks have none: Warcraft Logs ranks tanks on the damage they deal.</p>`
+        `It is a number from logged raids, shown beside the letters, and it never changes one.${sourceById.has("archon") ? " Archon's own list is built from the same Hyjal Summit logs." : ""} Tanks have none: Warcraft Logs ranks tanks on the damage they deal.</p>`
       : "");
 
   /* ---------- hotfixes ---------- */
@@ -1185,7 +1189,7 @@ p.fine { margin-top: 18px; }
       early.length ? `<strong>${state.excludeOutdated ? "Excluded pre-raid lists" : "Pre-raid lists"}</strong> · ${early.join(" · ")}. ${effect}` : "",
       ...P.sources.flatMap(source => source.pages.filter(p => p.role === role && p.reviewed && p.listChanged)
         .map(p => `${esc(source.name)} last changed a letter ${esc(fmtShort(p.listChanged))} and reviewed its list ${esc(fmtShort(p.reviewed))}, after raids opened.`)),
-      unknown.length ? `No letter-change date from ${listOf(unknown)}.` : ""
+      unknown.length ? `${listOf(unknown)} ${unknown.length === 1 ? "doesn't say when it" : "don't say when they"} last changed a letter.` : ""
     ].filter(Boolean);
     const prefix = state.group !== "role" && state.role === "All" ? `<b>${esc(role)}</b> · ` : "";
     return notes.length ? `<p class="role-dates">${prefix}${notes.join(" ")}</p>` : "";
@@ -1372,8 +1376,10 @@ p.fine { margin-top: 18px; }
   function render() {
     showDates();
     $("exclude-outdated").checked = state.excludeOutdated;
-    const scenario = $("scenario");
+    const scenario = $("scenario"), leaders = $("leaders");
     scenario.hidden = !state.excludeOutdated;
+    // It names the published leaders, which a what-if table may not have on top.
+    if (leaders) leaders.hidden = state.excludeOutdated;
     if (state.excludeOutdated) {
       const dropped = P.sources.flatMap(s => s.pages
         .filter(p => (state.role === "All" || p.role === state.role) && p.raid === "before")

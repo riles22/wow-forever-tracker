@@ -159,6 +159,31 @@ test("a row names Blizzard's changes to that spec from the day of the first read
   assert.ok(quiet.length > 2 && quiet.every(k => html.match(/ No ([^.]*) spec was tuned\./)[1].split(/, | or /).includes(k)), "the classes with no tuning at all");
 });
 
+test("an outlet's newer pre-raid list is named with what it would have matched, and graded nowhere", () => {
+  const [a, b] = outlets.filter(o => o.pages.some(p => p.role === "DPS")), dps = data.specs.filter(s => s.role === "DPS").length;
+  const total = o => data.specs.filter(s => o.pages.some(p => p.role === s.role)).length;
+  /* Every list said B before the raids and A after. Two DPS lists had already moved to A by the read in between. */
+  const between = (first, second) => {
+    const r = read("2026-12-10", (s, id) => s.role === "DPS" && [a.id, b.id].includes(id) ? "A" : "B");
+    for (const [o, day] of [[a, first], [b, second]]) r.pages.find(p => p.source === o.id && p.role === "DPS").listChanged = day;
+    return r;
+  };
+  const page = (r, stated) => {
+    const d = made(() => "B", () => "A", { sources: structuredClone(data.sources) });
+    for (const p of d.sources.sources.flatMap(o => o.pages)) delete p.preRaidChange;
+    if (stated) d.sources.sources.find(o => o.id === b.id).pages.find(p => p.role === "DPS").preRaidChange = stated;
+    return pageOf({ ...d, reads: [...d.reads, r].sort((x, y) => x.readOn.localeCompare(y.readOn)) });
+  };
+  const said = html => unesc(html.match(/<p class="note" data-newer>(.*?)<\/p>/)?.[1] ?? "");
+  const one = page(between("2026-12-08", "2026-12-09"));
+  assert.equal(said(one), `${a.name} put out a newer pre-raid DPS list on Dec 8, after our Dec 7 reading. With those letters, ${a.name} would have matched ${dps} of ${total(a)} on Dec 23.`, "a change on the unlock day is not pre-raid by its date");
+  assert.deepEqual(listsOf(one)[a.id][0], [0, total(a)], "the table still grades the list read on December 7");
+  assert.equal(said(page(between("2026-12-08", "2026-12-09"), "2026-12-09")),
+    `${a.name} and ${b.name} put out newer pre-raid DPS lists on Dec 8 and Dec 9, after our Dec 7 reading. With those letters, ${a.name} would have matched ${dps} of ${total(a)} on Dec 23 and ${b.name} ${dps}.`, "unless the outlet calls it that");
+  assert.equal(said(page(between("2026-12-10", null))), "", "a list changed after the unlock is not a pre-raid one");
+  assert.equal(said(pageOf(made(() => "B", () => "A"))), "", "nothing to name, nothing said");
+});
+
 test("every spec that shares the biggest move is named, and a side with no move is left out", () => {
   const [a, b, c] = data.specs.filter(s => s.role === "DPS"), name = s => specPagePlan(buildPayload(data)).find(p => p.spec.id === s.id).label;
   const moves = (...pairs) => { const to = new Map(pairs.map(([s, t]) => [s.id, t])); return ledes(pageOf(made(s => s.id === c.id && to.size > 2 ? "B" : "A", s => to.get(s.id) ?? "A"))); };

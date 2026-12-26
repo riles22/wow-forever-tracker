@@ -88,9 +88,13 @@ export const letterChip = (tier, key) => tier == null
   : `<span class="tier${tierClass(tier)}" data-letter="${esc(key)}">${esc(tier)}</span>`;
 
 /* The outlets that publish a list for this spec's role, each with that list's page. */
-const listsFor = (spec, payload) => (payload.sources ?? [])
+export const listsFor = (spec, payload) => (payload.sources ?? [])
   .map(source => ({ source, page: (source.pages ?? []).find(p => p.role === spec.role) }))
   .filter(x => x.page);
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+/* Equal averages share a rank (1, 1, 3), so a shared one says so. */
+const placeText = (spec, payload) => payload.specs.filter(s => s.role === spec.role && s.rank === spec.rank).length > 1
+  ? `tied for ${ordinal(spec.rank)}` : `ranked ${spec.rank}`;
 const rankedIn = (payload, role) => (payload.specs ?? []).filter(s => s.role === role && s.rank != null).length;
 
 // Only the outlet's own letter changelog can date a revision. The page date
@@ -112,16 +116,24 @@ export function roleDateNotes(role, payload) {
   for (const { source, page } of lists.filter(x => x.page.reviewed && x.page.listChanged)) {
     parts.push(`${esc(source.name)} last reported a letter change on ${time(page.listChanged)} and says it reviewed the list on ${time(page.reviewed)}, after raids opened.`);
   }
-  if (missing.length) parts.push(`No letter-change date from ${joinWords(missing)}.`);
+  if (missing.length) parts.push(`${joinWords(missing)} ${missing.length === 1 ? "doesn't say when it" : "don't say when they"} last changed a letter.`);
   return parts.join(" ");
 }
 
 // A successful read for one role cannot date the other roles or a held list.
+export const listDates = (role, payload) => listsFor({ role }, payload).map(({ page }) => page.snapshot);
 function listCheckDates(spec, payload, format = time) {
-  const dates = listsFor(spec, payload).map(({ page }) => page.snapshot).sort();
+  const dates = listDates(spec.role, payload).sort();
   if (!dates.length || !dates.every(validDay)) return "";
   return dates[0] === dates.at(-1) ? ` Lists checked ${format(dates[0])}.`
     : ` List checks span ${format(dates[0])} to ${format(dates.at(-1))}.`;
+}
+/* "Dec 25, 2026", or "Dec 22 to Dec 25, 2026" when the lists were read on different days. The year
+   comes once, over New Year too: a search description has no room for two. */
+export function daySpan(days) {
+  const dates = [...days].sort();
+  if (!dates.length || !dates.every(validDay)) return "";
+  return dates[0] === dates.at(-1) ? dayText(dates[0]) : `${dayText(dates[0]).replace(/, \d{4}$/, "")} to ${dayText(dates.at(-1))}`;
 }
 
 export const publishedContext = (role, payload) =>
@@ -175,7 +187,7 @@ function ratingsSection(spec, payload) {
   };
   return `<section aria-labelledby="h-ratings">
 <h2 id="h-ratings">Consensus and each list's letter</h2>
-<p class="note">Compare ${esc(spec.spec)} ${esc(spec.class)} with other ${esc(roleGroup(spec.role))}. Each outlet has one vote on the same scale (${scaleLine}). The letter and rank use the unrounded mean. The closest half letter sets the grade. The score is the nearest whole number inside that letter's range.</p>
+<p class="note">Compare ${esc(spec.spec)} ${esc(spec.class)} with other ${esc(roleGroup(spec.role))}. Each outlet has one vote on the same scale (${scaleLine}). The grade is the average, rounded to the nearest half letter, and up when it is exactly half-way. Ranks use the exact average.</p>
 <table class="ratings" aria-labelledby="h-ratings">
 <thead><tr><th scope="col">List</th><th scope="col">Letter</th><th scope="col">Dates</th></tr></thead>
 <tbody>
@@ -300,7 +312,7 @@ function logsSection(spec, payload) {
 ${rows}
 </tbody>
 </table>
-<p class="note">Rank compares ${esc(LOG_ROLE[spec.role] ?? roleGroup(spec.role))} in the same raid. A log number sits beside the letters above and never changes one.</p>
+<p class="note">Rank compares ${esc(LOG_ROLE[spec.role] ?? roleGroup(spec.role))} in the same raid. A log number sits beside the letters above and never changes one.${spec.ratings?.archon != null ? " Archon's own letter is built from the same Hyjal Summit logs." : ""}</p>
 </section>`;
 }
 
@@ -316,7 +328,7 @@ function buildsSection(spec) {
 </section>`;
 }
 
-function relatedSection(spec, plan) {
+function relatedSection(spec, plan, payload) {
   const others = plan.filter(p => p.spec !== spec);
   const list = items => items.map(p => `<li><a href="${esc(p.slug)}.html">${esc(p.label)}</a></li>`).join("");
   const sameClass = others.filter(p => p.spec.class === spec.class);
@@ -325,7 +337,7 @@ function relatedSection(spec, plan) {
   return `<section aria-labelledby="h-related">
 <h2 id="h-related">Other specs</h2>
 ${sameClass.length ? `<h3>${esc(spec.class)}</h3>\n<ul class="speclinks">${list(sameClass)}</ul>` : ""}
-${sameRole.length ? `<h3>Other ${esc(roleGroup(spec.role))}</h3>\n<ul class="speclinks">${list(sameRole)}</ul>` : ""}
+${sameRole.length ? `<h3>Other ${esc(roleGroup(spec.role))}</h3>\n<ul class="speclinks">${list(sameRole)}</ul>` : ""}${payload.raids?.report ? `\n<ul class="speclinks"><li><a href="../${esc(payload.raids.report.path)}">How the pre-raid tier lists held up</a></li></ul>` : ""}
 </section>`;
 }
 
@@ -361,24 +373,25 @@ function onTheTracker(spec) {
 }
 
 /** Title, description and address of one spec's page. Like the tracker's own, the title
-    names no patch, so nothing in it goes stale; the description states the letter. */
+    names no patch, so nothing in it goes stale; the description states the letter and the days
+    this role's lists were read, because a search engine shows its copy for weeks. */
 export function specPageMeta(entry, payload, { siteUrl }) {
   const { spec } = entry, c = spec.consensus;
   const name = `${spec.spec} ${spec.class}`;
-  const rank = spec.rank != null ? `, ranked ${spec.rank} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "";
+  const place = spec.rank != null ? `${placeText(spec, payload)} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)}` : "";
+  const read = daySpan(listDates(spec.role, payload));
   return {
     name, slug: entry.slug,
     title: `${name} ${spec.role} Tier List | WoW: Forever PvE`,
     previewTitle: `${name} · ${spec.role} · ${c ? c.tier + " tier · " + c.score + "/100" : "Unrated"}`,
     previewDescription: `WoW: Forever PvE · Patch ${payload.patch?.label ?? "unknown"} · ${publishedContext(spec.role, payload)} ` +
-      (c ? (spec.rank == null ? "" : `Rank ${spec.rank} of ${rankedIn(payload, spec.role)} ${roleGroup(spec.role)} · `) +
+      (c ? (place && `${place[0].toUpperCase()}${place.slice(1)} · `) +
         (c.singleSource ? `1 source · ${c.singleSource}.` : `Consensus across ${plural(c.count, "tier list")}.`) +
         (c.split ? " Lists disagree by at least two tiers." : "")
       : "No tracked tier list rates this spec yet."),
     description: `${name} (${spec.role}) in WoW: Forever PvE — ` +
-      (c ? `consensus ${c.tier}, ${c.score} of 100${rank}. Based on ${plural(c.count, "tier list")}.`
-        : "no tracked tier list rates this spec yet. See the lists checked for this role.") +
-      (spec.bugs?.length ? " See bugs and fixes." : payload.trends?.[spec.role]?.length > 1 ? " See ranking history." : ""),
+      (c ? `consensus ${c.tier}, ${c.score} of 100${place && `, ${place}`}. Based on ${plural(c.count, "tier list")}${read && `, read ${read}`}.`
+        : "no tracked tier list rates this spec yet. See the lists checked for this role."),
     url: `${siteUrl}${entry.name}`,
     trackerHref: `../${entry.hash}`
   };
@@ -393,7 +406,7 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
   const lede = `<p class="lede">${esc(meta.name)} is ` +
     (c ? `${letterChip(c.tier, "lede")} on the WoW: Forever PvE consensus, ${esc(c.score)} of 100` +
          (c.singleSource ? ` · <strong>1 source · ${esc(c.singleSource)}</strong>` : "") +
-         (spec.rank != null ? `, ranked ${esc(spec.rank)} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
+         (spec.rank != null ? `, ${esc(placeText(spec, payload))} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
        : `not rated by any tier list yet`) +
     `.${listCheckDates(spec, payload)}</p>
 ${gradeSummary(entry, payload)}
@@ -406,7 +419,7 @@ ${gradeSummary(entry, payload)}
   const nav = `<nav class="speclinks" aria-label="On this page">${history ? '<a href="#history">History</a>' : ""}
 ${bugs ? '<a href="#bugs">Bugs and fixes</a>' : ""}${updates ? '<a href="#updates">Updates and commentary</a>' : ""}<a href="#h-ratings">Grades by outlet</a>
 ${spec.logs?.length ? '<a href="#h-logs">Raid logs</a>' : ""}${safeHref(spec.archon) ? '<a href="#h-builds">Builds</a>' : ""}</nav>`;
-  const body = [lede, nav, history, bugs, updates, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan)].filter(Boolean).join("\n\n");
+  const body = [lede, nav, history, bugs, updates, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan, payload)].filter(Boolean).join("\n\n");
   return renderStaticPage(template, siteUrl, payload, meta, entry.label, spec.role, body);
 }
 
@@ -430,7 +443,7 @@ export function renderStaticPage(template, siteUrl, payload, meta, label, role, 
     __POSITION__: parent ? "3" : "2",
     __SUBJECT__: esc(meta.subject ?? `${role} tier list`),
     __PATCH__: esc(payload.patch?.label ?? ""),
-    __KICKER__: meta.kicker ?? `patch ${esc(payload.patch?.label ?? "")} · ${validDay(payload.patch?.asOf) ? `label read ${time(payload.patch.asOf)}` : "label read date not stated"}`,
+    __KICKER__: meta.kicker ?? `patch ${esc(payload.patch?.label ?? "")} · ${validDay(payload.patch?.asOf) ? `checked ${time(payload.patch.asOf)}` : "check date not stated"}`,
     __FOOT__: meta.foot ?? `This page is built from the same data as <a href="${esc(meta.trackerHref)}">the interactive tracker</a>, so a letter here is the letter there. Letters belong to their outlets; follow the links for their reasoning.`,
     /* Every static page sits one folder below the site root. */
     __FONTS__: staticFontsHTML("../"),

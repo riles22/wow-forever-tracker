@@ -51,7 +51,7 @@ test("each exclusion starts from the selected view and counts only actual votes"
   const filtered = row => p.withoutPreRaid[row.id].consensus;
   assert.equal(split.consensus.check, "B+ without First · A+ without Third.");
   assert.equal(filtered(split).check, "B without Second · A without Third.");
-  assert.equal(stable.consensus.check, "Removing any one list keeps A.");
+  assert.equal(stable.consensus.check, "Leave out any one list and it is still A.");
   assert.equal(filtered(stable).check, "Only Second counts here.");
   assert.equal(single.consensus.check, "Only First counts here.");
   assert.equal(filtered(single), null);

@@ -10,7 +10,7 @@ import { ROOT } from "./load.mjs";
 import { ROLES } from "./normalize.mjs";
 import { rolePath } from "./render-role-pages.mjs";
 import { RAID_PAGE } from "./render-raid-page.mjs";
-import { FONT_PATHS, STATIC_ASSETS } from "./build.mjs";
+import { FONT_PATHS, MISSING_PAGE, STATIC_ASSETS } from "./build.mjs";
 import { fontAssetType } from "./fonts.mjs";
 import { INDEXNOW_KEY_FILE } from "./indexnow.mjs";
 
@@ -19,7 +19,7 @@ const HTML = "text/html; charset=utf-8";
 const FILES = {
   "/": ["index.html", HTML],
   "/index.html": ["index.html", HTML],
-  ...Object.fromEntries(STATIC_ASSETS.map(f => ["/" + f, [f, f.endsWith(".ico") ? "image/x-icon" : "image/png"]])),
+  ...Object.fromEntries(STATIC_ASSETS.map(f => ["/" + f, [f, f.endsWith(".ico") ? "image/x-icon" : f.endsWith(".html") ? HTML : "image/png"]])),
   ...Object.fromEntries(FONT_PATHS.map(f => ["/" + f, [f, fontAssetType(f)]])),
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
@@ -52,13 +52,13 @@ export function fileFor(pathname, root = ROOT) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   createServer(async (req, res) => {
     const path = new URL(req.url, "http://localhost").pathname;
-    const hit = fileFor(path);
-    if (!hit) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
+    // A wrong address gets the page GitHub Pages shows for one.
+    const hit = fileFor(path), [name, type] = hit ?? [MISSING_PAGE, HTML];
     try {
-      const body = await readFile(join(ROOT, "dist", ...hit[0].split("/")));
-      res.writeHead(200, { "content-type": hit[1], "cache-control": "no-store" }).end(body);
+      const body = await readFile(join(ROOT, "dist", ...name.split("/")));
+      res.writeHead(hit ? 200 : 404, { "content-type": type, "cache-control": "no-store" }).end(body);
     } catch {
-      res.writeHead(500, { "content-type": "text/plain" }).end(`dist/${hit[0]} missing: run npm run build`);
+      res.writeHead(500, { "content-type": "text/plain" }).end(`dist/${name} missing: run npm run build`);
     }
   }).listen(PORT, "127.0.0.1", () => console.log(`serving dist/ at http://localhost:${PORT}`));
 }

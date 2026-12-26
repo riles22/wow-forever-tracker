@@ -42,9 +42,29 @@ export function raidReport(data) {
       pageDate: pages.map(p => p.pageDate).filter(Boolean).sort().at(-1) ?? null
     };
   });
+  /* An outlet's later pre-raid list is named, never graded: the start was set before any result was
+     known, and both readings need the same one (owner decision 2026-12-25). Pre-raid on the site's
+     usual grounds: changed before the unlock, or called so by the outlet (preRaidChange). */
+  const next = reads.filter(r => r.readOn > bench.cutoff && r.ratings?.length).sort((a, b) => a.readOn.localeCompare(b.readOn))[0];
+  const later = next && gradesOn(data, next.readOn);
+  const newer = lists.flatMap(l => {
+    const own = sources.sources.find(o => o.id === l.id).pages;
+    const pages = (next?.pages ?? []).filter(p => {
+      const was = cut.pages.find(q => q.source === p.source && q.role === p.role);
+      return p.source === l.id && was && p.listChanged > (was.listChanged ?? "") &&
+        (p.listChanged < bench.unlock || p.listChanged === own.find(q => q.role === p.role)?.preRaidChange);
+    });
+    if (!pages.length) return [];
+    const roles = new Set(pages.map(p => p.role));
+    const matched = rows.filter(r => {
+      const cell = roles.has(specs.find(s => s.id === r.id).role) ? later.get(r.id) : r.from, tier = cell && vote(cell, l.id);
+      return tier && mainLetter(tier) === mainLetter(r.to.tier);
+    }).length;
+    return [{ name: l.name, roles: [...roles], date: pages.map(p => p.listChanged).sort().at(-1), matched, of: l.total }];
+  });
   const joined = sources.sources.filter(o => o.kind === "tier-list" && !lists.some(l => l.id === o.id) &&
     rows.some(r => vote(r.to, o.id) !== null)).map(o => o.name);
-  return { cutoff: bench.cutoff, unlock: bench.unlock, date: latest.date, days: latest.days, rows, lists, joined,
+  return { cutoff: bench.cutoff, unlock: bench.unlock, date: latest.date, days: latest.days, rows, lists, joined, newer,
     kept: rows.filter(r => r.move === "kept").length, readings: bench.checkpoints };
 }
 
@@ -90,6 +110,16 @@ function listTable(report, graded) {
 <tr class="consrow"><th scope="row">Average of the ${word(rows.length)}</th><td class="none">—</td>${graded.map(c => `<td>${c.consensus.main} of ${c.consensus.total}</td>`).join("")}<td class="none">—</td></tr></tbody></table>`;
 }
 
+/* A count and nothing more: the page never says which outlet was right. */
+function newerLists({ newer }, then, now) {
+  if (!newer.length) return "";
+  const many = newer.length > 1 || newer[0].roles.length > 1, first = newer[0];
+  const roles = joinWords([...new Set(newer.flatMap(n => n.roles))]);
+  const scores = joinWords(newer.map((n, i) => `${n.name} ${i ? n.matched : `would have matched ${n.matched} of ${n.of} on ${now}`}`));
+  return `<p class="note" data-newer>${esc(joinWords(newer.map(n => n.name)))} put out ${many ? "" : "a "}newer pre-raid ${esc(roles)} ${many ? "lists" : "list"} on ` +
+    `${esc(joinWords([...new Set(newer.map(n => shortDay(n.date)))]))}, after our ${esc(then)} reading. With those letters, ${esc(scores)}.</p>\n`;
+}
+
 export function renderRaidPage(report, payload, { siteUrl, template = readSpecPageTemplate() }) {
   if (!report) return null;
   const pages = new Map(specPagePlan(payload).map(p => [p.spec.id, p]));
@@ -127,7 +157,7 @@ ${table}</table>
 <p class="note">How many of each list's ${esc(then)} letters matched the later average, and how many of its own letters it has changed since.</p>
 ${listTable(report, graded)}
 <p class="note">Don't read this as a ranking. Each list is part of the later average, so one that changed little partly agrees with itself. ${esc(joinWords(steady.map(l => l.name)))} changed the fewest, ${plural(fewest, "letter")}${steady.length > 1 ? " each" : ""}.</p>
-<h2 id="method">How it's worked out</h2>
+${newerLists(report, then, now)}<h2 id="method">How it's worked out</h2>
 <p class="note">The ${esc(then)} grade is the average of the tier lists from ${esc(joinWords(report.lists.map(l => l.name)))}, ${word(gap)} ${gap === 1 ? "day" : "days"} before the raids opened. The ${esc(now)} grade is the average on that day${report.joined.length ? `, when ${esc(joinWords(report.joined))} counted too` : ""}. A spec keeps its letter even if it gains or loses a plus.</p>
 ${lost.map(c => `<p class="note">The lists weren't all read on ${esc(shortDay(c.date))}, so that day isn't counted.</p>\n`).join("")}${waiting ? `<p class="note">A second reading follows on ${esc(dayText(waiting.date))}, ${WEEKS[waiting.days]} after the raids opened.</p>\n` : ""}<p class="cta"><a class="open" href="../">Open today's rankings</a> See where every spec stands now.</p>
 <nav class="speclinks" aria-label="PvE lists">${roleLinks("../")}</nav>`;

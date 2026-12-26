@@ -1,14 +1,18 @@
 /* A permanent address for each comparison. The tracker and these pages use the
    same ranks and scores, including ties, omitted lists and separate Feral roles. */
+import { roleDescription, roleLede, roleTitle } from "./answers.mjs";
 import { ROLES, meanChange } from "./normalize.mjs";
 import { specPagePlan } from "./spec-page-plan.mjs";
 import { comparisonLink, dayText, esc, historyReason, letterChip, publishedContext, readSpecPageTemplate, recentChecks, renderStaticPage, roleDateNotes } from "./render-spec-page.mjs";
 
 export const ROLE_DIR = "roles";
 export const rolePath = role => `${ROLE_DIR}/${role.toLowerCase()}.html`;
-const roleTitle = role => `${role} tier list`;
+const roleName = role => `${role} tier list`;
 export const roleLinks = (prefix = "", except) => ROLES.filter(r => r !== except)
-  .map(r => `<a href="${prefix}${rolePath(r)}">${roleTitle(r)}</a>`).join(" ");
+  .map(r => `<a href="${prefix}${rolePath(r)}">${roleName(r)}</a>`).join(" ");
+
+/* No other site has this page, and a link from every page is how a search engine finds it. */
+const raidPageLink = payload => payload.raids?.report ? ` <a href="../${esc(payload.raids.report.path)}">Pre-raid lists</a>` : "";
 
 function raidTable(raid, role, rows, index) {
   const entries = rows.map(({ spec, name, label }) => ({
@@ -30,7 +34,7 @@ function raidTable(raid, role, rows, index) {
 <tbody>${body.join("\n")}</tbody></table>${source}</details>`;
 }
 
-function raidContext(role, rows, logs) {
+function raidContext(role, rows, logs, sources) {
   if (role === "Tank") return `<h2>How to compare tanks</h2>
 <p class="note">The rankings above use tank tier lists. Warcraft Logs ranks tanks by damage dealt, which does not measure damage prevented or survival. Those numbers are left out here. For simulated threat and survival, see <a href="https://swingtimer.com/tank-comparison/" rel="noopener noreferrer">Swing Timer's tank comparison</a>. It is a model, not raid results, and never changes a grade here.</p>`;
   if (!logs) return "";
@@ -46,7 +50,7 @@ function raidContext(role, rows, logs) {
   const tables = logs.raids.map((raid, i) => raidTable(raid, role, rows, i)).join("\n");
   if (!tables) return "";
   return `<h2 id="raid-logs">Compare Warcraft Logs by raid</h2>
-<p class="note">Median ${role === "DPS" ? "damage" : "healing"} scores over two weeks, checked ${esc(dayText(logs.readOn))}. Log rank compares normalized scores within each raid. List rank shows the PvE consensus above. Logs do not affect grades. A dash means no rank or score.</p>
+<p class="note">Median ${role === "DPS" ? "damage" : "healing"} scores over two weeks, checked ${esc(dayText(logs.readOn))}. Log rank compares normalized scores within each raid. List rank shows the PvE consensus above. These medians never change a grade${sources.some(({ source }) => source.id === "archon") ? `, but Archon's list, one of the ${sources.length} that count, is built from the same Hyjal Summit logs` : ""}.${role === "DPS" ? " Specs less than a point apart can swap places from one check to the next." : ""} A dash means no rank or score.</p>
 ${leaders.length ? `<h3>Highest medians</h3><ul class="note">${leaders.join("")}</ul>` : ""}
 ${tables}`;
 }
@@ -100,29 +104,26 @@ export function renderRolePages(payload, { siteUrl, template = readSpecPageTempl
     const sources = payload.sources.map(source => ({ source, page: source.pages.find(p => p.role === role) })).filter(x => x.page);
     const top = rows.filter(r => r.spec.rank === 1);
     const pairs = rows.map(row => comparisonLink(row, rows, true));
-    const names = top.map(r => esc(r.label)).join(", ");
-    const intro = top.length === 1 ? `<b>${names}</b> leads the ${role} rankings at tier ${esc(top[0].spec.consensus.tier)}.`
-      : top.length ? `Tied for first among ${role} specs — <b>${names}</b>.` : "No grades are available yet.";
     const checked = sources.map(({ source, page }) => {
       const outlet = /^https:\/\//i.test(page.url) ? `<a href="${esc(page.url)}" rel="noopener noreferrer">${esc(source.name)}</a>` : esc(source.name);
       return `<li>${outlet} · checked ${esc(dayText(page.snapshot) ?? "date unavailable")}${page.pageDate ? " · page dated " + esc(dayText(page.pageDate)) : ""} · last letter change ${esc(dayText(page.listChanged) ?? "not stated")}</li>`;
     });
     const history = roleHistory(role, rows, payload);
-    const raids = raidContext(role, rows, payload.logs);
+    const raids = raidContext(role, rows, payload.logs, sources);
     const hasLogs = role !== "Tank" && !!raids;
     const meta = {
       name: "WoW Forever",
-      title: `WoW Forever ${role} Tier List | PvE Spec Rankings`,
+      title: roleTitle(role),
       previewTitle: `WoW Forever · ${role} tier list · Patch ${payload.patch.label}`,
       previewDescription: publishedContext(role, payload) + " " + (top.length === 1 ? `${top[0].label} leads at tier ${top[0].spec.consensus.tier}. `
         : top.length ? `${top.length} specs share first place. ` : "") +
         `Compare ${rows.length} specs across ${sources.length} PvE lists with grades and source dates.`,
       url: siteUrl + name, trackerHref,
-      description: `Compare ${rows.length} WoW Forever ${role} specs across ${sources.length} PvE tier lists. See grades, ${hasLogs ? "raid log rankings, " : ""}${history ? "recent changes " : "scores "}and source dates for patch ${payload.patch.label}.`
+      description: roleDescription(payload, role)
     };
-    const body = `<p class="lede">${intro}</p>
+    const body = `<p class="lede">${roleLede(payload, role)}</p>
 <p class="note">${roleDateNotes(role, payload)}</p>
-<nav class="speclinks" aria-label="PvE lists">${history ? '<a href="#changes">Recent changes</a>' : ""}${hasLogs ? '<a href="#raid-logs">Compare raid logs</a>' : ""}${roleLinks("../",role)}</nav>
+<nav class="speclinks" aria-label="PvE lists">${history ? '<a href="#changes">Recent changes</a>' : ""}${hasLogs ? '<a href="#raid-logs">Compare raid logs</a>' : ""}${roleLinks("../",role)}${raidPageLink(payload)}</nav>
 ${pairs.some(Boolean) ? '<p class="note"><b>Compare</b> shows a spec alongside the one closest in consensus score for this role.</p>' : ""}
 <table class="rank-list" aria-label="${role} PvE rankings">
 <thead><tr><th scope="col">Rank</th><th scope="col">Spec</th><th scope="col">Tier</th><th scope="col">Each list</th></tr></thead>
@@ -133,6 +134,6 @@ ${history}
 ${raids}
 <h2>Where the grades come from</h2>
 <ul class="note">${checked.join("")}</ul>`;
-    return { name, html: renderStaticPage(template, siteUrl, payload, meta, roleTitle(role), role, body) };
+    return { name, html: renderStaticPage(template, siteUrl, payload, meta, roleName(role), role, body) };
   });
 }

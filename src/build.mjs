@@ -9,7 +9,7 @@ import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, loadData } from "./load.mjs";
-import { ROLES, consensusFor } from "./normalize.mjs";
+import { ROLES, consensusFor, consensusTier } from "./normalize.mjs";
 import { validateData } from "./validate.mjs";
 import { movementFor, trendsFor } from "./changes.mjs";
 import { gradeCheck } from "./grade-context.mjs";
@@ -18,6 +18,7 @@ import { logsFor } from "./warcraftlogs.mjs";
 import { archonBuildUrl } from "./archon.mjs";
 import { specPagePlan, SPEC_PAGE_DIR } from "./spec-page-plan.mjs";
 import { esc, dayText, retailPath, specPageLinksHtml, renderSpecPages } from "./render-spec-page.mjs";
+import { homeDescription, homeLineHtml } from "./answers.mjs";
 import { renderRolePages, roleLinks, rolePath, ROLE_DIR } from "./render-role-pages.mjs";
 import { RAID_DIR, RAID_PAGE, raidReport, renderRaidPage } from "./render-raid-page.mjs";
 import { VISIT_COUNTER, VISIT_PIXEL_IMG_SRC } from "./analytics.mjs";
@@ -34,7 +35,9 @@ export const PREVIEW_CARD = "og-card.png";
    a site's root for /favicon.ico without reading the page (it answered 404). No page
    links it: the head names the inline SVG and the PNGs above. */
 export const ROOT_ICON = "favicon.ico";
-export const STATIC_ASSETS = [...ICON_ASSETS, ROOT_ICON, PREVIEW_CARD];
+/* What GitHub Pages shows for an address with no page behind it, in place of its own. */
+export const MISSING_PAGE = "404.html";
+export const STATIC_ASSETS = [...ICON_ASSETS, ROOT_ICON, PREVIEW_CARD, MISSING_PAGE];
 /* The typefaces and their licenses (src/fonts.mjs), by their names under dist/. */
 export const FONT_PATHS = FONT_ASSETS.map(name => `${FONT_DIR}/${name}`);
 export const SITE_URL = "https://forever.wowspectracker.com/";
@@ -130,12 +133,20 @@ function rankWithin(rows) {
   for (const r of rows) if (!r.consensus) r.rank = null;
 }
 
+/* The letter comes from the exact average, so the whole number shown is not always the rounded one:
+   it stays inside its letter (shownScore in normalize.mjs). */
+function scoreNote(c, scales) {
+  const mean = Number(c.mean.toFixed(2)), plain = Math.round(c.mean);
+  if (mean === c.score) return `Average ${mean}.`;
+  const would = consensusTier(plain, scales);
+  return `Average ${mean}, shown as ${c.score}${plain === c.score ? "" : ` because ${plain} would be ${/^[AFS]/.test(would) ? "an" : "a"} ${would}`}.`;
+}
+
 function scoreRow(ratings, outlets, scales) {
   const c = consensusFor(ratings, outlets, scales);
   if (!c) return c;
-  const mean = Number(c.mean.toFixed(2));
   return { tier: c.tier, score: c.score, mean: c.mean, spread: c.spread, split: c.split, count: c.count,
-    scoreNote: `Mean ${mean === c.mean ? "" : "≈ "}${mean} · ${c.score} is the nearest whole score in the ${c.tier} range.`,
+    scoreNote: scoreNote(c, scales),
     singleSource: c.count === 1 ? c.perSource[0].label : undefined,
     check: gradeCheck(c, ratings, outlets, scales) };
 }
@@ -409,7 +420,8 @@ function compactTakes(payload) {
 export const packPayload = payload => compactTakes(compactTrends(compactHotfixes(payload)));
 
 /* The template's slots. The payload supplies the JSON the page's script reads, the
-   static table, the list of spec pages and the link preview. Three
+   static table, the list of spec pages, the opening line, the search description and the
+   link preview. Three
    are the visit counter's values (src/analytics.mjs), written into the page's script. One
    pass over the TEMPLATE, so an inserted value is never scanned again and data that
    happens to spell a slot's name stays data. */
@@ -442,13 +454,15 @@ export function renderHtml(template, payload) {
     [SPEC_PAGE_LINKS_TOKEN]: () => specPageLinksHtml(payload),
     __SHARE_HEADER__: () => esc(payload.shareHeader),
     __ROLE_LINKS__: () => roleLinks() + (payload.raids?.report ? ` <a href="${esc(payload.raids.report.path)}">Pre-raid lists</a>` : ""),
+    __DESCRIPTION__: () => esc(homeDescription(payload)),
+    __LEADERS__: () => homeLineHtml(payload),
     __FONTS__: () => trackerFontsHTML(),
     ...Object.fromEntries(Object.entries(VISIT_COUNTER_TOKENS).map(([token, value]) => [token, () => value]))
   };
   for (const token of Object.keys(slots)) {
     if (template.split(token).length !== 2) throw new Error(`template.html must contain ${token} exactly once`);
   }
-  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|ROLE_LINKS|FONTS|SHARE_HEADER|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
+  return template.replace(/__(?:PAYLOAD|STATIC_GRID|SPEC_PAGE_LINKS|ROLE_LINKS|DESCRIPTION|LEADERS|FONTS|SHARE_HEADER|GC_ENDPOINT|GC_SCRIPT|GC_INTEGRITY)__/g, token => slots[token]());
 }
 
 /* The page's one executable script: the last bare <script> block. The payload sits in a
