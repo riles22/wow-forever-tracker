@@ -298,8 +298,8 @@ section.role > h2 .count { font-weight: 400; letter-spacing: .04em; text-transfo
 .ranking-link { display: inline-flex; align-items: center; min-width: 32px; min-height: 26px; text-decoration: underline; text-underline-offset: 3px; }
 section.role > h2 .ranking-link { margin-left: auto; font: 12px var(--body); text-transform: none; letter-spacing: normal; }
 .role-dates { margin: 0 0 7px; color: var(--ink-dim); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.role-dates strong, .take .timing { color: var(--v-mix); }
-.take .timing, .d-sec .take-scope, .hf-context, .hf-older { display: block; font-size: 12px; line-height: 1.5; margin: 3px 0; }
+.role-dates strong, .timing { color: var(--v-mix); }
+.timing, .d-sec .take-scope, .hf-context, .hf-older { display: block; font-size: 12px; line-height: 1.5; margin: 3px 0; }
 .d-sec .take-scope, .hf-context, .hf-older { color: var(--ink-dim); margin-bottom: 8px; }
 .matrix { border: 1px solid var(--edge); border-radius: 12px; overflow: clip; background: var(--bg-2); }
 .head, .row {
@@ -1312,12 +1312,23 @@ p.fine { margin-top: 18px; }
       (r.hotfixesOlder ? `<p class="hf-older">${plural(r.hotfixesOlder, "older hotfix", "older hotfixes")} ${r.hotfixesOlder === 1 ? "is" : "are"} in ${thread}.</p>` : "") +
       `</div>`;
   };
-  /* What the class Discord says about one spec. Bugs first (open, then fixed), then notes. */
+  // Publication day alone establishes ordering, not whether an opinion
+  // still holds. Same-day evidence has no reliable order within the day.
+  const timingHtml = (e, r, verb) => {
+    const later = r.hotfixes.find(h => h.date > e.date && changesPlay(h.direction));
+    const timing = [
+      P.raids && e.date < P.raids.unlock ? `${verb} before raid unlock` : "",
+      later ? `Later hotfix on ${fmtDate(later.date)}` : ""
+    ].filter(Boolean);
+    return timing.length ? `<span class="timing">${esc(timing.join(" · "))}</span>` : "";
+  };
+  /* The raid logs first, a short table. Then what the class Discord says about one spec: bugs (open,
+     then fixed), then notes. */
   const detailHtml = r => {
     const bug = b => `<li class="bug ${b.status === "fixed" ? "fixed" : "open"}"><p><b>${esc(b.title)}</b>${b.classWide ? ` <span class="aside">(every ${esc(r.class)} spec)</span>` : ""}</p>` +
       (b.detail ? `<p>${esc(b.detail)}</p>` : "") +
       `<span class="by">${b.status === "fixed" ? `Fixed ${esc(fmtDate(b.fixed))}: ${esc(b.fixedNote)} · reported` : "Open · reported"} ${esc(fmtDate(b.reported))} · ${esc(b.where)}</span></li>`;
-    const note = n => `<li><p>${esc(n.text)}</p>${P.raids && n.date < P.raids.unlock ? `<span class="timing">Written before raid unlock</span>` : ""}<span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
+    const note = n => `<li><p>${esc(n.text)}</p>${timingHtml(n, r, "Written")}<span class="by">${esc(n.who)} (${esc(n.role)}, ${esc(n.server)} ${esc(n.channel)}) · ${esc(fmtDate(n.date))}${n.classWide ? ` · about every ${esc(r.class)} spec` : ""}</span></li>`;
     /* Whether the open bugs have been compared with Blizzard's newest hotfix days. A day
        that arrived after the last check is named: a bug listed as open may be fixed in it. */
     const openN = r.bugs.filter(b => b.status === "open").length;
@@ -1329,12 +1340,13 @@ p.fine { margin-top: 18px; }
         ? `<p class="bug-check pending"><b>Not yet checked against Blizzard's ${pending.length > 1 ? `${esc(fmtShort(pending.at(-1)))} to ${esc(fmtShort(pending[0]))} hotfixes` : `${esc(fmtShort(pending[0]))} hotfixes`}.</b> ` +
           `${openN > 1 ? "These open bugs were" : "This open bug was"} last compared with its hotfix notes through ${esc(fmtShort(through))}, so ${openN > 1 ? "one" : "it"} may be fixed already.</p>`
         : `<p class="bug-check">Compared with Blizzard's hotfix notes through ${esc(fmtShort(through))}: ${openN > 1 ? "none of the open bugs is" : "the open bug is not"} listed there as fixed.</p>`;
-    return (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3>${bugCheck}<ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
+    return logsSection(r) +
+      (r.bugs.length ? `<div class="d-sec"><h3 class="d-h bugs-h" tabindex="-1">Known bugs</h3>${bugCheck}<ul>${r.bugs.map(bug).join("")}</ul></div>` : "") +
       hotfixSection(r) +
       (r.notes.length ? `<div class="d-sec"><h3 class="d-h">Expert notes</h3><ul>${r.notes.map(note).join("")}</ul></div>` : "") +
       (r.takes.length ? `<div class="d-sec"><h3 class="d-h takes-h">Creator takes</h3><p class="take-scope">Summaries of published opinions. These carry no weight in the consensus.</p><ul>${r.takes.map(t => take(t, r)).join("")}</ul></div>`
         : hasTakes ? `<p class="take-scope">No creator take on file for this spec.</p>` : "") +
-      logsSection(r) + buildsLine(r);
+      buildsLine(r);
   };
   /* The spec's build page on Archon, last and across both columns. A link only: it is not
      Archon's tier list (an outlet column since 2026-12-12), it counts as no section, and it
@@ -1359,16 +1371,9 @@ p.fine { margin-top: 18px; }
   /* One creator's read of the spec: our summary, who said it and why they are tracked, the
      date, and a link to the video or page it came from. */
   const take = (t, r) => {
-    // Publication day alone establishes ordering, not whether an opinion
-    // still holds. Same-day evidence has no reliable order within the day.
-    const later = r.hotfixes.find(h => h.date > t.date && changesPlay(h.direction));
-    const timing = [
-      P.raids && t.date < P.raids.unlock ? "Published before raid unlock" : "",
-      later ? `Later hotfix on ${fmtDate(later.date)}` : ""
-    ].filter(Boolean);
     const action = /youtu\.?be/.test(t.url) ? "Watch video" : "Read page";
     return `<li class="take"><p>${esc(t.text)}</p>` +
-      (timing.length ? `<span class="timing">${esc(timing.join(" · "))}</span>` : "") +
+      timingHtml(t, r, "Published") +
       `<span class="by">${esc(t.who)} (${esc(t.credential)}) · ${esc(fmtDate(t.date))} · ${t.classWide ? "whole class" : "this spec"}` +
       ` · <a href="${esc(t.url)}" rel="noopener noreferrer" aria-label="${esc(action + " by " + t.who + ", " + fmtDate(t.date))}">${action}</a></span></li>`;
   };
@@ -1484,7 +1489,8 @@ p.fine { margin-top: 18px; }
       currentSpec = id;
       state.open.add(id); render();
       const h = tables.querySelector(`#${CSS.escape("d-" + id)} .bugs-h`);
-      h?.focus(); h?.scrollIntoView({ block: "nearest" });
+      // The whole section, not only its heading: the heading alone left the report below the screen.
+      h?.focus({ preventScroll: true }); h?.closest(".d-sec").scrollIntoView({ block: "nearest" });
     } else if ((b = hit("button[data-open]"))) {
       const id = b.dataset.open;
       toggleOpen(id); render();
@@ -1630,6 +1636,10 @@ p.fine { margin-top: 18px; }
       return `${esc(fmtShort(e.date))} ${dirHtml(e.direction)}` +
         (hn ? `<small>${hn.date === e.date ? "" : `${esc(fmtShort(hn.date))} `}newer than ${esc(listOf(hn.sources.map(id => sourceById.get(id)?.name ?? id)))}</small>` : "");
     };
+    // A place, never a letter: it sits beside the outlets' grades and changes none of them.
+    const logRankCell = r => r.logs.length
+      ? `<small>${r.logs.map(e => `${esc(e.raid)} ${e.rank == null ? "—" : `<b>${esc(e.rank)}</b>`}`).join("<br>")}</small>`
+      : r.role === "Tank" ? "none for tanks" : "none";
     const mixed = new Set(picks.map(r => r.role)).size > 1;
     const context = state.excludeOutdated ? "What if · Pre-raid lists excluded. Copies use published grades." : "Published grades";
     const share = `<p class="cmp-context">WoW: Forever PvE · Patch ${esc(P.patch.label)} · ${partial ? readLabel : "Checked"} ${esc(fmtDate(P.latestSnapshot))}<br>${context}</p>` +
@@ -1644,6 +1654,7 @@ p.fine { margin-top: 18px; }
       P.sources.map(s => row(s.name, r => sourceCell(r, s) +
         (s.pages.some(p => p.role === r.role && p.raid === "before") ? "<small>Pre-raid</small>" : ""))).join("") +
       row("Spread", spreadCell) +
+      (LG ? row("Raid log rank", logRankCell) : "") +
       (P.changes && !state.excludeOutdated ? row(P.changes.from ? `${fmtShort(P.changes.from)} → ${fmtShort(P.changes.to)}` : "Last change", movedCell) : "") +
       (HF ? row("Newest hotfix", hotfixCell) : "") +
       (hasLane ? row("Open bugs", bugCell) + row("Expert notes", r => r.notes.length ? esc(plural(r.notes.length, "note")) : "none") : "") +

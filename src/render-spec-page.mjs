@@ -10,8 +10,8 @@
    spec.consensus.tier or spec.ratings[outlet], which is what the grid draws, so the two
    cannot disagree. Nothing is recomputed, and nothing reads a clock.
 
-   A bounded history and the latest reviewed notes use the same role, scope and
-   attribution as the drawer. Bug reports show the same status and fix evidence.
+   A bounded history, the expert notes and the creator takes since the raids use the same
+   role, scope and attribution as the drawer. Bug reports show the same status and fix evidence.
 
    src/spec-page-template.html is presentation only (hard rule 4): every name, letter and
    date on a page is injected here, and everything data-driven passes through esc(). */
@@ -21,6 +21,7 @@ import { ROOT } from "./load.mjs";
 import { VISIT_PIXEL_IMG_SRC, visitPixelHTML } from "./analytics.mjs";
 import { closestPeer, specPagePlan } from "./spec-page-plan.mjs";
 import { staticFontsHTML } from "./fonts.mjs";
+import { changesPlay } from "./hotfixes.mjs";
 
 export { specPagePlan, SPEC_PAGE_DIR, SPEC_PAGE_SLUG } from "./spec-page-plan.mjs";
 
@@ -243,45 +244,70 @@ function gradeSummary({ spec, label }, payload) {
   return `<p class="note" id="grade"><b>Why ${esc(label)} is ${esc(grade.tier)}</b> ${votes.join(" ")}</p>`;
 }
 
+/* A place beside the grade, never a verdict on it: the logs and the lists measure different things. */
+function logLine(spec, payload) {
+  const placed = (spec.logs ?? []).filter(e => e.rank != null);
+  if (!placed.length || !payload.logs) return "";
+  const said = placed.map((e, i) => ordinal(e.rank) + (e.of === placed[i - 1]?.of ? "" : ` of ${esc(e.of)}`) + ` in ${esc(e.raid)}`);
+  return `\n<p class="note" data-log-line><b>In raid logs:</b> ${joinWords(said)}, by median ${esc(payload.logs.measures[spec.role])} (${time(payload.logs.readOn)}).</p>`;
+}
+
+/* The lists are read every day, so a row for each check said "No grade change" over and over. The
+   newest check keeps its row, because a spec's rank also moves when others do. */
+const CHANGES_SHOWN = 5;
 function historySection(spec, payload) {
-  const checks = recentChecks(payload, spec.role);
+  const checks = payload.trends?.[spec.role] ?? [];
   if (checks.length < 2) return "";
-  const rows = checks.reverse().map(read => {
+  const changed = checks.filter(read => read.rows[spec.id].changes);
+  const since = `No change since ${changed.length ? "" : "our first check on "}${time((changed.at(-1) ?? checks[0]).date)}`;
+  const rows = [...new Set([checks.at(-1), ...changed.slice(-CHANGES_SHOWN).reverse()])].map(read => {
     const point = read.rows[spec.id];
     const score = point.rank == null ? "Unrated" : `#${esc(point.rank)} · ${esc(point.tier)} · ${esc(point.score)}/100`;
-    const reason = historyReason(point, read, payload) || (read === payload.trends[spec.role][0] ? "First check" : "No grade change");
-    return `<li>${time(read.date)}<b>${score}</b><span>${reason}</span></li>`;
+    return `<li>${time(read.date)}<b>${score}</b><span>${historyReason(point, read, payload) || since}</span></li>`;
   });
   return `<section aria-labelledby="history">
 <h2 id="history">Ranking history</h2>
-<p class="note">Rank among ${esc(roleGroup(spec.role))}, tier and consensus score at the last ${rows.length} checks. A spec can change rank when others move, even if its own grades stay the same.</p>
+<p class="note">Where this spec stands now, and the last times a list changed its letter or joined. Its rank among ${esc(roleGroup(spec.role))} also moves when others do.</p>
 <ol class="readings">${rows.join("\n")}</ol>
 </section>`;
 }
 
+/* The words the tracker labels a hotfix with. */
+const HOTFIX_KIND = { up: "buff", down: "nerf", mixed: "mixed", fix: "fix", leveling: "leveling only" };
+const TAKES_SHOWN = 4;
 /* The payload has already applied spec scope and removed superseded notes.
-   A later class-wide fix should not bury the last spec-specific change. */
+   A later class-wide fix should not bury the last spec-specific change, and no fix should
+   bury the last change to how the spec plays. */
 function updatesSection(spec, payload) {
   const scope = e => e.classWide ? `All ${esc(spec.class)} specs` : `${esc(spec.spec)} ${esc(spec.class)} (${esc(spec.role)})`;
   const byline = e => `${time(e.date)} · ${scope(e)}` +
     (e.date < payload.raids?.unlock ? " · Before raid launch" : "");
   const hotfixes = spec.hotfixes ?? [];
-  const targeted = hotfixes.find(h => !h.classWide)?.date;
-  const recent = hotfixes.filter(h => h.date === hotfixes[0].date || (!h.classWide && h.date === targeted));
-  const take = spec.takes?.[0], note = spec.notes?.[0];
-  if (!recent.length && !take && !note) return "";
+  /* The tracker's own label: one day proves no order, so only a later one counts. */
+  const overtaken = e => {
+    const later = hotfixes.find(h => h.date > e.date && changesPlay(h.direction));
+    return later ? ` · Later hotfix on ${time(later.date)}` : "";
+  };
+  const targeted = hotfixes.find(h => !h.classWide)?.date, tuned = hotfixes.find(h => changesPlay(h.direction))?.date;
+  const recent = hotfixes.filter(h => h.date === hotfixes[0].date || (!h.classWide && h.date === targeted) ||
+    (h.date === tuned && changesPlay(h.direction)));
+  /* The newest take whatever its age, then what others have said since the raids opened. */
+  const takes = (spec.takes ?? []).filter((t, i) => !i || !payload.raids || t.date >= payload.raids.unlock).slice(0, TAKES_SHOWN);
+  const notes = spec.notes ?? [];
+  if (!recent.length && !takes.length && !notes.length) return "";
   const hotfix = h => {
     const summary = h.edited ? "Blizzard edited this post. Check the original for the latest wording."
       : h.summary ? esc(h.summary) : `${esc(plural(h.lines, "change"))} awaiting review. See the original notes.`;
-    return `<li><b>${link(h.url, "Blizzard hotfix")}</b> · ${byline(h)}<p>${summary}</p></li>`;
+    const kind = h.edited ? null : HOTFIX_KIND[h.direction];
+    return `<li><b>${link(h.url, "Blizzard hotfix")}</b>${kind ? ` · ${kind}` : ""} · ${byline(h)}<p>${summary}</p></li>`;
   };
   return `<section aria-labelledby="updates">
 <h2 id="updates">Recent updates and commentary</h2>
 <p class="note">These reports give context. Only the tier lists contribute to the score.</p>
 <ul class="updates">
 ${recent.map(hotfix).join("\n")}
-${take ? `<li><b>Creator · ${link(take.url, esc(take.who))}</b> · ${byline(take)}<p>${esc(take.text)}</p>${esc(take.credential)}</li>` : ""}
-${note ? `<li><b>Expert · ${esc(note.who)}</b> · ${byline(note)}<p>${esc(note.text)}</p>${esc(note.role)} · ${esc(note.server)} ${esc(note.channel)}</li>` : ""}
+${takes.map(take => `<li><b>Creator · ${link(take.url, esc(take.who))}</b> · ${byline(take)}${overtaken(take)}<p>${esc(take.text)}</p>${esc(take.credential)}</li>`).join("\n")}
+${notes.map(note => `<li><b>Expert · ${esc(note.who)}</b> · ${byline(note)}${overtaken(note)}<p>${esc(note.text)}</p>${esc(note.role)} · ${esc(note.server)} ${esc(note.channel)}</li>`).join("\n")}
 </ul>
 </section>`;
 }
@@ -409,17 +435,18 @@ export function renderSpecPage(entry, payload, { template, siteUrl, plan = specP
          (spec.rank != null ? `, ${esc(placeText(spec, payload))} of ${rankedIn(payload, spec.role)} ${esc(roleGroup(spec.role))}` : "")
        : `not rated by any tier list yet`) +
     `.${listCheckDates(spec, payload)}</p>
-${gradeSummary(entry, payload)}
+${gradeSummary(entry, payload)}${logLine(spec, payload)}
 <p class="cta"><a class="open" href="${esc(meta.trackerHref)}">Open ${esc(meta.name)} in the tracker</a>` +
     `<span>${more.length ? `for its ${esc(joinWords(more))}.` : `to star it or compare it with other specs.`}</span></p>` +
     (pair ? `<p class="cta">${pair}<span>Closest consensus score among ${esc(roleGroup(spec.role))}.</span></p>` : "");
 
   const history = historySection(spec, payload), updates = updatesSection(spec, payload);
   const bugs = bugSection(spec, payload);
-  const nav = `<nav class="speclinks" aria-label="On this page">${history ? '<a href="#history">History</a>' : ""}
-${bugs ? '<a href="#bugs">Bugs and fixes</a>' : ""}${updates ? '<a href="#updates">Updates and commentary</a>' : ""}<a href="#h-ratings">Grades by outlet</a>
-${spec.logs?.length ? '<a href="#h-logs">Raid logs</a>' : ""}${safeHref(spec.archon) ? '<a href="#h-builds">Builds</a>' : ""}</nav>`;
-  const body = [lede, nav, history, bugs, updates, ratingsSection(spec, payload), logsSection(spec, payload), buildsSection(spec), relatedSection(spec, plan, payload)].filter(Boolean).join("\n\n");
+  /* What stands now comes before what changed, and the links keep the sections' order. */
+  const nav = `<nav class="speclinks" aria-label="On this page"><a href="#h-ratings">Grades by outlet</a>${spec.logs?.length ? '<a href="#h-logs">Raid logs</a>' : ""}
+${history ? '<a href="#history">History</a>' : ""}${bugs ? '<a href="#bugs">Bugs and fixes</a>' : ""}${updates ? '<a href="#updates">Updates and commentary</a>' : ""}
+${safeHref(spec.archon) ? '<a href="#h-builds">Builds</a>' : ""}</nav>`;
+  const body = [lede, nav, ratingsSection(spec, payload), logsSection(spec, payload), history, bugs, updates, buildsSection(spec), relatedSection(spec, plan, payload)].filter(Boolean).join("\n\n");
   return renderStaticPage(template, siteUrl, payload, meta, entry.label, spec.role, body);
 }
 

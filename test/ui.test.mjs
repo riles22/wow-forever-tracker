@@ -427,6 +427,8 @@ test("compare shows each spec's own rank, grade, score, outlet letters, spread a
           if (s.consensus) assert.ok(cell("Consensus").text.startsWith(`${s.consensus.tier} ${s.consensus.score}`), at(`score in ${cell("Consensus").text}`));
           for (const outlet of P.sources) assert.equal(cell(outlet.name).tier, s.ratings[outlet.id] ?? null, at(outlet.name));
           const values = P.sources.filter(o => s.ratings[o.id] != null).map(o => [o.values[s.ratings[o.id]], s.ratings[o.id]]).sort((a, b) => b[0] - a[0]);
+          const places = s.logs.map(l => `${l.raid} ${l.rank ?? "—"}`).join("") || (s.role === "Tank" ? "none for tanks" : "none");
+          assert.equal(rows["Raid log rank"]?.[i].text ?? null, P.logs ? places : null, at("raid places"));
           if (values.length > 1) assert.ok(cell("Spread").text.startsWith(values[0][1] === values.at(-1)[1] ? "all agree" : `${values[0][1]} ↔ ${values.at(-1)[1]}`), at("spread"));
           if (P.hotfixes.days.length) {
             const newest = s.hotfixes[0];
@@ -854,6 +856,28 @@ test("the BUG mark counts the open bugs and opens the row on that list", { skip:
   await page.click(`button[data-open="${bugged.id}"]`);
   assert.equal(await page.locator(`#d-${bugged.id}`).count(), 0);
 }));
+
+/* The heading alone used to come into view, with the report itself still below the screen. */
+test("on a phone a tap on BUG brings the bug itself into view, wherever its row sits", { skip: skip || (bugged ? false : "no open bug on file") }, async () => {
+  const ids = P.specs.filter(s => s.bugs.some(b => b.status === "open")).map(s => s.id);
+  await Promise.all([0.5, 0.9].map(async place => {
+    const { ctx, page } = await open({ viewport: PHONE, touch: true });
+    try {
+      for (const id of ids) {
+        const badge = page.locator(`button[data-bugs="${id}"]`);
+        await badge.evaluate((el, place) => scrollBy(0, el.getBoundingClientRect().top - innerHeight * place), place);
+        await badge.tap();
+        const seen = await page.locator(`#d-${id} .d-sec:has(.bugs-h) li.bug.open`).first().evaluate(el => {
+          const title = el.querySelector("b").getBoundingClientRect(), under = document.elementFromPoint(title.left + 4, title.top + 4);
+          return { top: title.top, bottom: title.bottom, height: innerHeight, clear: el.contains(under) };
+        });
+        assert.ok(seen.top >= 0 && seen.bottom <= seen.height && seen.clear, `${id} from ${place}: ${JSON.stringify(seen)}`);
+        assert.ok(await page.locator(`#d-${id} .bugs-h`).evaluate(el => el === document.activeElement), "the keyboard is on the heading");
+        await page.locator(`button[data-open="${id}"]`).tap();
+      }
+    } finally { await ctx.close(); }
+  }));
+});
 
 test("open bugs say how far they were checked against Blizzard's hotfixes, and name a day not checked yet", { skip: skip || (bugged ? false : "no open bug on file") }, async () => {
   const noteOn = async path => {
@@ -1702,6 +1726,42 @@ test("spec pages, scripts off: every page shows the payload's letters and fits a
   } finally { await o.ctx.close(); }
 });
 
+test("role pages: from 760px most of a row is one line, and nothing is cut off in the site's own typefaces or in wide ones", { skip }, async () => {
+  PAGES["/roles/wide.html"] = PAGES["/roles/dps.html"].replace("</head>", WIDE_FACES);
+  await Promise.all([["roles/dps.html", 9], ["roles/wide.html", 7]].map(async ([path, fits]) => {
+    for (const [width, height, touch] of [[760, 1024, true], [768, 1024, false], [1024, 768, true], [1440, 900, false]]) {
+      const { ctx, page } = await open({ path, viewport: { width, height }, touch, js: false });
+      try {
+        const at = `${path} at ${width}px${touch ? " touch" : ""}`;
+        const seen = await page.locator(".rank-list").evaluate(table => ({
+          rows: [...table.tBodies[0].rows].filter(r => r.getBoundingClientRect().bottom <= innerHeight).length,
+          cut: [...table.querySelectorAll("th, td")].filter(c => c.scrollWidth > c.clientWidth + 1).length,
+          compare: Math.min(...[...table.querySelectorAll(".pair-link")].map(a => a.offsetHeight)),
+          why: Math.min(...[...table.querySelectorAll(".why")].map(a => a.offsetHeight)),
+          page: document.documentElement.scrollWidth - innerWidth
+        }));
+        assert.equal(seen.cut, 0, `${at}: a cell cuts its text off`);
+        assert.ok(seen.page <= 0, `${at}: sideways scroll`);
+        assert.ok(seen.compare >= (touch ? 44 : 32) && seen.why >= 24, `${at}: ${JSON.stringify(seen)}`);
+        if (width === 1440) assert.ok(seen.rows >= fits, `${at}: only ${seen.rows} rows fit on one screen`);
+      } finally { await ctx.close(); }
+    }
+  }));
+});
+
+test("pre-raid page: its line, dots and key stay visible in forced colors", { skip }, async () => {
+  const { ctx, page } = await open({ path: RAID_PAGE, js: false });
+  try {
+    await page.emulateMedia({ forcedColors: "active" });
+    if (!await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) return; // an engine without it
+    const [paper, ...marks] = await page.evaluate(() => {
+      const bg = (el, part) => getComputedStyle(el, part).backgroundColor, track = document.querySelector(".trk");
+      return [bg(document.body), bg(track, "::before"), bg(track, "::after"), bg(document.querySelector(".key .is"))];
+    });
+    for (const mark of marks) assert.notEqual(mark, paper, JSON.stringify(marks));
+  } finally { await ctx.close(); }
+});
+
 test("static pages: with a mouse or a finger, every link outside a sentence is at least 24px tall, and a name stays level with its numbers", { skip }, async () => {
   const files = [...SPEC_PLAN.map(p => p.name), ...P.roles.map(role => `roles/${role.toLowerCase()}.html`), RAID_PAGE];
   await Promise.all([[NARROW, true], [NARROW, false], [DESKTOP, false]].map(async ([viewport, touch]) => {
@@ -2136,6 +2196,7 @@ test("an expert note from before the raids says so", { skip }, async () => {
   const p = buildPayload(d), r = p.specs.find(s => s.notes.length);
   if (!r) return;
   r.notes = [{ ...r.notes[0], date: "2026-12-08" }, { ...r.notes[0], date: "2026-12-09" }];
+  r.hotfixes = [{ date: "2026-12-10", direction: "fix", lines: 1, url: "https://example.com" }, { date: "2026-12-09", direction: "up", lines: 1, url: "https://example.com" }];
   PAGES["/notes"] = pageOf(p);
   const o = await open({ path: "notes", hash: "#spec=" + r.id });
   try {
@@ -2143,6 +2204,15 @@ test("an expert note from before the raids says so", { skip }, async () => {
     assert.equal(await notes.count(), 2);
     assert.match(await notes.nth(0).innerText(), /Written before raid unlock/);
     assert.doesNotMatch(await notes.nth(1).innerText(), /before raid unlock/);
+    assert.match(await notes.nth(0).innerText(), /Later hotfix on Dec 9, 2026/);
+    assert.doesNotMatch(await notes.nth(1).innerText(), /Later hotfix/, "the same day proves no order, and a later fix is no tuning");
+    const look = el => { const s = getComputedStyle(el); return [s.color, s.fontSize, s.display]; };
+    assert.deepEqual(await notes.nth(0).locator(".timing").evaluate(look), await o.page.evaluate(() => {
+      const li = document.querySelector(".timing").closest("ul").appendChild(document.createElement("li"));
+      li.className = "take"; li.innerHTML = '<span class="timing">x</span>';
+      const s = getComputedStyle(li.firstChild), out = [s.color, s.fontSize, s.display];
+      li.remove(); return out;
+    }), "a note's label looks like a take's");
   } finally { await o.ctx.close(); }
 });
 

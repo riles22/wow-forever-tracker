@@ -299,6 +299,29 @@
     for the Discord scan: when an issue there changes, the scan reads the bug's own server again. It
     settles nothing by itself, because the people who answer there are not known to be Blizzard. Four of
     our five open bugs are on it, and its Lone Wolf issues suggest that our text is out of date.
+  - *Spec pages: what stands now comes first.* The history was the first section on all 28 pages, and
+    139 of its 140 rows said "No grade change". On a phone the letters started about 2,160px down and
+    now start near 830. The raid logs come before the history, because the history repeats the last
+    moves the letters table already gives. Counting only checks that changed the score left Feral Druid
+    (DPS) with nothing, so a row is a check where a list changed its letter or joined.
+  - *The last buff or nerf.* 11 of 28 pages showed only bug fixes: Arms and Fury did not mention their
+    December 15 buff. Eight expert notes in the tracker were older than the spec's last change and did
+    not say so. A change on the same day never counts as later, because a day proves no order within
+    itself.
+  - *More takes on the spec pages* (owner decision). Until now a page printed one take and one note.
+    Printing every take would have added 17 opinions from before the raids, so those stay in the
+    tracker.
+  - *Raid-log places.* "How does it do in raids" was the commonest question in the forum threads read.
+    One line near the top of a page and a Compare row answer it. "Worse than its grade" was not written:
+    the gap moves from day to day, and in Hyjal Summit it is close to nothing, because Archon's vote is
+    built from those logs. The role pages opened Onyxia, which has about a seventh of Hyjal Summit's
+    parses.
+  - *Role pages.* Five DPS rows fitted a desktop screen and now eleven do. The first trial cut names off
+    in the site's own fonts below 768px, so rows may still wrap. The recent changes looked at five
+    checks only, so the tank and healer pages said nothing had moved five days after three specs had.
+  - *Two small ones.* A tap on BUG on a phone scrolled to the heading and left the report itself below
+    the screen for six of eight specs. In high contrast the pre-raid page's dots vanished into the
+    background.
 
 ---
 
@@ -789,7 +812,7 @@ the reasons, the statistics address per raid and role, and the validator.
   page (raid, median, parses, rank among the role in that raid, each raid linked to the page
   it was read from); a tank's spec page says why it has none. "How to read it" and a footer
   paragraph explain it and link every raid's two statistics pages. All of it appears only
-  when the file is on record. Not built: a Compare row or a column in the grid.
+  when the file is on record. A Compare row came on 2026-12-25. Not built: a column in the grid.
 - `buildPayload` hangs `logs` on each spec and a `logs` summary on the payload, and reads
   nothing from them for a letter; `test/build.test.mjs` compares every letter, score, rank
   and change with and without the file. The tests use made-up numbers
@@ -990,8 +1013,8 @@ Search, sort and stars stay local to the view.)
   establish survival rankings, so tank pages omit those numbers. Show the read
   date, stated page date and last known letter change separately. A recently checked
   list can still predate the raid, and an unknown change date stays unknown.
-  Among the last five checks for the role, show the latest adjacent pair with
-  a score change. Link the largest rise and fall, including ties, to the matching
+  Show the latest adjacent pair of checks with a score change, however long ago
+  (2026-12-25; until then only the last five checks were searched). Link the largest rise and fall, including ties, to the matching
   spec histories. Skip unpaired scores and label gaps.
 - **A page per spec** (2026-12-08; `src/render-spec-page.mjs`,
   `src/spec-page-template.html`). One static, script-free page per spec in `dist/specs/`,
@@ -1007,12 +1030,13 @@ Search, sort and stars stay local to the view.)
   for the role, with its letter (or "not on this list"), the day its letters last changed,
   the page's own date, the day it was read, the **pre-raid** tag and a link to the list.
   The raid-unlock and newer-hotfix paragraphs appear on the same conditions as on the
-  tracker. Breadcrumbs lead through the matching role. The last five recorded checks
-  show rank, grade, score, new lists, changed grades and carried votes. Each page
-  includes the newest Blizzard hotfix day for that spec and its last targeted change
-  if a class-wide fix came later. Edited and unsummarised posts link back for review.
-  The newest active creator take and expert note retain their dates, scope and
-  attribution. Mark pre-raid context. Include applicable bug reports, review dates,
+  tracker. Breadcrumbs lead through the matching role. The history gives the newest
+  check and the last five where a list changed its letter for the spec or joined (the
+  last five checks, until 2026-12-25), with rank, grade, score and carried votes. Each
+  page includes the newest Blizzard hotfix day for that spec, its last targeted change
+  and its last buff or nerf. Edited and unsummarised posts link back for review.
+  The newest creator take, up to three more since the raids and every current expert
+  note retain their dates, scope and attribution. Mark pre-raid context. Include applicable bug reports, review dates,
   pending checks and confirmed fixes. The full history stays in the tracker
   (`../index.html#spec=<id>`). The tracker links every page twice: from the static
   table, and from a folded "Spec pages" list in a `<nav>` under the footer, which the

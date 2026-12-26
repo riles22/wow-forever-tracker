@@ -233,6 +233,12 @@ The browser tests pin most of this. Read the record before you restyle anything 
   titles and first sentences, and their search descriptions: who is rated best, by which lists, on
   what day. Titles name no spec. Every search description that gives a grade gives the day its lists
   were read, and none passes 160 characters. A rank that specs share reads "tied for".
+- **Spec pages** say what stands now before what changed: the grades, the raid logs, the history (today's
+  place and the last five letter changes), bugs, then updates. Updates always hold the spec's newest
+  buff or nerf, its newest take, up to three more since the raids, and every expert note. A take or note
+  older than the spec's last change says so, here and in the tracker's drawers.
+- Raid-log places stand near the top of a spec page and in Compare as places, never as a verdict on the
+  grade. A role page opens the raid with the most logged parses.
 - Links use the hash: `#dps`, `#tank`, `#healer`, `#spec=<id>`, `#compare=<id>,<id>[,<id>]`.
 - Compare holds three specs. A fourth pick asks which one to replace. Closing keeps all three.
 - **Exclude pre-raid lists** re-ranks a role without its pre-raid lists. It is a view: history,
