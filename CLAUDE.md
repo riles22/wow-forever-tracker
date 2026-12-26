@@ -28,8 +28,12 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
    [refresh-tiers](.claude/skills/refresh-tiers/SKILL.md) for recovery and recording. Keep
    changes on the review branch until Riley approves them. The morning run alone may merge an
    ordinary day by itself (hard rule 11).
-3. For edits, run `npm run validate`, `npm test` and `npm run build`, and read the skip count.
-4. Check the [20:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
+3. The scheduled runs use the main checkout. Do everything else in a git worktree on a branch of its
+   own (Claude Code: `.claude/worktrees/`; Codex: its own folder). Leave the main checkout on `main`
+   with nothing changed or untracked, and never check out `main` or `claude/creator-watch` in a
+   worktree: either can stop the 7:35 am run and the January 5 read. For edits, run
+   `npm run validate`, `npm test` and `npm run build`, and read the skip count.
+4. Check the [16:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
    checks are documented on an open pull request, not that they are live. Use
    [discord-scan](.claude/skills/discord-scan/SKILL.md) for a Discord scan outside the morning run.
 
@@ -297,7 +301,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 |---|---|---|
 | `forever-creator-watch`, the desktop task | 7:35 am Pacific daily | branch `claude/creator-watch` and its pull request, which it may merge (hard rule 11) |
 | `hotfixes.yml` | 09:17 UTC, usually many hours late | `data/hotfixes.json` on `main`, then starts the deploy |
-| `morning-review.yml` | 20:37 UTC, and 16:17 on the two raid days | nothing: checks `main`, then the open morning pull request |
+| `morning-review.yml` | 16:37 UTC, and 16:17 on the two raid days | nothing: checks `main`, then the open morning pull request |
 | `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |
 | `deploy.yml` | pushes to `main` | the site; then compares the live pages with the build and tells IndexNow |
 

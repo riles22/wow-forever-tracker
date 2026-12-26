@@ -3,7 +3,7 @@ name: Morning review check
 # Run independently after the desktop review. Only trusted main code runs.
 on:
   schedule:
-    - cron: "37 20 * * *"
+    - cron: "37 16 * * *"
     # The two raid comparison days (src/raid-benchmark.mjs) cannot be read again once the UTC
     # day ends, and GitHub starts these hours late. An early check leaves time to act.
     - cron: "17 16 23 12 *"

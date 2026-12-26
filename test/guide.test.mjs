@@ -33,6 +33,14 @@ test("Codex reaches the guide and every procedure", () => {
   for (const skill of readdirSync(join(root, ".claude", "skills"))) assert.ok(agents.includes(`.claude/skills/${skill}/SKILL.md`), skill);
 });
 
+/* The scheduled run stops at a checkout that is not clean, and git checks a branch out in one place
+   only (audit 2026-12-25). */
+test("both agents are told to leave the main checkout alone, and a worktree inside it does not dirty it", () => {
+  assert.ok(guide.replace(/\s+/g, " ").includes("never check out `main` or `claude/creator-watch` in a worktree"));
+  assert.ok(text("AGENTS.md").replace(/\s+/g, " ").includes("on a branch in a git worktree of its own"));
+  assert.ok(text(".gitignore").split("\n").includes(".claude/worktrees/"));
+});
+
 test("the numbers and lists the guide states match the code", () => {
   assert.ok(guide.includes(`(${PAGE_LIMIT.raw} KiB raw, ${PAGE_LIMIT.gzip} KiB`), "the page limit");
   for (const d of HOTFIX_DIRECTIONS) assert.ok(guide.includes("`" + d + "`"), "hotfix direction " + d);

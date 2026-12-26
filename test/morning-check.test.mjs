@@ -14,12 +14,12 @@ const pr = {
 const response = (body, status = 200) => ({ ok: status === 200, status, json: async () => body });
 const file = { type: "file", path: "data/reviews/" + day + ".json", size: 2, content: "e30=", encoding: "base64" };
 
-test("scheduled runs check the last 20:37 UTC deadline, while manual runs check today", () => {
-  const daily = "37 20 * * *", early = "7 9 6 1 *";
-  assert.equal(reviewDate(day + "T20:37:00Z", daily), day);
+test("scheduled runs check the last 16:37 UTC deadline, while manual runs check today", () => {
+  const daily = "37 16 * * *", early = "7 9 6 1 *";
+  assert.equal(reviewDate(day + "T16:37:00Z", daily), day);
   assert.equal(reviewDate("2026-12-14T01:50:00Z", daily), day);
   assert.equal(reviewDate("2026-12-15T15:06:24Z", daily), "2026-12-14");
-  assert.equal(reviewDate("2027-01-01T20:36:59Z", daily), "2026-12-31");
+  assert.equal(reviewDate("2027-01-01T16:36:59Z", daily), "2026-12-31");
   for (const byHand of ["", undefined]) assert.equal(reviewDate("2026-12-14T01:50:00Z", byHand), "2026-12-14");
   assert.equal(reviewDate("2027-01-06T09:07:00Z", early), "2027-01-06", "each schedule has its own deadline");
   assert.equal(reviewDate("2027-01-07T00:20:00Z", early), "2027-01-06");
@@ -58,10 +58,12 @@ test("missing receipt, API outage and malformed file are distinct", async () => 
 
 test("the post-morning check runs separately with read-only permissions on main", () => {
   const yaml = readFileSync(new URL("../.github/workflows/morning-review.yml", import.meta.url), "utf8");
-  /* Each raid comparison day has an early check: GitHub starts these about three hours late,
+  /* Each raid comparison day has an early check: GitHub starts these hours late,
      and the day ends at 00:00 UTC. The dates come from the data, so a moved unlock fails here. */
   const [first, ...early] = [...yaml.matchAll(/- cron: "(.+?)"/g)].map(m => m[1]);
-  assert.equal(first, "37 20 * * *");
+  assert.equal(first, "37 16 * * *");
+  const guide = readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8"), [minute, hour] = first.split(" ");
+  assert.equal(guide.split(`${hour}:${minute} UTC`).length, 3, "the guide gives the same time in both places");
   const d = loadData();
   assert.deepEqual(early.map(c => c.split(" ").slice(2)), raidBenchmark(d, d.sources.raids.unlock).checkpoints
     .map(c => [String(+c.date.slice(8)), String(+c.date.slice(5, 7)), "*"]));
