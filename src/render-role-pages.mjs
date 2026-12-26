@@ -32,7 +32,7 @@ function raidTable(raid, role, rows, index) {
 
 function raidContext(role, rows, logs) {
   if (role === "Tank") return `<h2>How to compare tanks</h2>
-<p class="note">The rankings above use tank tier lists. Warcraft Logs ranks tanks by damage dealt, which does not measure damage prevented or survival. Those numbers are left out here.</p>`;
+<p class="note">The rankings above use tank tier lists. Warcraft Logs ranks tanks by damage dealt, which does not measure damage prevented or survival. Those numbers are left out here. For simulated threat and survival, see <a href="https://swingtimer.com/tank-comparison/" rel="noopener noreferrer">Swing Timer's tank comparison</a>. It is a model, not raid results, and never changes a grade here.</p>`;
   if (!logs) return "";
   const leaders = logs.raids.flatMap(raid => {
     const top = rows.filter(({ spec }) => spec.logs.some(l => l.raid === raid.name && l.rank === 1));

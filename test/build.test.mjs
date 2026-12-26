@@ -407,7 +407,10 @@ test("the visit counter: a versioned script with its hash, this tracker's own si
   assert.equal(script.split(notice).length, 2, "the tracker's footer carries the notice once");
   const specTemplate = readFileSync(new URL("../src/spec-page-template.html", import.meta.url), "utf8");
   assert.equal(specTemplate.split(notice).length, 2, "and so does every spec page, in the same words");
-  for (const page of [script, specTemplate]) assert.ok(page.includes("not affiliated with Blizzard"), "each still says the site is not Blizzard's");
+  /* Who runs it and how the reading is done (owner decision 2026-12-25), in the same words on both. */
+  const credit = '<p class="fine">A personal project by <a href="https://github.com/riles22" rel="noopener noreferrer">riles22</a>, not affiliated with Blizzard or any outlet listed. ' +
+    "An AI assistant reads the lists each day and writes the short summaries. Each outlet's letters are its own";
+  for (const page of [script, specTemplate]) assert.equal(page.split(credit).length, 2, "each says once who runs the site, that it is not Blizzard's, and who reads the lists");
   /* The pixel a script-free page carries: path and title, percent-encoded, out of the flow. */
   assert.equal(visitPixelHTML("/specs/a-b.html", `A "B" <c> & d`),
     `<img src="${VISIT_COUNTER.endpoint}?p=%2Fspecs%2Fa-b.html&amp;t=A%20%22B%22%20%3Cc%3E%20%26%20d" alt="" width="1" height="1" style="position:absolute;top:0;left:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none">`);

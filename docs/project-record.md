@@ -190,6 +190,31 @@
     made-up page and a line or two in seven tests now catch all eleven. Three tests could also have
     stopped an ordinary morning on correct data: two leaned on Survival Hunter's real letters, and one
     broke when a letter moved and no average did, as between D and F.
+  - *The footer's words about the lists.* They carried notes to ourselves ("owner decision", "v1"), said
+    wow.gg's list could not be found and gave Wowhead a line it no longer prints. A test now keeps such
+    notes out. wow.gg's page does exist (the line "no Forever list found" further down was true when
+    written): its letters come from average damage and healing in Warcraft Logs, which Archon's lists
+    already use, and it ranks tanks by damage. Maxroll's damage list ranks classes and rests on level 30
+    beta play. MythicSim and Swing Timer rank simulated fights. Also looked at and left out, but not
+    named in the footer: SeeMeta, Kami Labs and wowtbc.gg (built from raid logs, so each would be a
+    second log vote beside Archon), MeinMMO (beta and simulations), PC Games (German press, dated before
+    the raids, but it means to come back to it), WoW Forever Tier List (one
+    author, not reviewed since December 8), RankedBoost (talent trees and player votes) and
+    forevermeta.gg (an average of other sites' lists and videos). The next look is January 25.
+  - *Who runs the site* (owner decision). Both footers now name riles22 and say that an AI assistant
+    reads the lists and writes the summaries. They do not say Riley checks everything, because an
+    ordinary morning merges by itself (hard rule 11).
+  - *Swing Timer's tank comparison* (owner decision). One link on the tank page, no numbers. All three
+    outlets tie the two Protection specs, and it is the only free page found that compares how tanks
+    survive. MythicSim gives the same order but other sizes, so neither's figures are printed.
+  - *What the five sites say about automated reading*, read in the browser that day. Icy Veins: nothing
+    against it in its terms (August 27, 2026) or robots file. Mobalytics: its terms (July 23, 2026) allow
+    its own tools and ordinary web browsers, and bar crawlers, data mining and use for AI training; its
+    robots file allows the pages read here. Wowhead: its owner's terms (May 14, 2025) draw the same line;
+    its robots file shuts out a list of AI crawlers by name, Claude's among them, and allows the guides
+    to other visitors. Warcraft Logs and Archon belong to one company. Their robots files allow the pages
+    read here, and neither site links any terms of use, but the company's API terms (April 28, 2025) say
+    its sites' data may be gathered only through its API. Riley decides whether anything changes.
 
 ---
 

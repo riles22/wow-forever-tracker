@@ -257,6 +257,13 @@ test("warcraftlogs: the read date is real and not in the future, the reader is n
   has(errors, /raid id "Bad Id" must be lowercase/);
 });
 
+/* Readers see these words in the footer, so they say why and not who decided it. */
+test("the footer's words about the lists carry no notes to ourselves", () => {
+  const { sources } = loadData();
+  for (const s of [...sources.sources.map(x => ({ name: x.name, text: x.notes })), ...sources.notListed.map(x => ({ name: x.name, text: x.reason }))])
+    assert.doesNotMatch(s.text ?? "", /owner decision|\bv1\b|\d{4}-\d{2}-\d{2}/i, s.name);
+});
+
 test("every notListed entry carries a reason and a date", () => {
   const d = fresh();
   d.sources.notListed.push({ name: "x", reason: "" , asOf: "soon" });
