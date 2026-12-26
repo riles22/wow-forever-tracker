@@ -94,6 +94,9 @@ test("the second reading takes the page over and keeps the first in the list tab
   assert.match(html, /<th scope="col">Matched Dec 23<\/th><th scope="col">Matched Jan 6<\/th>/);
   for (const { id, list } of second.comparisons) assert.deepEqual(listsOf(html)[id].slice(0, 2), [first, second].map(c => c.comparisons.find(x => x.id === id).list).map(l => [l.main, l.total]), id);
   assert.doesNotMatch(html, /second reading follows|all read on/);
+  assert.equal(html.match(/Dec 7, 2026 and (?:<time datetime="2027-01-06">)?Jan 6, 2027/g)?.length, 2, "the line above the title and the search text name both years");
+  assert.ok(unesc(html.match(/<meta name="description" content="([^"]*)">/)[1]).length <= 160, "and the search text still fits");
+  assert.match(pageOf(upTo(FIRST)), /lists read Dec 7 and <time datetime="2026-12-23">Dec 23, 2026/, "one year is named once");
 
   const lost = full.pages[0], short = { ...full, pages: full.pages.slice(1), ratings: full.ratings.filter(r => r.source !== lost.source || r.role !== lost.role) };
   const later = read("2027-01-09", grades), kept = pageOf(upTo("2027-01-05"));
@@ -131,22 +134,28 @@ test("the reading is news on the tracker for four weeks, and the link among the 
   assert.ok(renderHtml(template, on("2027-06-01")).includes(`<a href="${RAID_PAGE}">Pre-raid lists</a>`));
 });
 
-test("a row names Blizzard's changes to that spec between the two reads, and nothing outside them", () => {
+test("a row names Blizzard's changes to that spec from the day of the first read to the day before the second", () => {
   const [a, b, c] = data.specs.filter(s => s.role === "DPS"), other = data.specs.find(s => ![a, b, c].some(x => x.class === s.class));
   const one = (spec, direction) => ({ class: spec.class, lines: 1, direction, reach: { [spec.id]: direction } });
   const day = (date, ...scopes) => ({ date, post: 1, version: 1, general: 0, scopes });
   const days = [
-    day(CUT, one(a, "down")), day("2026-12-24", one(a, "down")),
+    day("2026-12-04", one(a, "up")), day(CUT, one(a, "down")), day("2026-12-24", one(a, "down")),
     day("2026-12-08", one(a, "up")), day("2026-12-16", one(a, "down"), one(a, "up")), day(FIRST, one(a, "down")),
     day("2026-12-09", one(b, "fix"), { class: other.class, lines: 1, direction: "leveling" }),
     day("2026-12-10", { class: c.class, spec: c.spec, lines: 1 })
   ];
-  const html = pageOf(made(() => "A", () => "A", { hotfixes: { ...data.hotfixes, days } })), rows = rowsOf(html), said = id => rows.find(r => r.id === id).tuned;
-  assert.equal(said(a.id), "Buffed Dec 8 · adjusted Dec 16 · nerfed Dec 23", "after the first read and through the second, oldest first");
+  const d = made(() => "A", () => "A", { hotfixes: { ...data.hotfixes, days } }), html = pageOf(d), rows = rowsOf(html), said = id => rows.find(r => r.id === id).tuned;
+  assert.equal(said(a.id), "Nerfed Dec 7 · buffed Dec 8 · adjusted Dec 16", "the first read's own day counts, the second's does not, and nothing before the first does");
+  const next = pageOf({ ...d, reads: [...d.reads, read(SECOND, () => "A")] });
+  assert.equal(rowsOf(next).find(r => r.id === a.id).tuned, "Nerfed Dec 7 · buffed Dec 8 · adjusted Dec 16 · nerfed Dec 23 · nerfed Dec 24", "the next reading takes up the days from there");
   assert.equal(said(b.id), "", "a bug fix is not tuning");
   assert.equal(said(c.id), "Tuned Dec 10", "a change nobody has summed up yet has no direction");
   const tuned = rows.filter(r => r.tuned), quiet = [...new Set(data.specs.map(s => s.class))].filter(k => !data.specs.some(s => s.class === k && tuned.some(r => r.id === s.id)));
   assert.ok(html.includes(`Blizzard tuned ${tuned.length} of these specs in between`));
+  /* The Hunter nerfs of December 4: newer than two of the three lists read on December 7, and in no row. */
+  const older = " Some lists were already weeks old on Dec 7, so earlier tuning can show in these moves too. It isn't marked.";
+  assert.ok(!html.includes(older), "not said when no list states an older date");
+  assert.ok(pageOf(upTo(FIRST)).includes(older), "Icy Veins' letters were from November 15");
   assert.ok(quiet.length > 2 && quiet.every(k => html.match(/ No ([^.]*) spec was tuned\./)[1].split(/, | or /).includes(k)), "the classes with no tuning at all");
 });
 

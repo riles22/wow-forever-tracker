@@ -97,6 +97,8 @@ export function renderRaidPage(report, payload, { siteUrl, template = readSpecPa
   const rows = [...report.rows].sort((a, b) => b.delta - a.delta || label(a).localeCompare(label(b), "en"));
   const count = move => rows.filter(r => r.move === move).length;
   const then = shortDay(report.cutoff), now = shortDay(report.date), when = `${WEEKS[report.days]} into the raids`;
+  // "Dec 7 and Jan 6, 2027" would put both days in 2027.
+  const since = report.cutoff.slice(0, 4) === report.date.slice(0, 4) ? then : dayText(report.cutoff);
   const graded = report.readings.filter(c => c.status === "observed");
   const waiting = report.readings.find(c => c.status === "pending");
   const lost = report.readings.filter(c => !["observed", "pending"].includes(c.status));
@@ -110,12 +112,13 @@ ${rows.filter(r => r.move === k).map(r => specRow(r, pages.get(r.id))).join("\n"
   const tuned = rows.filter(r => r.tuned.length);
   const untouched = [...new Set(rows.map(r => r.class))].filter(c => !tuned.some(r => r.class === c)).sort();
   const gap = (Date.parse(report.unlock) - Date.parse(report.cutoff)) / 86400000;
+  const dated = report.lists.some(l => Date.parse(report.cutoff) - Date.parse(l.dates[0]) >= 14 * 86400000);
   const fewest = Math.min(...report.lists.map(l => l.changed)), steady = report.lists.filter(l => l.changed === fewest);
   const moves = name => [furthest(rows, 1, name), furthest(rows, -1, name)].filter(Boolean).join(" ");
   const movers = moves(r => `<b>${esc(label(r))}</b>`);
 
   const body = `<p class="lede"><b>${report.kept} of ${rows.length} specs</b> still had their pre-raid letter ${when}. ${count("up")} had gone up and ${count("down")} had gone down.</p>
-${movers && `<p class="lede">${movers}</p>\n`}<p class="note"><b>This shows how far the lists moved, not who was right.</b> Blizzard tuned ${tuned.length} of these specs in between, and those rows say when.${untouched.length ? ` No ${esc(joinWords(untouched, "or"))} spec was tuned.` : ""}</p>
+${movers && `<p class="lede">${movers}</p>\n`}<p class="note"><b>This shows how far the lists moved, not who was right.</b> Blizzard tuned ${tuned.length} of these specs in between, and those rows say when.${untouched.length ? ` No ${esc(joinWords(untouched, "or"))} spec was tuned.` : ""}${dated ? ` Some lists were already weeks old on ${esc(then)}, so earlier tuning can show in these moves too. It isn't marked.` : ""}</p>
 <p class="note key" aria-hidden="true"><span><i class="was"></i>${esc(then)}, before the raids</span><span><i class="is"></i>${esc(now)}</span></p>
 <table class="held" aria-label="Each spec's average grade on ${esc(then)} and on ${esc(now)}">
 <thead><tr><th scope="col">Spec</th><th scope="col">${esc(then)}</th><th scope="col" class="move"><span class="vh">Move</span><span class="axis" aria-hidden="true">${["D", "C", "B", "A", "S"].map(t => `<i>${t}</i>`).join("")}</span></th><th scope="col">${esc(now)}</th></tr></thead>
@@ -131,11 +134,11 @@ ${lost.map(c => `<p class="note">The lists weren't all read on ${esc(shortDay(c.
 
   const meta = {
     name: "Pre-raid tier lists", subject: "how they held up",
-    kicker: `lists read ${esc(then)} and <time datetime="${esc(report.date)}">${esc(dayText(report.date))}</time>`,
+    kicker: `lists read ${esc(since)} and <time datetime="${esc(report.date)}">${esc(dayText(report.date))}</time>`,
     title: "WoW Forever Pre-Raid Tier Lists | How They Held Up",
     previewTitle: `WoW Forever · ${report.kept} of ${rows.length} specs kept their pre-raid tier`,
     previewDescription: `${moves(label)} See every spec's grade before the raids and on ${now}.`.trim(),
-    description: `How the pre-raid WoW Forever tier lists held up: ${report.kept} of ${rows.length} specs kept their letter ${when}. See every spec's grade on ${then} and ${dayText(report.date)}.`,
+    description: `How the pre-raid WoW Forever tier lists held up: ${report.kept} of ${rows.length} specs kept their letter ${when}. See every grade on ${since} and ${dayText(report.date)}.`,
     url: siteUrl + RAID_PAGE, trackerHref: "../",
     foot: `Both grades come from the tier lists read on those days, scored the way <a href="../">the interactive tracker</a> scores them. Letters belong to their outlets, and each role's tier list page links to them.`
   };

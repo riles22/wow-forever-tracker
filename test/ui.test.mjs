@@ -148,9 +148,9 @@ before(async () => {
 after(async () => { await browser?.close(); server?.close(); });
 
 /* A fresh context per test: its own localStorage, its own viewport. `problems` collects
-   console errors, page errors and anything the Content-Security-Policy blocked. The one
-   error left out is the browser's note that a request to the visit counter failed, which
-   is this file's own block at work; a policy refusal is worded differently and is kept. */
+   console errors, page errors and anything the Content-Security-Policy blocked. Two are left
+   out: the browser's note that a request to the visit counter failed, which is this file's own
+   block at work (a policy refusal is worded differently and is kept), and the one below it. */
 const toCounter = address => { try { return VISIT_COUNTER_HOSTS.includes(new URL(address).hostname); } catch { return false; } };
 const counterRefusedHere = m =>
   (m.text().startsWith("Failed to load resource") && toCounter(m.location().url)) ||
@@ -158,11 +158,14 @@ const counterRefusedHere = m =>
   // test has deliberately aborted. A CSP refusal must still fail on every engine.
   (engine === "firefox" && m.text().includes(VISIT_COUNTER.script) &&
     /Cross-Origin Request Blocked:|None of the .*sha384.* hashes in the integrity attribute match/.test(m.text()));
+/* Firefox also reports a font whose download ended because the test had already gone on to the
+   next page (NS_BINDING_ABORTED). A missing, broken or refused font is worded or numbered differently. */
+const leftBeforeTheFont = m => engine === "firefox" && /"downloadable font: download failed .* status=2152398850 /.test(m.text());
 async function open({ viewport = DESKTOP, touch = false, hash = "", path = "", js = true } = {}) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch && engine !== "firefox", javaScriptEnabled: js });
   const page = await ctx.newPage();
   const problems = [];
-  page.on("console", m => { if (m.type() === "error" && !counterRefusedHere(m)) problems.push(m.text()); });
+  page.on("console", m => { if (m.type() === "error" && !counterRefusedHere(m) && !leftBeforeTheFont(m)) problems.push(m.text()); });
   page.on("pageerror", e => problems.push(String(e)));
   await page.goto(origin + path + hash);
   return { ctx, page, problems };
