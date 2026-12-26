@@ -58,7 +58,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 - `node src/daily-status.mjs --record [--wcl-checked N]`: write the day's receipt,
   `data/reviews/<date>.json`, on the morning branch. `--watch` checks the receipts.
 - `node src/merge-check.mjs`: may the morning run merge its own branch? Fetches `main`, then prints
-  `CLEAR` or `HOLD` with the reasons. Changes nothing else.
+  `CLEAR` or `HOLD` with the reasons. Changes nothing else. The run also asks before it pushes, so a
+  stray file or a private commit address stays on this PC.
 
 ## Hard rules
 
@@ -93,11 +94,13 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
     passes: every list, log page and creator feed read that day, and the Discords when a scan was
     due (owner decision 2026-12-24); at most five letters moved, each by one step, on a page whose
     date moved too (Archon's runs behind); no letter appearing or vanishing, no published note, take,
-    bug or current summary reworded, no log number that leaps, no bug marked fixed; and no change to
-    code, rules, the roster, outlets, scales, creators or named experts. Every GitHub job must pass
-    and no review comment may be open. Only CodeQL may be missing, when GitHub never started it
-    (owner decision 2026-12-22): the check lets no code through for it to scan. Anything else waits
-    for Riley. Loosening it is an owner decision, never a run's.
+    bug or current summary reworded, no log number that leaps, alone or all together; no changelog
+    date that moves without a letter; no Discord note or bug without a finished scan; no run log that
+    loses lines; no bug marked fixed; and no change to code, rules, the roster, outlets, scales,
+    creators or named experts. Every GitHub job must pass and no review comment may be open. Only
+    CodeQL may be missing, when GitHub never started it (owner decision 2026-12-22): the check lets
+    no code through for it to scan. Anything else waits for Riley. Loosening it is an owner decision,
+    never a run's.
 
 **Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians and places,
 the raid date and movement never change a letter, a score or a rank. Tests compare the page with and

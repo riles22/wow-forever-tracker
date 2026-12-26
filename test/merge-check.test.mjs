@@ -21,7 +21,7 @@ const step = (d, source, tier, by = 1) => {
 };
 const move = (d, source) => { const s = d.specs.find(s => s.ratings[source]); s.ratings[source] = step(d, source, s.ratings[source]); return s; };
 const live = d => d.creators.takes.find(t => t.supersededBy === undefined);
-const VIDEO = "fixture0001";
+const VIDEO = "fixture0001", NOREPLY = "1+test@users.noreply.github.com", LOG = ".claude/skills/watch-creators/log.md";
 
 // An ordinary morning: letters at the limit, a take, a summary, a bug check, new dates and logs.
 function morning() {
@@ -55,6 +55,7 @@ function morning() {
   head.logPlaces = filePlaces(head.logPlaces, placesEntry(head.warcraftlogs, head.specs));
   return {
     base, head, today,
+    commits: [{ sha: "abc0001", emails: [NOREPLY, "noreply@github.com"], paths: ["data/specs.json", LOG] }],
     files: [{ status: "M", path: "data/specs.json" }, { status: "A", path: `data/reads/${today}.json` },
       { status: "M", path: "data/log-places.json" },
       { status: "M", path: ".claude/skills/watch-creators/log.md" }],
@@ -89,7 +90,15 @@ const allowed = {
     for (const s of day.scopes) Object.assign(s, { summary: "Rewritten", summaryVersion: 3 });
   },
   "two tuning posts of their own that are both a topic's first post": m => { separate(m); },
-  "a morning with no Discord scan due": m => { scanned(m, WEDNESDAY); }
+  "a morning with no Discord scan due": m => { scanned(m, WEDNESDAY); },
+  "a new note and a new bug from a scan finished today": m => {
+    m.head.discord.notes.push({ id: "fixture-new", text: "Fixture" });
+    m.head.discord.bugs.push({ id: "fixture-new", status: "open", title: "Fixture" });
+  },
+  "a changelog date that moved with its letters": m => {
+    for (const { role } of movedLetters(m.base.specs, m.head.specs)) page(m.head, "wowhead", role).listChanged = today;
+  },
+  "lines replaced in a data file, and only added to a run log": m => { for (const f of m.files) f.lost = f.path === LOG ? 0 : 9; }
 };
 for (const [name, change] of Object.entries(allowed)) test(`${name}: no reason to wait`, () => {
   const m = morning();
@@ -116,6 +125,8 @@ const cases = {
   "an old copy of a page": [m => { page(m.head, "icyveins", "DPS").pageDate = "2026-01-01"; }, /icyveins DPS page went back in time: pageDate/],
   "a changelog that goes back": [m => { page(m.base, "icyveins", "Tank").listChanged = "2026-12-10"; page(m.head, "icyveins", "Tank").listChanged = "2026-12-01"; }, /icyveins Tank page went back in time: listChanged 2026-12-10 to 2026-12-01/],
   "a changelog that is lost": [m => { page(m.base, "icyveins", "Tank").listChanged = "2026-12-10"; page(m.head, "icyveins", "Tank").listChanged = null; }, /listChanged 2026-12-10 to none/],
+  "a changelog date with no letter behind it": [m => { page(m.head, "icyveins", "DPS").listChanged = today; }, /icyveins DPS changelog says letters moved on 2099-01-01, but none did/],
+  "a changelog that starts with no letter behind it": [m => { page(m.base, "mobalytics", "Tank").listChanged = null; page(m.head, "mobalytics", "Tank").listChanged = today; }, /mobalytics Tank changelog says letters moved on 2099-01-01, but none did/],
   "a bug marked fixed": [edit(d => d.discord.bugs, "fixture-open", { status: "fixed", fixed: today }), /marks a bug as fixed: fixture-open/],
   "a new bug filed as fixed": [m => { m.head.discord.bugs.push({ id: "y", status: "fixed" }); }, /marks a bug as fixed: y/],
   "a fixed bug opened again": [edit(d => d.discord.bugs, "fixture-fixed", { status: "open" }), /edits a bug already on file: fixture-fixed/],
@@ -133,6 +144,8 @@ const cases = {
   "a log score that leaps": [m => { m.head.warcraftlogs.medians[0].score = m.base.warcraftlogs.medians[0].score - LOG_JUMP - 1; }, /Check these Warcraft Logs numbers \(1\)/],
   "a parse count that collapses": [m => { m.head.warcraftlogs.medians[0].parses = 1; }, /Check these Warcraft Logs numbers \(1\): .* parses /],
   "a log score moved on the same parses": [m => { m.head.warcraftlogs.medians[0].parses = m.base.warcraftlogs.medians[0].parses; }, /on the same \d+ parses/],
+  "log scores that all read a little high": [m => { for (const r of m.head.warcraftlogs.medians) r.score += 2; }, /scores moved 4\.0 points on average/],
+  "log scores that are off both ways": [m => { m.head.warcraftlogs.medians.forEach((r, i) => { r.score += i % 2 ? 2 : -6; }); }, /scores moved 4\.0 points on average/],
   "a log table filed one row off": [m => {
     const rows = m.head.warcraftlogs.medians.filter(r => r.raid === m.head.warcraftlogs.raids[0].id && r.spec.endsWith("-dps"));
     const values = rows.map(({ score, parses }) => ({ score, parses }));
@@ -146,6 +159,12 @@ const cases = {
   "no creator scan": [m => { m.review.creators = null; }, /creator feeds were read today \(no record\)/],
   "a Discord scan that was missed or left half read": [m => { scanned(m, "2098-12-30"); }, /Discord scan due since 2098-12-31 was not finished today \(through 2098-12-30\)/],
   "a Discord date moved with no scan due": [m => { m.base.discord.scan.through = WEDNESDAY; }, /Discord scan date moved from 2098-12-31 to 2099-01-01 with no scan due/],
+  "a note on a morning with no Discord scan due": [m => { scanned(m, WEDNESDAY); m.head.discord.notes.push({ id: "x" }); }, /Discord notes or bugs without a scan finished today: x\./],
+  "a bug after today's scan is already on main": [m => { scanned(m, today); m.head.discord.bugs.push({ id: "x", status: "open" }); }, /Discord notes or bugs without a scan finished today: x\./],
+  "a run log that loses lines": [m => { m.files.find(f => f.path === LOG).lost = 3; }, /A run log loses lines: \.claude\/skills\/watch-creators\/log\.md \(3\)/],
+  "a file that a later commit takes out": [m => { m.commits.push({ sha: "abc0000", emails: [NOREPLY, NOREPLY], paths: ["data/raw.txt"] }); }, /still in the branch's history: data\/raw\.txt \(commit abc0000\)/],
+  "a private author address": [m => { m.commits[0].emails[0] = "someone@example.invalid"; }, /Commit abc0001 has an author or committer address that is not a GitHub noreply one/],
+  "a private committer address": [m => { m.commits[0].emails[1] = "someone@example.invalid"; }, /Commit abc0001 has an author or committer address that is not a GitHub noreply one/],
   "a code change": [touch("src/build.mjs"), /src\/build\.mjs/],
   "a change to the procedure": [touch(".claude/skills/watch-creators/SKILL.md"), /SKILL\.md/],
   "a scale change": [touch("data/scales.json"), /scales/],
@@ -173,18 +192,20 @@ for (const [name, [change, reason]] of Object.entries(cases)) test(`${name} wait
 
 /* The half that asks git, in a repository of its own: a published main, a clone standing in
    for this computer, and an ordinary morning committed on the clone's branch. */
-test("the check reads the real branch: it fetches main, sees every file and needs a clean tree", t => {
+test("the check reads the real branch before any push: it fetches main, sees every file and commit, and needs a clean tree", t => {
   const dir = mkdtempSync(join(tmpdir(), "merge-check-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const run = cwd => (...args) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+  const run = cwd => (...args) => execFileSync("git", ["-c", "user.name=Test", "-c", `user.email=${NOREPLY}`,
     "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   const [origin, here, robot] = ["origin.git", "here", "robot"].map(n => join(dir, n));
   run(dir)("init", "-q", "--bare", "-b", "main", origin);
   run(dir)("clone", "-q", origin, here);
   const git = run(here), now = `${today}T12:00:00.000Z`;
   const commit = message => { git("add", "-A"); git("commit", "-q", "-m", message); };
+  const log = text => { mkdirSync(join(here, LOG, ".."), { recursive: true }); writeFileSync(join(here, LOG), text); };
   cpSync(join(ROOT, "data"), join(here, "data"), { recursive: true });
   cpSync(join(ROOT, "src"), join(here, "src"), { recursive: true });
+  log("# Log\n\nyesterday\n");
   git("checkout", "-q", "-B", "main");
   commit("published");
   git("push", "-q", "origin", "main");
@@ -210,11 +231,13 @@ test("the check reads the real branch: it fetches main, sees every file and need
   mkdirSync(join(here, "data", "reviews"), { recursive: true });
   write(`reviews/${today}.json`, { recordedAt: now, tiers: full(pages.length), wcl: full(data.warcraftlogs.raids.length * 2),
     creators: { checkedAt: now, ...full(feeds), pending: 0, outcome: "complete" } });
+  log("# Log\n\ntoday\n\nyesterday\n");
   const holds = () => check(here, now).holds.join("\n");
   assert.match(holds(), /uncommitted changes/);
   commit("morning");
   const ready = git("rev-parse", "HEAD");
   assert.deepEqual(check(here, now), { holds: [], commit: ready });
+  assert.equal(git("ls-remote", "--heads", "origin", "morning"), "", "asked and answered with nothing pushed");
 
   // A lost letter and a moved file, which only the comparison with main can show.
   const lost = read.ratings.find(r => r.source === "wowhead" && r.tier);
@@ -226,6 +249,23 @@ test("the check reads the real branch: it fetches main, sees every file and need
   commit("moved file");
   assert.match(holds(), /src\/serve\.mjs \(D\)/);
   assert.match(holds(), /src\/other\.mjs \(A\)/);
+  git("reset", "-q", "--hard", ready);
+
+  // What a push would publish although the last commit looks ordinary.
+  writeFileSync(join(here, "data", "raw.txt"), "raw text");
+  commit("stray file");
+  git("rm", "-q", "data/raw.txt");
+  git("-c", "user.email=someone@example.invalid", "commit", "-q", "-m", "taken out again");
+  const [stray, taken] = ["HEAD~1", "HEAD"].map(ref => git("rev-parse", "--short", ref));
+  assert.deepEqual(check(here, now).holds, [`A file outside the morning's own is still in the branch's history: data/raw.txt (commit ${stray}).`,
+    `Commit ${taken} has an author or committer address that is not a GitHub noreply one.`]);
+  writeFileSync(join(here, "notes.txt"), "not added yet");
+  assert.match(holds(), /uncommitted changes[^]*data\/raw\.txt[^]*GitHub noreply/, "a check that stops early still names them");
+  git("clean", "-qf");
+  git("reset", "-q", "--hard", ready);
+  log("# Log\n\ntoday\n");
+  commit("log cut short");
+  assert.match(holds(), /A run log loses lines: \S+ \(1\)/);
   git("reset", "-q", "--hard", ready);
 
   // The hotfix job publishes while this computer still holds yesterday's copy of main.

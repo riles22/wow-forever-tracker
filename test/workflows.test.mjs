@@ -6,6 +6,7 @@ const dir = new URL("../.github/workflows/", import.meta.url);
 const read = name => readFileSync(new URL(name, dir), "utf8").replace(/\r\n/g, "\n");
 const code = yml => yml.split("\n").filter(l => !l.trim().startsWith("#")).join("\n");
 const template = readFileSync(new URL("../src/template.html", import.meta.url), "utf8");
+const skill = readFileSync(new URL("../.claude/skills/watch-creators/SKILL.md", import.meta.url), "utf8").replace(/\s+/g, " ");
 
 test("every workflow pins its actions by commit and runs on one named image", () => {
   const files = readdirSync(dir).filter(f => f.endsWith(".yml"));
@@ -59,9 +60,18 @@ test("main pushes, pull requests and manual runs check both browser suites in ea
    ordinary morning open for Riley while its browser jobs are still on their way to passing. */
 test("the morning run waits for the browser jobs as long as they may take", () => {
   const limit = code(read("ci.yml")).split("\n  ui:\n")[1].match(/timeout-minutes: (\d+)/)[1];
-  const skill = readFileSync(new URL("../.claude/skills/watch-creators/SKILL.md", import.meta.url), "utf8").replace(/\s+/g, " ");
   const waits = [...skill.matchAll(/three `ui` jobs, (\d+) minutes at most|inside the same (\d+) minutes/g)].map(m => m[1] ?? m[2]);
   assert.deepEqual(waits, [limit, limit, limit], "steps 10 and 11 of watch-creators, against ci.yml");
+});
+
+/* A pushed file or address is public for good, so the first ask comes before the push (audit 2026-12-25). */
+test("the morning run asks the merge check before it pushes, again before it merges, and stops at verify", () => {
+  const step = n => skill.slice(skill.indexOf(` ${n}. **`), skill.indexOf(` ${n + 1}. **`));
+  const [ask, push] = ["Run `node src/merge-check.mjs` once before pushing.", "Push `claude/creator-watch` by name."].map(s => step(10).indexOf(s));
+  assert.ok(ask > 0 && ask < push, "step 10");
+  assert.ok(step(10).includes("If it names a file outside the morning's own or a commit address, do not push"));
+  assert.ok(step(11).includes("Run `node src/merge-check.mjs` again after the push."));
+  assert.ok(step(11).includes("Stop when `verify` ends; do not wait for the tests on `main`."));
 });
 
 test("the hotfix push uses a path-limited commit and credentials only for push and dispatch", () => {

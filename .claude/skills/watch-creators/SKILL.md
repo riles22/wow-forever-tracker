@@ -44,6 +44,8 @@ which build or gear suits it.
 
 ## Each run
 
+Write a script to a file, then run it: the PC's path guard refuses many inline ones.
+
 0. **Hotfix feed first** (owner request 2026-12-17). GitHub starts the daily Action hours late, so a
    post from the night before may not be on `main` yet. On `main`, before any branch work, run
    `npm run hotfixes -- --dry`. If it names a new or edited day, start the Action once:
@@ -186,7 +188,14 @@ which build or gear suits it.
     (`data/reads/<today>.json`, `data/specs.json`, `data/sources.json`, `data/warcraftlogs.json`,
     `data/log-places.json`, and `.claude/skills/refresh-tiers/log.md` when it gained a line), step
     9's `data/reviews/<today>.json` when written and this skill's `log.md` only.
-    Use the repo's noreply address. Push `claude/creator-watch` by name.
+    Use the repo's noreply address.
+    Run `node src/merge-check.mjs` once before pushing. If it names a file outside the morning's own
+    or a commit address, do not push: fix the local commit first. Any other HOLD is for the pull
+    request. It reads the commit, not GitHub, so nothing has to be pushed for it. Fix with
+    `git commit --amend` (`--reset-author` for an address): what a second commit takes out is still
+    published. If that does not clear it, push nothing and report it. What an open pull request already
+    held is public already: name it there and push.
+    Push `claude/creator-watch` by name.
     Open the pull request, or leave a comment on the open one saying what this run added.
     Wait for `test` and all three `ui` jobs, 30 minutes at most (GitHub's own limit for a `ui`
     job, in `ci.yml`) and never with an open-ended `--watch`. If a job still reads pending, look at
@@ -202,7 +211,7 @@ which build or gear suits it.
       addressed Claude, any site showed a sign-in, challenge or account warning, a list had a row or
       letter we do not carry, the Archon watch found a difference, or the pull request asks Riley
       anything.
-    - **The check says CLEAR.** Run `node src/merge-check.mjs` after the push. On `HOLD`, put its
+    - **The check says CLEAR.** Run `node src/merge-check.mjs` again after the push. On `HOLD`, put its
       reasons first in the pull request and stop. Never change data, the receipt or the check to
       turn a HOLD into a CLEAR. It cannot tell a true sentence from a false one, or see a one-step
       misread on a page that did change, so read the diff of the letters, summaries and takes once
@@ -226,9 +235,10 @@ which build or gear suits it.
     - **Merge that commit:** `gh pr merge <n> --merge --match-head-commit <the sha CLEAR printed>`.
       Never `--auto` or `--admin`. If the merge is refused for any reason, leave it to Riley and do
       not try another way.
-    - **Watch it land.** Follow the deploy run that merge started, 10 minutes at most, until its
-      `verify` job ends, then return to `main` and fast-forward it. If the deploy fails, revert
-      nothing and push nothing: put it first in the report and in Riley's move on the Notion card.
+    - **Watch it land.** Follow the deploy run that merge started, 10 minutes at most. Stop when
+      `verify` ends; do not wait for the tests on `main`. Then return to `main` and fast-forward it.
+      If the deploy fails, revert nothing and push nothing: put it first in the report and in Riley's
+      move on the Notion card.
 12. **Report.** It leads with the pull request link and whether the run merged it or why it was
     left, or "nothing new", and names any bug it proposes as fixed and any letter that moved. The
     log entry is already in the pull request (step 10): nothing is committed after a merge.

@@ -120,7 +120,7 @@ const refused = {
   "a date that does not exist": [d => { old(d).on = "2026-02-30"; }, /read 2026-02-30: on must be a real/],
   "a day listed twice": [d => { old(d).on = "2026-11-01"; }, /read 2026-11-01 is listed twice/],
   "the newest first": [d => { d.logPlaces.reads.splice(0, 2, d.logPlaces.reads[1], d.logPlaces.reads[0]); }, /read 2026-11-01 is listed after 2026-11-02: the oldest goes first/],
-  "a score kept beside the places": [d => { old(d).scores = { "mage-frost-dps": [58.27, 41.1] }; }, /read 2026-11-02: holds scores; .* never a score/],
+  "a score kept beside the places": [d => { old(d).scores = { "mage-frost-dps": [58.27, 41.1] }; }, /a read has a field that validate\.mjs does not list: scores/],
   "a score filed as a place": [d => { old(d).places["mage-frost-dps"] = [58, 1]; }, /mage-frost-dps needs a place for each raid, a whole number from 1 to 2/],
   "a place of 0": [d => { old(d).places["mage-frost-dps"] = [0, 1]; }, /mage-frost-dps needs a place/],
   "a place and a half": [d => { old(d).places["mage-frost-dps"] = [1.5, 1]; }, /mage-frost-dps needs a place/],
