@@ -1,5 +1,42 @@
 # discord-scan log (newest first)
 
+## 2026-12-26: scheduled scan, all ten servers opened, two notes replaced after edits
+
+- **Scanned through:** 2026-12-26. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and the pins there posted or edited since
+  Dec 24 (one withheld, below); the Hunter bug forum's list and its game-updates channel; the three Druid
+  compendiums' edit dates; Mage Classic's FAQ channel dates; the five Shaman forum lists; Shadow Priest's
+  FAQ and sim updates; Warlock Classic's research forum list; Fight Club's patch-notes and FAQ channel dates.
+- **Landed, notes (2), each from an edit our note predates:** shiromar-shadow-2026-12-20 replaces
+  shiromar-shadow-2026-12-15 (the gear post now says both alternate sets are at the hit cap);
+  zen-prot-2026-12-10 replaces zen-prot-2026-12-03 (the leftover raid points can go to any of four
+  talents, not only Improved Heroic Strike).
+- **The one-time check of every current note against later edits is done.** The other ten still agree:
+  sabby-balance-2026-12-21 (its own post is unedited since; the Dec 22 and 23 edits are to other posts),
+  oct-resto-2026-12-14 (Dec 15 and 16 edits to stat, gear and thanks posts), perseis-bear-2026-12-11
+  (Dec 14 edit to macros), 1337lutz-fury-2026-11-19 (edited Nov 20, same advice), and
+  cyradys-shadow-2026-12-21, cyradys-shadow-2026-11-23, lucenia-elemental-2026-12-05,
+  gambler-enhancement-2026-12-07, marrow-fury-2026-11-23 and sesam-warlock-2026-11-04, not edited later.
+- **The one-time read of the Lone Wolf thread is done** (`hunter-lone-wolf-resummon`, four posts, the last
+  on Dec 10). One player says killing and reviving the pet cured it, another that it went away by itself
+  after a few days. Neither is staff and the thread has no fixed tag, so the bug stays open.
+- **Open bugs, all five still open:** the other two Hunter threads have had no activity for 19 days or
+  more; the bear compendium (newest date Dec 14) still carries the power-shift warning; Fight Club still
+  pins its Vanguard macro fix and its patch-notes channel (newest Dec 4) does not name it. On the public
+  tracker, no issue that matches one of them was updated since Dec 24.
+- **Not landed:** Paladin Forever and Classic, a link to a Retribution gear list. Fight Club, three jokes and
+  the boss tables again, edited Dec 25. Classic Hunter Lodge, the item that speeds up pets again. Druid,
+  Mage, Priest, Shadow Priest, Shaman and Warlock: nothing new.
+- **For Riley:** the author of that Paladin pin carries a "Retribution Advisor" role, which the skill's table
+  does not list. No role counts there today, and nothing was landed from it. Fight Club also has a
+  `forever-raids` channel the table does not list; it was not opened.
+- **Not opened:** three Shaman theorycrafting threads active yesterday. Only the forum's list was read.
+- **Learned:** a channel's Pinned Messages list also shows each pin's last edit, for the older pins past
+  the first page of a search.
+- **Content-filter gap:** one Rogue Classic gear pin, edited Dec 26 (no role there marks an expert). Not
+  read another way.
+
 ## 2026-12-24: scheduled scan, all ten servers opened, nothing landed
 
 - **Scanned through:** 2026-12-24. The box was found by element on every server and the focus check
