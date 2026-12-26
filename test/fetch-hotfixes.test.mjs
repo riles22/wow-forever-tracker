@@ -28,6 +28,20 @@ test("transient errors retry only the failed request with a bounded backoff", as
   assert.equal(calls, 3);
 });
 
+test("a dropped request is tried again over HTTP/1.1 and over HTTP/2, and an unknown error is not", async () => {
+  const tried = async code => {
+    let calls = 0;
+    const read = fetchThreadPosts(thread, async () => {
+      if (++calls === 1) throw new TypeError("fetch failed", { cause: { code } });
+      return topic([1]);
+    }, [], () => {});
+    await read.catch(() => {});
+    return calls;
+  };
+  for (const code of ["ECONNRESET", "UND_ERR_SOCKET", "UND_ERR_INFO", "ERR_HTTP2_STREAM_ERROR"]) assert.equal(await tried(code), 2, code);
+  assert.equal(await tried("ERR_INVALID_URL"), 1);
+});
+
 test("rate limits, access blocks, server pauses, challenges and malformed responses never retry", async () => {
   for (const reply of [
     new Response(null, { status: 429 }), new Response(null, { status: 403 }),

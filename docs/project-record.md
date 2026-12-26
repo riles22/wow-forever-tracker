@@ -458,7 +458,10 @@
     now stops where the list ends.
   - *Node 26 on GitHub.* Support for Node 22 ends on April 30, 2027. Node 24 was not chosen: it ends a
     year before 26 does (April 30, 2029) and gets only maintenance fixes already. This PC still runs 22,
-    so code has to work on both, and a test keeps every job on one version.
+    so code has to work on both, and a test keeps every job on one version. Node 26 also speaks HTTP/2
+    wherever a server offers it, and a dropped request then carries another name. On a local server the
+    hotfix feed gave up at the first one, where it tries again over HTTP/1.1, so it now knows both
+    names.
   - *Two habits of the run.* The PC's path guard refused at least one shell call in 15 of the 16 runs
     from December 11 to 24, so the skill now says to write a script to a file first. On December 25 the
     run spent 110 and 54 seconds after the deploy check, mostly waiting for the tests on `main`. It now
