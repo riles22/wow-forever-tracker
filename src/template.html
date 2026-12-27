@@ -416,7 +416,7 @@ span.bugbadge { cursor: default; min-height: 0; }
    does not match and nothing is held. The script also lifts the hold on any error, so a
    failed start shows the table. */
 @media (scripting: enabled) {
-  html:not(.booted) #tables, html:not(.booted) .specnav { visibility: hidden; }
+  html:not(.booted) #tables, html:not(.booted) :is(.specnav, .credit) { visibility: hidden; }
   /* The search box and the filter bar keep their room too, at every width: arriving with the
      script, they pushed the page down by 100 to 200px. */
   html:not(.booted) :is(#search, .controls) { display: block; visibility: hidden; }
@@ -569,6 +569,12 @@ footer p a, .notlisted a, .howto-in a { display: inline-block; padding: 4px 0; t
 .notlisted b { color: var(--ink); font-weight: 600; }
 .fine { font-size: 12px; color: var(--ink-faint); }
 p.fine { margin-top: 18px; }
+/* The last thing in the page, laid out like Retail's. It is not drawn by the script, so a reader without scripts gets it too. */
+.credit { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--edge); text-align: center; text-wrap: balance; font-size: 12px; line-height: 1.5; color: var(--ink-faint); }
+.credit p { margin: 0 0 6px; }
+.credit a { display: inline-block; padding: 4px 0; text-decoration: underline; text-underline-offset: 2px; }
+.credit .made { font-size: 13px; }
+.credit b { font-family: var(--disp); font-weight: 600; font-size: 14.5px; letter-spacing: .05em; color: var(--accent); }
 /* The build's list of every spec's own page, folded. It is not drawn by the script, so it
    is in the page with scripts on and off. */
 .rolelinks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 24px; font-size: 13px; }
@@ -751,6 +757,14 @@ p.fine { margin-top: 18px; }
 </main>
   <footer id="sources" role="contentinfo"></footer>
   <nav class="specnav" aria-label="Spec pages">__SPEC_PAGE_LINKS__</nav>
+  <section class="credit" aria-label="About this site">
+    <p class="made">Made by <a href="https://github.com/riles22" rel="noopener noreferrer"><b>riles22</b></a> &nbsp;·&nbsp; Forever&nbsp;Spec&nbsp;Tracker &nbsp;·&nbsp; © 2026</p>
+    <p>An original project. If you share or fork it, please keep the credit.</p>
+    <p>An AI assistant reads the lists each day and writes the short summaries.</p>
+    <p>Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>
+    <p>World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This is a fan-made site, not affiliated with or endorsed by Blizzard Entertainment or any outlet listed.</p>
+    <p>Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>
+  </section>
 </div>
 <div class="cmp-tray" id="cmptray" role="region" aria-label="Specs picked to compare"></div>
 <div class="vh" id="cmpstatus" role="status" aria-atomic="true"></div>
@@ -1906,12 +1920,10 @@ p.fine { margin-top: 18px; }
     : "";
   $("sources").innerHTML =
     `<div class="foot-grid"><div><h2>Sources and dates</h2>
-       <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote. The patch label is ${esc(P.patch.label)}, as read ${esc(fmtDate(P.patch.asOf))}.` +
+       <p>"Page dated" is the date the page gives itself; "Letters changed" is the newest changelog entry that moved a letter, where the page has a changelog; "Read" is when this tracker last read it. ${esc(listOf(outletNames))} each get one vote. Each outlet's letters are its own; follow the links for their reasoning. The patch label is ${esc(P.patch.label)}, as read ${esc(fmtDate(P.patch.asOf))}.` +
        (RAID ? ` <span class="pretag">pre-raid</span> marks a list from before the raid unlock on ${esc(fmtDate(RAID.unlock))}, a date read from <a href="${esc(RAID.url)}" rel="noopener noreferrer">${esc(RAID.name)}</a> on ${esc(fmtDate(RAID.asOf))}.` : "") + `</p>
        ${outlets}</div>
-     <div>${notListed}${logsNote}${hotfixNote}${discordNote}${creatorNote}</div></div>
-     <p class="fine">A personal project by <a href="https://github.com/riles22" rel="noopener noreferrer">riles22</a>, not affiliated with Blizzard or any outlet listed. An AI assistant reads the lists each day and writes the short summaries. Each outlet's letters are its own; follow the links for their reasoning. Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>
-     <p class="fine">World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>`;
+     <div>${notListed}${logsNote}${hotfixNote}${discordNote}${creatorNote}</div></div>`;
   /* Last, once the page is drawn and has its full height: the hold lifts, and a spec named
      in the address comes into view (its row takes focus, which a held row cannot). A reader
      who came Back gets the link they left by, even in a comparison their address opens. */

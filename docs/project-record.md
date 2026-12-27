@@ -479,6 +479,14 @@
   Forever counts. Protection Advisor stays undecided: no holder was seen. No note came with the decision.
   The merge check already leaves a morning that adds a named expert for Riley, so the first Paladin
   name waits for a yes.
+- **2026-12-27: the footer ends like Retail's** (owner request: "can we do something similar for the
+  forever page?"). The two grey paragraphs became a centred block of short lines, in Retail's order and
+  words where they fit. Two things stay that Retail does not have: the line about the AI assistant (owner
+  decision 2026-12-25), and "or any outlet listed" beside Blizzard. The year is the licence's. On the tracker
+  the block is now the last thing in the page, after the "Spec pages" list, and is written in the template
+  instead of drawn by the script, so a reader without scripts gets the notice too. It waits behind the page-start
+  hold with that list. "Each outlet's letters are its own" moved up to "Sources and dates"; the static pages
+  already said it in the line above.
 
 ---
 

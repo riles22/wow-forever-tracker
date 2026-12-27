@@ -104,7 +104,7 @@ test("the template's three slots are each filled once, from the one payload, and
 
 test("the page-start hold covers the grid's mount and the list only while scripts are on, and the script lifts it last and on any error", () => {
   const rule = template.match(/@media \(scripting: enabled\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
-  assert.match(rule, /html:not\(\.booted\) #tables, html:not\(\.booted\) \.specnav \{ visibility: hidden; \}/);
+  assert.match(rule, /html:not\(\.booted\) #tables, html:not\(\.booted\) :is\(\.specnav, \.credit\) \{ visibility: hidden; \}/);
   const script = template.slice(template.lastIndexOf("<script>"));
   assert.match(script, /window\.addEventListener\("error", booted\);/);
   assert.match(script.replace(/\r\n/g, "\n"), /\n {2}booted\(\);\n {2}revealSpec\(arrived\);\n {2}focusLink\(returned\?\.link\);\n\}\)\(\);\n<\/script>/, "the hold lifts once everything is drawn, just before a spec named in the address, or the link a reader left by, takes focus");
@@ -440,7 +440,7 @@ test("spec pages: own title, description, canonical address and Open Graph tags,
     assert.ok(pixel.includes(`?p=${encodeURIComponent(`/${name}`)}&amp;t=`) && pixel.includes("position:absolute"), "its own path, and out of the flow");
     assert.ok(html.includes('Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.'), `${name} says its visits are counted`);
     assert.equal(html.split('<a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>').length, 2, `${name} gives one route for a correction`);
-    assert.ok(html.includes("trademarks of Blizzard Entertainment, Inc.") && html.includes("not affiliated with Blizzard"), `${name} carries the fan-site notice`);
+    assert.ok(html.includes("trademarks of Blizzard Entertainment, Inc.") && html.includes("not affiliated with or endorsed by Blizzard Entertainment or any outlet listed."), `${name} carries the fan-site notice`);
     assert.ok(!/<script/i.test(html), `${name} has no script`);
     assert.ok(!/\son[a-z]+=/i.test(html.replace(/<style>[\s\S]*?<\/style>/, "")), `${name} has no inline handler`);
     assert.ok(!html.includes("\r"));

@@ -409,20 +409,23 @@ test("the visit counter: a versioned script with its hash, this tracker's own si
   assert.ok(script.includes(`g.src = "${VISIT_COUNTER.script}";`));
   assert.ok(script.includes("g.async = true;"), "async, so nothing waits for it");
   assert.equal(html.toLowerCase().split("<script").length, template.toLowerCase().split("<script").length, "injected by the page's own script, not written as a tag");
-  /* The page says so, where its other notes are. */
-  assert.ok(script.includes('Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.'));
-  /* The fan-site notice beside it (owner go-ahead 2026-12-08): whose the game's names are,
-     and where a correction or a removal request goes. The page already said it is not
-     affiliated with Blizzard. Both templates carry the same paragraph, once each. */
-  const notice = '<p class="fine">World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. ' +
-    'Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>';
-  assert.equal(script.split(notice).length, 2, "the tracker's footer carries the notice once");
+  /* Both templates end with the same credit block, in the same words and once each: who made it (owner
+     decision 2026-12-25), that an AI assistant reads the lists, that visits are counted, whose the game's
+     names are and where a correction goes (2026-12-08). Its order and layout are Retail's (2026-12-27). */
   const specTemplate = readFileSync(new URL("../src/spec-page-template.html", import.meta.url), "utf8");
-  assert.equal(specTemplate.split(notice).length, 2, "and so does every spec page, in the same words");
-  /* Who runs it and how the reading is done (owner decision 2026-12-25), in the same words on both. */
-  const credit = '<p class="fine">A personal project by <a href="https://github.com/riles22" rel="noopener noreferrer">riles22</a>, not affiliated with Blizzard or any outlet listed. ' +
-    "An AI assistant reads the lists each day and writes the short summaries. Each outlet's letters are its own";
-  for (const page of [script, specTemplate]) assert.equal(page.split(credit).length, 2, "each says once who runs the site, that it is not Blizzard's, and who reads the lists");
+  const credits = [template, specTemplate].map(page => [...page.matchAll(/<(section|div) class="credit"[^>]*>([\s\S]*?)<\/\1>/g)].map(m => m[2].trim().split(/\r?\n/).map(l => l.trim())));
+  for (const found of credits) assert.equal(found.length, 1, "one credit block");
+  assert.deepEqual(credits[0][0], credits[1][0], "the tracker and the static pages say the same");
+  assert.deepEqual(credits[0][0], [
+    '<p class="made">Made by <a href="https://github.com/riles22" rel="noopener noreferrer"><b>riles22</b></a> &nbsp;·&nbsp; Forever&nbsp;Spec&nbsp;Tracker &nbsp;·&nbsp; © 2026</p>',
+    "<p>An original project. If you share or fork it, please keep the credit.</p>",
+    "<p>An AI assistant reads the lists each day and writes the short summaries.</p>",
+    '<p>Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>',
+    "<p>World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. " +
+      "This is a fan-made site, not affiliated with or endorsed by Blizzard Entertainment or any outlet listed.</p>",
+    '<p>Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>'
+  ]);
+  assert.ok(html.includes('<section class="credit"') && !script.includes("GoatCounter</a>"), "written in the page, not drawn by the script, so it is there with scripts off");
   /* The pixel a script-free page carries: path and title, percent-encoded, out of the flow. */
   assert.equal(visitPixelHTML("/specs/a-b.html", `A "B" <c> & d`),
     `<img src="${VISIT_COUNTER.endpoint}?p=%2Fspecs%2Fa-b.html&amp;t=A%20%22B%22%20%3Cc%3E%20%26%20d" alt="" width="1" height="1" style="position:absolute;top:0;left:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none">`);

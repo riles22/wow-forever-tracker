@@ -203,6 +203,11 @@ ul.readings li { grid-template-columns: minmax(150px, 1fr) 150px minmax(0, 2fr);
 
 footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px; color: var(--ink-dim); font-size: 12.5px; }
 .fine { margin: 0 0 10px; max-width: 76ch; line-height: 1.6; }
+.credit { margin-top: 18px; text-align: center; text-wrap: balance; font-size: 12px; line-height: 1.5; color: var(--ink-faint); }
+.credit p { margin: 0 0 6px; }
+.credit a { display: inline-block; padding: 4px 0; }
+.credit .made { font-size: 13px; }
+.credit b { font-family: var(--disp); font-weight: 600; font-size: 14.5px; letter-spacing: .05em; color: var(--accent); }
 
 /* A link that stands on its own is at least 24px tall for a mouse too; a finger gets more, below. */
 .crumbs a, .speclinks a, .when a, .updates a, .logs a, .raid .note a, .rank-list a:not(.pair-link, .why) { display: inline-block; padding-block: 4px; }
@@ -213,7 +218,7 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
 @media (pointer: coarse) {
   .open { min-height: 44px; }
   .brand { min-height: 40px; }
-  .crumbs a, .speclinks a, .when a, .note a, .fine a, .logs a, .updates a { display: inline-block; padding: 6px 0; }
+  .crumbs a, .speclinks a, .when a, .note a, .fine a, .credit a, .logs a, .updates a { display: inline-block; padding: 6px 0; }
 }
 @media (max-width: 560px) {
   table { font-size: 12.5px; }
@@ -301,8 +306,14 @@ footer { margin-top: 44px; border-top: 1px solid var(--edge); padding-top: 20px;
 
   <footer>
     <p class="fine">__FOOT__</p>
-    <p class="fine">A personal project by <a href="https://github.com/riles22" rel="noopener noreferrer">riles22</a>, not affiliated with Blizzard or any outlet listed. An AI assistant reads the lists each day and writes the short summaries. Each outlet's letters are its own. Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>
-    <p class="fine">World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>
+    <div class="credit">
+      <p class="made">Made by <a href="https://github.com/riles22" rel="noopener noreferrer"><b>riles22</b></a> &nbsp;·&nbsp; Forever&nbsp;Spec&nbsp;Tracker &nbsp;·&nbsp; © 2026</p>
+      <p>An original project. If you share or fork it, please keep the credit.</p>
+      <p>An AI assistant reads the lists each day and writes the short summaries.</p>
+      <p>Page visits are counted with <a href="https://www.goatcounter.com/" rel="noopener noreferrer">GoatCounter</a>, which sets no cookies.</p>
+      <p>World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This is a fan-made site, not affiliated with or endorsed by Blizzard Entertainment or any outlet listed.</p>
+      <p>Corrections or removal requests: <a href="https://github.com/riles22/wow-forever-tracker/issues" rel="noopener noreferrer">open an issue on GitHub</a>.</p>
+    </div>
   </footer>
 </main>
 __VISIT_PIXEL__
