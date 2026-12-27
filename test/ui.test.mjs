@@ -1733,9 +1733,14 @@ test("static table, scripts on: replaced by the drawn grid, the hold lifted, and
   const links = await page.locator(".specnav a").evaluateAll(as => as.map(a => a.getAttribute("href")));
   assert.deepEqual([...links].sort(), SPEC_PLAN.map(p => p.name).sort(), "one link per spec page, after the script has run");
   assert.equal(await page.evaluate(() => document.querySelector(".specpages").open), false, "folded");
-  /* It is the last thing in the page, under the script-drawn footer. */
-  const order = await page.evaluate(() => ({ foot: document.getElementById("sources").getBoundingClientRect().bottom, nav: document.querySelector(".specnav").getBoundingClientRect().top }));
-  assert.ok(order.nav >= order.foot - 1);
+  /* It is under the script-drawn footer, and only the credit block comes after it. */
+  assert.equal(await shownAt(page, ".credit"), "visible");
+  const order = await page.evaluate(() => {
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    return { foot: box("#sources").bottom, nav: box(".specnav").top, navEnd: box(".specnav").bottom, credit: box(".credit").top, last: document.querySelector(".credit").nextElementSibling };
+  });
+  assert.ok(order.nav >= order.foot - 1 && order.credit >= order.navEnd - 1);
+  assert.equal(order.last, null, "the credit block is the last thing in the page");
   assert.deepEqual(problems, []);
 }));
 
@@ -1747,7 +1752,7 @@ test("page start: with scripts on, the grid's mount and the list are held until 
     assert.equal(await held.page.locator(".row").count(), 0, "the script did not run");
     assert.equal(await held.page.locator("#tables .sgrid").count(), 1);
     assert.equal(await shownAt(held.page, "#tables"), "hidden", "held: the table is laid out but not shown");
-    assert.equal(await shownAt(held.page, ".specnav"), "hidden");
+    for (const below of [".specnav", ".credit"]) assert.equal(await shownAt(held.page, below), "hidden", below);
     assert.equal(await shownAt(held.page, ".pitchline"), "visible", "the rankings link stays visible");
     const barHeight = p => p.locator(".controls").evaluate(el => el.getBoundingClientRect().height);
     assert.ok(await barHeight(held.page) >= 61, "desktop reserves the filter row");
@@ -2143,8 +2148,8 @@ test("visit counter: the tracker injects the pinned script, a spec page asks for
     assert.deepEqual(seen.finished, [], "no request to the counter completes in a test run");
     assert.deepEqual(seen.errors, [], "the page runs the same without it");
     assert.equal(await page.locator(".row").count(), P.specs.length);
-    assert.equal(await page.locator('#sources a[href="https://www.goatcounter.com/"]').count(), 1, "the footer says visits are counted");
-    assert.match(await page.locator("#sources").innerText(), /Page visits are counted with GoatCounter, which sets no cookies\./);
+    assert.equal(await page.locator('.credit a[href="https://www.goatcounter.com/"]').count(), 1, "the footer says visits are counted");
+    assert.match(await page.locator(".credit").innerText(), /Page visits are counted with GoatCounter, which sets no cookies\./);
   } finally { await on.close(); }
 
   /* Spec pages, scripts off: exactly one request for the counter, for this page's own path

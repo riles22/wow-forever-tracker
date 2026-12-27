@@ -290,7 +290,9 @@ The browser tests pin most of this. Read the record before you restyle anything 
   rankings in a system font too: one that wraps only in Inter drops the page when the font arrives.
 - `src/analytics.mjs` is the only place the visit counter is written, with this site's own code and
   never Retail's. **Every browser test wraps its browser in `withoutVisitCounting`.**
-- The two footers carry the same fan-site notice. If the mark changes, redraw every icon from the
+- Every page ends with the same credit block, laid out like Retail's: who made it, the AI assistant,
+  the visit count, the fan-site notice and where to send a correction. It is written out in both
+  templates and a test holds them to the same words. If the mark changes, redraw every icon from the
   SVGs in `src/assets/`, and `og-card.png` from `og-card.html`.
 - Keep the Retail links in `src/render-spec-page.mjs` in step with Retail's `src/sister-site.mjs`.
 - Standalone template lines starting `// ` or `/* ` are maintainer notes and are trimmed from the
