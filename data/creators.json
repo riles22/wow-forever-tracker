@@ -84,6 +84,14 @@
   ],
   "takes": [
     {
+      "id": "sqwurrelly-rogue-subtlety-2026-12-27",
+      "creator": "sqwurrelly",
+      "spec": "rogue-subtlety-dps",
+      "date": "2026-12-27",
+      "url": "https://www.youtube.com/watch?v=E7WE3gzChD0&t=2486s",
+      "text": "For Barrow Deeps they want Death Mark Subtlety to stay on the boss and leave adds to others: switching targets loses the combo points it runs on, about 300 DPS by their own estimate. Bleeding two bosses at once pays only in the Hemorrhage and Seal Fate build. On Well of Sorrow, where a buff gives unlimited energy, they would play Assassination instead."
+    },
+    {
       "id": "dz-druid-restoration-2026-12-23",
       "creator": "doublezug",
       "spec": "druid-restoration-healer",
@@ -322,7 +330,8 @@
       "spec": "rogue-subtlety-dps",
       "date": "2026-12-16",
       "url": "https://www.youtube.com/watch?v=7xyh94Dlsm4&t=702s",
-      "text": "They suggest two Subtlety builds for raids. Death Mark is for one target and loses a lot when you swap targets or lose your combo points. Where there are two or three targets they would play the Hemorrhage and Seal Fate build, which keeps bleeds on each of them. That is from their own play: the simulator cannot yet run bleeds on several targets."
+      "text": "They suggest two Subtlety builds for raids. Death Mark is for one target and loses a lot when you swap targets or lose your combo points. Where there are two or three targets they would play the Hemorrhage and Seal Fate build, which keeps bleeds on each of them. That is from their own play: the simulator cannot yet run bleeds on several targets.",
+      "supersededBy": "sqwurrelly-rogue-subtlety-2026-12-27"
     },
     {
       "id": "sqwurrelly-rogue-combat-2026-12-16",
@@ -363,6 +372,14 @@
       "date": "2026-12-16",
       "url": "https://www.youtube.com/watch?v=7lHT9JPczEg&t=743s",
       "text": "In their Dec 14 sims, every published Elemental build lands within 2% on a two-minute boss, at about 827 to 839 DPS, well behind Enhancement. On three targets the best Elemental builds, the ones with Trial by Fire, edge past Enhancement by about 1.5%. Sims on one gear set, not raid logs."
+    },
+    {
+      "id": "sqwurrelly-rogue-assassination-2026-12-15",
+      "creator": "sqwurrelly",
+      "spec": "rogue-assassination-dps",
+      "date": "2026-12-15",
+      "url": "https://www.youtube.com/watch?v=RRtXF8APjwI&t=517s",
+      "text": "They call Assassination the easiest rogue spec to pick up and a good raid choice for newer players, with a much simpler rotation than Death Mark Subtlety. Its weak point is Expose Armor: if your raid needs a rogue to apply it, they say to play Death Mark Subtlety, which has talent points to spare for it, because it costs Assassination far more damage."
     },
     {
       "id": "gga-hunter-survival-2026-12-15",
@@ -1503,6 +1520,9 @@
     }
   ],
   "seen": [
+    { "video": "E7WE3gzChD0", "creator": "sqwurrelly", "date": "2026-12-27", "outcome": "takes" },
+    { "video": "QSTeWa6wFBo", "creator": "sqwurrelly", "date": "2026-12-27", "outcome": "not-forever" },
+    { "video": "1ZW3__sV76Q", "creator": "perfect-gaming-weather", "date": "2026-12-27", "outcome": "none" },
     { "video": "xhMmC_cNwuk", "creator": "sqwurrelly", "date": "2026-12-26", "outcome": "not-forever" },
     { "video": "m9eDHXMFb5c", "creator": "sqwurrelly", "date": "2026-12-26", "outcome": "not-forever" },
     { "video": "6-QKa6YlZhg", "creator": "perfect-gaming-weather", "date": "2026-12-25", "outcome": "none" },
@@ -1533,13 +1553,20 @@
     { "video": "8n2YutlayR8", "creator": "jurdi", "date": "2026-12-17", "outcome": "stream" },
     { "video": "n6JOg-y2qSA", "creator": "doublezug", "date": "2026-12-17", "outcome": "takes" },
     { "video": "rcRTW6na6BU", "creator": "perfect-gaming-weather", "date": "2026-12-17", "outcome": "takes" },
+    { "video": "RxRe_EMxFh4", "creator": "jurdi", "date": "2026-12-16", "outcome": "stream" },
     { "video": "7xyh94Dlsm4", "creator": "sqwurrelly", "date": "2026-12-16", "outcome": "takes" },
     { "video": "dSMseCbwpkU", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
     { "video": "7lHT9JPczEg", "creator": "perfect-gaming-weather", "date": "2026-12-16", "outcome": "takes" },
+    { "video": "AhQIb6omV_4", "creator": "sqwurrelly", "date": "2026-12-15", "outcome": "none" },
+    { "video": "RRtXF8APjwI", "creator": "sqwurrelly", "date": "2026-12-15", "outcome": "takes" },
     { "video": "ThKdD_jwWyk", "creator": "riyani", "date": "2026-12-15", "outcome": "stream" },
     { "video": "G7GwGck2jn8", "creator": "good-game-azeroth", "date": "2026-12-15", "outcome": "takes" },
     { "video": "e-ecaCIezD0", "creator": "good-game-azeroth", "date": "2026-12-15", "outcome": "takes" },
+    { "video": "PPBbl6ayPHY", "creator": "jurdi", "date": "2026-12-14", "outcome": "none" },
+    { "video": "eoFfXCgwwdI", "creator": "sqwurrelly", "date": "2026-12-14", "outcome": "none" },
+    { "video": "bJXriSVRgm0", "creator": "jurdi", "date": "2026-12-14", "outcome": "stream" },
     { "video": "kyaurzboGU8", "creator": "madskillzztv", "date": "2026-12-14", "outcome": "takes" },
+    { "video": "V5-ZbxK_Qdc", "creator": "sqwurrelly", "date": "2026-12-13", "outcome": "none" },
     { "video": "h49pediD_TA", "creator": "doublezug", "date": "2026-12-13", "outcome": "takes" },
     { "video": "_XsVNrTqSe8", "creator": "perfect-gaming-weather", "date": "2026-12-13", "outcome": "takes" },
     { "video": "5kpT-sdNdJ0", "creator": "good-game-azeroth", "date": "2026-12-02", "outcome": "takes" },

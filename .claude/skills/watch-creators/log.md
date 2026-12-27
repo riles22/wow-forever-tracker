@@ -3,6 +3,35 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-27: 2 takes, tier read moved no letter
+
+Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 23 queued. The newest 12 were taken and
+11 are deferred to later mornings.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 6 read, 1 already decided, none with class changes the thread lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+  moved; only Archon's page dates moved (rebuilt 12-26). Warcraft Logs: all six pages read, 75 of 75
+  rows changed, no score by more than 1.0 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page still
+  links its week 2 article on Mount Hyjal rankings, which was not opened.
+- **Discord scan:** not due. The next one is due on 2026-12-30.
+- **Videos (10), by outcome:** `takes` 2, both Sqwurrelly (`E7WE3gzChD0`, a boss-by-boss Barrow Deeps
+  guide; `RRtXF8APjwI`, an Assassination guide), `none` 5 (`1ZW3__sV76Q`, Perfect Gaming Weather, a
+  leveling video; `AhQIb6omV_4`, `eoFfXCgwwdI` and `V5-ZbxK_Qdc`, Sqwurrelly, gear lists, a Subtlety
+  rotation guide and a solo gold farm; `PPBbl6ayPHY`, Jurdi, a Hyjal Summit boss guide), `stream` 2
+  (`RxRe_EMxFh4`, `bJXriSVRgm0`, Jurdi), `not-forever` 1 (`QSTeWa6wFBo`, Sqwurrelly, a clip of stream
+  chat). Two were not ready and stay unseen (`xekZ9UV6S9I`, MadSkillzzTV; `Mp9KyDfjMEs`, Sqwurrelly).
+- **Takes added (2):** Sqwurrelly on Subtlety, which replaces their Dec 16 one, and their first on
+  Assassination.
+- **Left out:** the gear lists and the Subtlety rotation guide are older than that creator's live Subtlety
+  and Combat takes, and are item and button lists. Jurdi's boss guide only says a Protection Paladin suits
+  one fight's dispels, so their broader gear take stays the live one. The boss name in the Subtlety take was
+  checked against the Warcraft Logs page, because captions misspell boss names.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-26: 3 takes, tier read moved no letter
 
 Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 30 queued, all from the two creators
