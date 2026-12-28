@@ -128,3 +128,10 @@
   1,146,556 healer parses). Wowhead, Icy Veins and Mobalytics unchanged. Warcraft Logs: all six pages read,
   75 of 75 rows changed. The largest moves are all in Onyxia: Destruction (51.83 to 52.82), Discipline
   (50.19 to 50.86) and Demonology (56.55 to 57.18). Patch 1.60.1.
+- **2026-12-28, the morning run**: all eleven lists (`data/reads/2026-12-28.json`). Five letters moved, all
+  on Mobalytics' DPS list and each by one step: Arcane Mage and Elemental Shaman from B to A, Beast Mastery
+  Hunter from A to B, Fire Mage and Destruction Warlock from C to B (the page was read twice). Its three
+  pages went from 12-20 to 12-28. Archon's two lists were rebuilt 2026-12-27 12:00 UTC (3,888,737 DPS and
+  1,220,394 healer parses), with no letter moved. Wowhead and Icy Veins unchanged. Warcraft Logs: all six
+  pages read, 75 of 75 rows changed. The largest moves are Combat in Barrow Deeps (60.37 to 59.22), and
+  Restoration Shaman (49.82 to 50.86) and Discipline (50.86 to 51.85) in Onyxia. Patch 1.60.1.
