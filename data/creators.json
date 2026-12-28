@@ -84,6 +84,46 @@
   ],
   "takes": [
     {
+      "id": "gga-priest-holy-2026-12-28",
+      "creator": "good-game-azeroth",
+      "spec": "priest-holy-healer",
+      "date": "2026-12-28",
+      "url": "https://www.youtube.com/watch?v=EIXrU3YyTGs&t=118s",
+      "text": "Still their Priest pick after the Dec 15 buffs, because Prayer of Mending is a Priest's best answer to raid-wide damage. They suggest 20 points in Discipline for Soul Warding, which makes the shield cheap and removes its cooldown. Counting only each spec's best 100 raid logs per boss, Dec 9 to 26, Holy is second to Restoration Druid and ahead of Discipline on all 22 bosses."
+    },
+    {
+      "id": "gga-priest-discipline-2026-12-28",
+      "creator": "good-game-azeroth",
+      "spec": "priest-discipline-healer",
+      "date": "2026-12-28",
+      "url": "https://www.youtube.com/watch?v=EIXrU3YyTGs&t=93s",
+      "text": "They now call it worth bringing as a dedicated tank healer, a job where a sim they cite puts it ahead of Holy. Counting only each spec's best 100 raid logs per boss, Dec 9 to 26, it is last of the five healers, but some of those logs predate the Dec 15 buffs. One player's study has it going from 46% to 88% of a Restoration Druid's healing in Hyjal Summit."
+    },
+    {
+      "id": "gga-mage-arcane-2026-12-27",
+      "creator": "good-game-azeroth",
+      "spec": "mage-arcane-dps",
+      "date": "2026-12-27",
+      "url": "https://www.youtube.com/watch?v=V4iXhVFGTBc&t=21s",
+      "text": "Still their Mage raid pick, with a Fire sub-spec. The Dec 22 buffs add about 7% in their re-run sims in full best-in-slot gear, less than the 13 to 19% on its spells because only base damage went up, and it still sims below the middle DPS spec. Counting only each spec's best 100 raid logs per boss, Dec 9 to 26, it has climbed from ninth to sixth of 20."
+    },
+    {
+      "id": "gga-mage-fire-2026-12-27",
+      "creator": "good-game-azeroth",
+      "spec": "mage-fire-dps",
+      "date": "2026-12-27",
+      "url": "https://www.youtube.com/watch?v=V4iXhVFGTBc&t=21s",
+      "text": "The Dec 22 buffs add about 5% in their re-run sims in full best-in-slot gear, less than the 9 to 13% on its spells because only base damage went up. That is about 4% ahead of Arcane on one boss but still below the middle DPS spec. Counting only each spec's best 100 raid logs per boss, Dec 9 to 26, it moved from seventeenth to fifteenth of 20, so they would still raid as Arcane."
+    },
+    {
+      "id": "gga-mage-frost-2026-12-27",
+      "creator": "good-game-azeroth",
+      "spec": "mage-frost-dps",
+      "date": "2026-12-27",
+      "url": "https://www.youtube.com/watch?v=V4iXhVFGTBc&t=43s",
+      "text": "They still say to skip Frost for raiding: the Dec 22 Mage buffs gave it nothing, and it stays last of the 20 DPS specs, counting only each spec's best 100 raid logs per boss, Dec 9 to 26."
+    },
+    {
       "id": "sqwurrelly-rogue-subtlety-2026-12-27",
       "creator": "sqwurrelly",
       "spec": "rogue-subtlety-dps",
@@ -113,7 +153,8 @@
       "spec": "mage-arcane-dps",
       "date": "2026-12-21",
       "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=75s",
-      "text": "Their raid pick for Mage is Arcane with a Fire sub-spec. On one boss in full raid gear it sims about 6% behind Deep Fire, and all the Mage specs land in the lower half of those sims. In a separate five-target sim it is first of all DPS specs. In the first ten days of raid logs, counting only each spec's best 100 per boss, it is ninth of 20 and ahead of Fire on every boss."
+      "text": "Their raid pick for Mage is Arcane with a Fire sub-spec. On one boss in full raid gear it sims about 6% behind Deep Fire, and all the Mage specs land in the lower half of those sims. In a separate five-target sim it is first of all DPS specs. In the first ten days of raid logs, counting only each spec's best 100 per boss, it is ninth of 20 and ahead of Fire on every boss.",
+      "supersededBy": "gga-mage-arcane-2026-12-27"
     },
     {
       "id": "gga-mage-fire-2026-12-21",
@@ -121,7 +162,8 @@
       "spec": "mage-fire-dps",
       "date": "2026-12-21",
       "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=29s",
-      "text": "Deep Fire is the best Mage spec in their full raid gear sims, about 6% ahead of Arcane. Yet in the first ten days of raid logs, counting only each spec's best 100 per boss, it is seventeenth of 20 DPS specs and behind Arcane on every boss. They see it as the higher ceiling with crit-heavy gear on long, clean fights."
+      "text": "Deep Fire is the best Mage spec in their full raid gear sims, about 6% ahead of Arcane. Yet in the first ten days of raid logs, counting only each spec's best 100 per boss, it is seventeenth of 20 DPS specs and behind Arcane on every boss. They see it as the higher ceiling with crit-heavy gear on long, clean fights.",
+      "supersededBy": "gga-mage-fire-2026-12-27"
     },
     {
       "id": "gga-mage-frost-2026-12-21",
@@ -129,7 +171,8 @@
       "spec": "mage-frost-dps",
       "date": "2026-12-21",
       "url": "https://www.youtube.com/watch?v=r5QrwXt56OM&t=89s",
-      "text": "They say to skip Frost for raiding: it is the lowest Mage spec in their full raid gear sims and the last of all 20 DPS specs in the first ten days of raid logs."
+      "text": "They say to skip Frost for raiding: it is the lowest Mage spec in their full raid gear sims and the last of all 20 DPS specs in the first ten days of raid logs.",
+      "supersededBy": "gga-mage-frost-2026-12-27"
     },
     {
       "id": "pgw-hunter-marksmanship-2026-12-21",
@@ -437,7 +480,8 @@
       "spec": "priest-holy-healer",
       "date": "2026-12-15",
       "url": "https://www.youtube.com/watch?v=G7GwGck2jn8&t=1s",
-      "text": "Close behind Restoration Druid at the top of the first week of raid logs, with a large gap to the other three healers. That is from before the Dec 15 buffs to those three; a re-sim of all five is promised once the buffs are live."
+      "text": "Close behind Restoration Druid at the top of the first week of raid logs, with a large gap to the other three healers. That is from before the Dec 15 buffs to those three; a re-sim of all five is promised once the buffs are live.",
+      "supersededBy": "gga-priest-holy-2026-12-28"
     },
     {
       "id": "gga-shaman-restoration-2026-12-15",
@@ -461,7 +505,8 @@
       "spec": "priest-discipline-healer",
       "date": "2026-12-15",
       "url": "https://www.youtube.com/watch?v=G7GwGck2jn8&t=1s",
-      "text": "One of the three healers far behind in the first week of raid logs, and at the bottom of the sims too. The Dec 15 buffs to Penance, Power Word: Shield's cost and Power Infusion target that; no new placing is given until the healers are re-simmed."
+      "text": "One of the three healers far behind in the first week of raid logs, and at the bottom of the sims too. The Dec 15 buffs to Penance, Power Word: Shield's cost and Power Infusion target that; no new placing is given until the healers are re-simmed.",
+      "supersededBy": "gga-priest-discipline-2026-12-28"
     },
     {
       "id": "msz-shaman-restoration-2026-12-14",
@@ -1520,11 +1565,19 @@
     }
   ],
   "seen": [
+    { "video": "EIXrU3YyTGs", "creator": "good-game-azeroth", "date": "2026-12-28", "outcome": "takes" },
+    { "video": "APoJ2c89jr8", "creator": "jurdi", "date": "2026-12-28", "outcome": "stream" },
+    { "video": "xekZ9UV6S9I", "creator": "madskillzztv", "date": "2026-12-28", "outcome": "stream" },
+    { "video": "hkDKuCZzDwc", "creator": "good-game-azeroth", "date": "2026-12-28", "outcome": "none" },
+    { "video": "siYTsFBWl_M", "creator": "good-game-azeroth", "date": "2026-12-27", "outcome": "none" },
+    { "video": "ZJo1mYqeimI", "creator": "sqwurrelly", "date": "2026-12-27", "outcome": "not-forever" },
+    { "video": "V4iXhVFGTBc", "creator": "good-game-azeroth", "date": "2026-12-27", "outcome": "takes" },
     { "video": "E7WE3gzChD0", "creator": "sqwurrelly", "date": "2026-12-27", "outcome": "takes" },
     { "video": "QSTeWa6wFBo", "creator": "sqwurrelly", "date": "2026-12-27", "outcome": "not-forever" },
     { "video": "1ZW3__sV76Q", "creator": "perfect-gaming-weather", "date": "2026-12-27", "outcome": "none" },
     { "video": "xhMmC_cNwuk", "creator": "sqwurrelly", "date": "2026-12-26", "outcome": "not-forever" },
     { "video": "m9eDHXMFb5c", "creator": "sqwurrelly", "date": "2026-12-26", "outcome": "not-forever" },
+    { "video": "Mp9KyDfjMEs", "creator": "sqwurrelly", "date": "2026-12-25", "outcome": "no-captions" },
     { "video": "6-QKa6YlZhg", "creator": "perfect-gaming-weather", "date": "2026-12-25", "outcome": "none" },
     { "video": "m50uGPt8YiU", "creator": "sqwurrelly", "date": "2026-12-24", "outcome": "none" },
     { "video": "JOBZQ4e3mI0", "creator": "sqwurrelly", "date": "2026-12-24", "outcome": "none" },
@@ -1569,6 +1622,7 @@
     { "video": "V5-ZbxK_Qdc", "creator": "sqwurrelly", "date": "2026-12-13", "outcome": "none" },
     { "video": "h49pediD_TA", "creator": "doublezug", "date": "2026-12-13", "outcome": "takes" },
     { "video": "_XsVNrTqSe8", "creator": "perfect-gaming-weather", "date": "2026-12-13", "outcome": "takes" },
+    { "video": "KywwghFkLog", "creator": "sqwurrelly", "date": "2026-12-12", "outcome": "none" },
     { "video": "5kpT-sdNdJ0", "creator": "good-game-azeroth", "date": "2026-12-02", "outcome": "takes" },
     { "video": "VzXWeh8ohbQ", "creator": "doublezug", "date": "2026-12-02", "outcome": "takes" },
     { "video": "MtyUx1C94KY", "creator": "good-game-azeroth", "date": "2026-12-01", "outcome": "takes" },

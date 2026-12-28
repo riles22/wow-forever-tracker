@@ -3,6 +3,41 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-28: 5 takes, five Mobalytics letters moved
+
+Scheduled run. It stopped at its start (15:53 UTC) because an untracked `.agents/` folder, a Codex copy of
+these skills, was in the main checkout. Riley had it moved out, and the run went on from 17:17 UTC. Eight
+feeds polled, all eight answered; 22 queued. The newest 12 were taken and 10 are deferred to later mornings.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 6 read, 1 already decided, none with class changes the thread lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). Five letters
+  moved, all on Mobalytics DPS, each by one step. Mobalytics' three pages are now dated 12-28 and Archon's
+  two were rebuilt 12-27. Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more than
+  1.2 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the home page links four tier lists (Hyjal DPS, healer and tank, Barrow DPS), none of
+  them new; all 28 build paths match.
+- **Discord scan:** not due. The next one is due on 2026-12-30.
+- **Videos (9), by outcome:** `takes` 2, both Good Game Azeroth (`EIXrU3YyTGs`, a Priest healing guide;
+  `V4iXhVFGTBc`, a Mage re-sim after the Dec 22 buffs), `none` 3 (`hkDKuCZzDwc` and `siYTsFBWl_M`, Good
+  Game Azeroth, unreleased Legacy perks and gold farms; `KywwghFkLog`, Sqwurrelly, gear lists), `stream` 2
+  (`APoJ2c89jr8`, Jurdi; `xekZ9UV6S9I`, MadSkillzzTV), `not-forever` 1 (`ZJo1mYqeimI`, Sqwurrelly, a clip
+  of stream chat), `no-captions` 1 (`Mp9KyDfjMEs`, Sqwurrelly, more than two days old). Three stay unseen:
+  `EAtpjOCMsgM` (Riyani) and `oKsLn9VREXU` (MadSkillzzTV) were not ready, and `ITG68GIfULk` (Jurdi) failed
+  to download.
+- **Takes added (5), all Good Game Azeroth:** Holy and Discipline Priest, and Arcane, Fire and Frost Mage.
+  Each replaces that creator's older take on the spec.
+- **Which logs:** the captions only say "raid logs". Both descriptions say they count each spec's best 100
+  parses per boss, Dec 9 to 26, so the takes say so: our own table is the median of every parse and has
+  Discipline third of five in Hyjal Summit, not last. The Priest description also shows that Discipline's
+  lead on the tank is a sim result, so the take calls it one.
+- **Left out:** that description also places Restoration Shaman third and Holy Paladin fourth. A placing
+  alone is not a take, and the live Dec 15 takes on both still agree with it. Sqwurrelly's gear video dates
+  from 12-12, before all three of their live takes, and is mostly an item list.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-27: 2 takes, tier read moved no letter
 
 Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 23 queued. The newest 12 were taken and
