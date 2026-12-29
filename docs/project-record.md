@@ -487,6 +487,24 @@
   instead of drawn by the script, so a reader without scripts gets the notice too. It waits behind the page-start
   hold with that list. "Each outlet's letters are its own" moved up to "Sources and dates"; the static pages
   already said it in the line above.
+- **2026-12-28: places on a tier list, and translated captions** (owner decision, "Open the PR", after a
+  look at what the Retail tracker had changed that week).
+  - *A place is said or shown, never worked out.* On Retail, six of the 40 places on one creator's list
+    had been worked out wrongly from the captions: creators drag icons without naming every tier. Here, 23
+    live takes state a place, a letter or a score. Twenty were compared with their captions that day, and
+    all twenty are said aloud or written in the video's description. Not compared: two of December 7,
+    whose captions are no longer on the PC, and one opinion of December 17. So this rule is a precaution.
+    Not chosen: letting the morning run open the video to look, as Retail's does. No take here has needed
+    it, and it would be a new kind of page for a run nobody watches.
+  - *Translated captions.* When YouTube dubs a video by itself, `en` lists one automatic track per dub,
+    each turned back into English, and yt-dlp takes the last. Asked for `en` on twelve Retail videos that
+    day, it picked a translation from Ukrainian or Spanish on nine, and one had given "Obedience Priest".
+    Every one of the eight that YouTube had refused was a translation, against one of the four that
+    worked, so asking for the original may also mean fewer refusals. That is not proven. Nothing here was
+    read that way: the collector asks for `en-orig` first, and the 13 plain `en` files on the PC are all
+    Good Game Azeroth's own uploads. It would have taken a translation if the original was missing, and
+    now it does not. Such a video waits two days, like one without captions, and is then filed as
+    `no-captions`.
 
 ---
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { collectOne, feedEntries, pendingVideos, review, yt } from "../src/creator-review.mjs";
+import { collectOne, feedEntries, pendingVideos, review, translated, yt } from "../src/creator-review.mjs";
 
 const now = Date.parse("2026-12-12T12:00:00Z"), day = 86400000;
 const iso = t => new Date(t).toISOString(), pause = 20 * 3600000;
@@ -161,6 +161,46 @@ test("request exactly one preferred English VTT, replace incomplete files and re
     assert.equal(calls.length, 2);
     assert.equal(collectOne(v, creator.channelId, dir, now, () => assert.fail("already cached")), "ready");
   }
+});
+
+// The addresses follow the shape YouTube used on 2026-12-28, without their signatures.
+const captions = query => [{ ext: "json3", url: "https://www.youtube.com/api/timedtext?" + query + "&fmt=json3" },
+  { ext: "vtt", url: "https://www.youtube.com/api/timedtext?" + query + "&fmt=vtt" }];
+const original = captions("v=example0000&kind=asr&lang=en");
+const dub = ["ar", "uk"].flatMap(lang => captions("v=example0000&kind=asr&lang=" + lang + "&tlang=en"));
+
+test("a dub's captions translated back into English are told apart from the creator's own words", () => {
+  assert.ok(dub.every(translated));
+  assert.ok(!original.some(translated));
+  assert.ok(!captions("v=example0000&lang=en-GB&tlang=en").some(translated), "English to English changes nothing");
+  assert.ok(captions("v=example0000&kind=asr&tlang=en").every(translated), "a translation from an unnamed language");
+  for (const track of [undefined, null, {}, { ext: "vtt" }, { ext: "vtt", url: "not an address" }]) assert.equal(translated(track), false);
+});
+
+test("a translated track is never fetched: the original is, or the video waits like one without captions", t => {
+  const collect = (automatic_captions, { age = 0, subtitles = {} } = {}) => {
+    const dir = scratch(t), asked = [];
+    const status = collectOne({ ...video(0), published: iso(now - age) }, creator.channelId, dir, now, args => {
+      if (args.includes("--dump-single-json")) return { stdout: JSON.stringify({ ...metadata, subtitles, automatic_captions }) };
+      const lang = args[args.indexOf("--sub-langs") + 1];
+      asked.push(lang);
+      writeFileSync(join(dir, video(0).id + "." + lang + ".vtt"), "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nExample\n");
+      return {};
+    });
+    return [status, ...asked];
+  };
+  assert.deepEqual(collect({ en: dub, "en-orig": original, ar: captions("kind=asr&lang=ar") }), ["ready", "en-orig"]);
+  assert.deepEqual(collect({ en: original }), ["ready", "en"], "a plain automatic English track still counts");
+  assert.deepEqual(collect({ en: dub, "en-US": original }), ["ready", "en-US"], "a later original beats an earlier translation");
+  // yt-dlp would take the last track of the list, wherever the original stands in it.
+  const [first, last] = [[...original, ...dub], [...dub, ...original]];
+  assert.deepEqual(collect({ en: first, "en-orig": original }), ["ready", "en-orig"]);
+  assert.deepEqual(collect({ en: first }, { age: 2 * day }), ["unverified"], "an original that would not be the one fetched");
+  assert.deepEqual(collect({ en: last }), ["ready", "en"]);
+  assert.deepEqual(collect({ en: dub }, { subtitles: { en: captions("lang=en") } }), ["ready", "en"], "the creator's own subtitles");
+  assert.deepEqual(collect({ en: dub }), ["wait"], "YouTube may still caption the original");
+  assert.deepEqual(collect({ en: dub }, { age: 2 * day }), ["no-captions"]);
+  assert.deepEqual(collect({ en: dub, "en-orig": [{ ext: "json3" }] }, { age: 2 * day }), ["unverified"], "an original in another shape");
 });
 
 test("a sign-in interstitial stops the entire pass, including existing pending downloads", async t => {

@@ -32,6 +32,13 @@ which build or gear suits it.
 - **A number names its measure.** Say whether it is a sim or a raid log. A log placing also says
   which logs it counts (every parse, or each spec's best 100): the page's own table is the median of
   every parse. A stat total, such as hit, says how much of it comes from gear, or is left out.
+- **A place is said or shown, never worked out** (owner decision 2026-12-28). On a tier list or a
+  ranking, give a letter, a score or a place only when the creator says it, or when the video's
+  description or the finished list on screen shows it. Creators drag icons without naming every tier,
+  and the order they talk in is not the list. Otherwise leave the place out and write the view without
+  it, or no take. The morning run does not open a video to look: it names the video in the report, and
+  a session with Riley can look at the finished list, signed out. Where list and words differ, the
+  finished list wins, because creators move specs later in the video.
 - **Cited.** `url` is the video (`https://www.youtube.com/watch?v=<id>&t=<seconds>s`, the
   moment the view is stated) or the written page. `date` is the day it was published.
 - **In scope.** A specialist is quoted only on their own class, and only on their `specs`
@@ -151,7 +158,9 @@ Write a script to a file, then run it: the PC's path guard refuses many inline o
    `unavailable` result is a private, removed, members-only or age-restricted video that
    stayed closed for two days: record `unavailable` in `seen`. It never stops the others.
 7. **Captions.** The collector uses the existing yt-dlp for one English VTT per video.
-   Read each `ready` file in scratch. For a verified `no-captions` result at least two
+   Read each `ready` file in scratch. On a video YouTube has dubbed, the track it calls English can
+   be a dub translated back; the collector never fetches that one, and a video with nothing else counts
+   as one without captions. For a verified `no-captions` result at least two
    days after publication, record it in `seen`. All other unfinished items stay unseen.
    A block or rate limit stops collection and sets a 20-hour pause, so the next morning's
    run tries again, with the video the block was met on last in line. Report the gap and

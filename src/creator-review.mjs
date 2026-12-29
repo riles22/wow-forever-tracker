@@ -67,6 +67,17 @@ export function yt(args, url, spawn = spawnSync) {
   return { stdout: r.stdout };
 }
 
+/* On a video YouTube has dubbed, "en" lists one automatic track per dub, each machine-translated
+   back into English, and sometimes the original among them. yt-dlp takes the last one of the
+   format asked for (measured 2026-12-28), so that is the one to judge. A track's address names
+   the language that was transcribed (`lang`) and the one it was turned into (`tlang`). The
+   creator's own words are in "en-orig", or not captioned yet. */
+export function translated(track) {
+  const query = new URLSearchParams(String(track?.url ?? "").split("?")[1]);
+  return query.has("tlang") && !/^en\b/i.test(query.get("lang") ?? "");
+}
+const picked = list => Array.isArray(list) ? list.findLast(t => t?.ext === "vtt") : undefined;
+
 export function collectOne(v, channel, dir, now, run = yt) {
   const url = "https://www.youtube.com/watch?v=" + v.id;
   const tracks = ["en-orig", "en", "en-US", "en-GB", "en-en"];
@@ -89,11 +100,13 @@ export function collectOne(v, channel, dir, now, run = yt) {
   if (!["not_live", "was_live"].includes(meta.live_status) || !(meta.duration > 0)) return "unverified";
   // Prefer an English human track, then the original English automatic captions.
   const choice = [["--write-subs", meta.subtitles], ["--write-auto-subs", meta.automatic_captions]]
-    .map(([flag, map]) => [flag, tracks.find(lang => Array.isArray(map?.[lang]) && map[lang].some(t => t?.ext === "vtt"))])
+    .map(([flag, map]) => [flag, tracks.find(lang => { const t = picked(map?.[lang]); return t && !translated(t); })])
     .find(([, lang]) => lang);
   if (!choice) {
     if ([meta.subtitles, meta.automatic_captions].some(m => !m || typeof m !== "object" || Array.isArray(m))) return "unverified";
-    if ([meta.subtitles, meta.automatic_captions].some(m => Object.keys(m).some(k => /^en(?:-|$)/.test(k)))) return "unverified";
+    // An English track in a shape we do not know is not proof of a silent video. A translation counts as no track.
+    const unknown = ([lang, list]) => /^en(?:-|$)/.test(lang) && !(Array.isArray(list) && list.length && list.every(translated));
+    if ([meta.subtitles, meta.automatic_captions].some(m => Object.entries(m).some(unknown))) return "unverified";
     return now - Date.parse(v.published) < 2 * day ? "wait" : "no-captions";
   }
   const [flag, lang] = choice;
