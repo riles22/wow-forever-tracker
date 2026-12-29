@@ -1,6 +1,6 @@
 ---
 name: refresh-tiers
-description: Re-read the WoW Forever PvE tier lists (Wowhead, Icy Veins, Mobalytics, Archon) live in Claude in Chrome and merge the letters into data/specs.json plan-first, with the Warcraft Logs median scores. Use when Riley says "refresh tiers", "update the Forever lists", "re-read the tier lists", or the page's read dates look old. The morning scheduled run also uses it, through the "Scheduled run" section.
+description: Re-read the WoW Forever PvE tier lists (Wowhead, Icy Veins, Mobalytics, Archon) live in Claude in Chrome and merge the letters into data/specs.json plan-first, with the Warcraft Logs median scores. Use when the maintainer says "refresh tiers", "update the Forever lists", "re-read the tier lists", or the page's read dates look old. The morning scheduled run also uses it, through the "Scheduled run" section.
 ---
 
 # Refresh the Forever tier lists
@@ -11,15 +11,18 @@ they deal). URLs are in `data/sources.json`. Read all eleven in one pass so the 
 dates agree. Since 2026-12-10 the same pass also reads
 six Warcraft Logs statistics pages for the median log scores (step 7). Since 2026-12-11 the
 morning scheduled run does this every day and leaves the diff in a pull request ("Scheduled
-run", below); a session can still run it whenever Riley asks.
+run", below); a session can still run it whenever the maintainer asks.
 
 ## Rules
 
+- For `readBy` and Warcraft Logs `read.by`, record the reviewer and method (for example,
+  `Claude, via live browser review`) and what was covered. Keep personal names, browser
+  device IDs and local paths out of these fields and the public log.
 - Read live, every page, every time. Never fill a letter from memory or from the last read.
 - A page that will not load, or whose list cannot be found, is left out of the reads file
   entirely. Its letters and snapshot stay as they were, and the report says which page and
   why.
-- Plan first: dry run, show Riley the diff, apply only after Riley says yes.
+- Plan first: dry run, show the maintainer the diff, apply only after the maintainer says yes.
 - Use Claude in Chrome (the user's Chrome). Icy Veins answers automated fetch with 403;
   Mobalytics renders client-side. Open a new tab for the pass and close it at the end.
 
@@ -50,7 +53,7 @@ run", below); a session can still run it whenever Riley asks.
    applying by itself once `listChanged` moves past it. If the outlet says it went over its
    list after the unlock and kept the letters, report that with its date too: `raidReviewed`
    on that page is a reviewed edit in the same way.
-5. Show Riley the printed diff (letter changes, page dates) and ask before applying.
+5. Show the maintainer the printed diff (letter changes, page dates) and ask before applying.
 6. `npm run apply -- data/reads/<date>.json`, then `npm test && npm run build`.
 7. **Warcraft Logs medians** (owner decision 2026-12-10, "Median per raid"; read in the same
    pass). Six pages: for each raid in `data/warcraftlogs.json`, `zone/statistics/<zone>?dataset=50`
@@ -61,19 +64,19 @@ run", below); a session can still run it whenever Riley asks.
    does not list gets `parses: 0, score: null`). Never tanks. Then run
    `node src/log-places.mjs`: it files each spec's place that day in `data/log-places.json`.
    `npm run validate` refuses a missing, extra or misread row, and a read without its places.
-   Show Riley the numbers that moved with the tier diff in step 5. They are display only and
+   Show the maintainer the numbers that moved with the tier diff in step 5. They are display only and
    move no letter.
 8. Append a dated line to `log.md` (pages read, letter changes, anything new about the
    pages), then commit `data/` and `log.md`. Pushing `main` publishes the page (public since
-   2026-12-07), so push only what Riley approved in step 5, then check the deploy run and
+   2026-12-07), so push only what the maintainer approved in step 5, then check the deploy run and
    the live page's "lists last read" date.
 
 ## Scheduled run (every morning since 2026-12-11)
 
-Owner decision 2026-12-11: the `forever-creator-watch` task on Riley's PC reads the eleven
+Owner decision 2026-12-11: the scheduled review reads the eleven
 lists (nine until Archon joined on 2026-12-12) and the six Warcraft Logs pages every morning, as a step of the `watch-creators` skill,
 on that skill's branch (`claude/creator-watch`) and in its pull request. Plan-first still
-holds (hard rule 5): the pull request is where Riley sees the diff, and merging it is the
+holds (hard rule 5): the pull request is where the maintainer sees the diff, and merging it is the
 approval. On an ordinary day the run may merge it by itself (hard rule 11, the `watch-creators`
 skill's step 11). Nothing is pushed to `main`. What changes from the steps above:
 
@@ -145,7 +148,7 @@ skill's step 11). Nothing is pushed to `main`. What changes from the steps above
   (b) The class page's build paths must be exactly `builds/<slug>/<ARCHON_VIEW>` for every
   slug in `ARCHON_SLUGS`. `ARCHON_VIEW` is the Hyjal Summit view
   (`20-player/overview/normal/all-bosses`) since 2026-12-12, when the class page moved to it
-  and Riley chose to follow. Any difference (a renamed spec, a new view, a missing page)
+  and the maintainer chose to follow. Any difference (a renamed spec, a new view, a missing page)
   goes in the pull request; the module is left as it is. Archon answers 200 even for an
   address it does not know, so to check a page, read its title: a real one says
   "<Spec> <Class> Hyjal Build". Nothing from the watch is written to `data/`.
@@ -175,7 +178,7 @@ January 6, Pacific. What counts is the file's `readOn`, not when its pull reques
   plan is the good result.
 - **Both end on the same line.** `npm run status` prints `RAID COMPARISON DAY` with the lists on file
   and the ones still due. While one is due, name it and the 4 pm Pacific deadline at the top of the
-  report and in Riley's move on the Notion card. A page that failed twice may be tried once more
+  report and in the private review card's `Your move` field. A page that failed twice may be tried once more
   later in the window; a challenge, a sign-in or a rate limit still ends it.
 
 ## Per-outlet scripts and traps
@@ -300,8 +303,8 @@ await new Promise(r=>setTimeout(r,1500)); const t=[...document.querySelectorAll(
   50th percentile, then `Class | Spec | Score | Max | Parses` rows. Take Score and Parses;
   Max is the best parse and is not used. A `false` means the `dataset=50` was dropped: the
   default "All Percentiles" score is a different, higher number.
-- Hard rule 6: ordinary page loads in Riley's Brave. Stop at any challenge. No API without
-  Riley's OK.
+- Hard rule 6: ordinary page loads in Brave. Stop at any challenge. No API without
+  the maintainer's OK.
 - The DPS bear is "Feral"; "Guardian" is the tank, and tanks are not read.
 - **Do not print the page's address in the script's output.** On 2026-12-10 an output that
   echoed `location.href` with its query string came back as "[BLOCKED: Cookie/query string

@@ -2,7 +2,7 @@
 
 The [Forever tracker](https://forever.wowspectracker.com/) compares published PvE tier lists and
 ranks specs within each role. This file holds the current rules and loads in every session, so
-keep it short. **Why each rule exists, what was tried, what was measured and what Riley was
+keep it short. **Why each rule exists, what was tried, what was measured and what the maintainer was
 offered and did not pick are in [docs/project-record.md](docs/project-record.md)**, the full guide
 as it stood on 2026-12-15 (same headings; search it by name). Read the matching part there before
 you change a rule, a scale, a layout or a source, or reopen something that looks like an
@@ -14,7 +14,9 @@ and deployments: never write to the Retail repo during a Forever refresh, and ne
 between them.
 
 **This repo is public and a push to `main` publishes.** Commit only with the GitHub noreply
-address (set in this repo's local git config). Nothing private goes in a commit: no credentials,
+address (set in this repo's local git config). Use the public handle `riles22` for the Git author and
+committer. Keep personal names, local paths, task names and device IDs out of public logs,
+bylines, commits and pull requests. Nothing private goes in a commit: no credentials,
 no raw Discord or caption text, no player names, no name an outlet or server does not itself put
 forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/original/`.
 
@@ -26,12 +28,12 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 2. Review the [hotfix job](.github/workflows/hotfixes.yml) and the morning pull request
    separately. Follow [watch-creators](.claude/skills/watch-creators/SKILL.md) and
    [refresh-tiers](.claude/skills/refresh-tiers/SKILL.md) for recovery and recording. Keep
-   changes on the review branch until Riley approves them. The morning run alone may merge an
+   changes on the review branch until the maintainer approves them. The morning run alone may merge an
    ordinary day by itself (hard rule 11).
 3. The scheduled runs use the main checkout. Do everything else in a git worktree on a branch of its
    own (Claude Code: `.claude/worktrees/`; Codex: its own folder). Leave the main checkout on `main`
    with nothing changed or untracked, and never check out `main` or `claude/creator-watch` in a
-   worktree: either can stop the 7:35 am run and the January 5 read. For edits, run
+   worktree: either can stop the morning run and the January 5 read. For edits, run
    `npm run validate`, `npm test` and `npm run build`, and read the skip count.
 4. Check the [16:37 UTC monitor](.github/workflows/morning-review.yml). "Pending review" means the
    checks are documented on an open pull request, not that they are live. Use
@@ -39,8 +41,8 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 
 ## Commands
 
-- `npm test`: validation, engine, build and browser tests (`node --test`, no dependencies). GitHub
-  runs Node 26 and this PC 22, so code has to work on both. The browser files (`test/ui.test.mjs`,
+- `npm test`: validation, engine, build and browser tests (`node --test`, no dependencies). Support both
+  Node 22 and the Node 26 used on GitHub. The browser files (`test/ui.test.mjs`,
   `test/landing-ui.test.mjs`) **skip without Playwright**. Run
   `npm i --no-save playwright@1.61.1 && npx playwright install chromium`, or set `PLAYWRIGHT_PATH`
   to a `package.json` whose `node_modules` holds it. `REQUIRE_UI=1` turns a missing browser into a
@@ -53,7 +55,7 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
 - `npm run apply -- data/reads/<date>.json [--dry-run]`: merge one refresh.
 - `npm run hotfixes [-- --dry]`: read Blizzard's hotfix thread, and the approved tuning posts outside
   it, into `data/hotfixes.json`.
-- `npm run hotfixes:look`: name Blizzard's newer tuning posts outside the thread that Riley has not
+- `npm run hotfixes:look`: name Blizzard's newer tuning posts outside the thread that the maintainer has not
   ruled on. Writes nothing.
 - `npm run creators:review [-- --collect]`: poll the approved feeds, and with `--collect` fetch one
   caption file per eligible video into ignored `scratch/`.
@@ -64,7 +66,7 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
   `data/reviews/<date>.json`, on the morning branch. `--watch` checks the receipts.
 - `node src/merge-check.mjs`: may the morning run merge its own branch? Fetches `main`, then prints
   `CLEAR` or `HOLD` with the reasons. Changes nothing else. The run also asks before it pushes, so a
-  stray file or a private commit address stays on this PC.
+  stray file or a private commit address stays local.
 
 ## Hard rules
 
@@ -77,22 +79,22 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
    pinned. A rejected one is recorded under `notListed` or in the record.
 4. **The template is presentation only.** `src/template.html` and `src/spec-page-template.html`
    hold no Forever data; tests check for spec names, dates, the patch label and people's names.
-5. **Plan first.** A refresh writes a reads file, dry-runs it and shows Riley the diff before it is
+5. **Plan first.** A refresh writes a reads file, dry-runs it and shows the maintainer the diff before it is
    applied. The morning run applies it on its own branch and puts the diff in the pull request.
-   Riley's merge is the approval, except on an ordinary day (rule 11). The hotfix feed is the only
+   The maintainer's merge is the approval, except on an ordinary day (rule 11). The hotfix feed is the only
    other unattended write to `main`, and can write only dates, topic and post numbers, roster names
    and counts.
-6. **Warcraft Logs is read only**, as ordinary page loads in Riley's Brave. Stop at any challenge.
-   Ask Riley before using the local API client, and never print or copy its credentials.
+6. **Warcraft Logs is read only**, as ordinary page loads in Brave. Stop at any challenge.
+   Ask the maintainer before using the local API client, and never print or copy its credentials.
 7. **Numbers are never letters.** Warcraft Logs medians show as numbers with their sample and date.
    They never feed the consensus.
-8. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse them.
-9. **Discord is read only through the `discord-scan` skill**, in Riley's signed-in Brave: never an
+8. The earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse them.
+9. **Discord is read only through the `discord-scan` skill**, in the approved signed-in Brave session: never an
    API, a bot or a token. Only a person their server marks as an expert is named; Admin and
    Moderator are not expert marks. Raw text stays in the session scratchpad.
 10. **Code, test, workflow and docs changes go through a pull request** (owner decision
-    2026-12-15), whichever agent wrote them, and Riley approves the merge. The hotfix Action still
-    publishes by itself, the morning run still opens its own pull request, and a refresh Riley
+    2026-12-15), whichever agent wrote them, and the maintainer approves the merge. The hotfix Action still
+    publishes by itself, the morning run still opens its own pull request, and a refresh the maintainer
     approved in a session may still push its data. GitHub's auto-merge stays off.
 11. **The morning run may merge its own pull request on an ordinary day** (owner request
     2026-12-19), and nothing else ever merges unattended. Ordinary is what `src/merge-check.mjs`
@@ -104,7 +106,7 @@ forward. Never push `backup-pre-rewrite-2026-12-07` or anything under `refs/orig
     loses lines; no bug marked fixed; and no change to code, rules, the roster, outlets, scales,
     creators or named experts. Every GitHub job must pass and no review comment may be open. Only
     CodeQL may be missing, when GitHub never started it (owner decision 2026-12-22): the check lets
-    no code through for it to scan. Anything else waits for Riley. Loosening it is an owner decision,
+    no code through for it to scan. Anything else waits for the maintainer. Loosening it is an owner decision,
     never a run's.
 
 **Display only.** Hotfixes, Discord notes and bugs, creator takes, Warcraft Logs medians and places,
@@ -188,7 +190,7 @@ new one goes there first.
   job ends red until a person settles the post in the top-level `dates` map: post number to the
   right day, or to `null` once it is dealt with. A day on file whose post loses its class changes,
   or is gone, stays on the page and is named the same way.
-- **A tuning post outside the thread is read only once Riley approves it**, in the top-level `posts`:
+- **A tuning post outside the thread is read only once the maintainer approves it**, in the top-level `posts`:
   `{ topic, post, date, decided }`, with `date` the day the changes went live, or `null` for a post
   left out. Its day carries the `topic`. Once the thread lists a class's same changes, the thread's
   entry takes that class over by itself. An approval is its own pull request: the entry, the day, its
@@ -197,7 +199,7 @@ new one goes there first.
   still waiting in the morning pull request.
 
 ### `data/creators.json`
-- Creators are added, removed or re-scoped only by Riley (`approved` is the date). `takes[]` are
+- Creators are added, removed or re-scoped only by the maintainer (`approved` is the date). `takes[]` are
   `{ id, creator, spec | class, date, url, text, supersededBy? }`: 400 characters at most, our
   words, cited to the video or page, and superseded, never deleted. A specialist is quoted only
   inside their class and `specs`.
@@ -302,7 +304,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 
 | What | When | May write |
 |---|---|---|
-| `forever-creator-watch`, the desktop task | 7:35 am Pacific daily | branch `claude/creator-watch` and its pull request, which it may merge (hard rule 11) |
+| Morning review | Daily | branch `claude/creator-watch` and its pull request, which it may merge (hard rule 11) |
 | `hotfixes.yml` | 09:17 UTC, usually many hours late | `data/hotfixes.json` on `main`, then starts the deploy |
 | `morning-review.yml` | 16:37 UTC, and 16:17 on the two raid days | nothing: checks `main`, then the open morning pull request |
 | `ci.yml` | pull requests and `main` | nothing: the suite and three browser engines |
@@ -310,7 +312,7 @@ The browser tests pin most of this. Read the record before you restyle anything 
 
 - The morning run starts `hotfixes.yml` itself when Blizzard has posted a day that is not on `main`
   yet, and waits for it: a new day reaches `main` only through the Action, never on the review branch.
-  It also looks for tuning posts outside the thread and names them for Riley. It never approves one.
+  It also looks for tuning posts outside the thread and names them for the maintainer. It never approves one.
 - The morning run reads hotfix posts, compares the open bugs, reads the eleven lists and six
   Warcraft Logs pages, scans the approved creators and opens one pull request. It merges only under
   hard rule 11. Its procedure is the `watch-creators` skill, which uses the "Scheduled run" sections
@@ -334,7 +336,7 @@ Merged branches are deleted by hand.
 
 PTR tracking, forecasts, Warcraft Logs beyond the per-raid medians and places, Archon's other lists
 (Popularity, Barrow Deeps, tanks), Mobalytics' "by Progress" lists, PvP, and any refresh that
-publishes letters without review, apart from the morning run's own (hard rule 11). Add one only when Riley asks. The community bug tracker
+publishes letters without review, apart from the morning run's own (hard rule 11). Add one only when the maintainer asks. The community bug tracker
 `ClassicWoWCommunity/forever-bugs` is a pointer for the Discord scan, not a source.
 
 ## Layout

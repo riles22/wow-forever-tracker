@@ -1,6 +1,6 @@
 {
   "readOn": "2026-12-20",
-  "readBy": "Claude, in Claude in Chrome on Riley's Brave (all eleven pages read live that morning, the scheduled run)",
+  "readBy": "Claude, via live browser review (all eleven pages read live that morning, the scheduled run)",
   "patch": {"label":"1.60.1","readFrom":"wowhead"},
   "pages": [
     { "source": "wowhead", "role": "DPS", "pageDate": "2026-12-20", "listChanged": "2026-12-20", "note": "'Updated: 2026/12/20'. Newest changelog row 12-20, a post-raid release update. 20 specs, D row empty." },

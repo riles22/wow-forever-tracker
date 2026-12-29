@@ -3,7 +3,7 @@
      node src/fetch-hotfixes.mjs          read the thread, write the file if anything changed
      node src/fetch-hotfixes.mjs --dry    read and report, write nothing
 
-   It also reads the tuning posts Blizzard made outside the thread that Riley has approved
+   It also reads the tuning posts Blizzard made outside the thread that the maintainer has approved
    (hotfixes.json's "posts"), and no other. Once the thread repeats one, the thread's entry
    takes its place.
 

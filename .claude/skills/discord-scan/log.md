@@ -1,6 +1,6 @@
 # discord-scan log (newest first)
 
-## 2026-12-26, later: one Paladin role looked into for Riley, not a full scan
+## 2026-12-26, later: one Paladin role looked into for the maintainer, not a full scan
 
 - **Roles moved:** Retribution Advisor and Holy Advisor now count on Paladin Forever and Classic (owner
   decision that day, "Count both"). Protection Advisor goes under Unclear: it was given out in 2024, and no
@@ -44,7 +44,7 @@
 - **Not landed:** Paladin Forever and Classic, a link to a Retribution gear list. Fight Club, three jokes and
   the boss tables again, edited Dec 25. Classic Hunter Lodge, the item that speeds up pets again. Druid,
   Mage, Priest, Shadow Priest, Shaman and Warlock: nothing new.
-- **For Riley:** the author of that Paladin pin carries a "Retribution Advisor" role, which the skill's table
+- **For the maintainer:** the author of that Paladin pin carries a "Retribution Advisor" role, which the skill's table
   does not list. No role counts there today, and nothing was landed from it. Fight Club also has a
   `forever-raids` channel the table does not list; it was not opened.
 - **Not opened:** three Shaman theorycrafting threads active yesterday. Only the forum's list was read.
@@ -93,7 +93,7 @@
   warning in it. Shadow Priest Classic, a notice that FAQ updates pause until Sunday. Warlock Classic, how
   to channel Wrack from a Warlock Trainer (a role still marked unclear) and PvP gear. Shaman Classic, raid
   gear and consumable lists. Fight Club, the boss tables again, edited Dec 23.
-- **For Riley, not landed:** Classic Hunter Lodge's game-updates channel relays datamined changes Blizzard
+- **For the maintainer, not landed:** Classic Hunter Lodge's game-updates channel relays datamined changes Blizzard
   has posted no notes for: that enchant now gives Haste instead of attack speed, several consumables and
   item procs no longer gain from spell power (both Dec 22), and Hunter and Warlock pets share their
   master's attack power against a creature type (Dec 23). None touches an open bug.
@@ -120,7 +120,7 @@
   there marks an expert), and a PvP gear list. Shaman Classic, an Author's Elemental gear list, edited
   Dec 21 (no view of how the spec performs). Fight Club, the boss tables yesterday's scan saw. Paladin
   Forever and Classic, a joke and a gold guide. Shadow Priest's gear post matches the note on file.
-- **For Riley, not landed:** Classic Hunter Lodge's game-updates channel relays three datamined changes
+- **For the maintainer, not landed:** Classic Hunter Lodge's game-updates channel relays three datamined changes
   Blizzard has posted no notes for: some consumables heal more and Bastion's tooltip is corrected
   (Dec 21), Sniper Shot's ranks share one cooldown, and Volley and Blizzard need line of sight from the
   area's center (both Dec 22). None touches an open bug.
@@ -253,7 +253,7 @@
 
 ## 2026-12-17, later the same day: the missed servers read, nothing landed
 
-- **Scanned through:** 2026-12-17. Riley asked for the morning's gaps to be closed.
+- **Scanned through:** 2026-12-17. The maintainer asked for the morning's gaps to be closed.
 - **Read:** Rogue Classic, Priest Classic, Shadow Priest Classic, Warlock Classic and Fight Club: the
   first page of pins on each, and every pin posted or edited since Dec 16 to its end.
 - **Not landed:** gear lists and links (Rogue, Shadow, Arms, dual-wield Warrior), a race comparison
@@ -290,7 +290,7 @@
 
 ## 2026-12-16, later the same day: Shaman Classic and Mage Classic, two notes
 
-- **Why:** Riley picked the Forever roles on both servers, so their channels are visible for the
+- **Why:** The maintainer picked the Forever roles on both servers, so their channels are visible for the
   first time. Owner decisions that day: Shaman Trainer and Author (Sim/Sheet/Guide) count on Shaman
   Classic, and Mage Classic may be read as long as its bait channel is left alone.
 - **Shaman Classic:** two pages' worth of pins since 2026-09-01 (listed, and the Elemental and
@@ -308,7 +308,7 @@
 
 ## 2026-12-16: three expert notes, five open bugs re-checked, none fixed
 
-- **Scanned through:** 2026-12-16, in Brave, read only. Riley asked for it in a session and, the
+- **Scanned through:** 2026-12-16, in Brave, read only. The maintainer asked for it in a session and, the
   same day, for a scan every morning.
 - **Read (8):** Classic Hunter Lodge, Druid Classic, Paladin Forever and Classic, Priest Classic,
   Shadow Priest Classic, Rogue Classic, Warlock Classic and Fight Club: pins since 2026-09-01, with
@@ -328,7 +328,7 @@
     suggested naming the rank of Charge in the macro, which is a workaround.
   - Blizzard's hotfix days were already read through 2026-12-15 by that morning's run.
 - **Seen, not landed:** Oct's guide says Nature's Focus gives no pushback protection on Wild Growth,
-  less than intended (a bug candidate for Riley); a Hunter thread on pet melee and spell crit
+  less than intended (a bug candidate for the maintainer); a Hunter thread on pet melee and spell crit
   looking swapped, unconfirmed and maybe only the tooltip; Fight Club's Arms and Fury gear lists,
   whose author shows an unclear role (Haste Shill); gear links, macros, PvP sets and consumables.
 - **Content-filter gaps:** one Hunter thread on auto-shot timing, one slice of the Boomkin

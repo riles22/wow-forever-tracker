@@ -336,7 +336,7 @@ function validateHotfixes(hotfixes, specs, errors, today) {
   for (const [post, date] of Object.entries(hotfixes.dates ?? {})) {
     if (!/^[1-9]\d*$/.test(post) || Number(post) < 2 || (date !== null && !isIsoDate(date))) errors.push(`${where}: dates maps a post number (2 or more) to a real YYYY-MM-DD date or null, not ${post} to ${date}`);
   }
-  /* The tuning posts outside the thread that Riley has ruled on: `date` is the day the changes
+  /* The tuning posts outside the thread that the maintainer has ruled on: `date` is the day the changes
      went live, or null for a post that stays out. */
   if (hotfixes.posts !== undefined && !Array.isArray(hotfixes.posts)) { errors.push(`${where}: posts must be a list`); return; }
   const approved = new Map();
@@ -345,7 +345,7 @@ function validateHotfixes(hotfixes, specs, errors, today) {
     if (!isCount(p?.topic, 1) || !isCount(p?.post, 1)) { errors.push(`${w}: needs the forum topic's number and the post's number in it`); continue; }
     if (p.topic === t?.topic) errors.push(`${w}: is in the hotfix thread, which is read already`);
     if (p.date !== null && !isIsoDate(p.date)) errors.push(`${w}: date must be the day the changes went live, or null for a post left out`);
-    if (!isIsoDate(p.decided) || (today && p.decided > today)) errors.push(`${w}: decided must be the day Riley ruled on it`);
+    if (!isIsoDate(p.decided) || (today && p.decided > today)) errors.push(`${w}: decided must be the day the maintainer ruled on it`);
     if (approved.has(dayKey(p))) errors.push(`${w}: is listed twice`);
     approved.set(dayKey(p), p.date);
   }
@@ -412,7 +412,7 @@ function validateHotfixes(hotfixes, specs, errors, today) {
   }
 }
 
-/* data/creators.json: short cited takes from creators Riley has approved. Display only.
+/* data/creators.json: short cited takes from creators the maintainer has approved. Display only.
    The checks carry the lane's promises: a creator is on file only with an approval date, a
    specialist is quoted only on their own class and specs, every take cites the video or
    page it came from on a known host, and text is a short distillation in our own words. */
@@ -452,7 +452,7 @@ function validateCreators(creators, specs, errors, today) {
       if (c.specs !== undefined && (!Array.isArray(c.specs) || c.specs.length === 0 || c.specs.some(id => specById.get(id)?.class !== c.class))) errors.push(`${w}: specs must be spec ids of class ${c.class}`);
     } else if (c.class !== undefined || c.specs !== undefined) errors.push(`${w}: only a specialist carries class and specs`);
     if (typeof c.credential !== "string" || c.credential.trim().length < 10 || c.credential.length > 200) errors.push(`${w}: credential must say in 200 characters or fewer why they are tracked`);
-    dateOk(c.approved, `${w}: approved (the day Riley approved tracking them)`);
+    dateOk(c.approved, `${w}: approved (the day the maintainer approved tracking them)`);
     const links = Object.entries(c.links ?? {});
     if (links.length === 0) errors.push(`${w} needs at least one link`);
     for (const [k, v] of links) {

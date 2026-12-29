@@ -23,7 +23,8 @@ test("the committed creators file validates, and so does the fixture", () => {
 
 /* The page prints this line beside every take and in the footer. Only a reviewed edit changes it. */
 test("a creator's credit line speaks to readers, not to the owner", () => {
-  for (const c of data.creators.creators) assert.doesNotMatch(c.credential, /\bowner\b|\briley\b/i, c.name);
+  const privateCredit = /\b(?:owner|maintainer|riles22|approved by|picked by|our pick|we (?:chose|picked|approved))\b/i;
+  for (const c of data.creators.creators) assert.doesNotMatch(c.credential, privateCredit, c.name);
 });
 
 test("validation refuses what the lane promises not to hold", () => {

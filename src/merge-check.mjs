@@ -1,7 +1,7 @@
 /* May the morning run merge its own pull request? (owner request 2026-12-19)
 
    A merge publishes the site, so the answer comes from the diff and not from the run's
-   judgement: an ordinary morning goes through, anything else waits for Riley. It fetches
+   judgement: an ordinary morning goes through, anything else waits for the maintainer. It fetches
    main, prints its answer and changes nothing else. The GitHub half (checks, comments, the
    head commit) is in the watch-creators skill, step 11. A push is public too, so the run also
    asks before it (step 10): the check needs a commit, never a pushed branch.
@@ -177,7 +177,7 @@ function pushHolds({ files, commits, today }) {
   return holds;
 }
 
-/* Every reason to leave the pull request to Riley. An empty list means it may be merged.
+/* Every reason to leave the pull request to the maintainer. An empty list means it may be merged.
    `files` is [{ status, path, lost }] as git names them, `lost` being the lines taken out;
    `commits` is [{ sha, emails, paths }] for the branch's own, newest first; `review` is today's
    checked receipt. */
@@ -250,7 +250,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   let result;
   try { result = check(ROOT, new Date().toISOString()); }
   catch (e) { result = { holds: [`The check itself failed: ${e.message}`] }; }
-  console.log(result.holds.length ? "HOLD: leave this pull request to Riley.\n" + result.holds.map(h => "- " + h).join("\n")
+  console.log(result.holds.length ? "HOLD: leave this pull request to the maintainer.\n" + result.holds.map(h => "- " + h).join("\n")
     : `CLEAR: ${result.commit} may be merged once GitHub's checks pass.`);
   if (result.holds.length) process.exitCode = 1;
 }

@@ -49,7 +49,7 @@ export function dailyStatus(data, today, review) {
     ...(review?.recordedAt ? [`- Morning review recorded at ${review.recordedAt}. Tier pages checked ${review.tiers.checked}/${review.tiers.total}. Warcraft Logs pages checked ${review.wcl.checked}/${review.wcl.total}.`] : []),
   ];
   lines.push(`- Tracker page ${size.raw} of ${PAGE_LIMIT.raw} KiB, ${size.gzip} of ${PAGE_LIMIT.gzip} KiB compressed.` +
-    (size.near ? " NEAR ITS LIMIT. Past it nothing publishes, so tell Riley and trim the page now." : ""));
+    (size.near ? " NEAR ITS LIMIT. Past it nothing publishes, so tell the maintainer and trim the page now." : ""));
   if (pendingReads.length) lines.push(`- No read recorded for today yet — ${pendingReads.join(", ")}. The morning review may still be pending.`);
   if (due.pages.length) lines.push(`- Tier pages due for ${today} — ${due.pages.map(m => m.source + " " + m.role).join(", ")}.`);
   if (due.warcraftLogsDue) lines.push(due.warcraftLogs.length

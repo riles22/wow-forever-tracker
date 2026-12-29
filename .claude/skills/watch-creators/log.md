@@ -5,14 +5,14 @@ summarised, anything blocked.
 
 ## 2026-12-29: no takes, ten Archon letters moved
 
-Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 14 queued. The newest 12 were taken and
+Scheduled run. Eight feeds polled, all eight answered; 14 queued. The newest 12 were taken and
 2 are deferred to later mornings.
 
 - **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
   again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
 - **Tuning posts outside the thread:** 4 read, 1 already decided, none with class changes the thread lacks.
 - **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). Ten letters
+- **Tier read:** all eleven lists in Brave (browser verified). Ten letters
   moved, all on Archon DPS and each down one step. The page was loaded again and gave the same list. Archon's
   two lists were rebuilt 12-28. Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more
   than 0.5 points. Detail in the `refresh-tiers` log.
@@ -31,15 +31,14 @@ Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 14 queued. Th
 
 ## 2026-12-28: 5 takes, five Mobalytics letters moved
 
-Scheduled run. It stopped at its start (15:53 UTC) because an untracked `.agents/` folder, a Codex copy of
-these skills, was in the main checkout. Riley had it moved out, and the run went on from 17:17 UTC. Eight
+Scheduled run. An untracked folder stopped the run until the main checkout was clean. Eight
 feeds polled, all eight answered; 22 queued. The newest 12 were taken and 10 are deferred to later mornings.
 
 - **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
   again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
 - **Tuning posts outside the thread:** 6 read, 1 already decided, none with class changes the thread lacks.
 - **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). Five letters
+- **Tier read:** all eleven lists in Brave (browser verified). Five letters
   moved, all on Mobalytics DPS, each by one step. Mobalytics' three pages are now dated 12-28 and Archon's
   two were rebuilt 12-27. Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more than
   1.2 points. Detail in the `refresh-tiers` log.
@@ -66,14 +65,14 @@ feeds polled, all eight answered; 22 queued. The newest 12 were taken and 10 are
 
 ## 2026-12-27: 2 takes, tier read moved no letter
 
-Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 23 queued. The newest 12 were taken and
+Scheduled run. Eight feeds polled, all eight answered; 23 queued. The newest 12 were taken and
 11 are deferred to later mornings.
 
 - **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
   again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
 - **Tuning posts outside the thread:** 6 read, 1 already decided, none with class changes the thread lacks.
 - **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+- **Tier read:** all eleven lists in Brave (browser verified). No letter
   moved; only Archon's page dates moved (rebuilt 12-26). Warcraft Logs: all six pages read, 75 of 75
   rows changed, no score by more than 1.0 points. Detail in the `refresh-tiers` log.
 - **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page still
@@ -95,14 +94,14 @@ Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 23 queued. Th
 
 ## 2026-12-26: 3 takes, tier read moved no letter
 
-Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 30 queued, all from the two creators
+Scheduled run. Eight feeds polled, all eight answered; 30 queued, all from the two creators
 approved on Dec 25 (Jurdi, Sqwurrelly). The newest 12 were taken and 18 are deferred to later mornings.
 
 - **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
   again after the Discord scan, so `hotfixes.yml` was not started. Every scope has a current summary.
 - **Tuning posts outside the thread:** 6 read, 1 already decided, none with class changes the thread lacks.
 - **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+- **Tier read:** all eleven lists in Brave (browser verified). No letter
   moved; only Archon's page dates moved (rebuilt 12-25). Warcraft Logs: all six pages read, 75 of 75
   rows changed, no score by more than 0.9 points. Detail in the `refresh-tiers` log.
 - **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page still
@@ -121,14 +120,14 @@ approved on Dec 25 (Jurdi, Sqwurrelly). The newest 12 were taken and 18 are defe
 
 ## 2026-12-25: no takes, tier read moved no letter
 
-Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 1 queued, 1 read, none deferred.
+Scheduled run. Seven feeds polled, all seven answered; 1 queued, 1 read, none deferred.
 
 - **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), so
   `hotfixes.yml` was not started. Every scope has a current summary.
 - **Tuning posts outside the thread:** 10 read, 1 already decided, none with class changes the thread
   lacks.
 - **Open bugs:** no hotfix day after 2026-12-22, so the open bugs were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+- **Tier read:** all eleven lists in Brave (browser verified). No letter
   moved; only Archon's page dates moved (rebuilt 12-24). Warcraft Logs: all six pages read, 75 of 75
   rows changed, no score by more than 1.1 points. Detail in the `refresh-tiers` log.
 - **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page also
@@ -140,14 +139,14 @@ Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 1 queued, 1 r
   Logs rows as a list, one string a row, and read a cut-off changelog on its own.
 - **Blocked:** nothing. No rate limit, no pause set.
 
-## 2026-12-24: 1 take, tier read moved one letter, left for Riley
+## 2026-12-24: 1 take, tier read moved one letter, left for the maintainer
 
-Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 read, none deferred.
+Scheduled run. Seven feeds polled, all seven answered; 3 queued, 3 read, none deferred.
 
 - **Hotfix feed first:** the dry run named nothing, at the start and again after the videos, so
   `hotfixes.yml` was not started. Every scope has a current summary.
 - **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). One letter
+- **Tier read:** all eleven lists in Brave (browser verified). One letter
   moved: Archon has Arcane Mage at A, from B. Warcraft Logs: all six pages read, 75 of 75 rows changed,
   no score by more than 2.2 points. Detail in the `refresh-tiers` log.
 - **Archon watch:** the same four lists on the home page; all 28 build paths match, compared by script.
@@ -165,16 +164,16 @@ Scheduled run (15:35 UTC). Seven feeds polled, all seven answered; 3 queued, 3 r
 - **Not merged:** GitHub's `test` job failed on "after two busy months the page stops growing", at 31 KiB
   against a limit of 30. The test builds its fake days from the live takes, so a new take reshuffles
   them. The real page got smaller. The deploy and the hotfix job run the same test, so this must not
-  merge before the test is fixed, and that is code: Riley's to approve.
+  merge before the test is fixed, and that is code: the maintainer must approve it.
 - **Learned:** that test passed here at exactly 30. With `src/template.html` in Windows line endings the
-  sizes round differently, so a pass on this PC does not settle it.
+  sizes round differently, so a pass locally does not settle it.
 - **Settled the same morning:** since pull request 63 that test uses made-up days only and counts bytes, so
   neither a new take nor line endings can move it.
 - **Blocked:** no source. No rate limit, no pause set.
 
 ## 2026-12-23: no takes, the evening read had already covered the lists
 
-Scheduled run (15:58 UTC). Seven feeds polled, all seven answered; 2 queued, 1 read, none deferred.
+Scheduled run. Seven feeds polled, all seven answered; 2 queued, 1 read, none deferred.
 
 - **Hotfix feed first:** the dry run named nothing, at the start and again after the Discord scan, so
   `hotfixes.yml` was not started. Every scope has a current summary.
@@ -194,12 +193,12 @@ Scheduled run (15:58 UTC). Seven feeds polled, all seven answered; 2 queued, 1 r
 
 ## 2026-12-22: no takes, tier read moved no letter
 
-Scheduled run (15:33 UTC). Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
+Scheduled run. Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
 
 - **Hotfix feed first:** the dry run named nothing, at the start and again after the Discord scan, so
   `hotfixes.yml` was not started. Every scope has a current summary.
 - **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+- **Tier read:** all eleven lists in Brave (browser verified). No letter
   moved; only Archon's page dates moved (rebuilt 12-21). Warcraft Logs: all six pages read, 75 of 75
   rows changed, no score by more than 2.3 points. Detail in the `refresh-tiers` log.
 - **Archon watch:** the same four lists on the home page; all 28 build paths match.
@@ -213,12 +212,12 @@ Scheduled run (15:33 UTC). Seven feeds polled, all seven answered; 3 queued, 2 r
 
 ## 2026-12-21: 6 takes, tier read moved no letter
 
-Scheduled run (16:29 UTC). Seven feeds polled, all seven answered; 5 queued, 4 read, none deferred.
+Scheduled run. Seven feeds polled, all seven answered; 5 queued, 4 read, none deferred.
 
 - **Hotfix feed first:** the dry run named nothing, so `hotfixes.yml` was not started. Every scope has
   a current summary.
 - **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). No letter
+- **Tier read:** all eleven lists in Brave (browser verified). No letter
   moved; only Archon's page dates moved (rebuilt 12-20). Warcraft Logs: all six pages read, 75 of 75
   rows changed, no score by more than 4 points. Detail in the `refresh-tiers` log.
 - **Archon watch:** the same four lists on the home page; all 28 build paths match.
@@ -231,14 +230,14 @@ Scheduled run (16:29 UTC). Seven feeds polled, all seven answered; 5 queued, 4 r
   Weather on Marksmanship, Demonology and Arcane, each replacing that creator's older take.
 - **Blocked:** nothing. No rate limit, no pause set.
 
-## 2026-12-20: 2 takes, tier read moved 13 letters, left for Riley
+## 2026-12-20: 2 takes, tier read moved 13 letters, left for the maintainer
 
-Scheduled run (17:08 UTC). Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
+Scheduled run. Seven feeds polled, all seven answered; 3 queued, 2 read, none deferred.
 
 - **Hotfix feed first:** the dry run named nothing, so `hotfixes.yml` was not started. Every scope has
   a current summary.
 - **Open bugs:** no hotfix day after 2026-12-18, so the five were held against nothing new.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). 13 letters
+- **Tier read:** all eleven lists in Brave (browser verified). 13 letters
   moved: Wowhead DPS 7 and Healer 2 (its first update since the raids opened), Mobalytics DPS 3 and
   Tank 1. Icy Veins and Archon: none. Warcraft Logs: all six pages read, 75 of 75 rows changed, no
   score by more than 2 points. Detail in the `refresh-tiers` log.
@@ -252,7 +251,7 @@ Scheduled run (17:08 UTC). Seven feeds polled, all seven answered; 3 queued, 2 r
 
 ## 2026-12-19, the morning run: 1 take, lists already read that UTC day
 
-Scheduled run (15:36 UTC). Seven feeds polled, all seven answered; one queued, one read, none deferred.
+Scheduled run. Seven feeds polled, all seven answered; one queued, one read, none deferred.
 
 - **Hotfix feed first:** the dry run named nothing, so `hotfixes.yml` was not started. Every scope has
   a current summary.
@@ -278,7 +277,7 @@ video queued, none deferred.
   a day note. No `reach`: the post ties the talent to no spec and its tree was not read.
 - **Open bugs:** all five held against 2026-12-18 (whole post read): nothing, none fixed.
   `scan.hotfixesThrough` and each `hotfixesChecked` moved to 2026-12-18.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). 3 letters
+- **Tier read:** all eleven lists in Brave (browser verified). 3 letters
   moved. Icy Veins Healer is recorded for the first time since its F row went on the scale:
   Holy Paladin C to F and Discipline Priest C to B, both from the page's 12-16 update. Archon DPS
   Elemental Shaman B to A, back where it was on 12-17. Consensus letters: Elemental B to B+, Holy
@@ -303,7 +302,7 @@ Scheduled run. Seven feeds polled, all seven answered; 3 queued, 2 read, none de
   Fire is not tied to one Warlock spec by the post.
 - **Open bugs:** all five held against 2026-12-17 (whole post read): nothing, none fixed.
   `scan.hotfixesThrough` and each `hotfixesChecked` moved to 2026-12-17.
-- **Tier read:** ten of eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+- **Tier read:** ten of eleven lists in Brave (browser verified).
   **Icy Veins Healer was read but left out:** its 12-16 update puts Holy Paladin in a new F row,
   and F is not on the scale, so the page keeps its 12-17 letters until a reviewed edit. 9 letters
   moved: eight on Icy Veins DPS (its 12-16 "Week 1 results" update) and Archon DPS Elemental
@@ -324,7 +323,7 @@ Scheduled run. Seven feeds polled, all seven answered; 3 queued, 2 read, none de
 
 ## 2026-12-17, later the same day: Dec 16 hotfix summarised, the morning's gaps closed
 
-By hand, at Riley's request; no feed was polled and no list read.
+By hand, at the maintainer's request; no feed was polled and no list read.
 
 - **Hotfix scopes summarised (1):** 2026-12-16 (post 27): Warrior `fix`, with a day note. `reach`: Arms
   and Fury. Blizzard names the talent as Fury's Enrage, and the 2026-12-15 entry already records that
@@ -346,7 +345,7 @@ Scheduled run. Seven feeds polled, all seven answered; 1 queued, 1 read, none de
   lacks a summary. Next run: that line is a bug fix to Fury's Enrage talent.
 - **Open bugs:** post 27 was read whole; nothing in it touches any of the five open bugs.
   `scan.hotfixesThrough` stays at 2026-12-15, the newest day on file. None fixed.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+- **Tier read:** all eleven lists in Brave (browser verified).
   3 letters moved, all Archon: Arms Warrior B to A, Destruction Warlock C to B, Discipline
   Priest C to B; each takes its consensus from C+ to B. Archon still prints 2026-12-16T12:00Z
   but counts more parses than on 12-16 (1,080,120 DPS, 346,295 healer). Patch 1.60.1. Warcraft
@@ -376,7 +375,7 @@ captions downloaded with no rate limit.
   any of them, none fixed. They had already been held against every earlier day from their own
   reports through 2026-12-14. `scan.hotfixesThrough` and each `hotfixesChecked` moved to
   2026-12-15.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+- **Tier read:** all eleven lists in Brave (browser verified).
   1 letter moved: Archon DPS Enhancement Shaman A to S. Archon rebuilt 12-16 from 781,679 DPS
   and 252,526 healer parses. Patch 1.60.1. Warcraft Logs: all six pages read, all 75 rows
   changed (largest move Discipline Priest in Barrow Deeps, 48.83 to 57.72). No page skipped.
@@ -397,7 +396,7 @@ Scheduled run. Seven feeds polled, all seven answered; 1 queued, 0 read, 0 defer
   any of them, none fixed. They had already been held against every earlier day from their own
   reports through 2026-12-11. `scan.hotfixesThrough` and each `hotfixesChecked` moved to
   2026-12-14.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+- **Tier read:** all eleven lists in Brave (browser verified).
   5 letters moved, all Archon DPS: Assassination Rogue A to S; Survival Hunter, Marksmanship
   Hunter and Elemental Shaman B to A; Arms Warrior C to B. No consensus grade moved. Archon
   rebuilt 12-15 from 606,791 DPS and 196,578 healer parses. Patch 1.60.1. Warcraft Logs: all
@@ -427,7 +426,7 @@ deferred), and all 9 captions downloaded with no rate limit.
 - **Open bugs:** no hotfix day after `scan.hotfixesThrough` (2026-12-11), and every open
   bug's `hotfixesChecked` is 2026-12-11, so the five open bugs were held against nothing
   new. `data/discord.json` untouched.
-- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked).
+- **Tier read:** all eleven lists in Brave (browser verified).
   1 letter moved: Archon DPS Arms Warrior B to C (it went C to B the day before; Archon's
   14-day window churns). Consensus stays C+ (31 from 38), rank 18 to 19. Archon rebuilt
   12-14 from 486,576 DPS and 157,265 healer parses; every other page date unchanged.
@@ -547,7 +546,7 @@ after 2026-12-01, not in `seen`): the newest 12 were taken, as the skill caps it
   (parse counts roughly tripled since 12-10). Archon: no tier list; 28 build paths match.
 - **Test failure, not a data fault:** `test/validate.test.mjs` line 141 validates the live
   data with `today` pinned to 2026-12-10, so every date of 2026-12-11 reads as in the
-  future. Left for Riley (a run may not edit tests).
+  future. Left for the maintainer (a run may not edit tests).
 
 ## 2026-12-09: hotfix day Dec 8 summarised, reach written, bugs walked back (by hand)
 
@@ -598,4 +597,4 @@ Gotchas for the skill (not edited here: a run commits only the data files and th
 ## 2026-12-07: lane built, no creator approved yet
 
 The data file, validation, page section and this skill were added. `creators` is empty: the
-candidate list goes to Riley for approval first. No feed was read and no take was written.
+candidate list goes to the maintainer for approval first. No feed was read and no take was written.

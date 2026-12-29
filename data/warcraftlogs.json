@@ -1,5 +1,5 @@
 {
-  "read": { "on": "2026-12-29", "by": "Claude, in Claude in Chrome on Riley's Brave (all six statistics pages read live, morning scheduled run)" },
+  "read": { "on": "2026-12-29", "by": "Claude, via live browser review (all six statistics pages read live, morning scheduled run)" },
   "raids": [
     { "id": "onyxia", "zone": 3001, "name": "Onyxia" },
     { "id": "hyjal-summit", "zone": 3002, "name": "Hyjal Summit" },

@@ -234,7 +234,7 @@ export function notInThread(p, day, threadPosts, roster) {
   });
 }
 
-/* A post Riley approved (data/hotfixes.json, "posts") -> its day, without the classes the
+/* A post the maintainer approved (data/hotfixes.json, "posts") -> its day, without the classes the
    thread has since repeated. `day` is null when none is left: the thread's own entry stands
    in its place. The date is the reviewed one, because Blizzard announces a change before it
    is live. */

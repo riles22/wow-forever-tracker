@@ -1,7 +1,7 @@
 /* Archon's WoW: Forever build pages, one link per spec (owner decision 2026-12-11, "Link
    per spec + watch").
 
-   What Archon published for Forever, read in Riley's Brave on 2026-12-11: no tier list
+   What Archon published for Forever, read in Brave on 2026-12-11: no tier list
    (its /wow-forever/tier-list address answered 404), and one dungeon build page per spec,
    "the most popular" talents, gear and consumables, from Warcraft Logs data over the last
    14 days. Each spec's drawer and spec page link that build page; the link feeds no letter
@@ -16,7 +16,7 @@
 
    The view: on 2026-12-12 Archon's class page moved its links from the dungeon view
    (leveling-dungeons/overview/dungeon/endgame-dungeons) to a 20-player raid view, and
-   Riley chose to follow it ("Switch to raid view"). Each link is now the spec's Hyjal
+   the maintainer chose to follow it ("Switch to raid view"). Each link is now the spec's Hyjal
    Summit build: the most popular talents, consumables, enchants, professions, race and
    crafted gear in Hyjal over the last 14 days. All 28 answered that day with their own
    "<Spec> <Class> Hyjal Build" title; an address Archon does not know also answers 200,

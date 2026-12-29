@@ -1,7 +1,7 @@
 /* Warcraft Logs numbers, per spec and raid (owner decision 2026-12-10, after the raids
    unlocked on 12-09: "Median per raid").
 
-   What is shown: WCL's own statistics page for each Forever raid, read in Riley's Brave
+   What is shown: WCL's own statistics page for each Forever raid, read in Brave
    through Claude in Chrome (hard rule 6; ordinary page loads, no API). Each number is WCL's
    normalized score at the 50th percentile of the logged parses, over WCL's default window
    (the last two weeks, current standings), aggregated over the bosses WCL includes once 50
