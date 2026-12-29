@@ -3,6 +3,32 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-29: no takes, ten Archon letters moved
+
+Scheduled run (15:35 UTC). Eight feeds polled, all eight answered; 14 queued. The newest 12 were taken and
+2 are deferred to later mornings.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 4 read, 1 already decided, none with class changes the thread lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (device `1dc1b761`, `navigator.brave` checked). Ten letters
+  moved, all on Archon DPS and each down one step. The page was loaded again and gave the same list. Archon's
+  two lists were rebuilt 12-28. Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more
+  than 0.5 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page still
+  links its week 2 article on Mount Hyjal rankings, which was not opened.
+- **Discord scan:** not due. The next one is due on 2026-12-30.
+- **Videos (11), by outcome:** `stream` 6 (`oKsLn9VREXU`, MadSkillzzTV; `EAtpjOCMsgM`, Riyani;
+  `0AATbqygSbI`, `b5DlgAxm7j0`, `CBQynPrFeJI` and `Q_JbxHbqdK0`, Jurdi), `none` 4 (`7qvYstTHvq4`, Good
+  Game Azeroth, a short; `fFPdrcb71eU` and `0W8IcrJ07xw`, Sqwurrelly, raid consumables and a rotation talk;
+  `gCDaXUoUWCs`, Jurdi, tips for raid leaders), `no-captions` 1 (`txmusA2J6Jk`, Jurdi, more than two days
+  old). `ITG68GIfULk` (Jurdi) failed to download for the second morning and stays unseen.
+- **Takes added:** none. The short repeats Good Game Azeroth's Dec 28 Priest guide, whose two takes are live.
+  Both Sqwurrelly videos date from before the raids opened and before that creator's live takes on all three
+  Rogue specs, so a take from either would be replaced by one already on the page.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-28: 5 takes, five Mobalytics letters moved
 
 Scheduled run. It stopped at its start (15:53 UTC) because an untracked `.agents/` folder, a Codex copy of

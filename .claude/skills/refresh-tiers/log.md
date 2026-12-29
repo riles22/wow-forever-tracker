@@ -135,3 +135,15 @@
   1,220,394 healer parses), with no letter moved. Wowhead and Icy Veins unchanged. Warcraft Logs: all six
   pages read, 75 of 75 rows changed. The largest moves are Combat in Barrow Deeps (60.37 to 59.22), and
   Restoration Shaman (49.82 to 50.86) and Discipline (50.86 to 51.85) in Onyxia. Patch 1.60.1.
+- **2026-12-29, the morning run**: all eleven lists (`data/reads/2026-12-29.json`). Ten letters moved, all
+  on Archon's DPS list and each down one step: Assassination and Enhancement from S to A; Affliction,
+  Survival, Arcane, Combat, Elemental, Retribution, Marksmanship and Feral from A to B. The page was loaded
+  again and gave the same list. The specs stand in the same order as the day before, but for two neighboring
+  pairs changing places (Elemental and Retribution, Fire and Demonology), and no Hyjal Summit median moved by
+  more than 0.4 points. So it looks like Archon drew its tier lines elsewhere. That is our reading: the page
+  does not say so. Each entry in the page
+  data also carries a `value`, which the page calls the spec's 95th percentile DPS. That day the lowest A was
+  879 and the highest B 856. Archon's two lists were rebuilt 2026-12-28 12:00 UTC (4,417,451 DPS and
+  1,376,000 healer parses). The other nine pages unchanged. Warcraft Logs: all six pages read, 75 of 75 rows
+  changed. The largest moves are in Barrow Deeps, Combat (59.22 to 59.70) and Arcane (55.54 to 56.00).
+  Patch 1.60.1.
