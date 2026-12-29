@@ -1,4 +1,4 @@
-/* The morning run may merge an ordinary day by itself. Everything else waits for Riley. */
+/* The morning run may merge an ordinary day by itself. Everything else waits for the maintainer. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -181,12 +181,12 @@ const cases = {
   "a new named expert": [m => { m.head.discord.experts.push({ id: "x" }); }, /named experts/],
   "a hotfix day the feed did not write": [m => { m.head.hotfixes.days.unshift({ date: today, scopes: [] }); }, /hotfix feed/],
   "a separate tuning post's summary edited": [m => { separate(m); m.head.hotfixes.days.find(d => d.topic === 901).scopes[0].summary = "Fixture 902"; }, /edits a hotfix summary already on file/],
-  "a tuning post approved without Riley": [m => { m.head.hotfixes.posts = [...(m.base.hotfixes.posts ?? []), { topic: 903, post: 1, date: today, decided: today }]; }, /hotfix feed/],
+  "a tuning post approved without the maintainer": [m => { m.head.hotfixes.posts = [...(m.base.hotfixes.posts ?? []), { topic: 903, post: 1, date: today, decided: today }]; }, /hotfix feed/],
   "a settled hotfix date": [m => { m.head.hotfixes.dates = { 30: today }; }, /hotfix feed/],
   "a deleted note": [m => { m.base.discord.notes.push({ id: "x" }); }, /deletes a Discord note: x/],
   "a deleted take": [m => { m.base.creators.takes.push({ id: "x" }); }, /deletes a creator take: x/]
 };
-for (const [name, [change, reason]] of Object.entries(cases)) test(`${name} waits for Riley`, () => {
+for (const [name, [change, reason]] of Object.entries(cases)) test(`${name} waits for the maintainer`, () => {
   const m = morning();
   change(m);
   assert.match(mergeHolds(m).join("\n"), reason);
@@ -286,7 +286,7 @@ test("the check reads the real branch before any push: it fetches main, sees eve
   // The command itself: a real clock finds no reading for today, and says HOLD with a failing exit.
   const command = spawnSync(process.execPath, [join(here, "src", "merge-check.mjs")], { cwd: here, encoding: "utf8" });
   assert.equal(command.status, 1);
-  assert.match(command.stdout, /^HOLD: leave this pull request to Riley\.\n- /);
+  assert.match(command.stdout, /^HOLD: leave this pull request to the maintainer\.\n- /);
 
   // Data it cannot read is a HOLD too, never a crash that looks like an answer.
   writeFileSync(join(here, "data", "specs.json"), "{");

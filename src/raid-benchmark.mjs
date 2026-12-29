@@ -5,7 +5,7 @@ import { baselineFrom } from "./changes.mjs";
 import { consensusFor, matchesRating } from "./normalize.mjs";
 
 const dayAfter = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
-// 00:00 UTC on a day as Riley's clock shows it. Built from parts: the joining words differ between Node versions.
+// 00:00 UTC expressed in Pacific time. Built from parts: the joining words differ between Node versions.
 const midnight = day => {
   const at = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", hour: "numeric" })
     .formatToParts(Date.parse(day)).map(p => [p.type, p.value]));

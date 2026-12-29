@@ -1,4 +1,4 @@
-/* Blizzard's tuning posts outside its hotfix thread: the ones Riley approved, read by the feed,
+/* Blizzard's tuning posts outside its hotfix thread: the ones the maintainer approved, read by the feed,
    and the morning look for new ones. The posts are made up, in the shapes Blizzard has used;
    none is Blizzard's text, and no test touches the network. */
 import test from "node:test";
@@ -88,7 +88,7 @@ const approved = (file, posts, thread = [], today = "2026-12-24", asked) =>
 test("the feed reads the approved posts and no other, and reading one again changes nothing", async () => {
   const asked = [];
   const r = await approved(FILE, { "77/1": SEPARATE }, [], "2026-12-24", asked);
-  assert.deepEqual(asked, ["https://us.forums.blizzard.com/en/wow/t/77/1.json"], "the post Riley left out is never asked for");
+  assert.deepEqual(asked, ["https://us.forums.blizzard.com/en/wow/t/77/1.json"], "the post the maintainer left out is never asked for");
   assert.deepEqual([r.errors, r.repeated, r.days.map(dayKey)], [[], [], ["77/1"]]);
   const { file, changes } = mergeHotfixes(clone(FILE), r.days, r.repeated);
   assert.deepEqual([file, changes], [FILE, []], "the hand-written half is carried across");
@@ -144,7 +144,7 @@ test("an approved post that cannot be read is named and keeps its day, and a rat
 });
 
 const errorsFor = hotfixes => validateData({ ...data, hotfixes }, { today: "2026-12-24" }).filter(e => e.startsWith("hotfixes.json"));
-test("validation: a separate day needs Riley's entry, and each rule catches its own mistake", () => {
+test("validation: a separate day needs the maintainer's entry, and each rule catches its own mistake", () => {
   assert.deepEqual(errorsFor(FILE), []);
   assert.deepEqual(errorsFor({ ...FILE, posts: [...FILE.posts, { topic: 80, post: 2, date: "2027-01-05", decided: "2026-12-24" }] }), [], "a change may be approved before it is live");
   for (const [mutate, want] of [
@@ -216,12 +216,12 @@ test("the look names a tuning post the thread lacks, with its classes, and reads
   const r = await b.look();
   assert.deepEqual([r.since, r.read, r.decided], ["2026-12-10", 2, 0]);
   assert.deepEqual(r.found, [{ topic: 77, post: 1, title: "Mage and Rogue Tuning", posted: "2026-12-21", classes: [{ class: "Mage", lines: 3 }, { class: "Rogue", lines: 2 }], url: "https://us.forums.blizzard.com/en/wow/t/77/1" }]);
-  assert.match(lookLines(r).join("\n"), /1 for Riley to decide on:\n- Posted 2026-12-21, topic 77, post 1: Mage 3 lines, Rogue 2 lines\. .*\/t\/77\/1$/);
+  assert.match(lookLines(r).join("\n"), /1 for the maintainer to decide on:\n- Posted 2026-12-21, topic 77, post 1: Mage 3 lines, Rogue 2 lines\. .*\/t\/77\/1$/);
   assert.ok(!b.asked.some(u => /\/t\/(90|60)\//.test(u)), "not another game's forum, and nothing older than the look goes back");
   assert.equal(LOOK_BACK, 14);
 });
 
-test("the look is quiet about a post the thread repeated or Riley ruled on, and names only the classes still missing", async () => {
+test("the look is quiet about a post the thread repeated or the maintainer ruled on, and names only the classes still missing", async () => {
   const posts = { "77/1": SEPARATE }, tracker = [TUNING, OLD];
   const both = post(30, { Mage: MAGE, Rogue: ROGUE }, "2026-12-22T21:00:00Z"), one = post(30, { Mage: MAGE }, "2026-12-22T21:00:00Z");
   assert.deepEqual((await blizzard({ tracker, posts, thread: [both] }).look()).found, []);

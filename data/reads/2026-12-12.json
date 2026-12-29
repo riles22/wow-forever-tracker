@@ -1,6 +1,6 @@
 {
   "readOn": "2026-12-12",
-  "readBy": "Claude, in Claude in Chrome on Riley's Brave (all nine pages read live that day, morning scheduled run; Archon's two pages read live the same afternoon, when Riley approved adding Archon)",
+  "readBy": "Claude, via live browser review (all nine pages read live that day, morning scheduled run; Archon's two pages read live the same afternoon, when the maintainer approved adding Archon)",
   "patch": { "label": "1.60.1", "readFrom": "wowhead" },
   "pages": [
     { "source": "wowhead", "role": "DPS", "pageDate": "2026-12-09", "listChanged": "2026-12-09", "note": "'Updated: 2026/12/09', unchanged since the 12-11 read. Newest changelog row still 12-09 'Pre-raid update following class tuning'. 20 specs." },

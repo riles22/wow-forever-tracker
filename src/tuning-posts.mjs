@@ -5,8 +5,8 @@
    Blizzard put its first three separate tuning posts into the thread as well, so the feed had
    them. The fourth, the Mage buffs of December 22, stayed out of it, and the page went without.
    This reads Blizzard's own posts of the last two weeks in the Forever forums and names each one
-   that lists class changes the thread does not have and Riley has not ruled on. It writes
-   nothing: Riley decides, and the answer goes in data/hotfixes.json under "posts".
+   that lists class changes the thread does not have and the maintainer has not ruled on. It writes
+   nothing: the maintainer decides, and the answer goes in data/hotfixes.json under "posts".
 
    Exit codes: 0 looked (whatever it found), 1 it could not look, so nothing is known. */
 import { readFileSync } from "node:fs";
@@ -65,7 +65,7 @@ export async function lookForTuning({ hotfixes, specs }, now, fetchImpl = fetch,
 export function lookLines({ since, read, decided, found }) {
   return [
     `Blizzard's Forever posts outside the hotfix thread since ${since}: ${read} read${decided ? `, ${decided} already decided` : ""}. ` +
-      (found.length ? `${found.length} for Riley to decide on:` : "None lists class changes the thread lacks."),
+      (found.length ? `${found.length} for the maintainer to decide on:` : "None lists class changes the thread lacks."),
     ...found.map(f => `- Posted ${f.posted}, topic ${f.topic}, post ${f.post}: ` +
       (f.classes.map(c => `${c.class} ${c.lines} line${c.lines === 1 ? "" : "s"}`).join(", ") || "about a class, but this reader could not count its changes. Read it") +
       `. "${f.title}" ${f.url}`)

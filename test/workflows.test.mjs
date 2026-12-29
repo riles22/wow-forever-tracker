@@ -59,7 +59,7 @@ test("main pushes, pull requests and manual runs check both browser suites in ea
 });
 
 /* Owner decision 2026-12-23. With a shorter wait, a slow day at Ubuntu's package server leaves an
-   ordinary morning open for Riley while its browser jobs are still on their way to passing. */
+   ordinary morning open for the maintainer while its browser jobs are still on their way to passing. */
 test("the morning run waits for the browser jobs as long as they may take", () => {
   const limit = code(read("ci.yml")).split("\n  ui:\n")[1].match(/timeout-minutes: (\d+)/)[1];
   const waits = [...skill.matchAll(/three `ui` jobs, (\d+) minutes at most|inside the same (\d+) minutes/g)].map(m => m[1] ?? m[2]);

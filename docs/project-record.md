@@ -1,39 +1,43 @@
 # Project record: the full guide as it stood on 2026-12-15
 
 > **History, not instructions.** The current rules are in [CLAUDE.md](../CLAUDE.md), which wins
-> wherever the two differ. This is the text of that file before it was shortened, kept word for
-> word because it holds the reasons, measurements, rejected ideas and dated owner decisions behind
+> wherever the two differ. This is the guide before it was shortened, with personal names and
+> local setup details redacted. It keeps the reasons, measurements, ideas and dated decisions behind
 > the rules. Search it by heading. Paths in it are relative to the repository root. Add a dated
 > entry under "Added since" when a rule changes; leave the rest as written.
 
 ## Added since
 
+- **2026-12-29** Public bylines and logs record who reviewed the sources and how, without
+  personal names, device identifiers, local file paths or local task names. This also applies
+  to the archive. Review requirements and source records are unchanged.
+
 - **2026-12-15: the guide was shortened and this record made** (owner decision, "All three").
   `CLAUDE.md` had reached 69 KB and loads in every session. The rules stayed and the history moved
-  here. The same decision put code, test, workflow and docs changes behind a pull request Riley
+  here. The same decision put code, test, workflow and docs changes behind a pull request the maintainer
   approves, whichever agent wrote them, and gave Codex an `AGENTS.md`. The hotfix Action and the
   morning run's own pull request were left as they were.
 - **2026-12-15: which lists count as pre-raid** (owner decision, "Drop both"). Wowhead's DPS
   changelog calls its December 9 update pre-raid, and Mobalytics' tank page was last updated on
   December 7. Both had read as after the unlock or unstated, so "Exclude outdated lists" kept them.
-- **2026-12-16: the morning run moved from 8:19 to 7:35 am Pacific** (owner decision). It can now
+- **2026-12-16: the morning run moved earlier** (owner decision). It can now
   overlap the Retail tracker's own morning run, which uses the same browser. The two overlapped on
   December 12 and no page failed because of it.
 - **2026-12-15: workflow-tool updates and code scanning** (owner decision, "Turn on both"): at most
   one Dependabot pull request a week, and GitHub's own code scanning.
 - **2026-12-16: the class Discords are read every morning** (owner decision: "we should add it to
   this run and just do it each morning"). Until then the scan was manual and the morning run was
-  told to leave Discord alone. The safety rules did not change: read only, in Riley's signed-in
-  Brave, with the search-box focus check before any typing. The check now throws, which stops a
-  browser batch before the typing step (tested that day). Riley accepted the account-flag risk on
+  told to leave Discord alone. The safety rules did not change: read only, in the approved
+  signed-in Brave session, with the search-box focus check before any typing. The check now throws, which stops a
+  browser batch before the typing step (tested that day). The maintainer accepted the account-flag risk on
   2026-12-06 for scans started by hand; a daily scan is more frequent, so it makes one pass with no
   retries and stops at any account warning.
-- **2026-12-16: Shaman Classic and Mage Classic joined the scan.** Riley picked the Forever roles
+- **2026-12-16: Shaman Classic and Mage Classic joined the scan.** The maintainer picked the Forever roles
   that open their channels. Owner decision, "Count both": Shaman Trainer and Author
   (Sim/Sheet/Guide) are expert marks on Shaman Classic. Mage Classic counts no role yet: its guide
   writer there holds only Moderator and self-assigned roles, and Archmage (Valuable Contributor)
   is undecided.
-- **2026-12-17: the first 7:35 am run left gaps, and the skills were changed** (owner request: "lets
+- **2026-12-17: the first run at the new time left gaps, and the skills were changed** (owner request: "lets
   fix the gaps so that doesnt happen again"). Blizzard's Dec 16 post was up, but the hotfix Action
   had not run; it added the day four minutes after the pull request opened. The run could not add it
   itself, because the same day on both sides is a merge conflict, so it now starts the Action and
@@ -44,14 +48,14 @@
   All of that was tried on five servers the same day. The rule against working around the content
   filter did not change.
 - **2026-12-19: the morning run may merge an ordinary day by itself** (owner request: "can we have
-  these merge automatically going forward?"). Until then every morning waited for Riley's merge, and
+  these merge automatically going forward?"). Until then every morning waited for the maintainer's merge, and
   auto-merge was ruled out. The conditions are a script with tests, not the run's judgement, because a
   merge publishes the site with nobody watching. Replayed on the eight morning pull requests before
   it, the check would have merged #23, #33, #40 and #41 and held #24, #28, #36 and #38: #38 for nine
   letters and a list held back, the others for a Discord scan that was partial or not yet daily. The
   limit of five letters is the number that already made a page stand out in the pull request. A video
   that will not download does not hold a morning, because the next run picks it up. A pull request left
-  for Riley is never merged by a later run, so a hold cannot lapse overnight. GitHub's own auto-merge
+  for the maintainer is never merged by a later run, so a hold cannot lapse overnight. GitHub's own auto-merge
   stays off: it looks at the jobs only, never at what the data says.
 - **2026-12-19** The filter now says “Exclude pre-raid lists” because the raid unlock determines
   which lists it removes. A filtered grade can come from just one source, so the grid names that
@@ -74,7 +78,7 @@
     page whose date did move, and a new summary or take that says the wrong thing. Archon's date runs
     a day behind its rebuild, so the date rule leaves it out.
   - **Raid comparison days are read the evening before**, because each UTC day starts at 4 pm Pacific.
-    One morning run at 7:35 am used only the second half of the window, one page was dropped on
+    One morning run used only the second half of the window, one page was dropped on
     December 18, and December 9 has no read at all. `npm run status` counts the lists down on
     the day, and the monitor also runs at 16:17 UTC on both days, seven and a half hours before the
     window closes.
@@ -115,11 +119,11 @@
   Each job first downloads its browser's system packages from Ubuntu's server. That usually takes
   under a minute, but on slow days it filled the whole limit: three jobs were cut off between
   December 16 and 22 with nothing wrong in them, and a fourth passed with 16 seconds to spare. With
-  only the limit raised, a slow day would still have left an ordinary morning open for Riley. The
+  only the limit raised, a slow day would still have left an ordinary morning open for the maintainer. The
   wait covers the four jobs, a Codex review and CodeQL together. A test keeps it equal to the limit.
   A very slow day can outlast both (one job was on course for 35 minutes); running it again is the
   answer.
-- **2026-12-23: Back, dates, headings and link sizes** (that day's outside audit; Riley asked for its
+- **2026-12-23: Back, dates, headings and link sizes** (that day's outside audit; the maintainer asked for its
   findings to be checked and fixed).
   - *Back.* A browser usually keeps the left page alive and needs no help (seen in Chrome and Edge). When
     it builds the page again, only the picks and the pre-raid filter came back: in a test with that
@@ -139,10 +143,10 @@
     average. In a table the extra height comes out of the cell's padding: aligning on the text's
     baseline was tried and put a rank beside the second line of a two-line name. The raid table's
     parses column is wider on a phone, where "279,130" had split over two lines on 16 pages.
-  - *Counts on the role pages* (on Riley's word, that afternoon). The raid tables on the DPS and healer
+  - *Counts on the role pages* (at the maintainer's request, that afternoon). The raid tables on the DPS and healer
     pages had the same fault: 23 counts at 320 and 330px. The first fix missed them because its test
     read the spec pages only. A look by hand can miss them too: they break in the site's own fonts and
-    in wide ones, not in the test PC's fallback, and a visit shows either. Below 375px the Log rank
+    in wide ones, not in the fallback used in testing, and a visit shows either. Below 375px the Log rank
     column now gives the counts its spare room. From 375px they fit already, so nothing changed there
     and that heading keeps its one line. The test forces the site's fonts and wide ones on all 31 pages.
   - *A score that moved inside its grade* (the audit's second look, that evening). The arrow beside a
@@ -202,7 +206,7 @@
     December 8), RankedBoost (talent trees and player votes) and forevermeta.gg (an average of other
     sites' lists and videos). The next look is January 25.
   - *Who runs the site* (owner decision). Both footers now name riles22 and say that an AI assistant
-    reads the lists and writes the summaries. They do not say Riley checks everything, because an
+    reads the lists and writes the summaries. They do not say the maintainer checks everything, because an
     ordinary morning merges by itself (hard rule 11).
   - *Swing Timer's tank comparison* (owner decision). One link on the tank page, no numbers. All three
     outlets tie the two Protection specs, and it is the only free page found that compares how tanks
@@ -281,7 +285,7 @@
     player more, and the video states no placing, so the take claims none. Riyani's eight takes cited
     two Wowhead pages that had been updated on December 20. Each has a new take of that date, two of
     them reworded. The skill now says when to look: when a creator publishes a list again, and when the
-    date of a cited page moves. The merge check always leaves a take from a written page to Riley, so
+    date of a cited page moves. The merge check always leaves a take from a written page to the maintainer, so
     such a morning waits.
   - *Words from the captions.* 112 takes, 48 of them live, were compared with the saved captions of the
     videos they cite. The live take on Arcane Mage shared nine words in a row with its video, and a
@@ -364,7 +368,7 @@
     only Safari's engine wraps the date line there, so the other two give it a line it does not need. A
     link to one role can still move a line between 364 and 392px, as it did before. Loading the
     tracker's fonts as `optional`, like the static pages, would end every such move, but a first visit
-    would then show system fonts throughout, so that is left to Riley.
+    would then show system fonts throughout, so that is left to the maintainer.
   - *A fold that hid itself.* On a phone with a word in the search box, closing How to read it took away
     the line it stood on, and the keyboard's place with it. The ? button takes the focus now.
   - *Letters drawn wider.* GitHub's own machine rounds each letter up to a whole pixel. The date under a
@@ -434,7 +438,7 @@
     zero without it. One page of the six read 11% too high moves that average by only 0.5 to 1.8 points,
     so each raid and role is also held above 5. None of the 15 real pairs of reads one after another
     passes that. Over a gap of three to five days one healer page has moved 5.0 to 5.4, so the morning
-    after such a gap may wait for Riley.
+    after such a gap may wait for the maintainer.
   - *What the new rules cost.* Replayed on the 18 morning merges that can be compared, they add no hold
     and take none away, and none of the 54 past versions of the data files is newly refused. A real
     rebase of the log scores, or a changelog that catches up a day after its letters, would hold one
@@ -444,10 +448,10 @@
     pushed branch. It reads every commit on the branch, because a file that a second commit takes out is
     still published. It names the commit and never the address, because its reasons go in a public pull
     request.
-  - *One checkout for the scheduled runs.* One stray file, or another branch checked out, stops the 7:35
-    am run at its first check, and neither agent's guide said so. On December 9 the run ended that way
+  - *One checkout for the scheduled runs.* One stray file, or another branch checked out, stops the morning
+    run at its first check, and neither agent's guide said so. On December 9 the run ended that way
     after 18 seconds. Both guides now ask for a worktree; the folder named is Claude Code's, and Codex
-    keeps its own outside the repo. `.claude/worktrees/` is in `.gitignore` because only this PC's own
+    keeps its own outside the repo. `.claude/worktrees/` is in `.gitignore` because only a local
     exclude file kept a worktree there from counting as a stray file.
   - *The daily check starts at 16:37 UTC, not 20:37.* GitHub starts it hours late: eight of the twelve
     checks since December 14 began after their UTC day had ended. With the delays of December 16 to 24,
@@ -462,12 +466,12 @@
     arrived. The tier list was whole in them, and the script now stops where that list ends. Mobalytics,
     Archon and Warcraft Logs, one page of each, answered whole.
   - *Node 26 on GitHub.* Support for Node 22 ends on April 30, 2027. Node 24 was not chosen: it ends a
-    year before 26 does (April 30, 2029) and gets only maintenance fixes already. This PC still runs 22,
+    year before 26 does (April 30, 2029) and gets only maintenance fixes already. Node 22 is still supported,
     so code has to work on both, and a test keeps every job on one version. Node 26 also speaks HTTP/2
     wherever a server offers it, and a dropped request then carries another name. On a local server the
     hotfix feed gave up at the first one, where it tries again over HTTP/1.1, so it now knows both
     names.
-  - *Two habits of the run.* The PC's path guard refused at least one shell call in 15 of the 16 runs
+  - *Two habits of the run.* A local path guard refused at least one shell call in 15 of the 16 runs
     from December 11 to 24, so the skill now says to write a script to a file first. On December 25 the
     run spent 110 and 54 seconds after the deploy check, mostly waiting for the tests on `main`. It now
     stops when `verify` ends.
@@ -477,7 +481,7 @@
   server's role menu does not offer it, and its staff's posts from 2024 show it being given for guide work,
   with leave to pin and to post guides. The roles are older than Forever, so only a holder's writing about
   Forever counts. Protection Advisor stays undecided: no holder was seen. No note came with the decision.
-  The merge check already leaves a morning that adds a named expert for Riley, so the first Paladin
+  The merge check already leaves a morning that adds a named expert for the maintainer, so the first Paladin
   name waits for a yes.
 - **2026-12-27: the footer ends like Retail's** (owner request: "can we do something similar for the
   forever page?"). The two grey paragraphs became a centred block of short lines, in Retail's order and
@@ -493,7 +497,7 @@
     had been worked out wrongly from the captions: creators drag icons without naming every tier. Here, 23
     live takes state a place, a letter or a score. Twenty were compared with their captions that day, and
     all twenty are said aloud or written in the video's description. Not compared: two of December 7,
-    whose captions are no longer on the PC, and one opinion of December 17. So this rule is a precaution.
+    whose captions are no longer on disk, and one opinion of December 17. So this rule is a precaution.
     Not chosen: letting the morning run open the video to look, as Retail's does. No take here has needed
     it, and it would be a new kind of page for a run nobody watches.
   - *Translated captions.* When YouTube dubs a video by itself, `en` lists one automatic track per dub,
@@ -501,7 +505,7 @@
     day, it picked a translation from Ukrainian or Spanish on nine, and one had given "Obedience Priest".
     Every one of the eight that YouTube had refused was a translation, against one of the four that
     worked, so asking for the original may also mean fewer refusals. That is not proven. Nothing here was
-    read that way: the collector asks for `en-orig` first, and the 13 plain `en` files on the PC are all
+    read that way: the collector asks for `en-orig` first, and the 13 plain `en` files on disk are all
     Good Game Azeroth's own uploads. It would have taken a translation if the original was missing, and
     now it does not. Such a video waits two days, like one without captions, and is then filed as
     `no-captions`.
@@ -533,8 +537,8 @@ in the domain's DNS at Porkbun, and the domain is a Pages setting on this repo, 
 `riles22.github.io/wow-forever-tracker/` address redirects.
 
 Because the repo is public: commits use the GitHub noreply address (set in this repo's
-local git config; the global one is a personal address, and the first three commits were
-rewritten for it before the first push), and nothing private goes in a commit: no
+local git config; the first three commits were updated before publication to remove a
+personal address), and nothing private goes in a commit: no
 credentials, no raw Discord text, no names of people an outlet or server does not itself
 put forward.
 
@@ -560,7 +564,7 @@ Merged branches are deleted by hand after a merge (the repo does not auto-delete
 2. Review the [hotfix job](../.github/workflows/hotfixes.yml) and the morning pull
    request separately. Follow [watch-creators](../.claude/skills/watch-creators/SKILL.md)
    and [refresh-tiers](../.claude/skills/refresh-tiers/SKILL.md) for recovery and
-   recording. Keep changes on the review branch until Riley approves them.
+   recording. Keep changes on the review branch until the maintainer approves them.
 3. For edits, run `npm run validate`, `npm test` and `npm run build`. Review
    the diff, including the UTC day's `data/reviews/` record for a morning run.
 4. Check the [20:37 UTC monitor](../.github/workflows/morning-review.yml). Pending
@@ -637,26 +641,26 @@ Run `npm test && npm run build` after any data edit. Never edit `dist/index.html
    `notListed`, or only in this record, when rejected.
 4. **The template is presentation only.** `src/template.html` holds no Forever data; tests
    check it for spec names, the patch label, dates, and any Discord server or expert name.
-5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to Riley, and
+5. **Plan first.** A refresh writes a reads file, dry-runs it, shows the diff to the maintainer, and
    applies only after that. The apply step refuses the whole file on any problem. The one
    unattended write is the hotfix feed (owner decision 2026-12-07), and it can write only
    dates, post numbers, roster names and counts; the words on the page about a hotfix are
    still written in a session. The morning scheduled run reads the lists every day (owner
    decision 2026-12-11) and applies the read on its own branch, never `main`: the dry run's
-   diff goes in its pull request, and Riley's merge is the approval, so this rule holds
+   diff goes in its pull request, and the maintainer's merge is the approval, so this rule holds
    and nothing is published unattended.
-6. **Warcraft Logs**: read-only. Pages are read in Riley's Brave through Claude in Chrome
-   (ordinary page loads; stop at any challenge, never try to get past one). Ask Riley before
+6. **Warcraft Logs**: read-only. Pages are read in Brave through Claude in Chrome
+   (ordinary page loads; stop at any challenge, never try to get past one). Ask the maintainer before
    using the local WCL API client, and never print or copy its credentials (they live in the
    retail project's local config; refer to them by location only).
 7. **Numbers are never letters.** WCL numbers (`data/warcraftlogs.json`, since 2026-12-10)
    show as numbers with their own label, sample and date, and never feed the consensus or
    get turned into a tier letter (the retail tracker's honest-source-typing rule).
-8. Riley's earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
+8. The earlier Forever tools (ForeverProbe, forever-fieldwork) are retired. Do not reuse
    or restore them.
 9. **Discord is read only through the `discord-scan` skill** (owner decision 2026-12-07,
    "Expert notes + known bugs"): a local, signed-in, read-only pass over the classic class
-   servers in Riley's own Brave, never an API, a bot or a token. What it reads lands in
+   servers in the approved Brave session, never an API, a bot or a token. What it reads lands in
    `data/discord.json` as short distilled notes and bugs, and **never moves a letter, the
    consensus or a rank**. Only a person their server marks as an expert is named; anyone
    else's bug report is cited by server and channel. Admin and Moderator are not expert
@@ -840,11 +844,11 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
   ignored; each later staff reply is one hotfix day.
 - **Tuning posts outside the thread** (owner request 2026-12-24). On Dec 21 Blizzard announced seven
   Mage damage buffs in a topic of its own (2457893). They went live with the Dec 22 maintenance and
-  the thread never listed them, so the page said nothing. Riley was offered an approved list, an
+  the thread never listed them, so the page said nothing. The maintainer was offered an approved list, an
   automatic replacement and a morning look, and said to build it.
   - *Approved by hand, in `posts`.* The date has to be a person's: such a post names a maintenance, not
     a day, and one post can go live over several days. An unattended job that decided for itself what
-    counts as tuning could publish a preview as a change. A post Riley leaves out is kept with a
+    counts as tuning could publish a preview as a change. A post the maintainer leaves out is kept with a
     `null` date, so the look does not ask again.
   - *Replaced by the thread, class by class.* Three earlier announcements did reach the thread later:
     Nov 25 (word for word), Dec 4 (split over the Dec 4 and Dec 7 entries) and Dec 11 (on Dec 15,
@@ -926,7 +930,7 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
 - **A new day arrives unsummarised.** The page shows it as "N change lines in Blizzard's
   post, not summarised yet" with a link. **Any session in this repo checks for scopes with
   no `summary`** (`npm run hotfixes -- --dry` first, then read each such post) and writes
-  them. The local morning task (`forever-creator-watch`) does the same.
+  them. The morning review does the same.
 - **"Newer than a list."** Per spec, the newest hotfix that changes play at 60 (not a `fix`
   or `leveling`; an unsummarised one counts) is compared with each outlet's `pageDate` for the spec's role. Outlets that
   rate the spec and dated their page before that day are named in the row's notes line
@@ -944,16 +948,16 @@ newest day first. Owner decision 2026-12-07 ("Nightly Action plus Claude wording
 
 ### `data/creators.json`: creator takes (display only)
 `{ watch: { since }, creators: [...], takes: [...], seen: [...] }`. Owner decisions
-2026-12-07: takes come from **creators Riley approved**, are written by the
-`watch-creators` skill on a local run that **opens a pull request** (Riley merges; nothing
+2026-12-07: takes come from **creators the maintainer approved**, are written by the
+`watch-creators` skill on a local run that **opens a pull request** (the maintainer merges; nothing
 is published unattended), and never change a letter.
 
 - `creators[]`: `{ id, name, kind: "specialist" | "general", class?, specs?, credential,
   links: { youtube?, twitch?, guide?, x? }, channelId?, approved }`. A specialist has a
   roster class and may be narrowed to `specs`; a general creator has neither. `credential`
   says in 200 characters why they are tracked, and the page prints it beside every take.
-  `approved` is the day Riley approved them: **no creator is added, removed or re-scoped
-  without Riley.** Links are https on their own hosts (`guide` is Icy Veins or Wowhead), and
+  `approved` is the day the maintainer approved them: **no creator is added, removed or re-scoped
+  without the maintainer.** Links are https on their own hosts (`guide` is Icy Veins or Wowhead), and
   a `youtube` link needs the channel's `channelId`, or its feed is never read.
 - `takes[]`: `{ id, creator, spec | class, date, url, text, supersededBy? }`. `text` is a
   distillation in the tracker's words, 400 characters at most, never a quotation; `url` is
@@ -1057,7 +1061,7 @@ Blizzard's tuning of it in between. A second table compares each list with the l
 - *It never names a winner.* On December 23 Mobalytics had matched 13 of 28 letters, Wowhead 12 and
   Icy Veins 7. Each list is also part of the later average: held only against the other lists they
   matched 14, 15 and 7, so the first two swap places. Icy Veins' letters were three weeks old, and
-  Blizzard had tuned 23 of the 28 specs in between. The page says so beside the numbers. Riley was
+  Blizzard had tuned 23 of the 28 specs in between. The page says so beside the numbers. The maintainer was
   offered the page without the table of outlets and kept it.
 - *Which tuning counts* (corrected 2026-12-25). From the day of the first reading up to, but not
   including, the day of the second. Until then the first day was left out and the second counted, so the
@@ -1139,7 +1143,7 @@ Search, sort and stars stay local to the view.)
   (`__PAYLOAD__`, `__STATIC_GRID__`, `__SPEC_PAGE_LINKS__`), each of which the template
   must hold exactly once, so data that happens to spell a slot's name stays data. The
   template still holds no data. The controls row and "How to read it" are script-drawn and
-  stay empty with scripts off (not fixed; a follow-up if Riley wants it).
+  stay empty with scripts off (not fixed; a follow-up if the maintainer wants it).
 - **Page-start hold** (2026-12-08). The static table is a different height from the grid
   the script draws, so showing it first moved the page: measured in Chromium on the
   gzipped page, layout shift went from 0.0079 to 0.1249 at 1440x900 and from 0.0043 to
@@ -1324,13 +1328,13 @@ Search, sort and stars stay local to the view.)
 **Asked for on 2026-12-07.** The hotfix feed is built (`data/hotfixes.json` above), and so
 is the creator-take lane (`data/creators.json` above, `.claude/skills/watch-creators/`):
 wanted most once the raids open on 2026-12-09. Owner decisions for it, same day: a scheduled
-Claude run on Riley's PC (not an Action) distils new creator videos into short cited takes
-and opens a pull request, which Riley merges, so nothing is published unattended; takes are
-display only; and the creators to track are proposed to Riley as a list and approved before
-anyone is tracked. **Riley approved seven on 2026-12-08** (three guide authors and four
+Claude run locally (not an Action) distils new creator videos into short cited takes
+and opens a pull request, which the maintainer merges, so nothing is published unattended; takes are
+display only; and the creators to track are proposed to the maintainer as a list and approved before
+anyone is tracked. **The maintainer approved seven on 2026-12-08** (three guide authors and four
 general channels; the list is `data/creators.json`, each with its `approved` date), and the
-scheduled task `forever-creator-watch` on Riley's PC runs the skill each morning after the
-hotfix Action. Names Riley was shown and did not pick stay out until Riley says otherwise.
+scheduled review runs the skill each morning after the
+hotfix Action. Names the maintainer was shown and did not pick stay out until the maintainer says otherwise.
 **Since 2026-12-11 (owner decision) the same morning run reads the tier lists and the
 Warcraft Logs medians** (step 4 of the skill, through the `refresh-tiers` skill's
 "Scheduled run" section) and puts the read in the same pull request.
@@ -1384,7 +1388,7 @@ all six of its lists in Brave and a simulation of each against the consensus).
   outlet count per role ("3–4 outlets" with every role shown). Left as it is: at 860 to
   1019px, two more long spec names end in an ellipsis than before.
 
-**Archon's build pages, as read 2026-12-11** (in Brave, after Riley pointed at
+**Archon's build pages, as read 2026-12-11** (in Brave, after the maintainer pointed at
 `https://www.archon.gg/wow-forever`).
 - No tier list: `/wow-forever/tier-list` answered 404, and its 12-09 news post on the
   raids announced none. Its Forever section is "Meta builds for every spec": one dungeon
@@ -1428,13 +1432,13 @@ all six of its lists in Brave and a simulation of each against the consensus).
   the www, classic, fresh, sod and vanilla API hosts listed no Forever expansion or zone, and
   `forever.warcraftlogs.com/api/v2/client` returned a 404 HTML page. So the website has Forever
   zones that the API hosts tried do not list. Whether the API serves zones 3000-3003 at all is
-  not known; ask Riley before probing again.
+  not known; ask the maintainer before probing again.
 - **Owner decision 2026-11-30: add WCL numbers after the 12-09 unlock.** v1 ships with the
-  letters only. Once the raids are open (and only when Riley asks), a session reads WCL's
+  letters only. Once the raids are open (and only when the maintainer asks), a session reads WCL's
   Forever pages in Brave and proposes which numbers to show, plan-first, under hard rule 7.
-  The local API client is used only if Riley OKs it at that point.
+  The local API client is used only if the maintainer OKs it at that point.
 
-**Warcraft Logs, as read 2026-12-10** (the day after the unlock, Riley's go-ahead that day).
+**Warcraft Logs, as read 2026-12-10** (the day after the unlock, the maintainer's go-ahead that day).
 - All six statistics pages (three raids, damage and healing) loaded in Brave with no
   challenge, and each listed every DPS and healer spec. The API was not used.
 - Defaults on `zone/statistics/<zone>`: "All Percentiles", "Over a Range of 2 Weeks",
@@ -1447,7 +1451,7 @@ all six of its lists in Brave and a simulation of each against the consensus).
 ## Refresh
 
 Every morning in the scheduled run, since 2026-12-11 (owner decision), and in Claude in
-Chrome whenever Riley asks: `.claude/skills/refresh-tiers/SKILL.md` is the procedure, with
+Chrome whenever the maintainer asks: `.claude/skills/refresh-tiers/SKILL.md` is the procedure, with
 the per-outlet extraction scripts and their traps. Its "Scheduled run" section says what the
 morning run does differently: Brave picked by device id, the diff in the pull request
 instead of the chat, the apply on the branch, and Warcraft Logs all or nothing.
@@ -1460,16 +1464,16 @@ notes, seven bugs.
 Creators are a third pass, `.claude/skills/watch-creators/SKILL.md`: approved creators'
 YouTube feeds, captions through yt-dlp, takes into `data/creators.json`, any unsummarised
 hotfix day filled in, the open bugs held against each new hotfix day, the morning tier read
-(since 2026-12-11), and a pull request for Riley. It never pushes to `main`.
+(since 2026-12-11), and a pull request for the maintainer. It never pushes to `main`.
 
 ## Left out of v1 on purpose
 
 PTR tracking, forecasts, WCL numbers beyond the per-raid medians (per boss, per bracket, tank
 damage, the API), and a refresh that publishes letters without review, with the retail
 tracker's gates. (The morning read since 2026-12-11 is not one: it lands in a pull request,
-and Riley's merge is the review.)
-Add any of them only when Riley asks. (A GitHub remote and hosting were on this list until
-Riley asked for them on 2026-12-07; the Discord lane, the hotfix feed, whose daily Action
+and the maintainer's merge is the review.)
+Add any of them only when the maintainer asks. (A GitHub remote and hosting were on this list until
+the maintainer asked for them on 2026-12-07; the Discord lane, the hotfix feed, whose daily Action
 reads no outlet and moves no letter, and the creator-take lane were added the same day.
 Takes are display only: they are not an expert panel and feed no forecast.) The community
 bug tracker several servers point to, `github.com/ClassicWoWCommunity/forever-bugs`, is not

@@ -6,7 +6,13 @@ Compare PvE tier lists for **World of Warcraft: Forever**. See each outlet's
 grade, the consensus and how a spec ranks in its role. The main tracker
 works offline, with separate pages for each spec and role.
 
-**Live: https://forever.wowspectracker.com/**
+**[Open Forever Spec Tracker](https://forever.wowspectracker.com/)**
+
+Jump to [DPS](https://forever.wowspectracker.com/#dps),
+[tanks](https://forever.wowspectracker.com/#tank) or [healers](https://forever.wowspectracker.com/#healer).
+Select two or three specs to compare them side by side.
+
+[More WoW tools](https://github.com/riles22#world-of-warcraft)
 
 Use the game switch to visit the [Retail tracker](https://wowspectracker.com/)
 ([repo](https://github.com/riles22/wow-class-tracker)). Spec pages link to
@@ -85,7 +91,7 @@ See the [test instructions](CLAUDE.md#commands) to run them locally.
 
 ## How it publishes
 
-The desktop review proposes tier lists, Warcraft Logs and creator updates
+The daily review proposes tier lists, Warcraft Logs and creator updates
 in a pull request. The [morning check](.github/workflows/morning-review.yml)
 distinguishes pending review from changes already on `main`. On an ordinary day,
 as [`src/merge-check.mjs`](src/merge-check.mjs) defines it, the review may merge its

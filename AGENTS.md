@@ -5,7 +5,7 @@ every agent, and its relative paths start at the repository root.
 
 - Make a plan before edits, keep diffs small, and ask before adding a dependency.
 - Put code, test, workflow and docs changes on a branch in a git worktree of its own and open a pull
-  request. Riley approves the merge. Never push them to `main`: a push there publishes the site.
+  request. The maintainer approves the merge. Never push them to `main`: a push there publishes the site.
 - This repository is public. Commit only with the GitHub noreply address in the local git config.
 - Run `npm run validate`, `npm test` and `npm run build`, and report skipped browser tests by name.
 

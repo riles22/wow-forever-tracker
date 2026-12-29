@@ -42,7 +42,7 @@
   Archon: its Forever home and class pages now link tier lists
   (`/wow-forever/tier-list/{dps,tank,healer}-rankings/20-player/normal/all-bosses`, plus a
   10-player DPS list), Warcraft Logs data over 14 days, updated daily; a candidate outlet
-  for Riley, not added. Its build links now use the view `20-player/overview/normal/all-bosses`;
+  for the maintainer, not added. Its build links now use the view `20-player/overview/normal/all-bosses`;
   the module's dungeon view still loads.
 - 2026-12-12 (afternoon): Archon added as the fourth outlet (owner decision): its Hyjal
   Summit Throughput lists for DPS and healers, read from `__NEXT_DATA__` in Brave, appended

@@ -27,6 +27,22 @@ test("every relative link in the guide, the record, AGENTS.md and the README res
   }
 });
 
+test("public read credits and run logs omit local paths, device IDs and named browser profiles", () => {
+  const check = (value, file) => {
+    const privateDetail = /[A-Z]:[\\/]+Users[\\/]|\/(?:Users|home)\/\S+|\bdevice(?: id)?[\s:=]+\x60?[a-f0-9]{8}\b|\b\w+'s (?:Brave|Chrome|Firefox)\b/i;
+    assert.ok(!privateDetail.test(value), file);
+  };
+  for (const skill of readdirSync(join(root, ".claude", "skills"), { withFileTypes: true })) {
+    if (!skill.isDirectory()) continue;
+    const file = `.claude/skills/${skill.name}/log.md`;
+    if (existsSync(join(root, file))) check(text(file), file);
+  }
+  for (const day of readdirSync(join(root, "data", "reads")).filter(name => name.endsWith(".json"))) {
+    check(JSON.parse(text(`data/reads/${day}`)).readBy, day);
+  }
+  check(JSON.parse(text("data/warcraftlogs.json")).read.by, "warcraftlogs.json");
+});
+
 test("Codex reaches the guide and every procedure", () => {
   const agents = text("AGENTS.md");
   assert.ok(agents.includes("(CLAUDE.md)"));
