@@ -3,6 +3,32 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-30: 1 take, 18 Archon letters moved, one new Hunter bug
+
+Scheduled run. Eight feeds polled, all eight answered; 10 queued and all 10 taken, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 3 read, 1 already decided, none with class changes the thread lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the five open bugs were held against nothing new. The
+  bug today's scan added was held against Dec 16, 17, 18 and 22: none of those posts names its fault.
+- **Tier read:** all eleven lists in Brave (browser verified). 18 letters moved, all on Archon DPS and each up
+  one step. The page was loaded again and gave the same list. Archon's two lists were rebuilt 12-29.
+  Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more than 0.5 points. Detail in the
+  `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page still
+  links its week 2 article on Mount Hyjal rankings, which was not opened.
+- **Discord scan:** all ten servers read, one bug added (its own log). The next one is due on 2027-01-02.
+- **Videos (10), by outcome:** `takes` 1 (`p9Rw54Rjvdk`, MadSkillzzTV, healing as a Restoration Druid),
+  `none` 7 (`F5rIT1JIcNE`, `mZLtbpGY4_E`, `RXdqMpNJWYo` and `Qf75llH680c`, Perfect Gaming Weather, dungeon
+  quest routes; `N1gzFSXCGvA`, Sqwurrelly, a solo gold farm; `1ieHPPPuHRo`, Sqwurrelly, a short;
+  `dUze51onqsw`, Jurdi, on the defense target), `stream` 2 (`ITG68GIfULk` and `JvVJXiQEcP8`, Jurdi).
+  `ITG68GIfULk` had failed to download on the last two mornings.
+- **Takes added (1):** MadSkillzzTV on Restoration Druid, which replaces their Dec 14 one.
+- **Left out:** the short repeats that creator's live Dec 27 Subtlety take (stay on the boss). Jurdi's video
+  dates from before the raids opened, and their live Dec 18 take already covers defense.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-29: no takes, ten Archon letters moved
 
 Scheduled run. Eight feeds polled, all eight answered; 14 queued. The newest 12 were taken and

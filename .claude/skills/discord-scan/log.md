@@ -1,5 +1,40 @@
 # discord-scan log (newest first)
 
+## 2026-12-30: scheduled scan, all ten servers read, one Hunter bug landed
+
+- **Scanned through:** 2026-12-30. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and the pins there posted or edited since
+  Dec 26 (two gaps, below); the Hunter bug forum's list, five of its threads and the game-updates channel;
+  the three Druid compendiums; Mage Classic's FAQ channel dates; the five Shaman forum lists; Shadow
+  Priest's FAQ and sim updates; Warlock Classic's research forum list and resources channel; Fight Club's
+  patch-notes and FAQ channel dates.
+- **Landed, bugs (1):** hunter-feign-death-auto-shot. The Dec 16 thread was one line with no replies and
+  was left out then. A second player posted the same fault on Dec 29, with more detail. Neither is
+  marked, so no one is named. The public tracker has it too, as issue 719, open since Dec 13. It was held
+  against the hotfix days Dec 16, 17, 18 and 22, and none names it.
+- **Notes compared with an edited post, all still agree:** sabby-balance-2026-12-21 (gear post edited
+  Dec 28: races, professions and the preliminary gear list read the same), shiromar-shadow-2026-12-20 (gear
+  post edited Dec 29, same advice) and cyradys-shadow-2026-12-21 (its own post is unedited since; the Dec 28
+  edit is to the stat priorities). gambler-enhancement-2026-12-07: the thread was opened, and nothing in it
+  is newer than Dec 7.
+- **Open bugs, the five from before all still open:** none of the three Hunter threads is among the forum's
+  recently active ones; the bear compendium (newest date Dec 14) still carries the power-shift warning;
+  nothing in Fight Club's new pins or its patch-notes channel (newest Dec 4) names Vanguard. On the public
+  tracker, no issue that matches one of them was updated since Dec 26.
+- **Not landed:** Druid Classic, farm and addon links in the boomkin compendium. Mage Classic, a PvP gear
+  list. Paladin Forever and Classic, gold per hour. Shadow Priest Classic, sim links for each boss and
+  general stat priorities. Fight Club, two jokes, a weapon tip from a role that does not count and the boss
+  tables again, edited Dec 26. Classic Hunter Lodge, a boss's pet pathing and two item threads. Priest,
+  Shaman and Warlock: nothing else new.
+- **Not opened:** a Warlock research thread on tanking Council of Thorns and one on a trinket, and the
+  Shaman theorycrafting threads. Only the forums' lists were read.
+- **For the maintainer:** Priest Classic's `shadow-check-pins-for-prebis` channel is now called
+  `shadow-check-pins-for-bis`. The skill's table and our note still carry the old name.
+- **Content-filter gaps:** one slice of Paladin Forever and Classic's new pins (a leveling pin and a very
+  short Holy one) and most of the Rogue Classic gear pin, edited Dec 27 (no role there marks an expert). Not
+  read another way.
+
 ## 2026-12-26, later: one Paladin role looked into for the maintainer, not a full scan
 
 - **Roles moved:** Retribution Advisor and Holy Advisor now count on Paladin Forever and Classic (owner

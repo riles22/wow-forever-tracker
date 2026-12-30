@@ -84,6 +84,14 @@
   ],
   "takes": [
     {
+      "id": "msz-druid-restoration-2026-12-30",
+      "creator": "madskillzztv",
+      "spec": "druid-restoration-healer",
+      "date": "2026-12-30",
+      "url": "https://www.youtube.com/watch?v=p9Rw54Rjvdk&t=330s",
+      "text": "Playing it as an alt in average gear, they call it a very powerful healer. Their raid advice is about wasted healing: keep max-rank Rejuvenation and Regrowth on the tanks, use lower-rank Rejuvenation when damage is light, and save the costly max-rank Wild Growth for Clearcasting. A proc from the Insight weapon enchant during Innervate refilled their mana in seconds. Play experience, not logs."
+    },
+    {
       "id": "gga-priest-holy-2026-12-28",
       "creator": "good-game-azeroth",
       "spec": "priest-holy-healer",
@@ -547,7 +555,8 @@
       "spec": "druid-restoration-healer",
       "date": "2026-12-14",
       "url": "https://www.youtube.com/watch?v=kyaurzboGU8&t=305s",
-      "text": "In the new raids' logs Restoration Druid and Holy Priest dominate the healing meters. They call Restoration Druid a complete healer, efficient across its kit and fun to play. Logs and opinion."
+      "text": "In the new raids' logs Restoration Druid and Holy Priest dominate the healing meters. They call Restoration Druid a complete healer, efficient across its kit and fun to play. Logs and opinion.",
+      "supersededBy": "msz-druid-restoration-2026-12-30"
     },
     {
       "id": "dz-shaman-restoration-2026-12-13-changes",
@@ -1565,6 +1574,14 @@
     }
   ],
   "seen": [
+    { "video": "N1gzFSXCGvA", "creator": "sqwurrelly", "date": "2026-12-30", "outcome": "none" },
+    { "video": "F5rIT1JIcNE", "creator": "perfect-gaming-weather", "date": "2026-12-30", "outcome": "none" },
+    { "video": "p9Rw54Rjvdk", "creator": "madskillzztv", "date": "2026-12-30", "outcome": "takes" },
+    { "video": "mZLtbpGY4_E", "creator": "perfect-gaming-weather", "date": "2026-12-30", "outcome": "none" },
+    { "video": "ITG68GIfULk", "creator": "jurdi", "date": "2026-12-30", "outcome": "stream" },
+    { "video": "RXdqMpNJWYo", "creator": "perfect-gaming-weather", "date": "2026-12-29", "outcome": "none" },
+    { "video": "Qf75llH680c", "creator": "perfect-gaming-weather", "date": "2026-12-29", "outcome": "none" },
+    { "video": "1ieHPPPuHRo", "creator": "sqwurrelly", "date": "2026-12-29", "outcome": "none" },
     { "video": "oKsLn9VREXU", "creator": "madskillzztv", "date": "2026-12-29", "outcome": "stream" },
     { "video": "EAtpjOCMsgM", "creator": "riyani", "date": "2026-12-29", "outcome": "stream" },
     { "video": "7qvYstTHvq4", "creator": "good-game-azeroth", "date": "2026-12-28", "outcome": "none" },
@@ -1634,6 +1651,8 @@
     { "video": "gCDaXUoUWCs", "creator": "jurdi", "date": "2026-12-08", "outcome": "none" },
     { "video": "0W8IcrJ07xw", "creator": "sqwurrelly", "date": "2026-12-08", "outcome": "none" },
     { "video": "Q_JbxHbqdK0", "creator": "jurdi", "date": "2026-12-08", "outcome": "stream" },
+    { "video": "JvVJXiQEcP8", "creator": "jurdi", "date": "2026-12-04", "outcome": "stream" },
+    { "video": "dUze51onqsw", "creator": "jurdi", "date": "2026-12-03", "outcome": "none" },
     { "video": "5kpT-sdNdJ0", "creator": "good-game-azeroth", "date": "2026-12-02", "outcome": "takes" },
     { "video": "VzXWeh8ohbQ", "creator": "doublezug", "date": "2026-12-02", "outcome": "takes" },
     { "video": "MtyUx1C94KY", "creator": "good-game-azeroth", "date": "2026-12-01", "outcome": "takes" },
