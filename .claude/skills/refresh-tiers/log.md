@@ -147,3 +147,13 @@
   1,376,000 healer parses). The other nine pages unchanged. Warcraft Logs: all six pages read, 75 of 75 rows
   changed. The largest moves are in Barrow Deeps, Combat (59.22 to 59.70) and Arcane (55.54 to 56.00).
   Patch 1.60.1.
+- **2026-12-30, the morning run**: all eleven lists (`data/reads/2026-12-30.json`). 18 letters moved, all
+  on Archon's DPS list and each up one step: Assassination, Enhancement, Fury and Arms from A to S, and all 14
+  specs that were in B to A. Its B row is now empty and Frost is alone in C. The page was loaded again and gave
+  the same list. The groups are the ones of the day before, one letter higher, with only small changes of
+  order inside them, and no Hyjal Summit median moved by more than 0.3 points. So it looks like Archon's
+  tier lines moved again, as on 12-29, and not the specs. That is our reading: the page does not say so. By its
+  `value` (95th percentile DPS) the lowest S was 883, the highest A 858, the lowest A 787 and Frost 644.
+  Archon's two lists were rebuilt 2026-12-29 12:00 UTC (4,742,419 DPS and 1,470,164 healer parses). The other
+  nine pages unchanged. Warcraft Logs: all six pages read, 75 of 75 rows changed. The largest moves are in
+  Onyxia, Fire (53.41 to 53.83) and Destruction (53.56 to 53.14). Patch 1.60.1.
