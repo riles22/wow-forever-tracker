@@ -157,3 +157,9 @@
   Archon's two lists were rebuilt 2026-12-29 12:00 UTC (4,742,419 DPS and 1,470,164 healer parses). The other
   nine pages unchanged. Warcraft Logs: all six pages read, 75 of 75 rows changed. The largest moves are in
   Onyxia, Fire (53.41 to 53.83) and Destruction (53.56 to 53.14). Patch 1.60.1.
+- **2026-12-31, the morning run**: all eleven lists (`data/reads/2026-12-31.json`), no letter moved. Archon's
+  two lists were rebuilt 2026-12-30 12:00 UTC (5,190,425 DPS and 1,599,174 healer parses) and kept every
+  letter they had the day before. By its `value` (95th percentile DPS) the lowest S was 900, the highest A 874,
+  the lowest A 796 and Frost 652. The other nine pages unchanged. Warcraft Logs: all six pages read, 75 of 75
+  rows changed. The largest moves are all in Onyxia, Fire (53.83 to 54.51), Arms (59.62 to 60.22) and Arcane
+  (55.09 to 55.60). Patch 1.60.1.
