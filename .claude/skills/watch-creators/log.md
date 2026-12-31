@@ -3,6 +3,24 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2026-12-31: no takes, no letter moved
+
+Scheduled run. Eight feeds polled, all eight answered; 1 queued and taken, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 2 read, 1 already decided, none with class changes the thread lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the six open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (browser verified). No letter moved; only Archon's page dates
+  moved (rebuilt 12-30). Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more than
+  0.7 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match. The home page no longer
+  links its week 2 article on Mount Hyjal rankings.
+- **Discord scan:** not due. The next one is due on 2027-01-02.
+- **Videos (1), by outcome:** `none` 1 (`-P6pXWv7lfk`, Sqwurrelly, a gold-making guide for any class).
+- **Takes added:** none. The video gives no view of a spec.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-30: 1 take, 18 Archon letters moved, one new Hunter bug
 
 Scheduled run. Eight feeds polled, all eight answered; 10 queued and all 10 taken, none deferred.
