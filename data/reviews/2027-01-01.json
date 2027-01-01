@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2027-01-01T15:38:36.295Z",
+  "tiers": {
+    "checked": 11,
+    "total": 11
+  },
+  "wcl": {
+    "checked": 6,
+    "total": 6
+  },
+  "creators": {
+    "checkedAt": "2027-01-01T15:35:57.627Z",
+    "checked": 8,
+    "total": 8,
+    "pending": 2,
+    "outcome": "complete"
+  }
+}

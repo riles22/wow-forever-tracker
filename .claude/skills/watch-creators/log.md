@@ -3,6 +3,24 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2027-01-01: no takes, no letter moved
+
+Scheduled run. Eight feeds polled, all eight answered; 2 queued, 1 ready, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** 2 read, 1 already decided, none with class changes the thread lacks.
+- **Open bugs:** no hotfix day after 2026-12-22, so the six open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (browser verified). No letter moved; only Archon's page dates
+  moved (rebuilt 12-31). Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more than
+  0.6 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** not due. The next one is due on 2027-01-02.
+- **Videos (1), by outcome:** `none` 1 (`9T6-_zjyZXE`, MadSkillzzTV, a short on Innervate with the Insight
+  weapon enchant). `nfRGD5lvQvU`, from the same creator, was not ready to read and stays unseen.
+- **Takes added:** none. The short repeats that creator's live Dec 30 take on Restoration Druid.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2026-12-31: no takes, no letter moved
 
 Scheduled run. Eight feeds polled, all eight answered; 1 queued and taken, none deferred.
