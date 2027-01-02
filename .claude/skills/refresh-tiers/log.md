@@ -169,3 +169,9 @@
   the lowest A 800 and Frost 653. The other nine pages unchanged. Warcraft Logs: all six pages read, 75 of 75
   rows changed. The largest moves are Demonology in Onyxia (57.29 to 57.80), Frost in Barrow Deeps (41.15 to
   40.84) and Fire in Hyjal Summit (55.85 to 56.11). Patch 1.60.1.
+- **2027-01-02, the morning run**: all eleven lists (`data/reads/2027-01-02.json`), no letter moved. Archon's
+  two lists were rebuilt 2027-01-01 12:00 UTC over fewer parses than the day before (5,211,315 DPS and
+  1,591,837 healer) and kept every letter. By its `value` (95th percentile DPS) the lowest S was 903, the
+  highest A 880, the lowest A 801 and Frost 654. The other nine pages unchanged. Warcraft Logs: all six pages
+  read, 75 of 75 rows changed. The largest moves are Discipline in Barrow Deeps (64.02 to 63.49) and
+  Destruction in Onyxia (53.79 to 53.42) and Hyjal Summit (55.46 to 55.82). Patch 1.60.1.

@@ -3,6 +3,24 @@
 Newest first. One entry per run: videos read by outcome, takes added, hotfix scopes
 summarised, anything blocked.
 
+## 2027-01-02: no takes, no letter moved, Discord scan landed nothing
+
+Scheduled run. Eight feeds polled, all eight answered; 2 queued, none ready to read, none deferred.
+
+- **Hotfix feed first:** the dry run named nothing (29 posts read, newest day 2026-12-22), at the start and
+  again before the pull request, so `hotfixes.yml` was not started. Every scope has a current summary.
+- **Tuning posts outside the thread:** none new to read, 1 already decided.
+- **Open bugs:** no hotfix day after 2026-12-22, so the six open bugs were held against nothing new.
+- **Tier read:** all eleven lists in Brave (browser verified). No letter moved; only Archon's page dates
+  moved (rebuilt 01-01). Warcraft Logs: all six pages read, 75 of 75 rows changed, no score by more than
+  0.6 points. Detail in the `refresh-tiers` log.
+- **Archon watch:** the same four lists on the home page; all 28 build paths match.
+- **Discord scan:** all ten servers read, nothing landed (its own log). The next one is due on 2027-01-06.
+- **Videos (1), by outcome:** `stream` 1 (`nfRGD5lvQvU`, MadSkillzzTV). `-LefoekQvMI`, from the same creator
+  and published this morning, was not ready to read and stays unseen.
+- **Takes added:** none.
+- **Blocked:** nothing. No rate limit, no pause set.
+
 ## 2027-01-01: no takes, no letter moved
 
 Scheduled run. Eight feeds polled, all eight answered; 2 queued, 1 ready, none deferred.

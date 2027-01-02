@@ -1,5 +1,36 @@
 # discord-scan log (newest first)
 
+## 2027-01-02: scheduled scan, all ten servers read, nothing landed
+
+- **Scanned through:** 2027-01-02. The box was found by element on every server and the focus check
+  passed first time on all ten.
+- **Read:** the first page of pin results on each server, and the pins there posted or edited since
+  Dec 30 (one gap, below); the Hunter bug forum's list and its game-updates channel; the three Druid
+  compendiums' edit dates; Mage Classic's FAQ channel dates; the five Shaman forum lists and the
+  Enhancement talent thread's dates; Shadow Priest's FAQ and sim updates; Warlock Classic's research forum
+  list and resources channel; Fight Club's patch-notes and FAQ channel dates.
+- **Notes compared with an edited post:** sabby-balance-2026-12-21 still agrees. The Jan 1 edit is to another
+  post in that compendium, the one with raid threads, farms and addons; the gear post is as it was on Dec 28
+  and the talent post as it was on Dec 3. gambler-enhancement-2026-12-07: nothing in its thread is newer than
+  Dec 7. No other current note's post was edited.
+- **Open bugs, all six still open:** the two threads on Auto Shot breaking Feign Death have no replies, and
+  the other three Hunter threads are not among the forum's recently active ones; the bear compendium's newest
+  date is still Dec 14, so its power-shift warning stands; nothing in Fight Club's new pins or its patch-notes
+  channel (newest Dec 4) names Vanguard. On the public tracker, no issue that matches one of them was updated
+  since Dec 30.
+- **Not landed:** Mage Classic, a joke and a pre-raid gear picture edited Dec 31. Paladin Forever and Classic,
+  an Admin's link to Protection gear lists (a role that does not count). Shadow Priest Classic, a notice
+  about two new channels and a list of gold farms and solo kills. Shaman Classic, a joke. Fight Club, a joke,
+  a link to a tool that grades Fury logs and a comparison of playing Fury with tanking, none from a role that
+  counts. Classic Hunter Lodge's bug forum, one new thread that asks whether a campfire buff stacks on pets,
+  with no replies. Druid, Priest and Warlock: nothing else new.
+- **For the maintainer:** Shadow Priest Classic has two new channels the skill's table does not list,
+  `forever-log-review` and `forever-solo-and-gold-farming`. Neither was read beyond its pins.
+- **Not opened:** the Shaman theorycrafting thread active yesterday and two Warlock research threads last active
+  on Dec 30. Only the forums' lists were read.
+- **Content-filter gap:** most of the Rogue Classic gear pin, edited Jan 2 (no role there marks an expert).
+  Not read another way.
+
 ## 2026-12-30: scheduled scan, all ten servers read, one Hunter bug landed
 
 - **Scanned through:** 2026-12-30. The box was found by element on every server and the focus check
